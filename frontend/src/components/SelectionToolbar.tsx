@@ -59,6 +59,7 @@ export function SelectionToolbar() {
   const autoLayoutSelected = useGraphStore((state) => state.autoLayoutSelected);
   const deleteSelected = useGraphStore((state) => state.deleteSelected);
   const chatVisible = useUIStore((state) => state.panels.chat.visible);
+  const leftDock = useUIStore((state) => state.leftDock);
   const togglePanel = useUIStore((state) => state.togglePanel);
   const composeNote = useCanvasPinsStore((state) => state.compose);
   const [downloading, setDownloading] = useState(false);
@@ -124,7 +125,7 @@ export function SelectionToolbar() {
   const hasSelection = ids.length > 0;
   useLayoutEffect(() => {
     if (toolbarRef.current) applySelectionToolbarPlace(toolbarRef.current);
-  }, [nodes, offline, hasSelection]);
+  }, [nodes, offline, hasSelection, leftDock]);
   useEffect(() => {
     if (!hasSelection) return;
     let frame: number | null = null;

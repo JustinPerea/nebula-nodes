@@ -149,7 +149,7 @@ body.app-slava-restraint :is(.node-library__type, .node-library__all, .node-libr
 
 @media (max-width: 700px) {
   body.app-slava-restraint .workspace-dock-panel.panel.panel--library.node-library--home {
-    max-height: calc(100dvh - 148px) !important;
+    max-height: calc(100dvh - var(--workspace-dock-top) - var(--chat-launcher-bottom, 24px) - var(--chat-launcher-size, 48px) - 12px) !important;
   }
 }
 

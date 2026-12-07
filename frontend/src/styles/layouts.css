@@ -59,6 +59,7 @@
   --agent-notes-chip-w-compact: 74px;
   --agent-notes-chip-w: var(--agent-notes-chip-w-full);
   --agent-notes-slot-h: 32px;
+  --canvas-top-right-clearance: var(--page-gutter);
   /* The top chrome a resized Agent log stays clear of (design):
      the Updates chip's row and 12 px under it (design: "the top bar + 12
      px", lib/bottomBar.ts CHROME_CLEARANCE). Over the selection toolbar's
@@ -74,6 +75,14 @@
 @media (max-width: 1359px) {
   :root {
     --agent-notes-chip-w: var(--agent-notes-chip-w-compact);
+  }
+}
+
+/* Match the compact canvas header top (12px in slava-restraint.css) so the
+ * Updates chip stays level with the top bar and clear of the selection toolbar. */
+@media (max-width: 820px) {
+  :root {
+    --agent-notes-chip-top: 12px;
   }
 }
 
@@ -193,6 +202,10 @@ body.app-slava-restraint.agent-log-open.agent-log-empty {
  * the header pill, so the docked chat starts just below it. A chat dragged
  * up there (.chat-panel--free) keeps its own top; the chip then moves left
  * of it (components/agent-notes). */
+body.agent-notes-reserved {
+  --canvas-top-right-clearance: calc(var(--page-gutter) + var(--agent-notes-chip-w) + 12px);
+}
+
 body.agent-notes-reserved .chat-panel {
   --chat-dock-top: calc(var(--agent-notes-chip-top) + var(--agent-notes-chip-h) + var(--stack-gap-sm));
 }

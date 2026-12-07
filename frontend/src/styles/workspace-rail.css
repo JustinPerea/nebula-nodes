@@ -13,6 +13,7 @@
   --workspace-dock-top: 16px;
   --workspace-dock-left: calc(var(--workspace-rail-left) + var(--workspace-rail-width) + var(--workspace-dock-gap));
   --workspace-dock-width: clamp(280px, 24vw, 360px);
+  --workspace-dock-clearance: 0px;
   /* Springs sampled as linear() easings. Rail: k 500, c 36 (~1% overshoot, 320ms).
      Dock: k 380, c 30 (~2% overshoot, 420ms), the same spring as the project toast. */
   --workspace-rail-spring: 320ms linear(0, 0.079, 0.247, 0.434, 0.606, 0.744, 0.847, 0.919, 0.965, 0.992, 1.006, 1.013, 1.014, 1.012, 1.01, 1.007, 1);
@@ -199,6 +200,14 @@ body .workspace-dock-panel .panel__header {
   body .workspace-dock-panel.panel.panel--settings {
     --workspace-dock-width: 400px;
   }
+
+  :root:has(.canvas-wrapper[data-dock-open="true"]) {
+    --workspace-dock-clearance: calc(var(--workspace-dock-left) + var(--workspace-dock-width) + 12px);
+  }
+
+  :root:has(.canvas-wrapper[data-dock="settings"]) {
+    --workspace-dock-clearance: calc(var(--workspace-dock-left) + 400px + 12px);
+  }
 }
 
 /* Grow out of the rail button that opened the drawer. WorkspaceRail publishes
@@ -274,14 +283,14 @@ body.app-slava-restraint .workspace-rail__item--active:not(.workspace-rail__item
     --workspace-rail-bottom: 8px;
     --workspace-rail-pad: 4px;
     --workspace-dock-gap: 8px;
-    --workspace-dock-top: 8px;
+    --workspace-dock-top: calc(var(--agent-notes-chip-top, 12px) + var(--agent-notes-chip-h, 40px) + 8px);
     --workspace-dock-width: calc(100vw - var(--workspace-dock-left) - 8px);
   }
 
   .workspace-rail__item:focus-visible { outline-offset: -2px; }
 
   body .workspace-dock-panel.panel {
-    bottom: 140px !important;
+    bottom: calc(var(--chat-launcher-bottom, 24px) + var(--chat-launcher-size, 48px) + 12px) !important;
     min-width: 0 !important;
     max-width: var(--workspace-dock-width) !important;
   }

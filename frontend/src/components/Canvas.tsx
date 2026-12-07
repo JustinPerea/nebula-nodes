@@ -974,6 +974,7 @@ export function Canvas() {
       style={REVEAL_SPRING_VARS}
       data-read-only={readOnly || undefined}
       data-dock-open={leftDock !== null}
+      data-dock={leftDock ?? undefined}
       tabIndex={0}
       onDrop={onDrop}
       onDragOver={onDragOver}
