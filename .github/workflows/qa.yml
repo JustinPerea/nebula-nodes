@@ -1,0 +1,306 @@
+name: Factory QA
+
+# Informational PR QA check for Nebula Nodes.
+# Runs automated browser/accessibility (qa-web) and terminal (qa-cli) checks
+# through Factory Droid and droid-control against an isolated localhost instance
+# (backend port 8155, Vite port 5275, temp state dirs, empty {} settings).
+#
+# This check is informational only (continue-on-error: true on the QA step)
+# until promoted to required branch protection.
+# High-tier workflow file under RISK-TIERS.md.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: Factory QA (informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check FACTORY_API_KEY secret
+        id: auth
+        shell: bash
+        env:
+          FACTORY_API_KEY: ${{ secrets.FACTORY_API_KEY }}
+        run: |
+          mkdir -p qa-results
+          if [ -n "${FACTORY_API_KEY:-}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            cat <<EOF > qa-results/report.md
+          ## QA Report
+
+          | # | Test Case | App | Persona | Result | Notes |
+          | --- | --- | --- | --- | --- | --- |
+          | 1 | Factory QA CI run | qa | ci | :no_entry: BLOCKED | \`FACTORY_API_KEY\` secret is not configured (or unavailable on a fork PR). |
+
+          Result values: :white_check_mark: PASS, :x: FAIL, :no_entry: BLOCKED, :warning: FLAKY, :grey_question: INCONCLUSIVE
+
+          ### Action Required
+
+          Add the \`FACTORY_API_KEY\` repository secret at \`${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/secrets/actions\` (create a key in Factory settings at \`https://app.factory.ai\`), then re-run this workflow.
+
+          <details>
+          <summary>Screenshots & Evidence</summary>
+
+          Skipped \`droid exec\` because \`FACTORY_API_KEY\` was not present in the workflow environment.
+
+          </details>
+          EOF
+          fi
+
+      - name: Set up Python 3.12
+        if: steps.auth.outputs.configured == 'true'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Set up Node.js 22
+        if: steps.auth.outputs.configured == 'true'
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install backend venv and frontend dependencies
+        if: steps.auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/python -m pip install --requirement backend/requirements.txt
+          npm --prefix frontend ci
+
+      - name: Read QA runtime configuration
+        id: qa_config
+        if: steps.auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          backend/.venv/bin/python - <<'PY' >> "$GITHUB_OUTPUT"
+          import yaml
+          with open(".factory/skills/qa/config.yaml", "r", encoding="utf-8") as fh:
+              cfg = yaml.safe_load(fh) or {}
+          dc = cfg.get("droid_control") or {}
+          print(f"imagemagick={'true' if cfg.get('imagemagick') else 'false'}")
+          print(f"video_evidence={'true' if cfg.get('video_evidence') else 'false'}")
+          print(f"compose={'true' if dc.get('compose') else 'false'}")
+          PY
+
+      - name: Install interactive QA dependencies
+        if: steps.auth.outputs.configured == 'true'
+        shell: bash
+        env:
+          QA_IMAGEMAGICK: ${{ steps.qa_config.outputs.imagemagick }}
+          QA_VIDEO_EVIDENCE: ${{ steps.qa_config.outputs.video_evidence }}
+          QA_COMPOSE: ${{ steps.qa_config.outputs.compose }}
+        run: |
+          npm install -g tuistory
+          apt_pkgs=()
+          if [ "$QA_IMAGEMAGICK" = "true" ]; then
+            apt_pkgs+=(imagemagick)
+          fi
+          if [ "$QA_VIDEO_EVIDENCE" = "true" ]; then
+            apt_pkgs+=(ffmpeg asciinema)
+          fi
+          if [ "$QA_VIDEO_EVIDENCE" = "true" ] && [ "$QA_COMPOSE" = "true" ]; then
+            apt_pkgs+=(clang libclang-dev libx264-dev)
+          fi
+          if [ "${#apt_pkgs[@]}" -gt 0 ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq "${apt_pkgs[@]}"
+          fi
+          if [ "$QA_VIDEO_EVIDENCE" = "true" ] && [ "$QA_COMPOSE" = "true" ] && ! command -v agg >/dev/null 2>&1; then
+            cargo install --locked agg
+          fi
+
+      - name: Install Droid CLI
+        if: steps.auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          # Install without secrets in the installer process environment.
+          # Checked-in .factory/settings.json enables droid-control@factory-plugins at project scope.
+          curl -fsSL https://app.factory.ai/cli | env -u GITHUB_TOKEN -u GH_TOKEN -u FACTORY_API_KEY -u QA_EVIDENCE_TOKEN sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.factory/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch diff base branch
+        id: base
+        if: steps.auth.outputs.configured == 'true'
+        shell: bash
+        run: |
+          BASE_REF="${GITHUB_BASE_REF:-main}"
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          echo "base_ref=${BASE_REF}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Factory QA
+        id: qa
+        if: steps.auth.outputs.configured == 'true'
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: bash
+        env:
+          CI: "true"
+          FACTORY_API_KEY: ${{ secrets.FACTORY_API_KEY }}
+          QA_EVIDENCE_TOKEN: ${{ secrets.QA_EVIDENCE_TOKEN }}
+          REPO_ID: ${{ github.event.repository.id }}
+          RUN_ID: ${{ github.run_id }}
+          QA_BASE_REF: ${{ steps.base.outputs.base_ref }}
+          QA_VIDEO_EVIDENCE: ${{ steps.qa_config.outputs.video_evidence }}
+          QA_COMPOSE: ${{ steps.qa_config.outputs.compose }}
+        run: |
+          set -o pipefail
+          mkdir -p qa-results
+          if [ "$QA_VIDEO_EVIDENCE" != "true" ]; then
+            unset QA_EVIDENCE_TOKEN
+          fi
+          PROMPT="You are running in a non-interactive CI environment. There is NO human available. Do NOT use AskUser, do NOT wait for confirmations, do NOT pause for input. Run the qa skill against diff base origin/${QA_BASE_REF}. Use isolated localhost ports 8155 (backend) and 5275 (Vite) with temp state directories and empty {} settings, never touch ports 8000-8010, and never run paid model generations. Write the final report to qa-results/report.md."
+          if [ "$QA_VIDEO_EVIDENCE" = "true" ]; then
+            PROMPT="${PROMPT} Use droid-control Capture and upload video evidence per the qa skill's Evidence Capture rules."
+          fi
+          if [ "$QA_VIDEO_EVIDENCE" = "true" ] && [ "$QA_COMPOSE" = "true" ]; then
+            PROMPT="${PROMPT} Run droid-control Compose for each captured flow before upload using the literal factory preset."
+          fi
+          droid exec --auto high "$PROMPT" 2>&1 | tee qa-results/qa-output.txt
+
+      - name: Scrub sensitive tokens from QA outputs
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          FACTORY_API_KEY: ${{ secrets.FACTORY_API_KEY }}
+          QA_EVIDENCE_TOKEN: ${{ secrets.QA_EVIDENCE_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re
+
+          secrets = [v for k in ("FACTORY_API_KEY", "QA_EVIDENCE_TOKEN") if (v := os.environ.get(k))]
+          person_re = re.compile(r"(#nebula-person=)[A-Za-z0-9_-]+")
+
+          for rel in ("qa-results/report.md", "qa-results/qa-output.txt"):
+              path = pathlib.Path(rel)
+              if not path.is_file():
+                  continue
+              text = path.read_text(encoding="utf-8", errors="replace")
+              text = person_re.sub(r"\1[REDACTED]", text)
+              for secret in secrets:
+                  text = text.replace(secret, "[REDACTED]")
+              path.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Upload QA results artifact
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qa-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: qa-results/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
+
+      - name: Add QA report to job summary
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [ -f qa-results/report.md ]; then
+            cat qa-results/report.md >> "$GITHUB_STEP_SUMMARY"
+          elif [ -f qa-results/qa-output.txt ]; then
+            {
+              echo "## QA Report"
+              echo ""
+              echo ":no_entry: QA run did not produce \`qa-results/report.md\`. Tail of output:"
+              echo ""
+              echo '```text'
+              tail -n 80 qa-results/qa-output.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Post or update sticky PR comment
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ARTIFACT_NAME: qa-results-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          if [ "$IS_FORK" = "true" ]; then
+            echo "Skipping PR comment on fork PR (read-only GITHUB_TOKEN); see workflow summary and artifacts."
+            exit 0
+          fi
+
+          BODY_FILE=$(mktemp)
+          PAYLOAD_FILE=$(mktemp)
+          trap 'rm -f "$BODY_FILE" "$PAYLOAD_FILE"' EXIT
+
+          {
+            echo "<!-- qa-report -->"
+            if [ -f qa-results/report.md ]; then
+              if ! grep -q '^## QA Report' qa-results/report.md; then
+                echo "## QA Report"
+                echo ""
+              fi
+              cat qa-results/report.md
+            else
+              echo "## QA Report"
+              echo ""
+              echo ":no_entry: QA run did not produce \`qa-results/report.md\`."
+              echo ""
+              echo "<details>"
+              echo "<summary>Raw QA output (last 120 lines)</summary>"
+              echo ""
+              echo '```text'
+              if [ -f qa-results/qa-output.txt ]; then
+                tail -n 120 qa-results/qa-output.txt
+              else
+                echo "No output captured."
+              fi
+              echo '```'
+              echo ""
+              echo "</details>"
+            fi
+            echo ""
+            echo "---"
+            echo "_Informational check · [Workflow run](${RUN_URL}) · Artifacts: \`${ARTIFACT_NAME}\`_"
+          } > "$BODY_FILE"
+
+          # Keep comment safely within GitHub's 65,536-character limit.
+          python3 - "$BODY_FILE" "$PAYLOAD_FILE" <<'PY'
+          import json, sys
+          body = open(sys.argv[1], "r", encoding="utf-8").read()
+          limit = 60000
+          if len(body) > limit:
+              body = body[:limit] + "\n\n_(Truncated; see full report in workflow artifacts.)_\n"
+          with open(sys.argv[2], "w", encoding="utf-8") as fh:
+              json.dump({"body": body}, fh)
+          PY
+
+          COMMENT_ID=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --jq '[.[][] | select(.user.login == "github-actions[bot]" and .user.type == "Bot" and ((.body // "") | startswith("<!-- qa-report -->")))][0].id // empty')
+
+          if [ -n "$COMMENT_ID" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" \
+              --input "$PAYLOAD_FILE" >/dev/null
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+              --input "$PAYLOAD_FILE" >/dev/null
+          fi
