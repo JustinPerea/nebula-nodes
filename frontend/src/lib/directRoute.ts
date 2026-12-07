@@ -227,8 +227,16 @@ function hasValue(value: unknown): boolean {
   return value !== undefined && value !== null;
 }
 
-/** Today's local date as YYYY-MM-DD, as Python's date.today() reads it. */
+/** Today's local date as YYYY-MM-DD, as Python's date.today() reads it.
+ * Under vitest, tests/setup.ts fixes the day for any test that keeps the real
+ * clock, as backend/tests/conftest.py fixes node_route._today, so a test
+ * doesn't change its answer when a DIRECT_RETIRES date passes. A test that
+ * fakes Date gets its own day. The branch is dead code in the build. */
 function todayIso(): string {
+  if (import.meta.env.MODE === 'test') {
+    const fixed = (globalThis as { __nebulaRetirementDay?: () => string | null }).__nebulaRetirementDay?.();
+    if (fixed) return fixed;
+  }
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

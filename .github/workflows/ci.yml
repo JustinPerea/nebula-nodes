@@ -5,6 +5,14 @@ on:
     branches:
       - main
   pull_request:
+  # Weekly, on main's latest commit, so a failure no commit caused (a test
+  # whose fixed date has passed, a dependency that moved) shows within a week.
+  # Off the hour, when GitHub delays or drops scheduled runs. GitHub emails the
+  # person who last changed this cron line when a scheduled run fails, and
+  # turns schedules off in a public repo after 60 days with no activity.
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read

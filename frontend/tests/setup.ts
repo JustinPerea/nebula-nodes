@@ -57,6 +57,18 @@ class MockWebSocket extends EventTarget {
 
 globalThis.WebSocket = MockWebSocket as unknown as typeof WebSocket;
 
+// Route retirement reads a fixed day, not the wall clock (lib/directRoute.ts
+// todayIso). DIRECT_RETIRES moves a model off its maker's API on a set date
+// (gpt-image-1.5 on 2026-12-01), so a test that read today's date changed its
+// answer the day that date passed. backend/tests/conftest.py fixes the same
+// day for node_route. A test that fakes Date (vi.useFakeTimers) has chosen its
+// own day, and gets it.
+{
+  const realDate = globalThis.Date;
+  (globalThis as { __nebulaRetirementDay?: () => string | null }).__nebulaRetirementDay = () =>
+    (globalThis.Date === realDate ? '2026-11-30' : null);
+}
+
 // Module state a store keeps between tests that its harness can't end (the
 // graph store's holds waiting on an echo no fake backend sends): the store
 // adds its reset here when it loads, and it runs after every test.

@@ -13,7 +13,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Node } from '@xyflow/react';
 import { NODE_DEFINITIONS } from '../src/constants/nodeDefinitions';
 import { connectedRows, KREA_ROW, NOUS_ROW } from '../src/components/panels/settings/rowHelpers';
@@ -32,9 +32,8 @@ const at = (id: string, definitionId: string, label: string, x: number, params: 
 
 describe('"~$0.13 · 1 may cost"', () => {
   // OpenAI retires gpt-image-1.5 on 2026-12-01 (DIRECT_RETIRES); from then it runs on
-  // fal, which has no list price. Pin a day before, so this keeps testing the priced chip.
-  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 10, 30, 12)); });
-  afterEach(() => { vi.useRealTimers(); });
+  // fal, which has no list price. tests/setup.ts fixes the day at 2026-11-30, so this
+  // keeps testing the priced chip.
 
   it('is the Run chip for a priced paid run beside Idol with a token', () => {
     const graph = [at('n', 'gpt-image-1-5', 'Hero', 0), at('i', 'speridlabs-idol', 'Idol', 100)];
