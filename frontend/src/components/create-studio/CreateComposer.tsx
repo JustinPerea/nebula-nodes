@@ -121,6 +121,7 @@ export function CreateComposer({
       <textarea
         ref={promptRef}
         className="create-composer__prompt"
+        aria-label="Prompt"
         placeholder="Describe what you want to create…"
         value={prompt}
         rows={1}

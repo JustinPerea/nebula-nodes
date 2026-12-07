@@ -28,9 +28,7 @@
   border-bottom: 1px solid #2c2c2c;
   outline: none;
 }
-.command-palette__input::placeholder {
-  color: #6a6a6a;
-}
+/* Placeholder ink is set under body.app-slava-restraint below. */
 
 .command-palette__list {
   overflow-y: auto;
@@ -101,6 +99,10 @@ body.app-slava-restraint .command-palette__input {
   color: var(--sr-ink, #1a1a1a);
   border-bottom-color: var(--sr-hairline, rgba(0, 0, 0, 0.12));
   font-family: var(--sr-mono, monospace);
+}
+body.app-slava-restraint .command-palette__input::placeholder {
+  color: var(--sr-ink-light);
+  opacity: 1;
 }
 /* The palette's field (the base rule clears the outline): the token, inside
  * the panel's clipped edge. */

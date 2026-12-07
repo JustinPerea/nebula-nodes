@@ -247,7 +247,7 @@ const SURFACES: Record<string, Surface> = {
       onParamsChange={vi.fn()} onAttach={vi.fn()} onQuantityChange={vi.fn()} onOpenStyles={vi.fn()} />),
     // The Create session's own draft (createDraftStore, in the browser): the
     // prompt, references, model, styles, Enhance and the count.
-    looks: [/^Connection settings/, /^Synthetic prompt|<textarea/, /^Attach reference image$/, /^Nano Banana|^Select model/, /^Browse styles$/, /^Enhance/, /^Fewer$/, /^More$/, /<input\. file>/],
+    looks: [/^Connection settings/, /^Prompt$/, /^Attach reference image$/, /^Nano Banana|^Select model/, /^Browse styles$/, /^Enhance/, /^Fewer$/, /^More$/, /<input\. file>/],
   },
   ResultCard: {
     mount: () => {

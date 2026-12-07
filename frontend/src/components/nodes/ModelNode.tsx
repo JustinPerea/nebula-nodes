@@ -392,6 +392,7 @@ function ModelNodeComponent({ id, data, selected }: NodeProps) {
     : null;
   const inlineTextValue = inlineTextParamKey ? String(nodeData.params[inlineTextParamKey] ?? '') : '';
   const inlineTextPlaceholder = inlineTextParam?.placeholder ?? 'Enter text…';
+  const inlineTextLabel = `${(nodeData.label?.trim() || canvasTitle(definition) || definition.displayName).trim()} text`;
   const isNodeSelected = selected || selectedInUi;
   const nextStepSource = currentMediaSource(definition, nodeData, previewOutputs);
   // The Jev result below hides its echo of the field's text.
@@ -611,6 +612,7 @@ function ModelNodeComponent({ id, data, selected }: NodeProps) {
         <div className="model-node__inline-textarea">
           <textarea
             className="model-node__textarea nodrag nowheel"
+            aria-label={inlineTextLabel}
             value={inlineTextValue}
             disabled={readOnly}
             {...lock.mark}
