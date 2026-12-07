@@ -648,7 +648,7 @@ def test_an_asset_proposals_journal_data_names_its_target_cleaned():
 
 # -- the source itself holds no raw bidi control ------------------------------------------
 
-_SOURCE_ROOTS = ("backend", "frontend/src", "frontend/scripts", "frontend/tests", "scripts", "desktop", "skills", "contracts",
+_SOURCE_ROOTS = ("backend", "frontend/src", "frontend/scripts", "frontend/tests", "scripts", "skills", "contracts",
                  "nebula", "docs", ".github")
 _SOURCE_KINDS = (".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".css", ".json", ".sh", ".yml", ".yaml", ".toml", ".md",
                  ".html")

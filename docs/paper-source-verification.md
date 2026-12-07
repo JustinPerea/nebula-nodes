@@ -166,7 +166,7 @@ unrelated ancestor commits from the active development branch.
 - The user subsequently confirmed the real Open in Paper desktop launch works.
   The automated proof remains unit dispatch plus actual HTTPS navigation;
   browser protocol-launch restrictions were respected.
-- [40-second captioned demo](../videos/paper-linked-source/README.md) uses real
+- [40-second captioned demo](demo/paper-linked-source/README.md) uses real
   UI captures and a visibly labeled deterministic downstream fixture. Its
   final H.264 movie is included with the source composition and verification.
 

@@ -1,10 +1,12 @@
 # Nebula for macOS
 
-> **Status (2026-10-13):** this is the distributable target. What exists today
-> is a local build: `cd desktop && npm run package` makes an ad-hoc signed,
-> un-notarized `Nebula.app` that runs the checkout's own backend venv,
-> Electron main code and renderer instead of bundled copies. See
-> [desktop/README.md](../../desktop/README.md#nebulaapp-everyday-use).
+> **Status (2026-12-06):** this spec belongs to the previous desktop app, which
+> is now on the `archive/desktop-v1` branch; the desktop app is being rebuilt
+> from scratch. On 2026-10-13 what existed was a local build:
+> `cd desktop && npm run package` made an ad-hoc signed, un-notarized
+> `Nebula.app` that ran the checkout's own backend venv, Electron main code and
+> renderer instead of bundled copies. See
+> [desktop/README.md on that branch](https://github.com/JustinPerea/nebula-nodes/blob/archive/desktop-v1/desktop/README.md#nebulaapp-everyday-use).
 
 ## Goal
 

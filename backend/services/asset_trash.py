@@ -21,7 +21,7 @@ that (main.py checks the person gate).
 dot, and the stores skip dot folders when they look an id up.
 
 Nothing is purged on a timer. Items stay until the person deletes them for
-good or empties the trash (a choice recorded in implementation-notes.md that
+good or empties the trash (a choice recorded in docs/notes/legacy/implementation-notes.md that
 Justin can change).
 
 Crash safety: delete writes the record first and then moves the file;

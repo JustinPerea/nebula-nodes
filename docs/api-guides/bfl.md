@@ -143,5 +143,5 @@ The FLUX 3 and FLUX.2 prices are in `backend/data/model_pricing.json`, per route
 
 - Client: `backend/handlers/bfl.py` (`submit`, `get_result`, `run_task`, `polling_url_allowed`). Tests: `backend/tests/test_bfl.py`.
 - Key check: `"Black Forest Labs"` in `backend/services/settings.py` `PROVIDER_CHECKS`.
-- Key lists: `backend/services/credential_catalog.py`, `desktop/credentials.mjs`, `frontend/src/lib/providerCatalog.ts`, `settings.example.json`.
+- Key lists: `backend/services/credential_catalog.py`, `frontend/src/lib/providerCatalog.ts`, `settings.example.json`.
 - Provider audit note: `docs/model-providers/bfl/_provider.md`.

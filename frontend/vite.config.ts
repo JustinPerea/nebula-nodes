@@ -65,9 +65,7 @@ export default defineConfig(({ mode }) => {
     apiBase: env.VITE_NEBULA_API_BASE,
   })
   return {
-    // Electron loads the packaged renderer through file://. Relative asset URLs
-    // keep chunks, styles, and static files resolvable from that origin.
-    base: process.env.NEBULA_DESKTOP_BUILD === '1' ? './' : '/',
+    base: '/',
     plugins: [sparkWithoutRuntimeCodegen(), react(), nebulaBuildStamp()],
     resolve: {
       // The full player bundles its expression interpreter with runtime code
@@ -78,11 +76,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      // The desktop renderer gets its own folder. Sharing dist/ meant any web
-      // `npm run build` replaced the relative-URL desktop bundle with one whose
-      // absolute /assets/... URLs resolve to file:///assets/... under Electron,
-      // so the window loaded an empty #root.
-      outDir: process.env.NEBULA_DESKTOP_BUILD === '1' ? 'dist-desktop' : 'dist',
+      outDir: 'dist',
       // The bundled fonts stay files even under 4 KiB, so unicode-range can
       // skip the subsets a page never uses (scripts/check-built-fonts.mjs).
       assetsInlineLimit: inlineAssetUnlessFont,

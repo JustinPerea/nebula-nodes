@@ -2180,8 +2180,8 @@ checked in `backend/services/person_gate.py`):
   actions stay locked and the window says why.
 
   Checked in the packaged app (2026-10-13; Electron 44, validation bundle,
-  isolated profile; `desktop/README.md` and `implementation-notes.md` have
-  the method):
+  isolated profile; `desktop/README.md` on the `archive/desktop-v1` branch and
+  `docs/notes/legacy/implementation-notes.md` have the method):
   - The renderer's page origin is `file://`. Its HTTP requests carry **no**
     `Origin` header and send no CORS preflight, and it reads responses
     without `Access-Control-Allow-Origin`, so CORS plays no part; the token is

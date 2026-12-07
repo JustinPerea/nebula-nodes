@@ -61,7 +61,7 @@ pixels stays transparent; an opaque artboard is not automatically cut out.
 - **Desktop link does not open:** use **Open source link** to open the asset in
   your browser. Opening either link does not refresh or run anything.
 
-[Watch the captioned demo](../videos/paper-linked-source/renders/paper-linked-source-demo.mp4)
+[Watch the captioned demo](demo/paper-linked-source/renders/paper-linked-source-demo.mp4)
 or read the [implementation verification](paper-source-verification.md).
 The captioned demo uses a deterministic local video fixture; the README image
 comes from the later demo using saved provider-generated animations.

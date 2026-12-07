@@ -1,5 +1,5 @@
 /**
- * Check that a built frontend (dist/ or dist-desktop/) ships its own fonts.
+ * Check that a built frontend (dist/) ships its own fonts.
  *
  * Nebula used to load Inter and JetBrains Mono from Google Fonts, so Google saw
  * every start and offline the app fell back to system fonts. The fonts now live
@@ -11,8 +11,7 @@
  * - index.html links anything from another origin (a preconnect, a stylesheet);
  * - a font was inlined as a data: URL (it would bloat the CSS or the JS entry
  *   instead of loading as its own file, and only when used);
- * - an @font-face src is not a local file the build emitted, or (desktop) is
- *   root-absolute, which file:// resolves against the filesystem root;
+ * - an @font-face src is not a local file the build emitted;
  * - a family or weight the app uses has no face.
  *
  * Run directly: `node scripts/check-built-fonts.mjs [distDir]`.
@@ -82,10 +81,9 @@ async function walk(dir) {
 
 /**
  * @param {string} distDir
- * @param {{ desktop?: boolean }} [options]
  * @returns {Promise<{ faces: number, fontFiles: number, fontBytes: number }>}
  */
-export async function checkBuiltFonts(distDir, { desktop = false } = {}) {
+export async function checkBuiltFonts(distDir) {
   const problems = [];
   const files = await walk(distDir);
   const rel = (file) => path.relative(distDir, file).split(path.sep).join('/');
@@ -118,10 +116,6 @@ export async function checkBuiltFonts(distDir, { desktop = false } = {}) {
         if (/^data:/i.test(url)) continue; // reported above as inlined
         if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) {
           problems.push(`${rel(file)}: ${face.family} ${face.weight} loads ${url}, not a local file`);
-          continue;
-        }
-        if (desktop && url.startsWith('/')) {
-          problems.push(`${rel(file)}: ${face.family} ${face.weight} uses the root-absolute ${url}; the desktop build needs relative URLs`);
           continue;
         }
         const clean = url.split(/[?#]/, 1)[0];
@@ -158,8 +152,7 @@ export async function checkBuiltFonts(distDir, { desktop = false } = {}) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-  const desktop = process.env.NEBULA_DESKTOP_BUILD === '1';
-  const distDir = path.resolve(process.argv[2] ?? path.join(scriptDir, desktop ? '../dist-desktop' : '../dist'));
-  const result = await checkBuiltFonts(distDir, { desktop });
+  const distDir = path.resolve(process.argv[2] ?? path.join(scriptDir, '../dist'));
+  const result = await checkBuiltFonts(distDir);
   console.log(`Bundled fonts passed: ${result.faces} @font-face rules, ${result.fontFiles} woff2 files, ${result.fontBytes} bytes.`);
 }

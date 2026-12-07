@@ -9,8 +9,6 @@ environment.
 
 Mirrors, each checked by a test against this set:
 
-- desktop/credentials.mjs ``ALLOWED_PROVIDERS`` (desktop/tests/sidecar.test.mjs),
-  which desktop/sidecar.mjs also strips from the sidecar's environment.
 - frontend/src/lib/providerCatalog.ts and settings.example.json
   (tests/test_settings_api.py).
 

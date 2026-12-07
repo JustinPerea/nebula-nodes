@@ -55,7 +55,7 @@ Nebula Nodes is a local-first, BYOK (bring-your-own-keys) visual node-based AI p
 
 **Themes**
 - `themes/daedalus/` — TDR × Marathon Hermes Agent dashboard skin (standalone drop-in deliverable)
-- `themes/slava-restraint/` — `DESIGN.md`, `DOT_MATRIX_AESTHETIC.md`, `CASE_STUDY.md` (current default skin)
+- `docs/themes/slava-restraint/` — `DESIGN.md`, `DOT_MATRIX_AESTHETIC.md`, `CASE_STUDY.md` (current default skin)
 
 **Demo + portfolio**
 - `docs/demo/nebula-nodes-demo-720p.mp4` — 2:07 stitched demo (full 1080p MP4 on the `v0.1.0-hackathon` GitHub release)
@@ -71,7 +71,7 @@ Nebula Nodes is a local-first, BYOK (bring-your-own-keys) visual node-based AI p
 - `docs/contracts/`: platform-neutral provider contracts; normative for iPad/browser/Mac parity
 - ~~`docs/superpowers/`~~: removed 2026-07-22 (historical milestone plans; superseded by `docs/contracts/`)
 - `docs/model-providers/{google,hunyuan,meshy,openai}/*.md` — two-file split (canonical reference + Nebula integration notes) added 2026-05-10; **rest of providers not yet migrated**
-- `themes/slava-restraint/CASE_STUDY.md` — full case study of the UI system pass
+- `docs/themes/slava-restraint/CASE_STUDY.md` — full case study of the UI system pass
 - `.planning/style-reference-node-PLAN.md` — unimplemented plan for the Higgsfield-gap-close first node
 - `.planning/handoff-2026-04-{17,18,20}.md` — three deep handoffs (FAL gap report → chat panel v1 → cli_graph round-trip)
 - `.planning/backlog/{chat-panel-followups,fal-catalog-automation,meshy-single-image-params}.md` — three parked items

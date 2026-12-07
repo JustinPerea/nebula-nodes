@@ -43,7 +43,7 @@ Safety:
   project-rehome-<time>/`` (same relative path as under the root), and
   ``migration-log.json`` there lists each asset: kind, id, name, from, to and
   why. Copying the backups back over the root (and deleting the moved copy
-  named in the log) undoes it; implementation-notes.md has the steps.
+  named in the log) undoes it; docs/notes/legacy/implementation-notes.md has the steps.
 - A file already at the target with the same id is never overwritten: that
   asset is skipped and logged.
 - It runs on every start, not once: an older build or the desktop app on the
