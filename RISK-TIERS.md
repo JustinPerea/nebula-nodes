@@ -25,8 +25,9 @@ before merge. The agent merges, and Justin checks the result afterwards.
 ## High
 
 The tier controls themselves are high tier: `RISK-TIERS.md`,
-`.claude/high-tier-paths`, `.claude/settings.json`, `.claude/hooks/` and
-`.github/workflows/`. A change to them can weaken every other gate.
+`.claude/high-tier-paths`, `.claude/settings.json`, `.claude/hooks/`,
+`.factory/settings.json`, `.factory/skills/qa*` and `.github/workflows/`.
+A change to them can weaken every other gate.
 
 Needs: everything medium needs, then one final adversarial review of the whole
 diff in a fresh context. Each finding is fixed, or answered in the PR

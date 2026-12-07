@@ -1,0 +1,100 @@
+project: Nebula Nodes
+platform: github
+imagemagick: false
+video_evidence: false
+droid_control:
+  plugin: droid-control@factory-plugins
+  compose: false
+
+environments:
+  local:
+    url: http://127.0.0.1:5275
+    backend_url: http://127.0.0.1:8155
+    isolation:
+      backend_port: 8155
+      frontend_port: 5275
+      vite_backend_port_env: VITE_NEBULA_BACKEND_PORT
+      temp_dirs:
+        - HOME
+        - NEBULA_SETTINGS_PATH
+        - NEBULA_STATE_DIR
+        - NEBULA_OUTPUT_ROOT
+      empty_settings_json: '{}'
+    restrictions:
+      - Never touch ports 8000-8010
+      - Never touch ~/.nebula or the repo root settings.json
+      - Never run paid AI model generations or use real provider API keys
+
+default_target: local
+
+auth:
+  method: person-token
+  provider: local-devserver
+  notes: >
+    Single-person local studio. backend/devserver.py prints a per-launch
+    http://127.0.0.1:5275/#nebula-person=<token>&backend=http://127.0.0.1:8155
+    link when attached to a TTY. Opening the UI without that link runs in
+    unverified mode where Settings, proposals, chats, and permanent trash
+    deletion stay locked. No multi-user login exists.
+
+personas:
+  - name: person
+    description: 'Verified local studio person opened via the isolated devserver person link'
+    credentials_source: local-devserver-tty
+    test_focus:
+      - Projects Home CRUD and Recently deleted
+      - Canvas workspace, Node Library, Inspector, WorkspaceRail, Toolbar, CanvasTabs
+      - Settings tabs (Providers, Preferences, Storage) with empty {} settings
+      - Command Palette, Keyboard Shortcuts, Chat, and Run History drawers
+      - Studios (Creator Studio, Cinema Studio, Character Studio, Moodboard Studio)
+      - Accessibility (WCAG 2.1 AA) and responsive layout (1440x980, 390x844)
+    cannot_do:
+      - Run paid model generations
+      - Access ports 8000-8010 or real ~/.nebula state
+  - name: unverified_tab
+    description: 'Browser tab opened at http://127.0.0.1:5275 without the person token'
+    credentials_source: none
+    test_focus:
+      - Person-lock banners and disabled state cues on person-gated surfaces
+      - Safe read-only browsing without leaking or unlocking protected controls
+    cannot_do:
+      - Save Settings changes or unlock person-only actions
+      - Accept proposals, send chat turns, or permanently purge trash
+
+apps:
+  web:
+    path_patterns:
+      - 'frontend/**'
+      - 'backend/main.py'
+      - 'backend/devserver.py'
+      - 'backend/routes/**'
+      - 'backend/services/**'
+      - 'backend/execution/**'
+      - 'backend/models/**'
+      - 'backend/cinema/**'
+      - 'backend/commons/**'
+      - 'backend/data/node_definitions.json'
+    skill: qa-web
+    test_tool: agent-browser
+  cli:
+    path_patterns:
+      - 'nebula/**'
+      - 'backend/cli/**'
+      - 'backend/nebula_api.py'
+      - 'backend/apply_steps.py'
+      - 'backend/*_client.py'
+    skill: qa-cli
+    test_tool: tuistory
+
+feature_flags:
+  provider: none
+
+cleanup:
+  auto_cleanup: true
+  strategy: temp-dirs
+  instructions: >
+    Stop the isolated backend (port 8155) and Vite dev server (port 5275) PIDs,
+    then remove the temporary directory holding HOME, settings.json, state, and
+    output.
+
+failure_learning: suggest_in_report
