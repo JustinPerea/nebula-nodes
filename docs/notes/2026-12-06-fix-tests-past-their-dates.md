@@ -8,9 +8,13 @@ now in the past.
   `node_route.DIRECT_RETIRES` moves the node to fal from that day. Five tests
   in `test_maker_routes_openai.py` and one in `idolRound12.test.ts` check the
   OpenAI route and its price, so after the date they saw the fal route. They
-  now pin the day before (2026-11-30): an autouse fixture on
-  `node_route._today` in the backend file, fake `Date` in the frontend test. The
-  test of the shutdown itself still sets 2026-12-01.
+  now pin the day before (2026-11-30): fake `Date` in the frontend test, and in
+  the backend an autouse fixture in `tests/conftest.py`
+  (`fixed_day_for_route_retirement`), so no backend test reads the wall clock
+  for route retirement. The next date, Gemini 2.5 Flash Image on 2027-03-15,
+  can't break a test the same way. A test about a shutdown sets its own day;
+  the gpt-image-1.5 shutdown test still sets 2026-12-01. With the pin, the 18
+  test files that touch routes or retired models pass (1,753 tests).
 - **Recently deleted.** Three tests in `test_world_labs_stamp_fix23.py` put a
   project in the trash with `deletedAt` 2026-10-31. The window is 30 days, so
   from 2026-11-30 the trash sweep removed it and the deletes failed. They now

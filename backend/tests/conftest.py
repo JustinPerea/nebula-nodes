@@ -211,6 +211,18 @@ def empty_upload_names():
 
 
 @pytest.fixture(autouse=True)
+def fixed_day_for_route_retirement(monkeypatch):
+    """Route retirement reads a fixed day, not the wall clock. node_route.DIRECT_RETIRES
+    moves a model off its provider's own API on a set date (gpt-image-1.5 on 2026-12-01),
+    so tests that read today's date started failing the day that date passed. A test
+    about a shutdown sets its own day with monkeypatch.setattr(node_route, "_today", ...),
+    which replaces this one."""
+    from services import node_route
+
+    monkeypatch.setattr(node_route, "_today", lambda: "2026-11-30")
+
+
+@pytest.fixture(autouse=True)
 def isolated_commons_opt_in(request, monkeypatch):
     """Only the dedicated synthetic Commons tests opt into store access."""
     name = request.node.path.name

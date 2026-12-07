@@ -32,15 +32,6 @@ EDITS = "https://api.openai.com/v1/images/edits"
 FIXTURES = Path(__file__).resolve().parents[2] / "contracts" / "fixtures" / "handlers" / "openai"
 
 
-@pytest.fixture(autouse=True)
-def _before_gpt_image_15_shutdown(monkeypatch):
-    """Most of these tests check the OpenAI route of gpt-image-1.5, which OpenAI
-    retires on 2026-12-01 (node_route.DIRECT_RETIRES); from that day the node runs
-    on fal. Pin the day before, so they keep testing that route after the date
-    passes. A test about the shutdown sets its own date."""
-    monkeypatch.setattr(node_route, "_today", lambda: "2026-11-30")
-
-
 def _sse(name: str) -> Response:
     return Response(200, content=(FIXTURES / name).read_bytes(), headers={"content-type": "text/event-stream"})
 
