@@ -5,9 +5,6 @@
 # Token and credential files
 backend/services/app_tokens.py
 backend/services/agent_token_file.py
-desktop/credentials.mjs
-desktop/connector-vault.mjs
-desktop/person-token.mjs
 
 # Agent spend and process control
 backend/services/agent_spend.py
@@ -22,10 +19,6 @@ backend/routes/*_proxy.py
 backend/services/asset_trash.py
 backend/services/project_asset_purge.py
 backend/services/project_store.py
-
-# Desktop packaging and migration
-desktop/packaging/*
-desktop/migration.mjs
 
 # Controls that enforce these tiers (a change here could weaken them)
 .claude/high-tier-paths

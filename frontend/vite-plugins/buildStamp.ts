@@ -1,6 +1,6 @@
 import { GRAPH_PARAMS_VERSION } from '../src/lib/savedParamsUpgrades.ts'
 
-/** Written next to index.html in dist/ and dist-desktop/. */
+/** Written next to index.html in dist/. */
 export const BUILD_STAMP_FILE = 'nebula-build.json'
 
 /** The stamp's contents for a bundle built at `paramsVersion`. */
@@ -11,12 +11,11 @@ export function buildStampSource(paramsVersion: number = GRAPH_PARAMS_VERSION): 
 /**
  * Stamp each build with the params version its bundle was compiled with.
  *
- * The desktop app runs the checkout's backend but a frontend someone built
- * earlier, so a `git pull` that raises PARAMS_VERSION leaves an old bundle in
- * front of a new backend. desktop/frontend-build.mjs reads this file at launch
- * and refuses to open a bundle whose version differs from /api/health's.
- * The number comes from the same import the bundle uses, so it can't drift.
- * Harmless on the web build, which the in-tab gate already covers.
+ * A shell that serves a bundle someone built earlier (the old desktop app on
+ * the archive/desktop-v1 branch did) can compare this number with
+ * /api/health's paramsVersion and refuse a bundle that no longer matches the
+ * backend. The number comes from the same import the bundle uses, so it
+ * can't drift. The web build doesn't need it: the in-tab gate covers it.
  */
 export function nebulaBuildStamp(paramsVersion: number = GRAPH_PARAMS_VERSION) {
   return {

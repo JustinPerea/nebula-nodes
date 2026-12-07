@@ -9,7 +9,6 @@ set to it); nothing touches the person's own ~/.nebula."""
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -450,8 +449,8 @@ DESKTOP_STORES = ("characters", "moodboards", "presets")
 
 
 def _desktop_data(tmp_path: Path) -> Path:
-    """The desktop app's data folder as ``ensureAppDataDirs`` (desktop/paths.mjs)
-    leaves it before the first start (the test below pins the two together)."""
+    """A data folder with every store set by its NEBULA_*_ROOT, as the old desktop
+    app (archive/desktop-v1, desktop/paths.mjs) left it before the first start."""
     data = tmp_path / "Library" / "Application Support" / "Nebula Nodes"
     for sub in ("state", "output", *DESKTOP_STORES):
         (data / sub).mkdir(parents=True)
@@ -476,18 +475,6 @@ def test_a_fresh_desktop_install_clears_every_deleted_id_and_logs_nothing(tmp_pa
         done, _ = purge.finish(catalog, state_dir=data / "state", stores=_desktop_stores(data))
     assert sorted(done) == sorted(ids)
     assert not [r for r in caplog.records if "deleted for good keep" in r.getMessage()]
-
-
-def test_the_desktop_paths_module_makes_the_same_folders_this_test_assumes():
-    """Pin the creator: desktop/paths.mjs lists these stores and makes each one's _global."""
-    source = (Path(__file__).resolve().parents[2] / "desktop" / "paths.mjs").read_text(encoding="utf-8")
-    listed = re.search(r"APP_DATA_STORE_SUBDIRS = \[([^\]]*)\]", source)
-    assert listed and tuple(re.findall(r"'([^']+)'", listed.group(1))) == DESKTOP_STORES
-    assert "STORE_GLOBAL_DIR = '_global'" in source
-    assert "join(root, sub, STORE_GLOBAL_DIR)" in source
-    # Every NEBULA_*_ROOT the desktop sets is one of those stores (none is left out).
-    env = dict(re.findall(r"(NEBULA_\w+_ROOT): join\(root, '(\w+)'\)", source))
-    assert {env[name] for name in purge.ROOT_ENV.values()} == set(DESKTOP_STORES)
 
 
 def _saved_into_each_store(monkeypatch, tmp_path: Path):

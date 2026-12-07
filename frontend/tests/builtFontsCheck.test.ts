@@ -22,21 +22,21 @@ function face(family: string, weight: number, url: string) {
 }
 
 /** A dist like Vite's: index.html, assets/index-*.js, assets/index-*.css and two woff2 files. */
-function fakeDist({ html, css, desktop = false }: { html?: string, css?: (prefix: string) => string, desktop?: boolean } = {}) {
+function fakeDist({ html, css }: { html?: string, css?: (prefix: string) => string } = {}) {
   const dist = mkdtempSync(path.join(tmpdir(), 'nebula-fonts-'));
   dirs.push(dist);
   mkdirSync(path.join(dist, 'assets'));
   writeFileSync(path.join(dist, 'assets', 'inter-latin-abc.woff2'), WOFF2);
   writeFileSync(path.join(dist, 'assets', 'jetbrains-mono-latin-def.woff2'), WOFF2);
   writeFileSync(path.join(dist, 'assets', 'index-1.js'), 'console.log(1)');
-  const prefix = desktop ? './' : '/assets/';
+  const prefix = '/assets/';
   const defaultCss = (p: string) => [
     ...[200, 300, 400, 500, 600].map((w) => face('Inter', w, `${p}inter-latin-abc.woff2`)),
     ...[400, 500, 600].map((w) => face('JetBrains Mono', w, `${p}jetbrains-mono-latin-def.woff2`)),
     'body{color:red}',
   ].join('');
   writeFileSync(path.join(dist, 'assets', 'index-2.css'), (css ?? defaultCss)(prefix));
-  const assetBase = desktop ? './assets/' : '/assets/';
+  const assetBase = '/assets/';
   writeFileSync(
     path.join(dist, 'index.html'),
     html ?? `<!doctype html><html><head><link rel="stylesheet" href="${assetBase}index-2.css"><script type="module" src="${assetBase}index-1.js"></script></head><body></body></html>`,
@@ -50,10 +50,6 @@ describe('checkBuiltFonts', () => {
     expect(result.faces).toBe(8);
     expect(result.fontFiles).toBe(2);
     expect(result.fontBytes).toBe(2 * WOFF2.length);
-  });
-
-  it('passes a desktop dist with relative font URLs', async () => {
-    await expect(checkBuiltFonts(fakeDist({ desktop: true }), { desktop: true })).resolves.toMatchObject({ faces: 8 });
   });
 
   it('fails while index.html still links Google Fonts', async () => {
@@ -98,9 +94,5 @@ describe('checkBuiltFonts', () => {
     await expect(checkBuiltFonts(fakeDist({ html: page(missing) }))).rejects.toThrow(/inter-latin-old\.woff2, which the build did not emit/);
     const noCors = '<link rel="preload" href="/assets/inter-latin-abc.woff2" as="font" type="font/woff2">';
     await expect(checkBuiltFonts(fakeDist({ html: page(noCors) }))).rejects.toThrow(/without crossorigin/);
-  });
-
-  it('fails a desktop dist whose font URLs are root-absolute (file:// would miss them)', async () => {
-    await expect(checkBuiltFonts(fakeDist({ desktop: false }), { desktop: true })).rejects.toThrow(/root-absolute/);
   });
 });

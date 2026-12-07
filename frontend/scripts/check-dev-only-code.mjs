@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-const distDir = path.resolve(scriptDir, process.env.NEBULA_DESKTOP_BUILD === '1' ? '../dist-desktop' : '../dist');
+const distDir = path.resolve(scriptDir, '../dist');
 const MARKERS = ['nebula-cursor-states-driver', 'agentCursorStatesDriver', 'startCursorStatesDriver', 'nebulaCursorStates'];
 
 const assetsDir = path.join(distDir, 'assets');

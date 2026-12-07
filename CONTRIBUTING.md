@@ -35,20 +35,11 @@ tends to break.
 A Claude Code cloud session installs the backend and frontend dependencies at
 start, through `.claude/settings.json`, which runs
 `scripts/cloud-session-setup.mjs` and, in a Linux cloud session,
-`scripts/cloud-session-setup.sh`, so the checks above run there as written (the desktop checks below don't). The
-script does nothing outside the cloud. [AGENTS.md](AGENTS.md#where-tests-run)
-says which checks belong where.
+`scripts/cloud-session-setup.sh`, so the checks above run there as written. The
+script does nothing outside the cloud. Other cloud machines (a Factory
+Environment, for one) run `bash scripts/setup.sh` as their setup step.
+[AGENTS.md](AGENTS.md#test) says which checks belong where.
 
-For desktop changes, also install its dependencies, build the desktop renderer,
-and run the desktop checks:
-
-```bash
-npm --prefix desktop ci
-npm --prefix frontend run build:desktop
-npm --prefix desktop test
-```
-
-See [desktop/README.md](desktop/README.md) for runtime and integration-test setup.
 Document any check you could not run rather than reporting it as passed.
 
 ## Running a second, isolated dev instance
@@ -89,8 +80,7 @@ same `TMP` in both.
   `VITE_NEBULA_API_BASE` on a different port, stops Vite at startup.
 - With nothing set, `npm run dev` behaves as before (proxy to 8000, scan
   8000-8010). `VITE_NEBULA_BACKEND_PORTS` still sets a scan list; the pin wins
-  over it. The desktop app ignores all three and uses the address its preload
-  bridge injects.
+  over it.
 - Use a temp `HOME` and temp `NEBULA_SETTINGS_PATH`, `NEBULA_STATE_DIR` and
   `NEBULA_OUTPUT_ROOT` for the backend. The defaults are your real
   `settings.json`, `~/.nebula` and `output/`.
@@ -115,8 +105,9 @@ same `TMP` in both.
 Keep credentials, local outputs, and user data out of commits. Record unexpected
 decisions and tradeoffs during implementation in your change's own notes file,
 `docs/notes/<YYYY-MM-DD>-<branch>.md` (the date the branch starts, and the
-branch name with `/` as `-`). `implementation-notes.md` and the older per-feature
-notes files keep the entries written before 2026-10-21.
+branch name with `/` as `-`). The older shared notes files, in
+[docs/notes/legacy/](docs/notes/legacy/), keep the entries written before
+2026-10-21.
 
 ## Agent integration
 

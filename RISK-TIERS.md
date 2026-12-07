@@ -48,8 +48,7 @@ These paths are high tier:
 
 - Token, secret and credential files: any `backend/services/*token*`, `*secret*` or
   `credential*` module (today `app_tokens.py`, `app_token_file.py`, `agent_token_file.py`,
-  `launch_secrets.py`, `credential_catalog.py`), plus `desktop/credentials.mjs`,
-  `desktop/connector-vault.mjs`, `desktop/person-token.mjs`.
+  `launch_secrets.py`, `credential_catalog.py`).
 - Agent spend and process control: `backend/services/agent_spend.py`,
   `backend/services/agent_process.py`, `backend/services/agent_guardian.py`.
 - Paid provider handlers: everything in `backend/handlers/` and
@@ -59,8 +58,9 @@ These paths are high tier:
   The delete and purge routes themselves are in `backend/main.py`, which is too
   large to mark as a whole, so a change to `delete_saved_project` or the
   Recently deleted routes is high tier by hand.
-- Desktop packaging and migration: `desktop/packaging/` and
-  `desktop/migration.mjs`.
+- The desktop app, once it is rebuilt: its credential storage, packaging and
+  data migration. Add their paths here and to `.claude/high-tier-paths` in the
+  PR that creates them.
 
 `.claude/high-tier-paths` holds the same list as globs (Python `fnmatch`, where
 `*` also matches `/`), one per line, matched against repo-relative paths. A

@@ -20,13 +20,13 @@ import { startupSet } from './lib/startupChunks.mjs';
  * chunk the entry imports instead of in the entry file itself; that is as
  * early as the entry, so it counts (it did, for projectStore).
  *
- * Run after `vite build`. The build folder: the first argument, else dist
- * (dist-desktop for the desktop build), as check-build-budget.mjs reads it.
+ * Run after `vite build`. The build folder: the first argument, else dist,
+ * as check-build-budget.mjs reads it.
  */
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const distDir = process.argv[2]
   ? path.resolve(process.argv[2])
-  : path.resolve(scriptDir, process.env.NEBULA_DESKTOP_BUILD === '1' ? '../dist-desktop' : '../dist');
+  : path.resolve(scriptDir, '../dist');
 
 /** String literals minification keeps, each in its guard's own code path. */
 const MARKERS = [
