@@ -9,9 +9,10 @@ because dates written into them had passed.
   From GitHub's "Events that trigger workflows" page (read 2026-12-06): a
   failed scheduled run emails the person who last changed the cron line, and
   in a public repository schedules turn off after 60 days with no activity;
-  re-enable them from the Actions tab. A push to main while a scheduled run is
-  going cancels it (same concurrency group), and the push's own run tests the
-  newer commit.
+  re-enable them from the Actions tab. The weekly run has its own concurrency
+  group. Sharing main's group, it would cancel a push's run on main (a
+  cancelled check on that commit) or be cancelled by one; the finder review
+  caught that.
 - **Fixed day in tests.** `backend/tests/conftest.py`'s
   `fixed_day_for_route_retirement` now also pins `retired_nodes._today` (as a
   `date`) at 2026-11-30, beside `node_route._today`. Every retired-model
@@ -20,7 +21,8 @@ because dates written into them had passed.
   `tests/setup.ts` sets: 2026-11-30 while `Date` is real, and the faked day for
   a test that fakes `Date` (those tests choose their own day, as backend tests
   patch `_today`). The hook sits behind `import.meta.env.MODE === 'test'`, so
-  the build drops it. `idolRound12.test.ts` no longer fakes `Date` for this.
+  the build drops it; `check-dev-only-code.mjs`, part of `npm run build`, now
+  fails the build if `__nebulaRetirementDay` reaches a built asset. `idolRound12.test.ts` no longer fakes `Date` for this.
 - **Guards.** `backend/tests/test_fixed_test_day.py` fails if the conftest pin
   stops covering either hook. A `directRoute.test.ts` test checks the
   frontend's fixed day on the real clock and a faked day; with the setup pin

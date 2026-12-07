@@ -18,7 +18,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # The weekly run has its own group: it never cancels a push's run on main,
+  # and a push never cancels it.
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'schedule' && 'weekly' || github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -1,14 +1,16 @@
 // Dev-only code never ships (design): the ?cursorStates=1 driver
 // (src/components/canvas/agentCursorStatesDriver.ts) is imported behind
-// import.meta.env.DEV, so a production build drops it. This fails the build
-// if its marker, or its module's name, reaches any built asset.
+// import.meta.env.DEV, so a production build drops it. The tests' fixed
+// retirement day (lib/directRoute.ts todayIso, set by tests/setup.ts) sits
+// behind import.meta.env.MODE === 'test'. This fails the build if a marker,
+// or the driver module's name, reaches any built asset.
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(scriptDir, '../dist');
-const MARKERS = ['nebula-cursor-states-driver', 'agentCursorStatesDriver', 'startCursorStatesDriver', 'nebulaCursorStates'];
+const MARKERS = ['nebula-cursor-states-driver', 'agentCursorStatesDriver', 'startCursorStatesDriver', 'nebulaCursorStates', '__nebulaRetirementDay'];
 
 const assetsDir = path.join(distDir, 'assets');
 const names = (await readdir(assetsDir)).filter((name) => /\.(?:js|mjs|map|html)$/.test(name));
