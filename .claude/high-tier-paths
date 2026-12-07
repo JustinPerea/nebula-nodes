@@ -24,6 +24,8 @@ backend/services/project_store.py
 .claude/high-tier-paths
 .claude/settings.json
 .claude/hooks/*
+.factory/settings.json
+.factory/skills/qa*
 RISK-TIERS.md
 .github/workflows/*
 

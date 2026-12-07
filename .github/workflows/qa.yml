@@ -106,14 +106,16 @@ jobs:
           PY
 
       - name: Install interactive QA dependencies
+        id: install_deps
         if: steps.auth.outputs.configured == 'true'
+        continue-on-error: true
         shell: bash
         env:
           QA_IMAGEMAGICK: ${{ steps.qa_config.outputs.imagemagick }}
           QA_VIDEO_EVIDENCE: ${{ steps.qa_config.outputs.video_evidence }}
           QA_COMPOSE: ${{ steps.qa_config.outputs.compose }}
         run: |
-          npm install -g tuistory
+          npm install -g tuistory@0.12.0
           apt_pkgs=()
           if [ "$QA_IMAGEMAGICK" = "true" ]; then
             apt_pkgs+=(imagemagick)
@@ -152,7 +154,9 @@ jobs:
           fi
 
       - name: Install Droid CLI
+        id: install_droid
         if: steps.auth.outputs.configured == 'true'
+        continue-on-error: true
         shell: bash
         run: |
           # Install without secrets in the installer process environment.
@@ -170,9 +174,38 @@ jobs:
           git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
           echo "base_ref=${BASE_REF}" >> "$GITHUB_OUTPUT"
 
+      - name: Record QA setup failure
+        if: steps.auth.outputs.configured == 'true' && (steps.install_deps.outcome != 'success' || steps.install_droid.outcome != 'success')
+        shell: bash
+        env:
+          DEPS_OUTCOME: ${{ steps.install_deps.outcome }}
+          DROID_OUTCOME: ${{ steps.install_droid.outcome }}
+        run: |
+          mkdir -p qa-results
+          cat <<EOF > qa-results/report.md
+          ## QA Report
+
+          | # | Test Case | App | Persona | Result | Notes |
+          | --- | --- | --- | --- | --- | --- |
+          | 1 | Factory QA CI setup | qa | ci | :no_entry: BLOCKED | External QA setup step failed before \`droid exec\` (dependencies: \`${DEPS_OUTCOME}\`, Droid CLI: \`${DROID_OUTCOME}\`). |
+
+          Result values: :white_check_mark: PASS, :x: FAIL, :no_entry: BLOCKED, :warning: FLAKY, :grey_question: INCONCLUSIVE
+
+          ### Action Required
+
+          Inspect the workflow run logs for the failed setup step and re-run this workflow once the upstream dependency or installer issue resolves.
+
+          <details>
+          <summary>Screenshots & Evidence</summary>
+
+          Skipped \`droid exec\` because required QA setup did not complete cleanly.
+
+          </details>
+          EOF
+
       - name: Run Factory QA
         id: qa
-        if: steps.auth.outputs.configured == 'true'
+        if: steps.auth.outputs.configured == 'true' && steps.install_deps.outcome == 'success' && steps.install_droid.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 20
         shell: bash
@@ -208,36 +241,61 @@ jobs:
           QA_EVIDENCE_TOKEN: ${{ steps.qa_config.outputs.video_evidence == 'true' && secrets.QA_EVIDENCE_TOKEN || '' }}
         run: |
           python3 - <<'PY'
-          import os, pathlib, re
+          import os, pathlib, re, stat
 
-          secrets = [v for k in ("FACTORY_API_KEY", "QA_EVIDENCE_TOKEN") if (v := os.environ.get(k))]
-          person_re = re.compile(r"(#nebula-person=)[A-Za-z0-9_-]+")
+          secrets = [
+              v.encode("utf-8")
+              for k in ("FACTORY_API_KEY", "QA_EVIDENCE_TOKEN")
+              if (v := os.environ.get(k))
+          ]
+          person_re = re.compile(rb"(#nebula-person=)[A-Za-z0-9_-]+")
           binary_exts = {
-              ".png", ".mp4", ".webm", ".gif", ".jpg", ".jpeg", ".webp",
+              ".png", ".mp4", ".webm", ".mov", ".gif", ".jpg", ".jpeg", ".webp",
               ".zip", ".gz", ".tar", ".ico", ".pdf", ".woff", ".woff2",
           }
 
           root = pathlib.Path("qa-results")
-          if root.is_dir():
-              for path in root.rglob("*"):
-                  if not path.is_file() or path.is_symlink():
-                      continue
-                  if path.suffix.lower() in binary_exts:
-                      continue
-                  raw = path.read_bytes()
-                  if b"\x00" in raw:
-                      continue
-                  text = raw.decode("utf-8", errors="replace")
-                  updated = person_re.sub(r"\1[REDACTED]", text)
-                  for secret in secrets:
-                      updated = updated.replace(secret, "[REDACTED]")
-                  if updated != text:
-                      path.write_text(updated, encoding="utf-8")
+          if root.is_symlink():
+              root.unlink()
+          elif root.is_dir():
+              # First strip all symlinks (files and directories) without following them.
+              for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+                  for d in list(dirnames):
+                      dp = pathlib.Path(dirpath, d)
+                      if dp.is_symlink():
+                          dp.unlink()
+                          dirnames.remove(d)
+                  for f in filenames:
+                      fp = pathlib.Path(dirpath, f)
+                      if fp.is_symlink():
+                          fp.unlink()
+
+              # Byte-level redaction across all non-binary files, always including report.md and qa-output.txt.
+              for dirpath, _, filenames in os.walk(root, topdown=True, followlinks=False):
+                  for f in filenames:
+                      fp = pathlib.Path(dirpath, f)
+                      try:
+                          st = os.lstat(fp)
+                      except FileNotFoundError:
+                          continue
+                      if not stat.S_ISREG(st.st_mode):
+                          continue
+                      rel = fp.relative_to(root).as_posix()
+                      always_scrub = rel in ("report.md", "qa-output.txt")
+                      if not always_scrub and fp.suffix.lower() in binary_exts:
+                          continue
+                      raw = fp.read_bytes()
+                      updated = person_re.sub(rb"\1[REDACTED]", raw)
+                      for secret in secrets:
+                          updated = updated.replace(secret, b"[REDACTED]")
+                      if updated != raw:
+                          fp.write_bytes(updated)
           PY
 
       - name: Upload QA results artifact
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qa-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: qa-results/
@@ -249,9 +307,9 @@ jobs:
         if: ${{ !cancelled() }}
         shell: bash
         run: |
-          if [ -f qa-results/report.md ]; then
+          if [ -f qa-results/report.md ] && [ ! -L qa-results/report.md ]; then
             cat qa-results/report.md >> "$GITHUB_STEP_SUMMARY"
-          elif [ -f qa-results/qa-output.txt ]; then
+          elif [ -f qa-results/qa-output.txt ] && [ ! -L qa-results/qa-output.txt ]; then
             {
               echo "## QA Report"
               echo ""
@@ -265,16 +323,18 @@ jobs:
 
       - name: Post or update sticky PR comment
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ARTIFACT_NAME: qa-results-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          if [ "$IS_FORK" = "true" ]; then
-            echo "Skipping PR comment on fork PR (read-only GITHUB_TOKEN); see workflow summary and artifacts."
+          if [ "$IS_FORK" = "true" ] || [ "$PR_AUTHOR" = "dependabot[bot]" ]; then
+            echo "Skipping PR comment in read-only token context (fork=${IS_FORK}, author=${PR_AUTHOR}); see workflow summary and artifacts."
             exit 0
           fi
 
@@ -284,7 +344,7 @@ jobs:
 
           {
             echo "<!-- qa-report -->"
-            if [ -f qa-results/report.md ]; then
+            if [ -f qa-results/report.md ] && [ ! -L qa-results/report.md ]; then
               if ! grep -q '^## QA Report' qa-results/report.md; then
                 echo "## QA Report"
                 echo ""
@@ -299,7 +359,7 @@ jobs:
               echo "<summary>Raw QA output (last 120 lines)</summary>"
               echo ""
               echo '```text'
-              if [ -f qa-results/qa-output.txt ]; then
+              if [ -f qa-results/qa-output.txt ] && [ ! -L qa-results/qa-output.txt ]; then
                 tail -n 120 qa-results/qa-output.txt
               else
                 echo "No output captured."
@@ -327,10 +387,29 @@ jobs:
           COMMENT_ID=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
             | jq -r '[.[][] | select(.user.login == "github-actions[bot]" and .user.type == "Bot" and ((.body // "") | startswith("<!-- qa-report -->")))][0].id // empty')
 
+          post_or_patch() {
+            local err_file rc
+            err_file=$(mktemp)
+            if gh api "$@" >/dev/null 2>"$err_file"; then
+              rm -f "$err_file"
+              return 0
+            fi
+            rc=$?
+            if grep -qiE 'HTTP 403|403 Forbidden|Resource not accessible by integration' "$err_file"; then
+              echo "::warning::Skipping PR comment update due to HTTP 403 (read-only GITHUB_TOKEN); see workflow summary and artifacts."
+              cat "$err_file" >&2
+              rm -f "$err_file"
+              return 0
+            fi
+            cat "$err_file" >&2
+            rm -f "$err_file"
+            return "$rc"
+          }
+
           if [ -n "$COMMENT_ID" ]; then
-            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" \
-              --input "$PAYLOAD_FILE" >/dev/null
+            post_or_patch --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" \
+              --input "$PAYLOAD_FILE"
           else
-            gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
-              --input "$PAYLOAD_FILE" >/dev/null
+            post_or_patch --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+              --input "$PAYLOAD_FILE"
           fi

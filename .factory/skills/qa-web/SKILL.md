@@ -22,12 +22,13 @@ Nebula Nodes is a local studio with no remote preview deployments. Always test t
    mkdir -p "$QA_TMP/home" "$QA_TMP/state" "$QA_TMP/output"
    printf '{}\n' > "$QA_TMP/settings.json"
    ```
-2. Start the backend on port `8155` pinned to UI origin `http://127.0.0.1:5275`:
-   - For **verified `person` flows** (Settings, Chat, proposals, permanent trash purge), start `backend/devserver.py` attached to a PTY (for example via Python `pty` or `script`) so `stdout.isatty()` is true and it prints the one-time person link (`http://127.0.0.1:5275/#nebula-person=<token>&backend=http://127.0.0.1:8155`). Capture that URL in a shell variable in memory without writing the token to logs, reports, or artifacts.
+2. Start the backend on port `8155` pinned to UI origin `http://127.0.0.1:5275` with CI secrets stripped from its environment (`env -u FACTORY_API_KEY -u QA_EVIDENCE_TOKEN`):
+   - For **verified `person` flows** (Settings, Chat, proposals, permanent trash purge), start `backend/devserver.py` attached to a PTY (for example via Python `pty` or `script`, wrapped in `env -u FACTORY_API_KEY -u QA_EVIDENCE_TOKEN`) so `stdout.isatty()` is true and it prints the one-time person link (`http://127.0.0.1:5275/#nebula-person=<token>&backend=http://127.0.0.1:8155`). Capture that URL in a shell variable in memory without writing the token to logs, reports, or artifacts.
    - For **unverified tab flows** (or when only read-only canvas checks are needed), plain background launch is fine:
      ```bash
-     HOME="$QA_TMP/home" NEBULA_SETTINGS_PATH="$QA_TMP/settings.json" \
-     NEBULA_STATE_DIR="$QA_TMP/state" NEBULA_OUTPUT_ROOT="$QA_TMP/output" \
+     env -u FACTORY_API_KEY -u QA_EVIDENCE_TOKEN \
+       HOME="$QA_TMP/home" NEBULA_SETTINGS_PATH="$QA_TMP/settings.json" \
+       NEBULA_STATE_DIR="$QA_TMP/state" NEBULA_OUTPUT_ROOT="$QA_TMP/output" \
        backend/.venv/bin/python backend/devserver.py \
        --port 8155 --ui http://127.0.0.1:5275 --no-reload 2>"$QA_TMP/backend.stderr" &
      BACKEND_PID=$!
@@ -51,7 +52,7 @@ Nebula Nodes is a local studio with no remote preview deployments. Always test t
    ```
 4. Start Vite pinned strictly to port `8155` (this disables the 8000-8010 backend scan and locks `/api` and `/ws` proxies to `127.0.0.1:8155`) and poll with a bounded retry loop:
    ```bash
-   VITE_NEBULA_BACKEND_PORT=8155 \
+   env -u FACTORY_API_KEY -u QA_EVIDENCE_TOKEN VITE_NEBULA_BACKEND_PORT=8155 \
      npm --prefix frontend run dev -- --host 127.0.0.1 --port 5275 --strictPort 2>"$QA_TMP/vite.stderr" &
    VITE_PID=$!
    VITE_READY=0

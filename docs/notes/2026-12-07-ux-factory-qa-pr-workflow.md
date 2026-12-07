@@ -44,7 +44,21 @@ QA against an isolated local Nebula Nodes instance.
   `droid-control`'s `fframes` toolchain, and replaced unbounded server
   readiness `until` loops with bounded 30-second PID-checked loops in
   `qa-web` and `qa-cli`.
+- **Adversarial review follow-up fixes.**
+  Added `continue-on-error: true` to external QA setup, artifact upload, and
+  PR comment steps with an explicit `Record QA setup failure` fallback report
+  and read-only token handling (`dependabot[bot]` skip plus HTTP 403 warning
+  guard); hardened the token scrubber to unlink symlinks before walking with
+  `followlinks=False` and apply byte-level redaction across non-binary files
+  (always including `report.md` and `qa-output.txt`, plus `[ ! -L ]` guards on
+  summary/comment reads); pinned `tuistory@0.12.0` and upgraded
+  `actions/upload-artifact` to `v7.0.2` (Node 24); added
+  `.factory/settings.json` and `.factory/skills/qa*` to both
+  `.claude/high-tier-paths` and `RISK-TIERS.md`; and stripped
+  `FACTORY_API_KEY` and `QA_EVIDENCE_TOKEN` from local `devserver.py` and Vite
+  launches in `qa-web` and `qa-cli`.
 - **High-tier notice (`RISK-TIERS.md`).**
-  Touches `.github/workflows/qa.yml`, which is High tier under `RISK-TIERS.md`.
-  Opened for review without merging; repository owner must also add the
-  `FACTORY_API_KEY` GitHub Actions secret before live CI QA runs activate.
+  Touches `.github/workflows/qa.yml`, `.claude/high-tier-paths`, and
+  `RISK-TIERS.md`, which are High tier under `RISK-TIERS.md`. Opened for review
+  without merging; repository owner must also add the `FACTORY_API_KEY` GitHub
+  Actions secret before live CI QA runs activate.

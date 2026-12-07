@@ -19,8 +19,9 @@ Always run the CLI from the checked-out repository against an isolated backend o
    QA_TMP=$(mktemp -d)
    mkdir -p "$QA_TMP/home" "$QA_TMP/state" "$QA_TMP/output"
    printf '{}\n' > "$QA_TMP/settings.json"
-   HOME="$QA_TMP/home" NEBULA_SETTINGS_PATH="$QA_TMP/settings.json" \
-   NEBULA_STATE_DIR="$QA_TMP/state" NEBULA_OUTPUT_ROOT="$QA_TMP/output" \
+   env -u FACTORY_API_KEY -u QA_EVIDENCE_TOKEN \
+     HOME="$QA_TMP/home" NEBULA_SETTINGS_PATH="$QA_TMP/settings.json" \
+     NEBULA_STATE_DIR="$QA_TMP/state" NEBULA_OUTPUT_ROOT="$QA_TMP/output" \
      backend/.venv/bin/python backend/devserver.py \
      --port 8155 --ui http://127.0.0.1:5275 --no-reload 2>"$QA_TMP/backend.stderr" &
    BACKEND_PID=$!
