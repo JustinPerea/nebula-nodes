@@ -236,11 +236,9 @@ const OWN_RING: Record<string, string> = {
 
 // `outline: none` on a focus selector, where something else shows focus.
 const NO_OUTLINE: Record<string, string> = {
-  // A text card's body is its field: the caret (ink-bold) shows where you type,
-  // and the node's selected state rings the card. A second ring inside the
-  // card would read as the node's own focus ring.
-  'styles/slava-restraint.css::body.app-slava-restraint .model-node--text-surface .model-node__textarea:focus': 'text card body; caret + selected card',
-  'styles/slava-restraint.css::body.app-slava-restraint .model-node--text-surface .model-node__textarea:focus-visible': 'text card body; caret + selected card',
+  // A text card's body is its field: the card draws the token focus ring via :has(.model-node__textarea:focus-visible).
+  'styles/slava-restraint.css::body.app-slava-restraint .model-node--text-surface .model-node__textarea:focus': 'ring on the text card',
+  'styles/slava-restraint.css::body.app-slava-restraint .model-node--text-surface .model-node__textarea:focus-visible': 'ring on the text card',
   // The moodboard board's card wrapper: the ring is drawn on the card inside (OWN_RING).
   'styles/moodboard-board.css::.moodboard-board__flow .react-flow__node-card:focus': 'ring on the inner card',
   'styles/moodboard-board.css::.moodboard-board__flow .react-flow__node-card:focus-visible': 'ring on the inner card',
@@ -371,8 +369,9 @@ const CLEARED: Record<string, string> = {
   'styles/settings.css::body.app-slava-restraint .settings-daily__input': 'body.app-slava-restraint .settings-daily__field:has(.settings-daily__input:focus-visible)',
   'styles/settings.css::body.app-slava-restraint .settings-sa__paste': 'body.app-slava-restraint .settings-sa__paste:focus',
   'styles/settings.css::body.app-slava-restraint .settings-folder__input': 'body.app-slava-restraint .settings-folder__input:focus',
-  // The text card's body (see NO_OUTLINE): the caret and the selected card show it.
-  'styles/slava-restraint.css::body.app-slava-restraint .model-node--text-surface .model-node__textarea': '',
+  // The text card's body: the card draws the token focus ring when the textarea has keyboard focus.
+  'styles/slava-restraint.css::body.app-slava-restraint .model-node--text-surface .model-node__textarea':
+    'body.app-slava-restraint .model-node--text-surface .model-node__card:has(.model-node__textarea:focus-visible)',
 };
 
 describe('a field that clears its outline gets the token ring back on focus', () => {

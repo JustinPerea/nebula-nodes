@@ -3931,6 +3931,12 @@ body.app-slava-restraint .model-node--text-surface .model-node__textarea:focus-v
   box-shadow: none !important;
 }
 
+/* The textarea fills the text card, so the card draws the keyboard focus ring. */
+body.app-slava-restraint .model-node--text-surface .model-node__card:has(.model-node__textarea:focus-visible) {
+  outline: var(--sr-focus-outline);
+  outline-offset: var(--sr-focus-offset);
+}
+
 body.app-slava-restraint .model-node--text-surface .model-node__textarea::placeholder {
   color: var(--sr-ink-light);
 }

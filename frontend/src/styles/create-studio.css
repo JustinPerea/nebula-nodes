@@ -152,6 +152,10 @@ body.app-slava-restraint .create-composer__prompt {
   line-height: 1.4;
   padding: 6px 6px 10px;
 }
+body.app-slava-restraint .create-composer__prompt::placeholder {
+  color: var(--sr-ink-light);
+  opacity: 1;
+}
 body.app-slava-restraint .create-composer__capability-note {
   margin: 0 6px 6px;
   color: var(--sr-ink-light);
@@ -182,7 +186,7 @@ body.app-slava-restraint .create-composer__generate {
   align-items: center;
   gap: 7px;
   background: var(--sr-accent);
-  color: #fff;
+  color: var(--sr-on-accent);
   border: none;
   border-radius: 10px;
   padding: 9px 18px;

@@ -2277,6 +2277,7 @@ export function ChatPanel() {
           <textarea
             ref={textareaRef}
             className="chat-panel__textarea"
+            aria-label="Message assistant"
             placeholder={connected ? 'Message…' : 'Connecting…'}
             value={input}
             onChange={(e) => setInput(e.target.value)}

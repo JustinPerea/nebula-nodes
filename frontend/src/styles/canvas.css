@@ -151,11 +151,12 @@ body.app-slava-restraint .react-flow__minimap {
 
 .selection-toolbar__button--primary {
   background: var(--sr-accent);
-  color: #fff;
+  color: var(--sr-on-accent);
 }
 
 .selection-toolbar__button--primary:hover:not(:disabled) {
   background: var(--sr-accent-hover);
+  color: var(--sr-on-accent);
 }
 
 /* Design, PR #114: a disabled Run is neutral; orange only ever
@@ -376,6 +377,9 @@ body.app-slava-restraint .react-flow__minimap {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .selection-toolbar {
+    animation: none;
+  }
   .canvas-hold-line {
     animation: notice-fade-in 180ms ease-out both;
   }

@@ -277,6 +277,7 @@ export function AssetsPanel() {
           className="assets-panel__search"
           value={query}
           placeholder={`Search ${tab}…`}
+          aria-label={`Search ${tab}`}
           onChange={(e) => setQuery(e.target.value)}
         />
 
