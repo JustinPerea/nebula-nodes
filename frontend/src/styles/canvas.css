@@ -200,14 +200,66 @@ body.app-slava-restraint .react-flow__minimap {
   }
 }
 
+@media (min-width: 701px) {
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar-panel.react-flow__panel {
+    left: calc(50% + (var(--workspace-dock-clearance, 0px) - var(--page-gutter, 16px)) / 2);
+    transform: translateX(-50%);
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar {
+    max-width: calc(100vw - var(--workspace-dock-clearance, 0px) - var(--page-gutter, 16px));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1200px) {
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar {
+    gap: 2px;
+    padding: 5px 6px 5px 10px;
+  }
+
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar__button,
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar__divider {
+    flex: 0 0 auto;
+  }
+
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar__button {
+    min-width: 34px;
+    padding-inline: 6px;
+  }
+
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar__button:not(.selection-toolbar__button--primary) span {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 940px) {
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar__button--primary .selection-toolbar__paid {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar { display: none; }
+}
+
 @media (max-width: 640px) {
-  .selection-toolbar-panel.react-flow__panel {
-    margin-top: 58px;
+  .selection-toolbar-panel.react-flow__panel.center {
+    margin-top: max(60px, var(--top-notice-clearance, 0px));
+    transform: translateX(-50%);
+    margin-left: 0;
+    margin-right: 0;
   }
 
   .selection-toolbar {
     gap: 1px;
-    padding-left: 8px;
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 5px 6px 5px 8px;
   }
 
   .selection-toolbar__button span,
@@ -216,8 +268,8 @@ body.app-slava-restraint .react-flow__minimap {
   }
 
   .selection-toolbar__button {
-    min-width: 36px;
-    padding-inline: 7px;
+    min-width: 32px;
+    padding-inline: 6px;
   }
 }
 /* Zoom level-of-detail: zoomed out past the threshold (CANVAS_LOD_ZOOM), hide

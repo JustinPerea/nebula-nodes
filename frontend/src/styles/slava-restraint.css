@@ -2589,7 +2589,7 @@ body.app-slava-restraint .panel-launcher:active {
 
 @media (max-width: 520px) {
   body.app-slava-restraint .toolbar {
-    max-width: calc(100vw - var(--sr-space-4, 16px));
+    max-width: calc(100vw - var(--sr-space-3, 12px) - var(--page-gutter, 16px) - var(--chat-launcher-size, 48px) - var(--sr-space-2, 8px));
     gap: 2px;
     padding: 5px 6px;
   }

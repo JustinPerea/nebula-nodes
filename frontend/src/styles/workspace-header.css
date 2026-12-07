@@ -99,6 +99,8 @@ body.app-slava-restraint .workspace-header.workspace-header--canvas {
   background: var(--sr-glass-raised);
   box-shadow: var(--sr-shadow-panel-sm);
   pointer-events: auto;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 40px;
   padding: 5px 10px 5px 16px;
 }
@@ -134,10 +136,59 @@ body.app-slava-restraint .editor-view--empty > .studio-offline-row[data-open='tr
 @media (prefers-reduced-motion: reduce) {
   body.app-slava-restraint .editor-view > .studio-offline-row { transition: none; }
 }
+@media (min-width: 701px) {
+  body.app-slava-restraint .canvas-tabs-wrap {
+    max-width: calc(100vw - 2 * var(--canvas-top-right-clearance, var(--page-gutter, 16px)));
+  }
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .canvas-tabs-wrap {
+    left: calc(50% + (var(--workspace-dock-clearance, 0px) - var(--canvas-top-right-clearance, var(--page-gutter, 16px))) / 2);
+    max-width: calc(100vw - var(--workspace-dock-clearance, 0px) - var(--canvas-top-right-clearance, var(--page-gutter, 16px)));
+  }
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .workspace-header.workspace-header--canvas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+@media (min-width: 701px) and (max-width: 1180px) {
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .workspace-header--canvas .project-workspace-controls__count {
+    display: none;
+  }
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .workspace-header--canvas .project-workspace-controls__name {
+    max-width: 120px;
+  }
+}
 @media (max-width: 700px) {
   body.app-slava-restraint .workspace-header__actions { justify-content: flex-start; }
-  body.app-slava-restraint .canvas-tabs-wrap { max-width: calc(100vw - 96px); }
-  body.app-slava-restraint .workspace-header.workspace-header--canvas { padding: 5px 10px; gap: 8px; }
+  body.app-slava-restraint .canvas-tabs-wrap {
+    left: 8px;
+    right: auto;
+    transform: none;
+    align-items: flex-start;
+    max-width: calc(100vw - 16px);
+  }
+  body.app-slava-restraint.agent-notes-reserved .canvas-tabs-wrap {
+    max-width: calc(100vw - 8px - var(--page-gutter, 16px) - var(--agent-notes-chip-w, 74px) - 8px);
+  }
+  body.app-slava-restraint .workspace-header.workspace-header--canvas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-height: 40px;
+    padding: 4px 6px;
+    gap: 6px;
+  }
+  body.app-slava-restraint .workspace-header--canvas .project-workspace-controls__name {
+    max-width: 58px;
+  }
+  body.app-slava-restraint .workspace-header--canvas .canvas-tabs__views {
+    gap: 2px;
+  }
+  body.app-slava-restraint .workspace-header--canvas .canvas-tabs__btn {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 11px;
+  }
 }
 
 /* The Updates corner: while the chip shows, the header keeps the

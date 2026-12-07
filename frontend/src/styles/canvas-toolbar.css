@@ -219,11 +219,92 @@ body.app-slava-restraint .toolbar__blocked {
   color: var(--sr-ink-light);
 }
 
-@media (max-width: 520px) {
-  body.app-slava-restraint .toolbar--grouped .toolbar__button {
+@media (min-width: 701px) {
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar {
+    left: calc(50% + (var(--workspace-dock-clearance, 0px) - (var(--page-gutter, 16px) + var(--chat-launcher-size, 48px) + 12px)) / 2);
+    max-width: calc(100vw - var(--workspace-dock-clearance, 0px) - var(--page-gutter, 16px) - var(--chat-launcher-size, 48px) - 12px);
+    box-sizing: border-box;
+  }
+
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__button--primary {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__button--primary > :is(svg, .toolbar__icon-slot, .toolbar__label) {
+    flex-shrink: 0;
+  }
+
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__run-paid {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1120px) {
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__button:not(.toolbar__button--icon):not(.toolbar__zoom-level) {
+    padding: 7px 8px !important;
+    gap: 5px;
+  }
+
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__run-paid {
+    max-width: 96px;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1020px) {
+  :root:has(.canvas-wrapper[data-dock="settings"]) body.app-slava-restraint .toolbar--grouped :is(.toolbar__zoom, .toolbar__divider--zoom) {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 920px) {
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped :is(.toolbar__zoom, .toolbar__divider--zoom) {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 820px) {
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__button--actions .toolbar__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 640px) {
+  body.app-slava-restraint .toolbar {
+    left: var(--sr-space-3, 12px);
+    right: auto;
+    transform: none;
+    max-width: calc(100vw - var(--sr-space-3, 12px) - var(--page-gutter, 16px) - var(--chat-launcher-size, 48px) - var(--sr-space-2, 8px));
+    box-sizing: border-box;
+  }
+
+  body.app-slava-restraint .toolbar--grouped .toolbar__button:not(.toolbar__button--icon):not(.toolbar__zoom-level) {
     min-height: 36px;
     padding: 7px 10px !important;
     gap: 5px;
+  }
+
+  body.app-slava-restraint .toolbar--grouped .toolbar__button--primary {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  body.app-slava-restraint .toolbar--grouped .toolbar__run-paid {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.app-slava-restraint .toolbar__actions-panel {
+    left: 0;
+    transform: none;
   }
 
   /* Phones pinch to zoom, and Fit view stays in the command palette (rail
