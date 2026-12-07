@@ -12,19 +12,21 @@ it.
 
 ## Install
 
-From a fresh clone on Linux or macOS. Needs Python 3.12, Node.js 22 or newer, and FFmpeg. SVG rendering needs the
-Cairo library.
+From a fresh clone on Linux or macOS. Needs Python 3.12, Node.js 22 or newer,
+and FFmpeg. SVG rendering needs the Cairo library.
 
 ```bash
 bash scripts/setup.sh
 ```
 
 It makes `backend/.venv` (Python 3.12) with `backend/requirements.txt`, runs
-`npm ci` in `frontend/`. On Debian or Ubuntu, as root or with passwordless
+`npm ci` in `frontend/`. It needs no API keys and is safe to run again. On
+Debian or Ubuntu, run as root or with `NEBULA_SETUP_SYSTEM=1` and passwordless
 sudo, it first installs whatever is missing of Python 3.12 (from the deadsnakes
-PPA where Ubuntu doesn't ship it), Node.js 22, FFmpeg and Cairo. It needs no
-API keys and is safe to run again. On a Factory cloud machine, set the Environment's repository setup
-script to `bash scripts/setup.sh`.
+PPA where Ubuntu doesn't ship it), Node.js 22, FFmpeg and Cairo. Otherwise it
+changes nothing outside the repository and names what is missing. On a
+Factory cloud machine, set the Environment's repository setup script to
+`NEBULA_SETUP_SYSTEM=1 bash scripts/setup.sh`.
 
 By hand, the same steps:
 
@@ -50,9 +52,12 @@ keys and no running servers. Paid generation needs the person's keys in
 `settings.json` (copy `settings.example.json`); don't start paid runs unless
 the person asks.
 
+Never drive the person's live canvas with the `nebula` CLI, and never touch
+their own Nebula instance, `~/.nebula` or ports 8000-8010.
+
 On a machine where someone already runs Nebula, start a second instance on
 other ports with a temp `HOME` and temp `NEBULA_SETTINGS_PATH`,
-`NEBULA_STATE_DIR` and `NEBULA_OUTPUT_ROOT`, and never touch ports 8000-8010.
+`NEBULA_STATE_DIR` and `NEBULA_OUTPUT_ROOT`.
 Recipe: [CONTRIBUTING.md](CONTRIBUTING.md#running-a-second-isolated-dev-instance).
 
 ## Test
@@ -76,8 +81,8 @@ npm --prefix frontend run check:ratchets            # tests that read source and
 - CI splits each suite in three: `NEBULA_TEST_SHARD=1/3` for the backend run,
   `npm --prefix frontend test -- --shard=1/3` for the frontend. Use the same to
   run a part.
-- `npm run lint` compares the internal-id baseline with `origin/main`, so the
-  clone needs `origin/main` fetched (`git fetch origin main`).
+- `npm run lint` compares the internal-id baseline with `origin/main` when the
+  clone has it; run `git fetch origin main` first so that comparison runs.
 - Run `check:ratchets` before pushing, docs-only changes included: it runs the
   wording, apostrophe, banned-phrase and similar scans that a changed-files run
   misses.
@@ -86,8 +91,12 @@ npm --prefix frontend run check:ratchets            # tests that read source and
   there with `HOME=$(mktemp -d)`.
 - On a cloud machine, run the suites one after another, not in parallel:
   tests that wait on timing fail when they compete for CPU.
-- A cloud machine that runs as root ignores file permissions; tests marked
-  `@pytest.mark.unprivileged` skip there.
+- A cloud machine that runs as root ignores file permissions. A test that
+  takes a file's permission away with chmod carries
+  `@pytest.mark.unprivileged` and skips as root; CI runs it as a normal user,
+  and `backend/tests/test_unprivileged_marker.py` fails on one left unmarked.
+- A cloud session may have no GitHub write access (a 403 on a push or PR
+  comment). Report results in the session itself.
 
 ## Layout
 
@@ -115,7 +124,9 @@ Edit the source and rerun its generator; never edit the output by hand.
 - Krea catalog nodes: `scripts/sync-krea-catalog.py`; never hand-edit them.
 - The node catalog lives twice: `frontend/src/constants/nodeDefinitions.ts` and
   `backend/data/node_definitions.json`. Change both;
-  `node scripts/check-node-contracts.mjs` checks they agree.
+  `node scripts/check-node-contracts.mjs` checks that both list the same node
+  ids, not that their params agree. `scripts/export-node-defs.ts` rewrites the
+  JSON from the TypeScript; see ARCHITECTURE.md's pitfalls before running it.
 
 ## Rules
 
@@ -127,15 +138,17 @@ Edit the source and rerun its generator; never edit the output by hand.
   code rules (provider routes, error copy, render scope, bundle budget).
 - Each change writes its decisions and surprises to its own notes file,
   `docs/notes/<YYYY-MM-DD>-<branch>.md` (the date the branch starts, `/` in
-  the branch name as `-`). The files in `docs/notes/legacy/` take no new
-  entries.
+  the branch name as `-`). The files in `docs/notes/legacy/` and the older
+  per-feature `docs/*-notes.md` files take no new entries.
 - A feature ships with agent access in the same PR: CLI and MCP tools, with
   propose or read-only tools for actions only the person may take.
 - Verify a provider's request shape and price against its own documentation
   before changing a handler; record a price you can't confirm as unconfirmed.
 - The repository is public. Never commit `settings.json`, `.env`, `*.db`,
   outputs or anything holding a key. Provider keys never go in `.env` or the
-  environment: the backend ignores them there.
+  environment: the backend ignores them there. The one exception is
+  `NEBULA_INJECTED_KEYS`, a JSON object that tests and hand-started backends
+  use.
 
 ## Before calling work done
 

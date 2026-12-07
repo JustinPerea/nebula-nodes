@@ -28,11 +28,25 @@ machine (a Factory Environment).
 - **Setup script.** `scripts/setup.sh` installs what CI installs from a fresh
   clone. Factory Environments run a repository setup script with no secrets,
   non-interactively, from the repo root, so it needs no keys, asks nothing and
-  can rerun. On Debian or Ubuntu, as root or with passwordless sudo, it installs
-  what is missing: Python 3.12 (deadsnakes PPA on Ubuntu releases without it),
-  Node.js 22 (the nodejs.org build, pinned to 22.23.5 and checked against its
-  SHA-256, into /usr/local), FFmpeg and Cairo. Elsewhere it says what is missing.
+  can rerun. On Debian or Ubuntu, run as root or with `NEBULA_SETUP_SYSTEM=1`
+  and passwordless sudo, it installs what is missing: Python 3.12 (deadsnakes
+  PPA on Ubuntu releases without it), Node.js 22 (the nodejs.org build, pinned
+  to 22.23.5 and checked against its SHA-256, into /usr/local), FFmpeg and
+  Cairo. Otherwise it changes nothing outside the repository and says what is
+  missing. Factory's machine runs as a sudo user, not root, so its setup script
+  is `NEBULA_SETUP_SYSTEM=1 bash scripts/setup.sh`.
   The fresh reader found the first version's gaps: no Node install, no Python
   3.12 on 22.04, a Cairo check that `grep -q` under `pipefail` could fail, and a
-  `DEBIAN_FRONTEND` that sudo dropped.
+  `DEBIAN_FRONTEND` that sudo dropped. The final review found that any sudo
+  user's own Ubuntu machine would get system packages without asking (hence
+  the variable) and that `brew --prefix cairo` succeeds when Cairo isn't
+  installed (now `--installed`).
+- **Final review, other fixes.** AGENTS.md again says never to drive the
+  person's live canvas or touch `~/.nebula` and ports 8000-8010, names the
+  unprivileged-marker test and a cloud session without GitHub write access,
+  keeps the older `docs/*-notes.md` files closed to new entries, names
+  `NEBULA_INJECTED_KEYS` as the one environment key path, and says
+  check-node-contracts compares node ids only. CONTRIBUTING has the hand-run
+  cloud hook. Four pointers at removed desktop files or at rules that moved to
+  docs/CONVENTIONS.md are fixed.
 - **Node version.** README said Node 24; CI uses 22. The docs now say 22 or newer.

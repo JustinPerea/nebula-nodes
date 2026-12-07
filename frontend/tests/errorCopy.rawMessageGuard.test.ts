@@ -22,7 +22,7 @@
  * general line. A line written in the browser is thrown as a FailureNotice,
  * so it survives that mapping. A site whose message is never shown, or is
  * known to be written, goes in ALLOWED with its reason; an entry that no
- * longer matches fails too, so the list stays true. AGENTS.md has the rule.
+ * longer matches fails too, so the list stays true. docs/CONVENTIONS.md has the rule.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

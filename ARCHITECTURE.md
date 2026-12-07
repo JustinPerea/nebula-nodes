@@ -68,7 +68,9 @@ runs are never capped.
   person's provider accounts are billed directly. Keys are read from
   `settings.json` (or Settings in the app), never from the shell environment:
   `devserver.py` drops provider key variables such as `OPENAI_API_KEY` from the
-  backend's environment so a stray export can't spend money.
+  backend's environment so a stray export can't spend money. Tests and
+  hand-started backends can pass keys in `NEBULA_INJECTED_KEYS`, a JSON object;
+  that variable is the only exception.
 - **React Flow and Zustand, with node state in `node.data`.** The canvas library
   handles drag, connect, pan and zoom. Keeping each node's runtime state with
   the node makes saving a graph a plain JSON write and keeps re-renders to the
@@ -90,13 +92,15 @@ runs are never capped.
   `frontend/src/lib/errorCopy.ts`). Tests count the raises without a line.
 - **Notes per change.** Each branch writes its decisions to
   `docs/notes/<date>-<branch>.md`. One shared notes file made every open PR
-  conflict whenever another merged; the old shared files are in
-  `docs/notes/legacy/`.
+  conflict whenever another merged. The old shared files are in
+  `docs/notes/legacy/`, and the older per-feature `docs/*-notes.md` files stay
+  where they are; neither takes new entries.
 
 ## Pitfalls that keep biting
 
 - **Two node registries.** The TypeScript and JSON catalogs must change
-  together. `scripts/export-node-defs.ts` regenerates the JSON from the
+  together; `check-node-contracts.mjs` compares only their node ids.
+  `scripts/export-node-defs.ts` regenerates the JSON from the
   TypeScript but undoes JSON-only fixes on four nodes (`gemini-tts`, `veo-3`,
   `gemini-omni-flash`, `quiver-arrow-generate`), so read its diff.
 - **Generated files.** `docs/MODEL_REFERENCE.md`, the route tables and the Krea

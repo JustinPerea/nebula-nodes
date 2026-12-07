@@ -5,15 +5,19 @@
 # Run it from anywhere: bash scripts/setup.sh
 #
 # It is the repository setup script for a cloud machine (a Factory
-# Environment's "Repository setup script" is `bash scripts/setup.sh`). It
-# needs no API keys, asks nothing, and can run again safely: an existing
-# Python 3.12 venv is reused, and npm ci reinstalls from the lockfile.
+# Environment's "Repository setup script" is
+# `NEBULA_SETUP_SYSTEM=1 bash scripts/setup.sh`). It needs no API keys, asks
+# nothing, and can run again safely: an existing Python 3.12 venv is reused,
+# and npm ci reinstalls from the lockfile.
 #
-# On Debian or Ubuntu as root or with passwordless sudo it also installs what
-# is missing: Python 3.12 (from the deadsnakes PPA on Ubuntu releases that
-# don't ship it), Node.js 22 (the official nodejs.org build, pinned and
+# System packages: on Debian or Ubuntu, run as root, or with
+# NEBULA_SETUP_SYSTEM=1 and passwordless sudo, it also installs what is
+# missing: Python 3.12 (from the deadsnakes PPA on Ubuntu releases that don't
+# ship it), Node.js 22 (the official nodejs.org build, pinned and
 # checksum-verified, into /usr/local), FFmpeg and the Cairo library (cairosvg
-# needs it). Elsewhere it names what to install and stops.
+# needs it). Without that it changes nothing outside the repository: it names
+# what to install and stops. So a developer's own machine is never changed
+# unless they ask.
 #
 # Don't run it under a running dev server: npm ci empties
 # frontend/node_modules first.
@@ -27,7 +31,8 @@ fail() { printf 'setup: %s\n' "$*" >&2; exit 1; }
 
 can_apt() {
   [ "$(uname -s)" = "Linux" ] && command -v apt-get >/dev/null 2>&1 &&
-    { [ "$(id -u)" = "0" ] || sudo -n true 2>/dev/null; }
+    { [ "$(id -u)" = "0" ] ||
+      { [ "${NEBULA_SETUP_SYSTEM:-}" = "1" ] && sudo -n true 2>/dev/null; }; }
 }
 as_root() {
   if [ "$(id -u)" = "0" ]; then "$@"; else sudo -n "$@"; fi
@@ -39,8 +44,9 @@ apt_install() {
 py_version() { "$1" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null; }
 has_cairo() {
   if [ "$(uname -s)" = "Darwin" ]; then
-    # Homebrew's cairo; cairosvg finds it in Homebrew's lib.
-    command -v brew >/dev/null 2>&1 && brew --prefix cairo >/dev/null 2>&1
+    # Homebrew's cairo; cairosvg finds it in Homebrew's lib. Without
+    # --installed, brew --prefix succeeds for a formula that isn't installed.
+    command -v brew >/dev/null 2>&1 && brew --prefix --installed cairo >/dev/null 2>&1
   else
     # Read the cache first: grep -q closing the pipe early would fail it under pipefail.
     local cache
@@ -109,9 +115,19 @@ for candidate in python3.12 python3; do
     break
   fi
 done
-[ -n "$python" ] || fail "Python 3.12 is required (CI uses 3.12). Install it (macOS: brew install python@3.12; Ubuntu: apt-get install python3.12 python3.12-venv) and run this again."
+sys_hint=""
+if [ "$(uname -s)" = "Linux" ] && ! can_apt; then
+  sys_hint=" Or run this again with NEBULA_SETUP_SYSTEM=1 to let it install system packages with sudo."
+fi
+[ -n "$python" ] || fail "Python 3.12 is required (CI uses 3.12). Install it (macOS: brew install python@3.12; Ubuntu: apt-get install python3.12 python3.12-venv) and run this again.$sys_hint"
 
-node_ok || fail "Node.js 22 or newer is required (CI uses 22); this machine has $(node --version 2>/dev/null || echo none). Install it and run this again."
+if ! node_ok; then
+  first=$(command -v node 2>/dev/null || true)
+  if [ -n "$first" ] && [ "$first" != /usr/local/bin/node ] && [ -x /usr/local/bin/node ]; then
+    fail "Node.js 22 or newer is required (CI uses 22). $first is $(node --version) and comes before /usr/local/bin/node on PATH; put Node 22 first and run this again."
+  fi
+  fail "Node.js 22 or newer is required (CI uses 22); this machine has $(node --version 2>/dev/null || echo none). Install it and run this again.$sys_hint"
+fi
 
 command -v ffmpeg >/dev/null 2>&1 || say "warning: ffmpeg isn't on PATH. Video nodes and some backend tests need ffmpeg and ffprobe (macOS: brew install ffmpeg)."
 has_cairo || say "warning: the Cairo library wasn't found. SVG rendering (cairosvg) needs it (macOS: brew install cairo; Ubuntu: apt-get install libcairo2)."

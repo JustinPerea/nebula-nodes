@@ -6,6 +6,10 @@ Status: plan only, no code yet. Written 2026-10-14. Hermes facts were checked ag
 (`hermes --version`: v0.21.6+155.g05df038). The API server files differ between the two only in type
 annotations, and `api-server.md` is identical. Sources are listed at the end; `[S1]` and so on point there.
 
+> **2026-12-06:** the desktop app this plan names (`desktop/credentials.mjs`, the sidecar env strip)
+> is now on the `archive/desktop-v1` branch, and the desktop app is being rebuilt from scratch. Read
+> the desktop steps as reference for the new app, not as files to change.
+
 ```mermaid
 flowchart LR
   P["Chat panel<br/>(person token on every send)"] -->|"/ws/chat send<br/>agent: personal:hermes"| N["Nebula backend<br/>GatewaySession"]

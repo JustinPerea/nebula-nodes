@@ -36,8 +36,13 @@ A Claude Code cloud session installs the backend and frontend dependencies at
 start, through `.claude/settings.json`, which runs
 `scripts/cloud-session-setup.mjs` and, in a Linux cloud session,
 `scripts/cloud-session-setup.sh`, so the checks above run there as written. The
-script does nothing outside the cloud. Other cloud machines (a Factory
-Environment, for one) run `bash scripts/setup.sh` as their setup step.
+script does nothing outside the cloud. A cloud session with several
+repositories, or a project's cloud thread, doesn't run repository hooks: there,
+run `CLAUDE_CODE_REMOTE=true bash scripts/cloud-session-setup.sh` by hand from
+the repository root, and start each backend command with the `export PATH=...`
+it prints (or call `backend/.venv/bin/python` directly). Other cloud machines (a Factory
+Environment, for one) run `NEBULA_SETUP_SYSTEM=1 bash scripts/setup.sh` as their
+setup step; the variable lets it install missing system packages with sudo.
 [AGENTS.md](AGENTS.md#test) says which checks belong where.
 
 Document any check you could not run rather than reporting it as passed.
