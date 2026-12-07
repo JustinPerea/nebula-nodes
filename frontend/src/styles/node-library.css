@@ -8,7 +8,7 @@ body.app-slava-restraint .workspace-dock-panel.panel.panel--library {
   --workspace-dock-panel-top: clamp(
     var(--workspace-dock-top),
     calc(var(--workspace-dock-origin-y, 50dvh) - var(--workspace-rail-button) / 2 - var(--workspace-rail-pad) - 1px),
-    calc(100dvh - var(--workspace-dock-top) - var(--node-library-home-height, 100dvh))
+    calc(100dvh - var(--workspace-dock-bottom) - var(--node-library-home-height, 100dvh))
   );
   top: var(--workspace-dock-panel-top) !important;
 }
@@ -16,7 +16,7 @@ body.app-slava-restraint .workspace-dock-panel.panel.panel--library {
 /* The type menu fits its contents. */
 body.app-slava-restraint .workspace-dock-panel.panel.panel--library.node-library--home {
   bottom: auto !important;
-  max-height: calc(100dvh - 32px) !important;
+  max-height: calc(100dvh - var(--workspace-dock-top) - var(--workspace-dock-bottom)) !important;
 }
 
 body.app-slava-restraint .node-library__home {
@@ -145,12 +145,6 @@ body.app-slava-restraint :is(.node-library__type, .node-library__all, .node-libr
 body.app-slava-restraint :is(.node-library__type, .node-library__all, .node-library__back, .node-library__all-link):focus-visible {
   outline: var(--sr-focus-outline);
   outline-offset: var(--sr-focus-offset);
-}
-
-@media (max-width: 700px) {
-  body.app-slava-restraint .workspace-dock-panel.panel.panel--library.node-library--home {
-    max-height: calc(100dvh - var(--workspace-dock-top) - var(--chat-launcher-bottom, 24px) - var(--chat-launcher-size, 48px) - 12px) !important;
-  }
 }
 
 @media (max-height: 450px) {

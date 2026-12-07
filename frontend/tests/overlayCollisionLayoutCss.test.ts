@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 const stylesDir = join(__dirname, '../src/styles');
 const layoutsCss = readFileSync(join(stylesDir, 'layouts.css'), 'utf8');
 const railCss = readFileSync(join(stylesDir, 'workspace-rail.css'), 'utf8');
+const nodeLibraryCss = readFileSync(join(stylesDir, 'node-library.css'), 'utf8');
 const headerCss = readFileSync(join(stylesDir, 'workspace-header.css'), 'utf8');
 const canvasCss = readFileSync(join(stylesDir, 'canvas.css'), 'utf8');
 const toolbarCss = readFileSync(join(stylesDir, 'canvas-toolbar.css'), 'utf8');
@@ -35,10 +36,18 @@ describe('mobile canvas overlay clearance', () => {
     expect(narrow).toMatch(/--agent-notes-chip-top:\s*12px/);
   });
 
-  it('starts the mobile left-dock drawer below the Updates chip and ends it above the bottom controls', () => {
+  it('starts mobile left-dock drawers below the Updates chip and ends them above the bottom controls via --workspace-dock-bottom', () => {
+    expect(railCss).toMatch(/--workspace-dock-bottom:\s*16px;/);
+    expect(railCss).toMatch(/bottom:\s*var\(--workspace-dock-bottom\)\s*!important;/);
+
     const mobile = mediaBlock(railCss, '@media (max-width: 700px)');
     expect(mobile).toMatch(/--workspace-dock-top:\s*calc\(var\(--agent-notes-chip-top,\s*12px\)\s*\+\s*var\(--agent-notes-chip-h,\s*40px\)\s*\+\s*8px\)/);
-    expect(mobile).toMatch(/bottom:\s*calc\(var\(--chat-launcher-bottom,\s*24px\)\s*\+\s*var\(--chat-launcher-size,\s*48px\)\s*\+\s*12px\)\s*!important/);
+    expect(mobile).toMatch(/body\.app-slava-restraint\s*\{[\s\S]*--workspace-dock-bottom:\s*calc\(var\(--chat-launcher-bottom,\s*24px\)\s*\+\s*var\(--chat-launcher-size,\s*48px\)\s*\+\s*12px\)/);
+  });
+
+  it('clamps the Add Nodes home drawer top and max-height with --workspace-dock-bottom so it clears the mobile bottom bar', () => {
+    expect(nodeLibraryCss).toMatch(/calc\(100dvh - var\(--workspace-dock-bottom\) - var\(--node-library-home-height,\s*100dvh\)\)/);
+    expect(nodeLibraryCss).toMatch(/max-height:\s*calc\(100dvh - var\(--workspace-dock-top\) - var\(--workspace-dock-bottom\)\)\s*!important;/);
   });
 
   it('left-aligns the canvas header and reserves space for the Updates chip on narrow viewports', () => {
@@ -57,6 +66,7 @@ describe('mobile canvas overlay clearance', () => {
   it('keeps the bottom toolbar clear of the chat launcher at <= 640px and <= 520px', () => {
     const mobileToolbar = mediaBlock(toolbarCss, '@media (max-width: 640px)');
     expect(mobileToolbar).toMatch(/\.toolbar\s*\{[\s\S]*left:\s*var\(--sr-space-3,\s*12px\);[\s\S]*transform:\s*none;[\s\S]*var\(--chat-launcher-size/);
+    expect(mobileToolbar).toMatch(/\.toolbar__button:not\(\.toolbar__button--icon\):not\(\.toolbar__zoom-level\)/);
 
     const narrowSlava = mediaBlock(slavaCss, '@media (max-width: 520px)');
     expect(narrowSlava).toMatch(/body\.app-slava-restraint \.toolbar\s*\{[\s\S]*var\(--chat-launcher-size/);
@@ -71,10 +81,12 @@ describe('desktop and compact left-dock clearance', () => {
     expect(selectionToolbarTsx).toMatch(/\[nodes, offline, hasSelection, leftDock\]/);
   });
 
-  it('computes --workspace-dock-clearance for standard docks and the wider Settings dock at >= 701px', () => {
+  it('computes --workspace-dock-clearance for standard docks and the responsive Settings dock at >= 701px', () => {
+    expect(railCss).toMatch(/--settings-dock-width:\s*clamp\(280px,\s*40vw,\s*400px\);/);
     const desktop = mediaBlock(railCss, '@media (min-width: 701px)');
+    expect(desktop).toMatch(/body \.workspace-dock-panel\.panel\.panel--settings\s*\{[\s\S]*--workspace-dock-width:\s*var\(--settings-dock-width\)/);
     expect(desktop).toMatch(/:root:has\(\.canvas-wrapper\[data-dock-open="true"\]\)\s*\{[\s\S]*--workspace-dock-clearance:\s*calc\(var\(--workspace-dock-left\)\s*\+\s*var\(--workspace-dock-width\)\s*\+\s*12px\)/);
-    expect(desktop).toMatch(/:root:has\(\.canvas-wrapper\[data-dock="settings"\]\)\s*\{[\s\S]*--workspace-dock-clearance:\s*calc\(var\(--workspace-dock-left\)\s*\+\s*400px\s*\+\s*12px\)/);
+    expect(desktop).toMatch(/:root:has\(\.canvas-wrapper\[data-dock="settings"\]\)\s*\{[\s\S]*--workspace-dock-clearance:\s*calc\(var\(--workspace-dock-left\)\s*\+\s*var\(--settings-dock-width\)\s*\+\s*12px\)/);
   });
 
   it('shifts and clamps the canvas header, selection toolbar, and bottom toolbar away from an open left dock', () => {
@@ -85,7 +97,25 @@ describe('desktop and compact left-dock clearance', () => {
     expect(desktopSelection).toMatch(/\.canvas-wrapper\[data-dock-open="true"\] \.selection-toolbar-panel\.react-flow__panel\s*\{[\s\S]*--workspace-dock-clearance[\s\S]*transform:\s*translateX\(-50%\);/);
     expect(desktopSelection).toMatch(/\.canvas-wrapper\[data-dock-open="true"\] \.selection-toolbar\s*\{[\s\S]*--workspace-dock-clearance/);
 
+    const compactSelection = mediaBlock(canvasCss, '@media (min-width: 701px) and (max-width: 1200px)');
+    expect(compactSelection).toMatch(/\.selection-toolbar__button,[\s\S]*flex:\s*0 0 auto;/);
+
     const desktopToolbar = mediaBlock(toolbarCss, '@media (min-width: 701px)');
     expect(desktopToolbar).toMatch(/:root:has\(\.canvas-wrapper\[data-dock-open="true"\]\) body\.app-slava-restraint \.toolbar\s*\{[\s\S]*--workspace-dock-clearance[\s\S]*max-width:/);
+    expect(desktopToolbar).toMatch(/\.toolbar__button--primary > :is\(svg,\s*\.toolbar__icon-slot,\s*\.toolbar__label\)\s*\{[\s\S]*flex-shrink:\s*0;/);
+  });
+
+  it('compacts the bottom toolbar cleanly at narrow desktop widths without overriding icon/zoom padding', () => {
+    const padBand = mediaBlock(toolbarCss, '@media (min-width: 701px) and (max-width: 1120px)');
+    expect(padBand).toMatch(/\.toolbar__button:not\(\.toolbar__button--icon\):not\(\.toolbar__zoom-level\)/);
+
+    const settingsZoomBand = mediaBlock(toolbarCss, '@media (min-width: 701px) and (max-width: 1020px)');
+    expect(settingsZoomBand).toMatch(/data-dock="settings"[\s\S]*:is\(\.toolbar__zoom,\s*\.toolbar__divider--zoom\)\s*\{[\s\S]*display:\s*none;/);
+
+    const dockZoomBand = mediaBlock(toolbarCss, '@media (min-width: 701px) and (max-width: 920px)');
+    expect(dockZoomBand).toMatch(/data-dock-open="true"[\s\S]*:is\(\.toolbar__zoom,\s*\.toolbar__divider--zoom\)\s*\{[\s\S]*display:\s*none;/);
+
+    const narrowActionsBand = mediaBlock(toolbarCss, '@media (min-width: 701px) and (max-width: 820px)');
+    expect(narrowActionsBand).toMatch(/\.toolbar__button--actions \.toolbar__label\s*\{[\s\S]*clip-path:\s*inset\(50%\);/);
   });
 });

@@ -11,8 +11,10 @@
   --workspace-rail-rest-scale: 0.85;
   --workspace-dock-gap: 8px;
   --workspace-dock-top: 16px;
+  --workspace-dock-bottom: 16px;
   --workspace-dock-left: calc(var(--workspace-rail-left) + var(--workspace-rail-width) + var(--workspace-dock-gap));
   --workspace-dock-width: clamp(280px, 24vw, 360px);
+  --settings-dock-width: clamp(280px, 40vw, 400px);
   --workspace-dock-clearance: 0px;
   /* Springs sampled as linear() easings. Rail: k 500, c 36 (~1% overshoot, 320ms).
      Dock: k 380, c 30 (~2% overshoot, 420ms), the same spring as the project toast. */
@@ -178,7 +180,7 @@ body .workspace-dock-panel.panel {
   position: fixed !important;
   top: var(--workspace-dock-top) !important;
   right: auto !important;
-  bottom: 16px !important;
+  bottom: var(--workspace-dock-bottom) !important;
   left: var(--workspace-dock-left) !important;
   width: var(--workspace-dock-width) !important;
   min-width: min(280px, calc(100vw - var(--workspace-dock-left) - 16px)) !important;
@@ -198,7 +200,7 @@ body .workspace-dock-panel .panel__header {
    other drawers do, so it gets a steady width instead of 24vw. */
 @media (min-width: 701px) {
   body .workspace-dock-panel.panel.panel--settings {
-    --workspace-dock-width: 400px;
+    --workspace-dock-width: var(--settings-dock-width);
   }
 
   :root:has(.canvas-wrapper[data-dock-open="true"]) {
@@ -206,7 +208,7 @@ body .workspace-dock-panel .panel__header {
   }
 
   :root:has(.canvas-wrapper[data-dock="settings"]) {
-    --workspace-dock-clearance: calc(var(--workspace-dock-left) + 400px + 12px);
+    --workspace-dock-clearance: calc(var(--workspace-dock-left) + var(--settings-dock-width) + 12px);
   }
 }
 
@@ -284,13 +286,18 @@ body.app-slava-restraint .workspace-rail__item--active:not(.workspace-rail__item
     --workspace-rail-pad: 4px;
     --workspace-dock-gap: 8px;
     --workspace-dock-top: calc(var(--agent-notes-chip-top, 12px) + var(--agent-notes-chip-h, 40px) + 8px);
+    --workspace-dock-bottom: calc(var(--chat-launcher-bottom, 24px) + var(--chat-launcher-size, 48px) + 12px);
     --workspace-dock-width: calc(100vw - var(--workspace-dock-left) - 8px);
+  }
+
+  body.app-slava-restraint {
+    --workspace-dock-bottom: calc(var(--chat-launcher-bottom, 24px) + var(--chat-launcher-size, 48px) + 12px);
   }
 
   .workspace-rail__item:focus-visible { outline-offset: -2px; }
 
   body .workspace-dock-panel.panel {
-    bottom: calc(var(--chat-launcher-bottom, 24px) + var(--chat-launcher-size, 48px) + 12px) !important;
+    bottom: var(--workspace-dock-bottom) !important;
     min-width: 0 !important;
     max-width: var(--workspace-dock-width) !important;
   }

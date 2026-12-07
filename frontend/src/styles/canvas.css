@@ -220,12 +220,23 @@ body.app-slava-restraint .react-flow__minimap {
     padding: 5px 6px 5px 10px;
   }
 
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar__button,
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar__divider {
+    flex: 0 0 auto;
+  }
+
   .canvas-wrapper[data-dock-open="true"] .selection-toolbar__button {
     min-width: 34px;
     padding-inline: 6px;
   }
 
   .canvas-wrapper[data-dock-open="true"] .selection-toolbar__button:not(.selection-toolbar__button--primary) span {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 940px) {
+  .canvas-wrapper[data-dock-open="true"] .selection-toolbar__button--primary .selection-toolbar__paid {
     display: none;
   }
 }

@@ -225,18 +225,54 @@ body.app-slava-restraint .toolbar__blocked {
     max-width: calc(100vw - var(--workspace-dock-clearance, 0px) - var(--page-gutter, 16px) - var(--chat-launcher-size, 48px) - 12px);
     box-sizing: border-box;
   }
+
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__button--primary {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__button--primary > :is(svg, .toolbar__icon-slot, .toolbar__label) {
+    flex-shrink: 0;
+  }
+
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__run-paid {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 @media (min-width: 701px) and (max-width: 1120px) {
-  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__button {
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__button:not(.toolbar__button--icon):not(.toolbar__zoom-level) {
     padding: 7px 8px !important;
     gap: 5px;
   }
 
   :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__run-paid {
     max-width: 96px;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1020px) {
+  :root:has(.canvas-wrapper[data-dock="settings"]) body.app-slava-restraint .toolbar--grouped :is(.toolbar__zoom, .toolbar__divider--zoom) {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 920px) {
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped :is(.toolbar__zoom, .toolbar__divider--zoom) {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 820px) {
+  :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__button--actions .toolbar__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
     overflow: hidden;
-    text-overflow: ellipsis;
+    clip-path: inset(50%);
   }
 }
 
@@ -249,7 +285,7 @@ body.app-slava-restraint .toolbar__blocked {
     box-sizing: border-box;
   }
 
-  body.app-slava-restraint .toolbar--grouped .toolbar__button {
+  body.app-slava-restraint .toolbar--grouped .toolbar__button:not(.toolbar__button--icon):not(.toolbar__zoom-level) {
     min-height: 36px;
     padding: 7px 10px !important;
     gap: 5px;
