@@ -3,7 +3,7 @@
 How Nebula Nodes fits together, why it is built this way, and the mistakes that
 keep coming back. Read [AGENTS.md](AGENTS.md) first for commands and rules.
 
-## What it is
+## Overview
 
 Nebula Nodes is a local AI creation studio. You place nodes on a canvas, wire
 typed ports together (Text, Image, Video, Audio, SVG, 3D, Moodboard and more),
@@ -17,7 +17,9 @@ plus a managed backend process) is on the
 [`archive/desktop-v1`](https://github.com/JustinPerea/nebula-nodes/tree/archive/desktop-v1)
 branch, for reference only. Some code comments still name its files
 (`desktop/sidecar.mjs`, `desktop/preload.cjs`, `desktop/paths.mjs`); those
-files are on that branch.
+files are on that branch. Docs that describe "the desktop app", "the packaged
+app" or Nebula.app (parts of `docs/MCP-SETUP.md`, `docs/macos-desktop/`)
+describe that attempt.
 
 ## The parts
 
@@ -31,7 +33,7 @@ files are on that branch.
 | Contracts | `docs/contracts/`, `contracts/fixtures/` | Platform-neutral specs of the node shape, handler patterns and studio APIs, plus golden request and response bytes that backend tests compare against. |
 | Agent skills | `.agents/skills/`, `skills/nebula/` | Provider skills for Nebula's in-app chats, and the `nebula` CLI skill for agents outside Nebula. |
 
-### A run, end to end
+### How a run executes
 
 1. The frontend serializes the graph and POSTs it to `/api/execute` (or
    `/api/execute-node` for one node).
@@ -49,7 +51,7 @@ files are on that branch.
 5. Outputs are files under the output root (default `output/`), with run
    history and a cache that lets a partial run skip unchanged upstream nodes.
 
-### Who is acting: the person or an agent
+### Person and agent access
 
 The backend prints a link with a person token when it starts
 (`backend/devserver.py`). Only a tab opened from that link counts as the
@@ -78,7 +80,7 @@ runs are never capped.
   validation errors; the socket carries progress only.
 - **One node per model, with a `routes` table.** A model sold by several
   providers is one node with a provider switcher, the maker's own API first.
-  Auto never silently switches providers; the run stops and names the routes
+  Auto never switches providers on its own; the run stops and names the routes
   that could run it. See `docs/PROVIDER-ROUTES.md`.
 - **Agents use the canvas's own doors.** The CLI and MCP tools call the same
   HTTP API the frontend does, so what an agent can do and what the person sees

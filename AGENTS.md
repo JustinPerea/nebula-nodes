@@ -10,9 +10,9 @@ The desktop app is being rebuilt from scratch. The previous attempt is on the
 `archive/desktop-v1` branch, for reference only; nothing on `main` depends on
 it.
 
-## Install (fresh clone, Linux or macOS)
+## Install
 
-Needs Python 3.12, Node.js 22 or newer, and FFmpeg. SVG rendering needs the
+From a fresh clone on Linux or macOS. Needs Python 3.12, Node.js 22 or newer, and FFmpeg. SVG rendering needs the
 Cairo library.
 
 ```bash
@@ -20,9 +20,10 @@ bash scripts/setup.sh
 ```
 
 It makes `backend/.venv` (Python 3.12) with `backend/requirements.txt`, runs
-`npm ci` in `frontend/`, and on Debian or Ubuntu with passwordless sudo installs
-missing Python 3.12, FFmpeg and Cairo. It needs no API keys and is safe to run
-again. On a Factory cloud machine, set the Environment's repository setup
+`npm ci` in `frontend/`. On Debian or Ubuntu, as root or with passwordless
+sudo, it first installs whatever is missing of Python 3.12 (from the deadsnakes
+PPA where Ubuntu doesn't ship it), Node.js 22, FFmpeg and Cairo. It needs no
+API keys and is safe to run again. On a Factory cloud machine, set the Environment's repository setup
 script to `bash scripts/setup.sh`.
 
 By hand, the same steps:
@@ -56,7 +57,8 @@ Recipe: [CONTRIBUTING.md](CONTRIBUTING.md#running-a-second-isolated-dev-instance
 
 ## Test
 
-The same checks CI runs (`.github/workflows/ci.yml`), from the repository root:
+CI's checks (`.github/workflows/ci.yml`), plus `check:ratchets`, which CI
+doesn't run. From the repository root:
 
 ```bash
 (cd backend && .venv/bin/python -m pytest)          # backend
@@ -71,6 +73,11 @@ npm --prefix frontend run check:ratchets            # tests that read source and
 
 - Focused runs: `(cd backend && .venv/bin/python -m pytest tests/test_x.py)` and
   `npm --prefix frontend test -- tests/x.test.ts`.
+- CI splits each suite in three: `NEBULA_TEST_SHARD=1/3` for the backend run,
+  `npm --prefix frontend test -- --shard=1/3` for the frontend. Use the same to
+  run a part.
+- `npm run lint` compares the internal-id baseline with `origin/main`, so the
+  clone needs `origin/main` fetched (`git fetch origin main`).
 - Run `check:ratchets` before pushing, docs-only changes included: it runs the
   wording, apostrophe, banned-phrase and similar scans that a changed-files run
   misses.
@@ -98,7 +105,9 @@ npm --prefix frontend run check:ratchets            # tests that read source and
 - `.agents/skills/` (skills for Nebula's own chats) and `skills/nebula/` (the
   CLI skill for outside agents).
 
-## Generated files: edit the source, then regenerate
+## Generated files
+
+Edit the source and rerun its generator; never edit the output by hand.
 
 - `docs/MODEL_REFERENCE.md`: `node scripts/generate-model-reference.mjs`.
 - Route tables: `backend/.venv/bin/python scripts/generate-route-tables.py`

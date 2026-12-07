@@ -9,7 +9,7 @@ repository conventions and [the quickstart](README.md#quickstart) for setup.
 Run commands from the repository root, using the installed dependencies:
 
 ```bash
-backend/.venv/bin/python -m pytest -o pythonpath=backend backend/tests
+(cd backend && .venv/bin/python -m pytest)
 npm --prefix frontend test
 npm --prefix frontend run lint
 npm --prefix frontend run build

@@ -28,6 +28,11 @@ machine (a Factory Environment).
 - **Setup script.** `scripts/setup.sh` installs what CI installs from a fresh
   clone. Factory Environments run a repository setup script with no secrets,
   non-interactively, from the repo root, so it needs no keys, asks nothing and
-  can rerun. On Debian or Ubuntu with passwordless sudo it installs missing
-  Python 3.12, FFmpeg and Cairo; elsewhere it says what is missing.
+  can rerun. On Debian or Ubuntu, as root or with passwordless sudo, it installs
+  what is missing: Python 3.12 (deadsnakes PPA on Ubuntu releases without it),
+  Node.js 22 (the nodejs.org build, pinned to 22.23.5 and checked against its
+  SHA-256, into /usr/local), FFmpeg and Cairo. Elsewhere it says what is missing.
+  The fresh reader found the first version's gaps: no Node install, no Python
+  3.12 on 22.04, a Cairo check that `grep -q` under `pipefail` could fail, and a
+  `DEBIAN_FRONTEND` that sudo dropped.
 - **Node version.** README said Node 24; CI uses 22. The docs now say 22 or newer.
