@@ -9,10 +9,12 @@ because dates written into them had passed.
   From GitHub's "Events that trigger workflows" page (read 2026-12-06): a
   failed scheduled run emails the person who last changed the cron line, and
   in a public repository schedules turn off after 60 days with no activity;
-  re-enable them from the Actions tab. The weekly run has its own concurrency
-  group. Sharing main's group, it would cancel a push's run on main (a
-  cancelled check on that commit) or be cancelled by one; the finder review
-  caught that.
+  re-enable them from the Actions tab. Weekly and by-hand runs get their own
+  concurrency group; pushes and pull requests keep one group per ref, as
+  before. Sharing main's group, a weekly or by-hand run on main would cancel a
+  push's run (a cancelled check on that commit) or be cancelled by one. The
+  finder review caught it for the schedule, the final review for
+  `workflow_dispatch`.
 - **Fixed day in tests.** `backend/tests/conftest.py`'s
   `fixed_day_for_route_retirement` now also pins `retired_nodes._today` (as a
   `date`) at 2026-11-30, beside `node_route._today`. Every retired-model
@@ -24,7 +26,8 @@ because dates written into them had passed.
   the build drops it; `check-dev-only-code.mjs`, part of `npm run build`, now
   fails the build if `__nebulaRetirementDay` reaches a built asset. `idolRound12.test.ts` no longer fakes `Date` for this.
 - **Guards.** `backend/tests/test_fixed_test_day.py` fails if the conftest pin
-  stops covering either hook. A `directRoute.test.ts` test checks the
+  stops covering either hook, or if `frontend/tests/setup.ts` fixes a
+  different day. A `directRoute.test.ts` test checks the
   frontend's fixed day on the real clock and a faked day; with the setup pin
   removed it and `idolRound12` fail (checked).
 - **Not pinned.** `handlers/veo.py`'s `previews_retired` reads the wall clock,

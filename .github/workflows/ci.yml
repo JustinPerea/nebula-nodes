@@ -7,9 +7,10 @@ on:
   pull_request:
   # Weekly, on main's latest commit, so a failure no commit caused (a test
   # whose fixed date has passed, a dependency that moved) shows within a week.
-  # Off the hour, when GitHub delays or drops scheduled runs. GitHub emails the
-  # person who last changed this cron line when a scheduled run fails, and
-  # turns schedules off in a public repo after 60 days with no activity.
+  # At :41, not on the hour, because GitHub delays or drops scheduled runs at
+  # the top of the hour. GitHub emails the person who last changed this cron
+  # line when a scheduled run fails, and turns schedules off in a public repo
+  # after 60 days with no activity.
   schedule:
     - cron: "41 6 * * 1"
   workflow_dispatch:
@@ -18,9 +19,10 @@ permissions:
   contents: read
 
 concurrency:
-  # The weekly run has its own group: it never cancels a push's run on main,
-  # and a push never cancels it.
-  group: ci-${{ github.workflow }}-${{ github.event_name == 'schedule' && 'weekly' || github.ref }}
+  # Pushes and pull requests keep one group per ref. A weekly or by-hand run
+  # gets a group of its own, so it never cancels a push's run on main and a
+  # push never cancels it.
+  group: ci-${{ github.workflow }}-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref || format('{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: true
 
 jobs:
