@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { wsClient, type CanvasPinsEvent, type Pin } from '../lib/wsClient';
-import { createPin, deletePin, fetchPins, fitNote, NODE_GONE_CODE, noteKeptLine, PIN_REFUSAL_COPY, onPinTextLoaded, pinDeleteLine, pinRefusalLine, pinTextSettled, pinTextSettling, retryPinText,
+import { createPin, deletePin, fetchPins, fitNote, NODE_GONE_CODE, noteKeptLine, PIN_REFUSAL_COPY, onPinTextLoaded, pinDeleteLine, pinRefusalLine, pinTextIsLoaded, pinTextSettled, pinTextSettling, retryPinText,
   TOO_LONG_CODE, type KeptNote } from '../lib/canvasPins';
 import { currentProject } from '../lib/currentProject';
 import { PERSON_REQUIRED_CODE, RequestFailedError } from '../lib/errorCopy';
@@ -87,8 +87,39 @@ function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-/** Keep only well-formed pins; text stays plain text and is rendered escaped. */
-function sanitize(raw: unknown): Pin | null {
+interface CachedRawText {
+  rawText: string;
+  fittedText: string;
+  loaded: boolean;
+}
+
+/** Each pin's text as the backend sent it, plus the fitted result for the
+ * Unicode-data state it was fitted under: unchanged pins reuse that result
+ * without re-running fitNote on every whole-set push (#201), and when a failed
+ * chunk loads later every pin is fitted again from rawText. */
+const rawTexts = new Map<string, CachedRawText>();
+
+function sameAnchor(a: Pin['anchor'], b: Pin['anchor']): boolean {
+  if ('nodeId' in a) return 'nodeId' in b && a.nodeId === b.nodeId;
+  return !('nodeId' in b) && a.x === b.x && a.y === b.y;
+}
+
+function samePosition(a: Pin['position'], b: Pin['position']): boolean {
+  if (a === null || b === null) return a === b;
+  return a.x === b.x && a.y === b.y;
+}
+
+function sameReply(a: Pin['reply'], b: Pin['reply']): boolean {
+  if (a === null || b === null) return a === b;
+  return a.text === b.text && a.at === b.at
+    && a.agent.id === b.agent.id && a.agent.name === b.agent.name
+    && a.agent.color === b.agent.color && a.agent.verified === b.agent.verified;
+}
+
+/** Keep only well-formed pins; text stays plain text and is rendered escaped.
+ * When `previous` has the same normalized fields, return `previous` itself so
+ * unchanged pins keep object identity across whole-set pushes (#201). */
+function sanitize(raw: unknown, previous?: Pin, nextRawTexts?: Map<string, CachedRawText>): Pin | null {
   if (!raw || typeof raw !== 'object') return null;
   const pin = raw as Record<string, unknown>;
   if (typeof pin.id !== 'string' || typeof pin.text !== 'string') return null;
@@ -98,45 +129,57 @@ function sanitize(raw: unknown): Pin | null {
   else if (anchor && finite(anchor.x) && finite(anchor.y)) safeAnchor = { x: anchor.x, y: anchor.y };
   else return null;
   const position = pin.position as Record<string, unknown> | null | undefined;
+  const safePosition = position && finite(position.x) && finite(position.y) ? { x: position.x, y: position.y } : null;
+  const status = pin.status === 'resolved' ? 'resolved' : 'open';
+  const createdAt = typeof pin.createdAt === 'string' ? pin.createdAt : '';
+  const detached = pin.detached === true;
+  const detachedFrom = typeof pin.detachedFrom === 'string' ? pin.detachedFrom : undefined;
   const reply = pin.reply as Record<string, unknown> | null | undefined;
   const agent = reply?.agent as Record<string, unknown> | undefined;
+  const safeReply: Pin['reply'] = reply && typeof reply.text === 'string' && agent && typeof agent.name === 'string'
+    ? {
+        agent: {
+          id: typeof agent.id === 'string' ? agent.id : agent.name,
+          name: agent.name,
+          // palette-exempt: per-agent identity colour fallback, not a status
+          color: typeof agent.color === 'string' && SAFE_COLOR.test(agent.color) ? agent.color : '#E8825A',
+          verified: agent.verified === true,
+        },
+        text: reply.text,
+        at: typeof reply.at === 'string' ? reply.at : '',
+      }
+    : null;
+  // Bounded as the backend counts it (what shows, not code units). Reuse the
+  // fitted string when the raw text and Unicode-data state are unchanged.
+  const loaded = pinTextIsLoaded();
+  const cached = rawTexts.get(pin.id);
+  const text = cached && cached.rawText === pin.text && cached.loaded === loaded
+    ? cached.fittedText
+    : fitNote(pin.text);
+  (nextRawTexts ?? rawTexts).set(pin.id, { rawText: pin.text, fittedText: text, loaded });
+  if (previous
+    && previous.id === pin.id
+    && previous.text === text
+    && previous.status === status
+    && previous.createdAt === createdAt
+    && previous.detached === detached
+    && previous.detachedFrom === detachedFrom
+    && sameAnchor(previous.anchor, safeAnchor)
+    && samePosition(previous.position, safePosition)
+    && sameReply(previous.reply, safeReply)) {
+    return previous;
+  }
   return {
     id: pin.id,
-    // Bounded as the backend counts it (what shows, not code units).
-    text: fitNote(rememberRaw(pin.id, pin.text)),
+    text,
     anchor: safeAnchor,
-    position: position && finite(position.x) && finite(position.y) ? { x: position.x, y: position.y } : null,
-    status: pin.status === 'resolved' ? 'resolved' : 'open',
-    createdAt: typeof pin.createdAt === 'string' ? pin.createdAt : '',
-    detached: pin.detached === true,
-    detachedFrom: typeof pin.detachedFrom === 'string' ? pin.detachedFrom : undefined,
-    reply: reply && typeof reply.text === 'string' && agent && typeof agent.name === 'string'
-      ? {
-          agent: {
-            id: typeof agent.id === 'string' ? agent.id : agent.name,
-            name: agent.name,
-            // palette-exempt: per-agent identity colour fallback, not a status
-            color: typeof agent.color === 'string' && SAFE_COLOR.test(agent.color) ? agent.color : '#E8825A',
-            verified: agent.verified === true,
-          },
-          text: reply.text,
-          at: typeof reply.at === 'string' ? reply.at : '',
-        }
-      : null,
+    position: safePosition,
+    status,
+    createdAt,
+    detached,
+    detachedFrom,
+    reply: safeReply,
   };
-}
-
-/** Each pin's text as the backend sent it:
- * fitNote and the card's form depend on the Unicode data, so when that comes
- * in after the pins (a failed chunk loaded again) they are fitted again. */
-const rawTexts = new Map<string, string>();
-function rememberRaw(id: string, text: string): string {
-  rawTexts.set(id, text);
-  return text;
-}
-
-function sanitizeAll(raw: unknown): Pin[] {
-  return Array.isArray(raw) ? raw.map(sanitize).filter((pin): pin is Pin => pin !== null) : [];
 }
 
 // PR #218: one order for every whole-set listing, pushes
@@ -164,11 +207,30 @@ function applyListing(event: Pick<CanvasPinsEvent, 'projectId' | 'pins'>, order:
   }
   if (order < appliedOrder) return;
   appliedOrder = order;
-  rawTexts.clear();  // the listing is the whole set: forget pins no longer in it
-  useCanvasPinsStore.setState((state) => ({
-    projectId: typeof event.projectId === 'string' ? event.projectId : null,
-    pins: sanitizeAll(event.pins).filter((pin) => !state.removing[pin.id]),
-  }));
+  useCanvasPinsStore.setState((state) => {
+    const projectId = typeof event.projectId === 'string' ? event.projectId : null;
+    const prevById = new Map(state.pins.map((pin) => [pin.id, pin]));
+    const nextRawTexts = new Map<string, CachedRawText>();
+    const nextPins: Pin[] = [];
+    let same = projectId === state.projectId;
+    if (Array.isArray(event.pins)) {
+      for (const raw of event.pins) {
+        const rawId = raw && typeof raw === 'object' && typeof (raw as { id?: unknown }).id === 'string'
+          ? (raw as { id: string }).id
+          : null;
+        if (rawId !== null && state.removing[rawId]) continue;
+        const pin = sanitize(raw, rawId !== null ? prevById.get(rawId) : undefined, nextRawTexts);
+        if (!pin) continue;
+        if (same && (nextPins.length >= state.pins.length || pin !== state.pins[nextPins.length])) same = false;
+        nextPins.push(pin);
+      }
+    }
+    if (same && nextPins.length !== state.pins.length) same = false;
+    rawTexts.clear();  // the listing is the whole set: forget pins no longer in it
+    nextRawTexts.forEach((entry, id) => rawTexts.set(id, entry));
+    if (same) return state;
+    return { projectId, pins: nextPins };
+  });
 }
 
 export const useCanvasPinsStore = create<CanvasPinsState>((set, get) => ({
@@ -415,7 +477,16 @@ function clearPinRefusalOnPromote(error: unknown, line: string | null): void {
 // opening, a hydrate or a push): the pins on screen are fitted again from
 // their raw text and redrawn in the full form now, not at the next push.
 onPinTextLoaded(() => {
-  useCanvasPinsStore.setState((state) => ({
-    pins: state.pins.map((pin) => { const raw = rawTexts.get(pin.id); return raw === undefined ? { ...pin } : { ...pin, text: fitNote(raw) }; }),
-  }));
+  useCanvasPinsStore.setState((state) => {
+    if (state.pins.length === 0) return state;
+    return {
+      pins: state.pins.map((pin) => {
+        const entry = rawTexts.get(pin.id);
+        if (entry === undefined) return { ...pin };
+        const fittedText = fitNote(entry.rawText);
+        rawTexts.set(pin.id, { rawText: entry.rawText, fittedText, loaded: true });
+        return { ...pin, text: fittedText };
+      }),
+    };
+  });
 });
