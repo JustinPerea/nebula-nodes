@@ -20,6 +20,7 @@ import logging
 import sys
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -46,6 +47,12 @@ UNPLACED = ("Nebula couldn’t delete “Delta brief” because it has a saved W
             "Check the run in Marble, then forget that ID in Run history.")
 AGENT_DETAIL = ("Cannot delete n1: it has unresolved World Labs paid state. "
                 "Check Marble, then resolve its exact recovery/ambiguity record first.")
+
+
+def _deleted_yesterday() -> str:
+    """A deletedAt inside the 30-day Recently deleted window whatever today is. A
+    fixed date fell out of the window and the trash sweep removed the project."""
+    return (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
 
 
 def _delete(client, headers=PERSON, node_id="n1"):
@@ -151,7 +158,7 @@ def test_a_stamp_releases_in_recently_deleted_too(app, recoveries):
     alpha, _delta = _delta_brief(client)
     with store.transaction() as catalog:
         entry = catalog["projects"].pop(alpha)
-        entry["deletedAt"] = "2026-10-31T00:00:00+00:00"
+        entry["deletedAt"] = _deleted_yesterday()
         catalog.setdefault("trash", {})[alpha] = entry
         store.commit(catalog)
     _set(recoveries, "wl-run-alpha", project=alpha)
@@ -247,7 +254,7 @@ def test_a_run_only_in_recently_deleted_is_a_project_nebula_cant_identify(app, r
     alpha, _delta = _delta_brief(client)
     with store.transaction() as catalog:
         entry = catalog["projects"].pop(alpha)
-        entry["deletedAt"] = "2026-10-31T00:00:00+00:00"
+        entry["deletedAt"] = _deleted_yesterday()
         catalog.setdefault("trash", {})[alpha] = entry
         store.commit(catalog)
     _set(recoveries, "wl-run-alpha")
@@ -394,7 +401,7 @@ def test_the_startup_pass_counts_recently_deleted(app, recoveries):
     alpha, _delta = _delta_brief(client)
     with store.transaction() as catalog:
         entry = catalog["projects"].pop(alpha)
-        entry["deletedAt"] = "2026-10-31T00:00:00+00:00"
+        entry["deletedAt"] = _deleted_yesterday()
         catalog.setdefault("trash", {})[alpha] = entry
         store.commit(catalog)
     _set(recoveries, "wl-run-alpha")
