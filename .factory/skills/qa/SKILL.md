@@ -58,7 +58,7 @@ Run pre-flight checks ONLY for apps affected by the diff:
 - Verify `droid-control@factory-plugins` is active for any affected interactive app.
 - For `web`: verify `backend/.venv/bin/python` (or `python3` with `backend/requirements.txt`) and `frontend/node_modules` are present, then start the isolated local backend on port `8155` and Vite on port `5275` per `.factory/skills/qa-web/SKILL.md`.
 - For `cli`: verify `backend/.venv/bin/python -m nebula --help` runs and start the isolated local backend on port `8155` per `.factory/skills/qa-cli/SKILL.md`.
-- Only when both `video_evidence: true` and `droid_control.compose: true` in `config.yaml`: verify Compose prerequisites from `droid-control` (letting Compose resolve its plugin root and install `remotion/node_modules` from its lockfile if missing). Never install Remotion dependencies when Compose is off.
+- Only when both `video_evidence: true` and `droid_control.compose: true` in `config.yaml`: verify `droid-control` Compose prerequisites (`${DROID_PLUGIN_ROOT}/fframes`, `cargo`, `clang`/`libclang`, `libx264`, `ffmpeg`/`ffprobe`, and `asciinema/agg` as invoked by `render-showcase.sh`). Never build `fframes` or install Compose prerequisites when Compose is off.
 
 If a pre-flight check fails for an affected app, report that app's affected test case(s) as `:no_entry: BLOCKED` with the exact error and remediation steps, and still continue with any other affected app.
 

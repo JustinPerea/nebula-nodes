@@ -29,19 +29,45 @@ Nebula Nodes is a local studio with no remote preview deployments. Always test t
      HOME="$QA_TMP/home" NEBULA_SETTINGS_PATH="$QA_TMP/settings.json" \
      NEBULA_STATE_DIR="$QA_TMP/state" NEBULA_OUTPUT_ROOT="$QA_TMP/output" \
        backend/.venv/bin/python backend/devserver.py \
-       --port 8155 --ui http://127.0.0.1:5275 --no-reload &
+       --port 8155 --ui http://127.0.0.1:5275 --no-reload 2>"$QA_TMP/backend.stderr" &
      BACKEND_PID=$!
      ```
-3. Poll the isolated backend health endpoint until ready:
+3. Poll the isolated backend health endpoint with a bounded retry loop so crashes fail fast:
    ```bash
-   until curl -fsS http://127.0.0.1:8155/api/health >/dev/null; do sleep 1; done
+   BACKEND_READY=0
+   for _ in $(seq 1 30); do
+     if curl -fsS --max-time 2 http://127.0.0.1:8155/api/health >/dev/null 2>&1; then
+       BACKEND_READY=1
+       break
+     fi
+     if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
+       echo "Isolated backend exited early:" >&2
+       cat "$QA_TMP/backend.stderr" >&2 || true
+       break
+     fi
+     sleep 1
+   done
+   [ "$BACKEND_READY" -eq 1 ] || { echo "Isolated backend failed to become ready on 127.0.0.1:8155" >&2; exit 1; }
    ```
-4. Start Vite pinned strictly to port `8155` (this disables the 8000-8010 backend scan and locks `/api` and `/ws` proxies to `127.0.0.1:8155`):
+4. Start Vite pinned strictly to port `8155` (this disables the 8000-8010 backend scan and locks `/api` and `/ws` proxies to `127.0.0.1:8155`) and poll with a bounded retry loop:
    ```bash
    VITE_NEBULA_BACKEND_PORT=8155 \
-     npm --prefix frontend run dev -- --host 127.0.0.1 --port 5275 --strictPort &
+     npm --prefix frontend run dev -- --host 127.0.0.1 --port 5275 --strictPort 2>"$QA_TMP/vite.stderr" &
    VITE_PID=$!
-   until curl -fsS http://127.0.0.1:5275/ >/dev/null; do sleep 1; done
+   VITE_READY=0
+   for _ in $(seq 1 30); do
+     if curl -fsS --max-time 2 http://127.0.0.1:5275/ >/dev/null 2>&1; then
+       VITE_READY=1
+       break
+     fi
+     if ! kill -0 "$VITE_PID" 2>/dev/null; then
+       echo "Isolated Vite server exited early:" >&2
+       cat "$QA_TMP/vite.stderr" >&2 || true
+       break
+     fi
+     sleep 1
+   done
+   [ "$VITE_READY" -eq 1 ] || { echo "Isolated Vite failed to become ready on 127.0.0.1:5275" >&2; exit 1; }
    ```
 5. Verify no network requests target ports `8000-8010`. If either server fails to start or port `8155`/`5275` is unavailable, report web tests as `:no_entry: BLOCKED` with the startup error rather than falling back to another port.
 

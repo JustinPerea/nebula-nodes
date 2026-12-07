@@ -34,6 +34,16 @@ QA against an isolated local Nebula Nodes instance.
   - Runs as informational (`continue-on-error: true` on the QA step) and skips
     `droid exec` cleanly with an actionable `BLOCKED` report when
     `FACTORY_API_KEY` is not yet configured or on read-only fork PRs.
+- **Review follow-up fixes.**
+  Piped `gh api --paginate --slurp` into `jq -r` (GitHub CLI forbids
+  combining `--slurp` with `--jq`), switched `agg` installation to the
+  SHA-256-verified `asciinema/agg` `v1.9.0` release binary, gated
+  `QA_EVIDENCE_TOKEN` in workflow `env:` expressions on
+  `video_evidence == 'true'`, expanded token scrubbing to walk all text files
+  under `qa-results/`, updated Compose prerequisites in `qa/SKILL.md` to
+  `droid-control`'s `fframes` toolchain, and replaced unbounded server
+  readiness `until` loops with bounded 30-second PID-checked loops in
+  `qa-web` and `qa-cli`.
 - **High-tier notice (`RISK-TIERS.md`).**
   Touches `.github/workflows/qa.yml`, which is High tier under `RISK-TIERS.md`.
   Opened for review without merging; repository owner must also add the

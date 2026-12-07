@@ -129,7 +129,26 @@ jobs:
             sudo apt-get install -y -qq "${apt_pkgs[@]}"
           fi
           if [ "$QA_VIDEO_EVIDENCE" = "true" ] && [ "$QA_COMPOSE" = "true" ] && ! command -v agg >/dev/null 2>&1; then
-            cargo install --locked agg
+            AGG_VERSION="v1.9.0"
+            case "$(uname -m)" in
+              x86_64)
+                AGG_ASSET="agg-x86_64-unknown-linux-gnu"
+                AGG_SHA256="f111e315cd71056b116302342553dd765b7297579ed511f111d0cedb442aeda6"
+                ;;
+              aarch64|arm64)
+                AGG_ASSET="agg-aarch64-unknown-linux-gnu"
+                AGG_SHA256="2b4be407b97e00e1c313a41d154ced8fa3d02c560c8f47a0db4950a2576444c9"
+                ;;
+              *)
+                echo "Unsupported architecture for asciinema/agg: $(uname -m)" >&2
+                exit 1
+                ;;
+            esac
+            AGG_TMP=$(mktemp)
+            curl -fsSL -o "$AGG_TMP" "https://github.com/asciinema/agg/releases/download/${AGG_VERSION}/${AGG_ASSET}"
+            echo "${AGG_SHA256}  ${AGG_TMP}" | sha256sum -c --quiet -
+            sudo install -m 0755 "$AGG_TMP" /usr/local/bin/agg
+            rm -f "$AGG_TMP"
           fi
 
       - name: Install Droid CLI
@@ -160,7 +179,7 @@ jobs:
         env:
           CI: "true"
           FACTORY_API_KEY: ${{ secrets.FACTORY_API_KEY }}
-          QA_EVIDENCE_TOKEN: ${{ secrets.QA_EVIDENCE_TOKEN }}
+          QA_EVIDENCE_TOKEN: ${{ steps.qa_config.outputs.video_evidence == 'true' && secrets.QA_EVIDENCE_TOKEN || '' }}
           REPO_ID: ${{ github.event.repository.id }}
           RUN_ID: ${{ github.run_id }}
           QA_BASE_REF: ${{ steps.base.outputs.base_ref }}
@@ -169,7 +188,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p qa-results
-          if [ "$QA_VIDEO_EVIDENCE" != "true" ]; then
+          if [ -z "${QA_EVIDENCE_TOKEN:-}" ]; then
             unset QA_EVIDENCE_TOKEN
           fi
           PROMPT="You are running in a non-interactive CI environment. There is NO human available. Do NOT use AskUser, do NOT wait for confirmations, do NOT pause for input. Run the qa skill against diff base origin/${QA_BASE_REF}. Use isolated localhost ports 8155 (backend) and 5275 (Vite) with temp state directories and empty {} settings, never touch ports 8000-8010, and never run paid model generations. Write the final report to qa-results/report.md."
@@ -186,23 +205,34 @@ jobs:
         shell: bash
         env:
           FACTORY_API_KEY: ${{ secrets.FACTORY_API_KEY }}
-          QA_EVIDENCE_TOKEN: ${{ secrets.QA_EVIDENCE_TOKEN }}
+          QA_EVIDENCE_TOKEN: ${{ steps.qa_config.outputs.video_evidence == 'true' && secrets.QA_EVIDENCE_TOKEN || '' }}
         run: |
           python3 - <<'PY'
           import os, pathlib, re
 
           secrets = [v for k in ("FACTORY_API_KEY", "QA_EVIDENCE_TOKEN") if (v := os.environ.get(k))]
           person_re = re.compile(r"(#nebula-person=)[A-Za-z0-9_-]+")
+          binary_exts = {
+              ".png", ".mp4", ".webm", ".gif", ".jpg", ".jpeg", ".webp",
+              ".zip", ".gz", ".tar", ".ico", ".pdf", ".woff", ".woff2",
+          }
 
-          for rel in ("qa-results/report.md", "qa-results/qa-output.txt"):
-              path = pathlib.Path(rel)
-              if not path.is_file():
-                  continue
-              text = path.read_text(encoding="utf-8", errors="replace")
-              text = person_re.sub(r"\1[REDACTED]", text)
-              for secret in secrets:
-                  text = text.replace(secret, "[REDACTED]")
-              path.write_text(text, encoding="utf-8")
+          root = pathlib.Path("qa-results")
+          if root.is_dir():
+              for path in root.rglob("*"):
+                  if not path.is_file() or path.is_symlink():
+                      continue
+                  if path.suffix.lower() in binary_exts:
+                      continue
+                  raw = path.read_bytes()
+                  if b"\x00" in raw:
+                      continue
+                  text = raw.decode("utf-8", errors="replace")
+                  updated = person_re.sub(r"\1[REDACTED]", text)
+                  for secret in secrets:
+                      updated = updated.replace(secret, "[REDACTED]")
+                  if updated != text:
+                      path.write_text(updated, encoding="utf-8")
           PY
 
       - name: Upload QA results artifact
@@ -295,7 +325,7 @@ jobs:
           PY
 
           COMMENT_ID=$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
-            --jq '[.[][] | select(.user.login == "github-actions[bot]" and .user.type == "Bot" and ((.body // "") | startswith("<!-- qa-report -->")))][0].id // empty')
+            | jq -r '[.[][] | select(.user.login == "github-actions[bot]" and .user.type == "Bot" and ((.body // "") | startswith("<!-- qa-report -->")))][0].id // empty')
 
           if [ -n "$COMMENT_ID" ]; then
             gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" \

@@ -22,9 +22,22 @@ Always run the CLI from the checked-out repository against an isolated backend o
    HOME="$QA_TMP/home" NEBULA_SETTINGS_PATH="$QA_TMP/settings.json" \
    NEBULA_STATE_DIR="$QA_TMP/state" NEBULA_OUTPUT_ROOT="$QA_TMP/output" \
      backend/.venv/bin/python backend/devserver.py \
-     --port 8155 --ui http://127.0.0.1:5275 --no-reload &
+     --port 8155 --ui http://127.0.0.1:5275 --no-reload 2>"$QA_TMP/backend.stderr" &
    BACKEND_PID=$!
-   until curl -fsS http://127.0.0.1:8155/api/health >/dev/null; do sleep 1; done
+   BACKEND_READY=0
+   for _ in $(seq 1 30); do
+     if curl -fsS --max-time 2 http://127.0.0.1:8155/api/health >/dev/null 2>&1; then
+       BACKEND_READY=1
+       break
+     fi
+     if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
+       echo "Isolated backend exited early:" >&2
+       cat "$QA_TMP/backend.stderr" >&2 || true
+       break
+     fi
+     sleep 1
+   done
+   [ "$BACKEND_READY" -eq 1 ] || { echo "Isolated backend failed to become ready on 127.0.0.1:8155" >&2; exit 1; }
    ```
 2. Invoke every CLI command with explicit backend targeting and isolated `HOME`:
    - Set `HOME="$QA_TMP/home"` and `NEBULA_URL="http://127.0.0.1:8155"`, and pass `--url http://127.0.0.1:8155` to `backend/.venv/bin/python -m nebula`.
