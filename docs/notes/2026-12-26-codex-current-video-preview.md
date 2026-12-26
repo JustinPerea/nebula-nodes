@@ -21,3 +21,22 @@ finish on the backend, but their results cannot update the controls.
   rerun (8,431 frontend tests and 102 backend files). The first run had
   one failure in staleParamsSpreadRatchet. All five tests in that file
   passed in isolation before the rerun.
+
+## Batched clip changes
+
+On 2c7316e4, changing volume from 1 to 0.5 and back to 1 in one React
+batch left both pending and completed previews valid. The two new tests
+failed and the existing ten passed. The original ten tests also reproduced
+the earlier issue on main at 37594dce (nine failed, one passed).
+
+The transport now observes graph changes between renders. It compares
+the active edit’s clips by value only when the node list changes. Copies
+with equal values and edits to other nodes keep the preview. Both store
+listeners unsubscribe together. The media assertions read the mounted
+video after each source change.
+
+All 12 preview tests passed, including a fresh render after each batched
+undo. The focused run passed 107 tests in eight files. ESLint and a
+TypeScript check of the transport passed. A temporary Strict Mode check
+found no clip serialization or resubscription during 40 playhead updates
+and confirmed that each listener was released once.

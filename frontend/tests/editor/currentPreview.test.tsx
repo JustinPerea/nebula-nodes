@@ -58,14 +58,14 @@ function changeVolume(volume: number) {
 
 it('returns to source playback as soon as a rendered clip changes', async () => {
   const { container } = render(<Editor />);
-  const video = container.querySelector('video')!;
+  const video = () => container.querySelector('video')!;
   await start()('/preview.mp4');
-  expect(video.getAttribute('src')).toBe('/preview.mp4');
-  expect(video.controls).toBe(true);
+  expect(video().getAttribute('src')).toBe('/preview.mp4');
+  expect(video().controls).toBe(true);
   changeVolume(0.5);
   expect(ui().renderedPreviewUrl).toBeNull();
-  expect(video.getAttribute('src')).toBe('/source.mp4');
-  expect(video.controls).toBe(false);
+  expect(video().getAttribute('src')).toBe('/source.mp4');
+  expect(video().controls).toBe(false);
   expect(screen.queryByText('Rendered')).toBeNull();
   expect(screen.getByText('Render preview')).toBeTruthy();
 });
@@ -77,6 +77,26 @@ it('discards a late render after a clip edit, even after undoing the edit', asyn
   changeVolume(1);
   await finish('/old.mp4');
   expect(ui().renderedPreviewUrl).toBeNull();
+});
+
+it.each(['pending', 'completed'])('retires a %s preview when a clip edit and undo share one batch', async (state) => {
+  render(<Editor />);
+  const finish = start();
+  if (state === 'completed') {
+    await finish('/old.mp4');
+    expect(ui().renderedPreviewUrl).toBe('/old.mp4');
+  }
+
+  const { updateEditNodeClip } = useGraphStore.getState();
+  act(() => {
+    updateEditNodeClip('a', 'clip', { volume: 0.5 });
+    updateEditNodeClip('a', 'clip', { volume: 1 });
+  });
+  if (state === 'pending') await finish('/old.mp4');
+  expect(ui().renderedPreviewUrl).toBeNull();
+  expect(screen.queryByText('Rendered')).toBeNull();
+  await start()('/fresh.mp4');
+  expect(ui().renderedPreviewUrl).toBe('/fresh.mp4');
 });
 
 it('allows a new source to render immediately and keeps its result', async () => {
@@ -148,10 +168,17 @@ it('ignores an unmounted transport after the same edit remounts', async () => {
 it('keeps pending and completed previews through unrelated updates', async () => {
   render(<Editor />);
   const finish = start();
-  act(() => ui().setPlayheadOutputTime(1));
+  const { updateEditNodeClip } = useGraphStore.getState();
+  act(() => {
+    ui().setPlayheadOutputTime(1);
+    updateEditNodeClip('b', 'clip', { volume: 0.5 });
+  });
   changeVolume(1);
   await finish('/current.mp4');
+  expect(ui().renderedPreviewUrl).toBe('/current.mp4');
+  changeVolume(1);
   act(() => {
+    updateEditNodeClip('b', 'clip', { volume: 1 });
     ui().zoomTimelineIn();
     ui().setSelectedClip('clip');
   });

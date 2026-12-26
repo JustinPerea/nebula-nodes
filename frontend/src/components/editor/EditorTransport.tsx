@@ -18,6 +18,8 @@ import { useUIStore } from '../../store/uiStore';
 import { useGraphStore } from '../../store/graphStore';
 import { useCanvasLock } from '../../lib/canvasLock';
 import { renderPreview } from '../../lib/editor/api';
+import { nodeById } from '../../lib/graphIndex';
+import { jsonEqual } from '../../lib/structuralShare';
 import { backendAssetUrlSync } from '../../lib/backend';
 import {
   startVideoExport,
@@ -104,15 +106,23 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
       }
     }
 
-    // React can batch an exit and reopen of the same edit into one render.
-    const unsubscribe = useUIStore.subscribe((next, prev) => {
+    // React may batch an edit and undo, or an exit and reopen, into one
+    // render. Observe each store transition before those changes disappear.
+    const unsubscribeGraph = useGraphStore.subscribe((next, prev) => {
+      if (next.nodes === prev.nodes) return;
+      const before = nodeById(prev.nodes, editNode.id)?.data.params.clips;
+      const after = nodeById(next.nodes, editNode.id)?.data.params.clips;
+      if (!jsonEqual(before, after)) invalidate();
+    });
+    const unsubscribeUI = useUIStore.subscribe((next, prev) => {
       if (prev.editorTargetNodeId === editNode.id && prev.viewMode === 'editor' &&
           (next.editorTargetNodeId !== editNode.id || next.viewMode !== 'editor')) {
         invalidate();
       }
     });
     return () => {
-      unsubscribe();
+      unsubscribeGraph();
+      unsubscribeUI();
       invalidate();
     };
   }, [editNode.id, sourceUrl, clipsKey]);
