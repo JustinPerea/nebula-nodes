@@ -1,4 +1,4 @@
-import { useRef, useState, type Ref } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import type { Node } from '@xyflow/react';
 import {
   Gauge,
@@ -57,7 +57,9 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
   const offline = lock.offline;
   const off = offlineMark(offline);
   const [isRendering, setIsRendering] = useState(false);
-  const [hasRendered, setHasRendered] = useState(false);
+  const hasRendered = useUIStore((s) => s.renderedPreviewUrl !== null);
+  const previewRequest = useRef(0);
+  const installedPreview = useRef<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<VideoExportFormat>('mp4');
   const [exportResolution, setExportResolution] = useState<VideoExportResolution>('source');
@@ -70,7 +72,6 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
   const setSelectedClip = useUIStore((s) => s.setSelectedClip);
   const playheadOutputTime = useUIStore((s) => s.playheadOutputTime);
   const setPlayheadOutputTime = useUIStore((s) => s.setPlayheadOutputTime);
-  const setRenderedPreviewUrl = useUIStore((s) => s.setRenderedPreviewUrl);
   const updateClip = useGraphStore((s) => s.updateEditNodeClip);
   // Cut, the speed and volume controls and Mute edit the clip on the canvas,
   // so they take the canvas lock. Play, the edit points, Trim/Speed/Vol (they
@@ -88,6 +89,33 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
   const fps = typeof params.sourceFps === 'number' ? params.sourceFps : 30;
   const totalDur = totalOutputDuration(clips);
   const selectedClip = clips.find((c) => c.id === selectedClipId);
+
+  // Match the preview payload, even when a graph update copies unchanged clips.
+  const clipsKey = useMemo(() => JSON.stringify(clips), [clips]);
+  useLayoutEffect(() => {
+    function invalidate() {
+      previewRequest.current++;
+      setIsRendering(false);
+      const ui = useUIStore.getState();
+      const url = installedPreview.current;
+      installedPreview.current = null;
+      if (url !== null && ui.renderedPreviewUrl === url && ui.editorTargetNodeId === editNode.id) {
+        ui.setRenderedPreviewUrl(null);
+      }
+    }
+
+    // React can batch an exit and reopen of the same edit into one render.
+    const unsubscribe = useUIStore.subscribe((next, prev) => {
+      if (prev.editorTargetNodeId === editNode.id && prev.viewMode === 'editor' &&
+          (next.editorTargetNodeId !== editNode.id || next.viewMode !== 'editor')) {
+        invalidate();
+      }
+    });
+    return () => {
+      unsubscribe();
+      invalidate();
+    };
+  }, [editNode.id, sourceUrl, clipsKey]);
 
   // Edit points = clip start times. Used by SkipBack / SkipForward to
   // jump the playhead to the previous / next cut boundary.
@@ -137,15 +165,20 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
   }
 
   async function handleRender() {
+    const { viewMode, editorTargetNodeId, renderedPreviewUrl } = useUIStore.getState();
+    if (viewMode !== 'editor' || editorTargetNodeId !== editNode.id) return;
+    const request = ++previewRequest.current;
     setIsRendering(true);
     try {
       const previewUrl = await renderPreview({ sourceUrl, clips });
-      setRenderedPreviewUrl(previewUrl);
-      setHasRendered(true);
+      const ui = useUIStore.getState();
+      if (request !== previewRequest.current || ui.renderedPreviewUrl !== renderedPreviewUrl) return;
+      installedPreview.current = previewUrl;
+      ui.setRenderedPreviewUrl(previewUrl);
     } catch (err) {
-      console.error(err);
+      if (request === previewRequest.current) console.error(err);
     } finally {
-      setIsRendering(false);
+      if (request === previewRequest.current) setIsRendering(false);
     }
   }
 
