@@ -12,16 +12,21 @@ interface Props {
   sourceFps: number;
 }
 
+// Aim for one interval every two seconds, up to twelve.
+function intervalCount(duration: number) {
+  return Math.max(1, Math.min(12, Math.floor(duration / 2)));
+}
+
 export function TimelineRuler({ sourceUrl, sourceDuration, totalOutputDuration, sourceFps }: Props) {
-  // Tick every ~2 seconds of OUTPUT time, capped at 12 to keep the strip
-  // from overflowing. Even spacing across the OUTPUT range.
-  const stepCount = Math.max(1, Math.min(12, Math.floor(totalOutputDuration / 2)));
+  // The ruler spans source time. Space ticks over only the visible part of playback.
+  const visibleDuration = Math.min(sourceDuration, totalOutputDuration);
+  const tickIntervals = intervalCount(visibleDuration);
   const outputStepTimes = Array.from(
-    { length: stepCount + 1 },
-    (_, i) => (totalOutputDuration * i) / stepCount,
+    { length: tickIntervals + 1 },
+    (_, i) => (visibleDuration * i) / tickIntervals,
   );
-  // Thumbnails sampled across source. Same step count for visual symmetry
-  // with the ticks.
+  // Keep thumbnail density based on the full edit, sampling across the source.
+  const stepCount = intervalCount(totalOutputDuration);
   const sourceStepTimes = Array.from(
     { length: stepCount + 1 },
     (_, i) => (sourceDuration * i) / stepCount,
@@ -47,18 +52,9 @@ export function TimelineRuler({ sourceUrl, sourceDuration, totalOutputDuration, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceUrl, sourceDuration, stepCount]);
 
-  // Positions each ruler tick at its proportional position on the timeline.
-  // Timeline width represents sourceDuration; ticks are output-time values,
-  // so the last tick sits at totalOutputDuration / sourceDuration of the way
-  // across (= 1 at speed=1, < 1 when sped up, > 1 when slowed — clipped by
-  // overflow if so).
-  function tickLeftPct(outputTime: number): number {
+  function leftPct(time: number): number {
     if (sourceDuration <= 0) return 0;
-    return Math.min(100, (outputTime / sourceDuration) * 100);
-  }
-  function thumbLeftPct(sourceTime: number): number {
-    if (sourceDuration <= 0) return 0;
-    return (sourceTime / sourceDuration) * 100;
+    return (time / sourceDuration) * 100;
   }
 
   return (
@@ -68,7 +64,7 @@ export function TimelineRuler({ sourceUrl, sourceDuration, totalOutputDuration, 
           <div
             key={i}
             className="editor-tl__ruler-thumb"
-            style={{ left: `${thumbLeftPct(t)}%` }}
+            style={{ left: `${leftPct(t)}%` }}
           >
             {thumbs[Number(t.toFixed(2))] ? (
               <img src={thumbs[Number(t.toFixed(2))]} alt="" />
@@ -83,7 +79,7 @@ export function TimelineRuler({ sourceUrl, sourceDuration, totalOutputDuration, 
           <span
             key={i}
             className="editor-tl__ruler-tick"
-            style={{ left: `${tickLeftPct(t)}%` }}
+            style={{ left: `${leftPct(t)}%` }}
           >
             {formatSmpte(t, sourceFps)}
           </span>
