@@ -102,9 +102,29 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173
 
 To run a second copy next to this one (for tests or screenshots), see [Running a second, isolated dev instance](CONTRIBUTING.md#running-a-second-isolated-dev-instance); otherwise it can find and write to the backend on port 8000.
 
-Open the link from Terminal 1, then add the provider keys you need in **Settings** (the gear at the top right of Projects, or the bottom of the left rail inside a project). Provider usage is billed to your accounts. Keys are stored in the gitignored, plaintext `settings.json`. They are never read from your shell: `devserver.py` drops provider key variables like `OPENAI_API_KEY` from the backend's environment and prints the names it ignored.
+### Your first graph without a key
 
-Try a **Text Input → GPT Image 2 → Preview** graph and hit **Run**. Generated files go to `output/` by default; change the location in **Settings → Storage**.
+Run **Text Input → Preview** locally. You don’t need a provider account or API key.
+
+1. Open the link printed in Terminal 1. In **Projects**, click **New project** to start with a blank canvas.
+2. If you see the welcome screen, click **Start browsing**. You can also open the **Nodes** panel with **Add nodes** (+) on the left.
+3. Search for **Text Input**, drag it onto the canvas and type `Hello, Nebula!` into the node.
+4. Search for **Preview** and drag it onto the canvas. Drag from the **Text** output on **Text Input** to the **Input** port on **Preview**.
+5. Click **Run** in the toolbar. **Preview** should show `Hello, Nebula!`.
+
+### Optional paid image generation
+
+To try **Text Input → GPT Image 2 → Preview**, you’ll need an OpenAI API key. Provider usage is billed to your accounts.
+
+Open **Settings** (the gear at the top right of Projects, or the bottom of the left rail inside a project). Under **Providers**, find **OpenAI**, click **Add key**, paste your API key and click **Save key**.
+
+In a new project, enter an image prompt in **Text Input**. Connect its **Text** output to **Prompt** on **GPT Image 2**, then connect **Image** to **Input** on **Preview**. Click **Run**.
+
+If the key is missing, add it as above. If OpenAI rejects it, open the **…** menu on the OpenAI row, choose **Replace key**, save a valid key and try again.
+
+Keys are stored in the gitignored, plaintext `settings.json`. They are never read from your shell: `devserver.py` drops provider key variables like `OPENAI_API_KEY` from the backend's environment and prints the names it ignored.
+
+Generated files go to `output/` by default; change the location in **Settings → Storage**.
 
 **The desktop app is being rebuilt from scratch.** For now, run Nebula in the browser as above. The previous macOS app (Nebula.app, Electron with a managed backend) is kept on the [`archive/desktop-v1`](https://github.com/JustinPerea/nebula-nodes/tree/archive/desktop-v1) branch for reference. Agent chat and Paper are optional; configure them when you need them.
 
