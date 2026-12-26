@@ -14961,14 +14961,16 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     if (!node.data.spawnedThisSession) return;
 
     const clips = (node.data.params?.clips ?? []) as Array<Record<string, unknown>>;
+    const sourceDuration = node.data.params?.sourceDuration;
     const isVirgin =
       clips.length === 0 ||
       (clips.length === 1 &&
-        (clips[0].sourceIn === 0 || clips[0].sourceIn === 0.0) &&
-        // Speed is derived: speed = 1 means duration equals source range.
-        // For a freshly seeded clip, duration === sourceOut - sourceIn.
-        Math.abs((clips[0].duration as number) - ((clips[0].sourceOut as number) - (clips[0].sourceIn as number))) < 0.0001 &&
-        (clips[0].volume === 1 || clips[0].volume === 1.0) &&
+        // A tail trim can still play at 1×. The seed copies the exact source end.
+        typeof sourceDuration === 'number' && Number.isFinite(sourceDuration) && sourceDuration > 0 &&
+        clips[0].sourceIn === 0 &&
+        clips[0].sourceOut === sourceDuration &&
+        Math.abs((clips[0].duration as number) - sourceDuration) < 0.0001 &&
+        clips[0].volume === 1 &&
         clips[0].mute === false);
     if (!isVirgin) return;
 
