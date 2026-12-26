@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import type { Node } from '@xyflow/react';
 import {
   Gauge,
@@ -18,7 +18,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useGraphStore } from '../../store/graphStore';
 import { useCanvasLock } from '../../lib/canvasLock';
 import { renderPreview } from '../../lib/editor/api';
-import { nodeById } from '../../lib/graphIndex';
+import { edgesInto, nodeById } from '../../lib/graphIndex';
 import { jsonEqual } from '../../lib/structuralShare';
 import { backendAssetUrlSync } from '../../lib/backend';
 import {
@@ -35,6 +35,16 @@ import type { NodeData } from '../../types';
 import { LineText } from '../LineText';
 
 const EMPTY_CLIPS: EditClip[] = [];
+
+// EditorView takes the first video input edge and the first Video output.
+function sourceOutputs(graph: ReturnType<typeof useGraphStore.getState>, editId: string) {
+  const input = edgesInto(graph.edges, editId).find((edge) => edge.targetHandle === 'video_in');
+  return input && nodeById(graph.nodes, input.source)?.data.outputs;
+}
+
+function videoUrl(outputs: NodeData['outputs'] | undefined) {
+  return Object.values(outputs ?? {}).find((output) => output.type === 'Video')?.value ?? null;
+}
 
 interface Props {
   editNode: Node<NodeData>;
@@ -60,8 +70,7 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
   const off = offlineMark(offline);
   const [isRendering, setIsRendering] = useState(false);
   const hasRendered = useUIStore((s) => s.renderedPreviewUrl !== null);
-  const previewRequest = useRef(0);
-  const installedPreview = useRef<string | null>(null);
+  const preview = useRef<{ clips: EditClip[]; url: string | null } | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<VideoExportFormat>('mp4');
   const [exportResolution, setExportResolution] = useState<VideoExportResolution>('source');
@@ -92,27 +101,35 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
   const totalDur = totalOutputDuration(clips);
   const selectedClip = clips.find((c) => c.id === selectedClipId);
 
-  // Match the preview payload, even when a graph update copies unchanged clips.
-  const clipsKey = useMemo(() => JSON.stringify(clips), [clips]);
-  useLayoutEffect(() => {
-    function invalidate() {
-      previewRequest.current++;
-      setIsRendering(false);
-      const ui = useUIStore.getState();
-      const url = installedPreview.current;
-      installedPreview.current = null;
-      if (url !== null && ui.renderedPreviewUrl === url && ui.editorTargetNodeId === editNode.id) {
-        ui.setRenderedPreviewUrl(null);
-      }
+  const invalidate = useCallback(() => {
+    const current = preview.current;
+    if (!current) return;
+    preview.current = null;
+    setIsRendering(false);
+    const ui = useUIStore.getState();
+    if (current.url !== null && ui.renderedPreviewUrl === current.url && ui.editorTargetNodeId === editNode.id) {
+      ui.setRenderedPreviewUrl(null);
     }
+  }, [editNode.id]);
 
-    // React may batch an edit and undo, or an exit and reopen, into one
-    // render. Observe each store transition before those changes disappear.
+  useLayoutEffect(() => {
+    if (preview.current && !jsonEqual(preview.current.clips, clips)) invalidate();
+  }, [clips, invalidate]);
+
+  useLayoutEffect(() => {
+    // React can batch an edit and undo into one render. Check each transition
+    // even if the clips or source URL end up back where they started.
     const unsubscribeGraph = useGraphStore.subscribe((next, prev) => {
-      if (next.nodes === prev.nodes) return;
-      const before = nodeById(prev.nodes, editNode.id)?.data.params.clips;
-      const after = nodeById(next.nodes, editNode.id)?.data.params.clips;
-      if (!jsonEqual(before, after)) invalidate();
+      if (!preview.current || (next.nodes === prev.nodes && next.edges === prev.edges)) return;
+      if (next.nodes !== prev.nodes) {
+        const before = nodeById(prev.nodes, editNode.id)?.data.params.clips;
+        const after = nodeById(next.nodes, editNode.id)?.data.params.clips;
+        if (!jsonEqual(before, after)) return invalidate();
+      }
+
+      const oldOutputs = sourceOutputs(prev, editNode.id);
+      const newOutputs = sourceOutputs(next, editNode.id);
+      if (oldOutputs !== newOutputs && videoUrl(oldOutputs) !== videoUrl(newOutputs)) invalidate();
     });
     const unsubscribeUI = useUIStore.subscribe((next, prev) => {
       if (prev.editorTargetNodeId === editNode.id && prev.viewMode === 'editor' &&
@@ -125,7 +142,7 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
       unsubscribeUI();
       invalidate();
     };
-  }, [editNode.id, sourceUrl, clipsKey]);
+  }, [editNode.id, sourceUrl, invalidate]);
 
   // Edit points = clip start times. Used by SkipBack / SkipForward to
   // jump the playhead to the previous / next cut boundary.
@@ -177,18 +194,23 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
   async function handleRender() {
     const { viewMode, editorTargetNodeId, renderedPreviewUrl } = useUIStore.getState();
     if (viewMode !== 'editor' || editorTargetNodeId !== editNode.id) return;
-    const request = ++previewRequest.current;
+    // A re-render keeps the installed URL until its replacement is ready.
+    const request = { clips, url: preview.current?.url ?? null };
+    preview.current = request;
     setIsRendering(true);
     try {
       const previewUrl = await renderPreview({ sourceUrl, clips });
       const ui = useUIStore.getState();
-      if (request !== previewRequest.current || ui.renderedPreviewUrl !== renderedPreviewUrl) return;
-      installedPreview.current = previewUrl;
+      if (request !== preview.current || ui.renderedPreviewUrl !== renderedPreviewUrl) return;
+      request.url = previewUrl;
       ui.setRenderedPreviewUrl(previewUrl);
     } catch (err) {
-      if (request === previewRequest.current) console.error(err);
+      if (request === preview.current) console.error(err);
     } finally {
-      if (request === previewRequest.current) setIsRendering(false);
+      if (request === preview.current) {
+        if (request.url === null) preview.current = null;
+        setIsRendering(false);
+      }
     }
   }
 
