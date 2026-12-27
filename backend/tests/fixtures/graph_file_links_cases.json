@@ -1097,7 +1097,7 @@
   },
   {
    "fileName": ".nebula",
-   "expected": "Untitled project"
+   "expected": null
   },
   {
    "fileName": "  spaced  .nebula ",
@@ -1121,11 +1121,11 @@
   },
   {
    "fileName": null,
-   "expected": "Untitled project"
+   "expected": null
   },
   {
    "fileName": "\u0000\u0001.nebula",
-   "expected": "Untitled project"
+   "expected": null
   },
   {
    "fileName": "\u0085x.nebula",

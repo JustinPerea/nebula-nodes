@@ -52,6 +52,7 @@ describe('New project before the first load lands', () => {
     expect(button.getAttribute('title')).toBeNull();
     fireEvent.click(button);
     expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(onCreate).toHaveBeenCalledWith();
   });
 
   it('shows no empty state with a dead button while nothing is loaded', () => {
@@ -107,6 +108,7 @@ describe('design: the first-load line and the heading under it', () => {
     expect(button.getAttribute('aria-disabled')).toBeNull();
     fireEvent.click(button);
     expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(onCreate).toHaveBeenCalledWith();
   });
 });
 

@@ -1888,9 +1888,12 @@ def _switch(path: str, body: dict[str, Any], ctx: Context | None) -> dict[str, A
     return reply
 
 
+# Keep the tool input a string. FastMCP uses the default on omission but rejects an explicit null.
 @_tool(annotations=_EDIT)
-def new_project(name: str, ctx: Context | None = None) -> dict[str, Any]:
+def new_project(name: str = None, ctx: Context | None = None) -> dict[str, Any]:
     """Start a new, empty project and open it on the canvas.
+
+    Omit name for the first available Untitled project, Untitled project 2, and so on.
 
     Start new work in a new project rather than emptying the person's
     canvas: the project that was open is saved as it is. The person's canvas follows, names you,
@@ -1913,7 +1916,7 @@ def new_project(name: str, ctx: Context | None = None) -> dict[str, Any]:
     "projectCount": M, "deletes": D})": how many there are, and how many to
     delete before a new one fits.
     """
-    return _switch("/api/projects", {"name": name}, ctx)
+    return _switch("/api/projects", {} if name is None else {"name": name}, ctx)
 
 
 @_tool(annotations=_EDIT)

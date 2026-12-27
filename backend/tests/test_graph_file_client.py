@@ -186,6 +186,20 @@ def test_a_big_bundle_opens_as_a_new_project_named_after_the_file(api, tmp_path)
     assert kept not in api.graph.nodes or api.graph.nodes[kept]["params"]["value"] != "kept"
 
 
+@pytest.mark.parametrize(("filename", "expected"), [
+    (".nebula", "Untitled project 2"),
+    ("Untitled project.nebula", "Untitled project"),
+])
+def test_only_a_missing_file_stem_uses_the_next_default(api, tmp_path, filename, expected):
+    import graph_file_client
+
+    assert api.client.post("/api/projects", json={"name": "Untitled project"}).status_code == 200
+    path = tmp_path / filename
+    path.write_text(json.dumps(_big_graph()), encoding="utf-8")
+    result = graph_file_client.load(api.http, str(path), headers=AGENT)
+    assert result["openedAsNewProject"] and result["project"]["name"] == expected
+
+
 def test_a_big_plain_file_opens_as_a_new_project_too(api, tmp_path):
     import graph_file_client
 

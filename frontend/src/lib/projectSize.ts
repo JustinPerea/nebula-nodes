@@ -197,10 +197,10 @@ const PROJECT_NAME_MAX = 120;
 /** The new project's name for a Load graph file over the limit
  * (Justin: "Files over the limit open as a new project named after the
  * file."): the file's name without its graph extension, fitted to the
- * backend's name rule, or the default name when that leaves nothing. */
-export function projectNameForFile(fileName: string | undefined): string {
+ * backend's name rule, or undefined so the server picks a default. */
+export function projectNameForFile(fileName: string | undefined): string | undefined {
   // eslint-disable-next-line no-control-regex
   const base = (fileName ?? '').trim().replace(/\.(nebula\.zip|nebula|json|zip)$/i, '').replace(/[\u0000-\u001f]/g, ' ');
   const name = Array.from(base.trim()).slice(0, PROJECT_NAME_MAX).join('').trim();
-  return name || 'Untitled project';
+  return name || undefined;
 }

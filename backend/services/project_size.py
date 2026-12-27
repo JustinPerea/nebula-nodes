@@ -157,15 +157,15 @@ _GRAPH_FILE_SUFFIX = re.compile(r"\.(nebula\.zip|nebula|json|zip)\Z", re.IGNOREC
 _CONTROL = re.compile(r"[\x00-\x1f]")
 
 
-def project_name_for_file(file_name: str | None) -> str:
+def project_name_for_file(file_name: str | None) -> str | None:
     """The canvas's projectNameForFile (frontend/src/lib/projectSize.ts): the
     name a graph file over the save limit opens as, so an agent's load
     names the new project as the person's Load graph would. The file's name
     without .nebula.zip, .nebula, .json or .zip, control characters as
-    spaces, at most 120 code points, or "Untitled project" when nothing is
+    spaces, at most 120 code points, or None when nothing is
     left. tests/fixtures/graph_file_links_cases.json pins both."""
     from services.graph_file_links import js_trim
 
     base = _CONTROL.sub(" ", _GRAPH_FILE_SUFFIX.sub("", js_trim(file_name or "")))
     name = js_trim(js_trim(base)[:PROJECT_NAME_MAX])
-    return name or "Untitled project"
+    return name or None

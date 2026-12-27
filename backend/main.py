@@ -25210,7 +25210,8 @@ async def create_saved_project(body: dict[str, Any] | None = None) -> dict[str, 
             if active := catalog["activeProjectId"]:
                 _overlay_live_project(catalog["projects"][active], exported)
             try:
-                project = make_project(body.get("name", "Untitled project"))
+                name = body["name"] if "name" in body else project_store_module.default_project_name(catalog)
+                project = make_project(name, trim_name=False)
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
             if actor is not None and actor.get("kind") == "agent":

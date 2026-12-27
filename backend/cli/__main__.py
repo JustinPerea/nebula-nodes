@@ -159,7 +159,7 @@ def build_parser() -> argparse.ArgumentParser:
         "new", help="Start a new, empty project and open it on the canvas",
         description="Start a new, empty project and open it on the canvas. The project that was open "
                     "is saved as it is, and the person can switch back to it.")
-    project_new_p.add_argument("name", nargs="+", help="Project name")
+    project_new_p.add_argument("name", nargs="*", help="Project name (omit for the next available default)")
     project_open_p = project_sub.add_parser("open", help="Switch the canvas to a saved project")
     project_open_p.add_argument("project_id", help="Project id (from `nebula projects`)")
     project_rename_p = project_sub.add_parser(
@@ -780,7 +780,7 @@ def _project_command(client: NebulaClient, args: argparse.Namespace) -> None:
     from .commands import projects
 
     if args.project_command == "new":
-        return projects.run_new(client, " ".join(args.name))
+        return projects.run_new(client, " ".join(args.name) if args.name else None)
     if args.project_command == "open":
         return projects.run_open(client, args.project_id)
     if args.project_command == "rename":

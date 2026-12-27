@@ -98,14 +98,16 @@ def test_project_new_opens_a_fresh_project_and_names_the_way_back(cli, capsys, m
     first_id = client.list_projects()["activeProjectId"]
     _text_node(client)
     capsys.readouterr()
-    monkeypatch.setenv("NEBULA_AGENT_NAME", "Claude Code")
-    projects.run_new(client, "  Agent sketches ")
+    creator = "Test client"
+    monkeypatch.setenv("NEBULA_AGENT_NAME", creator)
+    name = "  Two  words "
+    projects.run_new(client, name)
     printed = capsys.readouterr().out
     listing = client.list_projects()
     opened = next(p for p in listing["projects"] if p["id"] == listing["activeProjectId"])
-    assert opened["name"] == "Agent sketches" and opened["createdBy"]["name"] == "Claude Code"
+    assert opened["name"] == name and opened["createdBy"]["name"] == creator
     assert client.get_graph()["nodes"] == []
-    assert "Made and opened Agent sketches" in printed
+    assert f"Made and opened {name} (" in printed
     assert f"nebula project open {first_id}" in printed and "First is saved" in printed
     with pytest.raises(SystemExit):
         projects.run_new(client, "   ")
