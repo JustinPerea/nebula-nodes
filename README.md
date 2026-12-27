@@ -78,6 +78,8 @@ Requires Paper Desktop running on the same computer as the Nebula backend, signe
 
 Use **Python 3.12** and **Node.js 22 or newer**. Install **FFmpeg** (`ffmpeg` and `ffprobe` on your PATH) for video processing and QC, and the **Cairo** library for SVG rendering. `bash scripts/setup.sh` checks these and installs the backend and frontend dependencies in one step; the commands below do the same by hand.
 
+We recommend **FFmpeg 9.0.2 or later**. Older versions can drop the last frame of an export. [Video trimming limits](#video-trimming-limits)
+
 ```bash
 git clone https://github.com/JustinPerea/nebula-nodes.git
 cd nebula-nodes
@@ -129,6 +131,14 @@ Keys are stored in the gitignored, plaintext `settings.json`. They are never rea
 Generated files go to `output/` by default; change the location in **Settings → Storage**.
 
 **The desktop app is being rebuilt from scratch.** For now, run Nebula in the browser as above. The previous macOS app (Nebula.app, Electron with a managed backend) is kept on the [`archive/desktop-v1`](https://github.com/JustinPerea/nebula-nodes/tree/archive/desktop-v1) branch for reference. Agent chat and Paper are optional; configure them when you need them.
+
+## Video trimming limits
+
+- **Check the last frame.** With FFmpeg 7.1.5, a 60 fps cut from frame 123 through 318 ended at 317. FFmpeg 9.0.2 kept all 196 frames.
+- **Keep the original timeline.** On 7.1.5, opening an exported file and exporting it again can shorten it or drop another frame. Export from the original timeline each time.
+- **Check very short cuts.** On 7.1.5, cutting a single frame from a previously trimmed MP4 can leave you with an empty clip. If the video starts after the audio, a trim can also end a frame early.
+- **Check short shots between speed changes.** Pressing **I** or **O** close to the other edge of a shot can leave that shot out of the export.
+- **Check duration separately from frame count.** A 30 fps export on 9.0.2 measured about a third of a millisecond short even though it kept every frame. The difference stayed the same on re-export.
 
 ## Documentation
 

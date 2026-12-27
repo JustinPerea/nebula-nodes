@@ -2,12 +2,14 @@
  * Frame-grid snapping + requestVideoFrameCallback feature detection.
  *
  * HTML5 currentTime is NOT frame-accurate by default across browsers.
- * Snap times to Math.floor(t * fps) / fps before passing them anywhere.
+ * Snap times down to the source frame grid.
  */
 
 export function snapToFrameGrid(timestamp: number, fps: number): number {
   if (fps <= 0) return timestamp;
-  return Math.floor(timestamp * fps) / fps;
+  const frame = Math.floor(timestamp * fps);
+  // Multiplication can put a previous frame / fps just below its own index.
+  return timestamp === (frame + 1) / fps ? timestamp : frame / fps;
 }
 
 export function hasRequestVideoFrameCallback(): boolean {

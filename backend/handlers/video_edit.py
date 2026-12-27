@@ -349,15 +349,19 @@ async def handle_video_edit(
             }
         ]
     elif existing_clips:
+        def snap(timestamp: float) -> float:
+            if probe.fps <= 0:
+                return timestamp
+            frame = int(timestamp * probe.fps)
+            # Only restore an exact frame / fps value, never a nearby earlier cut.
+            return timestamp if timestamp == (frame + 1) / probe.fps else frame / probe.fps
+
         snapped: list[dict[str, Any]] = []
         for c in existing_clips:
             if c["sourceIn"] >= probe.duration:
                 continue
-            s_in = min(c["sourceIn"], probe.duration)
-            s_out = min(c["sourceOut"], probe.duration)
-            if probe.fps > 0:
-                s_in = int(s_in * probe.fps) / probe.fps
-                s_out = int(s_out * probe.fps) / probe.fps
+            s_in = snap(c["sourceIn"])
+            s_out = probe.duration if c["sourceOut"] >= probe.duration else snap(c["sourceOut"])
             # If the source clamped the range, recompute duration from the new
             # range and the original speed so the frontend's start/duration
             # invariants stay consistent post-roundtrip.
