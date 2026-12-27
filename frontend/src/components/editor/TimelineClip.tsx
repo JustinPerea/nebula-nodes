@@ -46,12 +46,14 @@ export function TimelineClip({ clip, sourceDuration, sourceFps, track, editNodeI
         const x = (ev.clientX - rect.left) / rect.width;
         const cursorTimelineTime = x * sourceDuration;
         const sourceTime = origSourceIn + (cursorTimelineTime - clip.start) * dragSpeed;
-        // Converting pixels to seconds can land just short of a cut. Check
-        // the boundary in pointer coordinates so earlier drags still floor.
-        const pointerX = (time: number) =>
-          rect.left + ((clip.start + (time - origSourceIn) / dragSpeed) / sourceDuration) * rect.width;
+        // Compare fractions of the track. Allow for roundoff in the inverse
+        // calculation without rounding a genuinely earlier pointer up a frame.
+        const atPointer = (time: number) => {
+          const timelineTime = clip.start + (time - origSourceIn) / dragSpeed;
+          return Math.abs(x - timelineTime / sourceDuration) <= 4 * Number.EPSILON;
+        };
         const frameTime = Math.round(sourceTime * sourceFps) / sourceFps;
-        const requested = sourceFps > 0 && ev.clientX === pointerX(frameTime) ? frameTime : sourceTime;
+        const requested = sourceFps > 0 && atPointer(frameTime) ? frameTime : sourceTime;
         // Minimum source range that still produces a floor-honoring output at
         // this speed. If the original source range is already below this, the
         // floor can't be achieved — collapse the handle to the opposing edge
@@ -71,7 +73,7 @@ export function TimelineClip({ clip, sourceDuration, sourceFps, track, editNodeI
         } else {
           const minSrcOut = Math.min(sourceDuration, origSourceIn + minSourceRange);
           const out = Math.max(minSrcOut, requested);
-          const snappedSourceOut = out >= sourceDuration || ev.clientX >= pointerX(sourceDuration)
+          const snappedSourceOut = out >= sourceDuration || atPointer(sourceDuration)
             ? sourceDuration
             : snapToFrameGrid(out, sourceFps);
           const newDuration = Math.max(MIN_OUTPUT_DURATION, (snappedSourceOut - origSourceIn) / dragSpeed);

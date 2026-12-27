@@ -11,6 +11,15 @@ when converting pixels to seconds. OUT can reach the full source duration
 even when the last frame ends between grid points. The graph keeps that
 duration when it clamps a clip or runs a full clip again.
 
+An exact drag to pixel 400 on a 600-pixel track could put the calculated
+end at pixel 400.00000000000006. That dropped the last picture. Both
+handles now compare positions as fractions of the track width, allowing
+only for floating-point roundoff in that comparison. A drag one pixel
+earlier still selects the preceding picture. The four reproduced OUT cuts
+kept the same pictures as before the regression in both export paths
+with FFmpeg 9.0.2. The 3.6-second cut included picture 89. With FFmpeg
+7.1.5 it still ended at picture 88, as it did before the regression.
+
 Local checks used marked pictures at 24, 25, 30, 30000/1001 and 60 fps.
 With FFmpeg 9.0.2, direct and graph exports kept the selected pictures
 and length on repeat and through a full pass over the output. At 30 fps,
