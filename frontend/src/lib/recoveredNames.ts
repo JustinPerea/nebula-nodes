@@ -85,7 +85,7 @@ export function recoveredCopyFallbackName(sourceName: string, taken: Iterable<st
   // An old form's stem can end in spaces ("Alpha  (recovered)"): they go, as at a cut.
   const name = legacy ? trimEnd(points(legacy[1])) : sourceName;
   const start = name === 'Recovered' || name.startsWith('Recovered ') ? name : fit(`Recovered ${name}`);
-  return firstFree(start, names);
+  return firstFree(trimEnd(points(start)), names);
 }
 
 /** A duplicate's name: "<name> copy", then the next free copy number. */

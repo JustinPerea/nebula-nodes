@@ -155,6 +155,24 @@ def test_two_recoveries_back_to_back_get_two_names(app):
     assert names == ["Recovered Shot", "Recovered Shot 7", "Recovered Shot copy", "Shot"]
 
 
+@pytest.mark.parametrize("trash_first", [False, True])
+def test_recovery_checks_the_name_it_saves_when_the_source_ends_in_space(app, trash_first):
+    client, store, *_ = app
+    shot = _create(client, "Shot ")
+    snapshot = _on_disk(store, shot)["snapshot"]
+    first, second = "1" * 32, "2" * 32
+    _recover(client, shot, snapshot, first)
+    if trash_first:
+        deleted = client.request("DELETE", f"/api/projects/{first}", headers=PERSON,
+                                 json={"workspaceRevision": _rev(client)})
+        assert deleted.status_code == 200
+    _recover(client, shot, snapshot, second)
+    saved = store_module.ProjectStore(store.root).read()
+    assert saved["projects"][shot]["name"] == "Shot "
+    assert saved["trash" if trash_first else "projects"][first]["name"] == "Recovered Shot"
+    assert saved["projects"][second]["name"] == "Recovered Shot copy"
+
+
 def test_a_name_in_recently_deleted_is_taken_by_the_route(app):
     client, store, *_ = app
     gone = _create(client, "Recovered Delta")

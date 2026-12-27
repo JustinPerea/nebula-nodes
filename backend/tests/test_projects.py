@@ -4,7 +4,9 @@ import copy
 import json
 import stat
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 from unittest.mock import AsyncMock
 
 import pytest
@@ -60,6 +62,60 @@ def create(client, name="Test project", revision=None):
     response = client.post("/api/projects", json=body)
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def test_default_names_fill_the_first_gap_and_count_recently_deleted(workspace):
+    client, _, store, _ = workspace
+    create(client, "untitled project")
+    assert client.post("/api/projects").json()["project"]["name"] == "Untitled project"
+    create(client, "Untitled project")
+    third = create(client, "Untitled project 3")["project"]
+    second = client.post("/api/projects").json()
+    assert second["project"]["name"] == "Untitled project 2"
+    deleted = client.request("DELETE", f"/api/projects/{third['id']}",
+                             json={"workspaceRevision": second["workspaceRevision"]})
+    assert deleted.status_code == 200
+    assert client.post("/api/projects").json()["project"]["name"] == "Untitled project 4"
+    assert [p["name"] for p in store.read()["projects"].values()].count("Untitled project") == 2
+    renamed = client.put(f"/api/projects/{second['project']['id']}", json={"name": "  Sketch  "})
+    assert renamed.json()["project"]["name"] == "Sketch"
+    assert client.post("/api/projects").json()["project"]["name"] == "Untitled project 2"
+
+
+def test_concurrent_unnamed_creates_persist_both_projects(workspace):
+    client, _, store, _ = workspace
+    start = Barrier(2)
+
+    def post():
+        start.wait(timeout=5)
+        response = client.post("/api/projects")
+        assert response.status_code == 200
+        return response.json()["project"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        requests = [pool.submit(post) for _ in range(2)]
+        created = [request.result() for request in requests]
+    assert sorted(p["name"] for p in created) == ["Untitled project", "Untitled project 2"]
+    saved = ProjectStore(store.root).read()["projects"]
+    assert len(saved) == 2
+    assert {key: p["name"] for key, p in saved.items()} == {p["id"]: p["name"] for p in created}
+
+
+def test_supplied_names_are_exact_even_when_repeated(workspace):
+    client, _, store, _ = workspace
+    for name in ("  Étude  一 ", "Untitled project 2", "x" * 120):
+        for _ in range(2):
+            project = create(client, name)["project"]
+            assert store.read()["projects"][project["id"]]["name"] == name
+    assert client.post("/api/projects").json()["project"]["name"] == "Untitled project"
+    assert client.post("/api/projects").json()["project"]["name"] == "Untitled project 3"
+
+
+@pytest.mark.parametrize("name", [None, 42, "", "   ", "a\x00b", "a\n", " " + "x" * 120])
+def test_invalid_explicit_names_never_get_a_default(workspace, name):
+    client, _, store, _ = workspace
+    assert client.post("/api/projects", json={"name": name}).status_code == 400
+    assert not store.read()["projects"]
 
 
 def test_empty_workspace_starts_with_projects_home_without_default_nodes(workspace):

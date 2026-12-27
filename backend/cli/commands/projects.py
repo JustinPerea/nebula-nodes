@@ -90,11 +90,10 @@ def run_open(client: NebulaClient, project_id: str) -> None:
               "Read the canvas again (`nebula graph`) and use the ids you see.", file=sys.stderr)
 
 
-def run_new(client: NebulaClient, name: str) -> None:
+def run_new(client: NebulaClient, name: str | None) -> None:
     """Start a new, empty project and open it. The one that was open is saved
     as it is; the person's canvas follows and offers a way back to it."""
-    name = name.strip()
-    if not name:
+    if name is not None and not name.strip():
         print('error: give the project a name: nebula project new "<name>"', file=sys.stderr)
         sys.exit(1)
     listing = client.list_projects()

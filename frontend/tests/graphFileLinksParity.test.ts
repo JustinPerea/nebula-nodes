@@ -28,7 +28,7 @@ interface Shared {
   mappings: Array<{ mapping: unknown; expected: Record<string, string> | null; error: string | null }>;
   rewrite: { nodes: NebulaNode[]; mapping: Record<string, string>; expectedNodes: unknown; expectedWarnings: string[] };
   worldUrls: Array<{ value: string; expected: boolean }>;
-  projectNames: Array<{ fileName: string | null; expected: string }>;
+  projectNames: Array<{ fileName: string | null; expected: string | null }>;
   spatial: Array<{
     name: string;
     nodes: NebulaNode[];
@@ -93,7 +93,7 @@ describe('graph file links: the canvas and the backend read them alike (shared c
 
   it.each(shared.projectNames.map((entry) => [JSON.stringify(entry.fileName), entry] as const))(
     'a file over the limit named %s opens as the same project name', (_name, entry) => {
-      expect(projectNameForFile(entry.fileName ?? undefined)).toBe(entry.expected);
+      expect(projectNameForFile(entry.fileName ?? undefined)).toBe(entry.expected ?? undefined);
     },
   );
 

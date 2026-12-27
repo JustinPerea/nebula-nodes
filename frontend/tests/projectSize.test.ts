@@ -140,9 +140,9 @@ describe("the new project's name for a file over the limit", () => {
     expect(projectNameForFile('tab\there.nebula')).toBe('tab here');
   });
 
-  it('is the default name when the file gives none', () => {
-    expect(projectNameForFile(undefined)).toBe('Untitled project');
-    expect(projectNameForFile('.nebula')).toBe('Untitled project');
-    expect(projectNameForFile('   ')).toBe('Untitled project');
+  it('leaves the name to the server when the file gives none', () => {
+    expect(projectNameForFile(undefined)).toBeUndefined();
+    expect(projectNameForFile('.nebula')).toBeUndefined();
+    expect(projectNameForFile('   ')).toBeUndefined();
   });
 });

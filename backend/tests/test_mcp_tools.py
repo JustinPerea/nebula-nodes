@@ -252,6 +252,17 @@ def test_view_output_shows_images_and_text(nebula):
         mcp_server.view_output(built["idMap"]["+p"], size="huge")
 
 
+def test_new_project_only_defaults_an_omitted_name(nebula, canvas_project):
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    with pytest.raises(ToolError):
+        _call_tool("new_project", {"name": None})
+    assert _call_tool("new_project", {"name": "Untitled project"})["project"]["name"] == "Untitled project"
+    assert _call_tool("new_project", {})["project"]["name"] == "Untitled project 2"
+    for name in ("Untitled project 2", "  Étude  一 "):
+        assert _call_tool("new_project", {"name": name})["project"]["name"] == name
+
+
 def test_an_agent_starts_a_new_project_and_can_name_the_way_back(nebula):
     mcp_server.new_project("Before")
     _build("kept in Before")

@@ -398,8 +398,10 @@ def _open_as_new_project(api: NebulaAPI, source: str, prepared: dict[str, Any], 
     name = prepared["name"]
     project_name = project_name_for_file(name)
     listing = call("GET", "/api/projects", timeout=30.0)
-    created = call("POST", "/api/projects", timeout=30.0,
-                   json={"name": project_name, "workspaceRevision": listing.get("workspaceRevision", "")})
+    body = {"workspaceRevision": listing.get("workspaceRevision", "")}
+    if project_name is not None:
+        body["name"] = project_name
+    created = call("POST", "/api/projects", timeout=30.0, json=body)
     project = created.get("project") or {}
     back = words["back"].format(id=previous["id"])
     try:

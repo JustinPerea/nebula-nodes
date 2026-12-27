@@ -145,6 +145,20 @@
   "expect": "Recovered Shot copy"
  },
  {
+  "source": "Shot ",
+  "family": "recovered",
+  "taken": [
+   "Recovered Shot"
+  ],
+  "expect": "Recovered Shot copy"
+ },
+ {
+  "source": "Shot\u0085",
+  "family": "recovered",
+  "taken": [],
+  "expect": "Recovered Shot"
+ },
+ {
   "source": "Shot 7",
   "family": "recovered",
   "taken": [],

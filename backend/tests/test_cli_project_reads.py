@@ -85,6 +85,18 @@ def _names() -> dict[str, str]:
     return {row["id"]: row["name"] for row in mcp_server.list_projects()["projects"]}
 
 
+def test_project_new_distinguishes_omitted_and_quoted_names(cli):
+    for args, expected in [([], "Untitled project"), ([], "Untitled project 2"),
+                           (["Untitled", "project"], "Untitled project"), (["  Étude  一 "], "  Étude  一 ")]:
+        code, out, err = _run(["project", "new", *args])
+        assert code == 0, err
+        assert f"Made and opened {expected} (" in out
+        rows = mcp_server.list_projects()["projects"]
+        assert [row["name"] for row in rows if row["open"]] == [expected]
+    assert _run(["project", "new", ""])[0] == 1
+    assert len(_names()) == 4
+
+
 # -- nebula project rename ---------------------------------------------------------
 
 def test_project_rename_prints_what_changed_journals_the_agent_and_its_hint_renames_back(cli):

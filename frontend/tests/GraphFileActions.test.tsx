@@ -324,6 +324,19 @@ describe('workspace-independent graph file actions', () => {
         activeProject: { id: 'alpha', name: 'Glass campaign' } } as never);
     };
 
+    it.each([
+      ['.nebula', undefined],
+      ['Untitled project.nebula', 'Untitled project'],
+    ])('passes the usable stem of %s to project creation', async (fileName, name) => {
+      const createProject = vi.fn(async () => {});
+      withProject(createProject);
+      mocks.loadFromFile.mockResolvedValueOnce({ ...pickedGraph(), fileName });
+      mocks.apiFetch.mockResolvedValueOnce(overLimit());
+      render(<GraphFileActions />);
+      await act(async () => { requestGraphLoad(); });
+      expect(createProject).toHaveBeenCalledWith(name, expect.any(Function));
+    });
+
     it("refused before anything changes, then a project named after the file, and the load goes there", async () => {
       const order: string[] = [];
       const createProject = vi.fn(async (_name?: string, then?: () => Promise<void>) => {

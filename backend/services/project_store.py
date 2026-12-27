@@ -267,11 +267,12 @@ def validate_project_id(project_id: str) -> None:
         raise ValueError("Invalid project ID")
 
 
-def project_name(value: Any) -> str:
+def project_name(value: Any, *, trim: bool = True) -> str:
     if not isinstance(value, str):
         raise ValueError("Project name must be a string")
-    result = value.strip()
-    if not result or len(result) > 120 or any(ord(char) < 32 for char in result):
+    stripped = value.strip()
+    result = stripped if trim else value
+    if not stripped or len(result) > NAME_LIMIT or any(ord(char) < 32 for char in result):
         raise ValueError("Project name must contain 1–120 characters without control characters")
     return result
 
@@ -505,7 +506,7 @@ def recovered_name(source_name: str, catalog: Mapping[str, Any], taken: Iterable
         name = legacy.group("stem").rstrip(CUT_SPACES)
     if name != _RECOVERED_WORD and not name.startswith(f"{_RECOVERED_WORD} "):
         name = _fit(f"{_RECOVERED_WORD} {name}")
-    return _first_free(name, names)
+    return _first_free(name.rstrip(CUT_SPACES), names)
 
 
 def lost_row_name(name: str, catalog: Mapping[str, Any]) -> str:
@@ -539,17 +540,24 @@ def recovered_canvas_name(catalog: Mapping[str, Any], taken: Iterable[str] = ())
     (design, PR #199): "Recovered canvas", then "Recovered canvas 2" and on,
     the lowest free. Nebula's own whole name and its own count: no name is
     read for it."""
-    names = _names_in_use(catalog, taken)
+    return _numbered_name(RECOVERED_CANVAS_NAME, _names_in_use(catalog, taken))
+
+
+def default_project_name(catalog: Mapping[str, Any]) -> str:
+    return _numbered_name("Untitled project", _names_in_use(catalog))
+
+
+def _numbered_name(base: str, names: set[str]) -> str:
     number = 1
-    while (name := RECOVERED_CANVAS_NAME if number == 1 else f"{RECOVERED_CANVAS_NAME} {number}") in names:
+    while (name := base if number == 1 else f"{base} {number}") in names:
         number += 1
     return name
 
 
-def make_project(name: str, snapshot: dict[str, Any] | None = None) -> dict[str, Any]:
+def make_project(name: str, snapshot: dict[str, Any] | None = None, *, trim_name: bool = True) -> dict[str, Any]:
     timestamp = now()
     project = {
-        "id": uuid4().hex, "name": project_name(name), "createdAt": timestamp,
+        "id": uuid4().hex, "name": project_name(name, trim=trim_name), "createdAt": timestamp,
         "updatedAt": timestamp, "lastOpenedAt": timestamp, "snapshot": copy.deepcopy(snapshot or empty_snapshot()),
         # Made by this code, so its params are current (saved_graph_upgrades).
         "_paramsVersion": PARAMS_VERSION,
