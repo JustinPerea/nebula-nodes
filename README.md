@@ -112,6 +112,8 @@ Run **Text Input → Preview** locally. You don’t need a provider account or A
 4. Search for **Preview** and drag it onto the canvas. Drag from the **Text** output on **Text Input** to the **Input** port on **Preview**.
 5. Click **Run** in the toolbar. **Preview** should show `Hello, Nebula!`.
 
+To rename the open project, double-click its title, type a new name, and press **Enter**.
+
 ### Optional paid image generation
 
 To try **Text Input → GPT Image 2 → Preview**, you’ll need an OpenAI API key. Provider usage is billed to your accounts.
