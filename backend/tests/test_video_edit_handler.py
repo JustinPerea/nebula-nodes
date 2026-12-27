@@ -323,13 +323,39 @@ async def test_clip_dropped_when_sourceIn_exceeds_new_duration(tmp_path, monkeyp
 
 
 @pytest.mark.asyncio
-async def test_sourceOut_clamped_to_new_duration(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("fps, frame", [(25, 29), (30, 123), (30000 / 1001, 61)])
+async def test_repeat_snap_keeps_cuts_and_floors_earlier_times(tmp_path, fps, frame):
+    src = tmp_path / "src.mp4"
+    src.touch()
+    probe = type("PR", (), {"duration": 10.0, "fps": fps, "is_vfr": False})()
+    cut = frame / fps
+    node = _node({"clips": [
+        {"sourceIn": cut, "sourceOut": 2 * cut, "speed": 2.0},
+        {"sourceIn": 0.0, "sourceOut": cut - 1e-12},
+    ]})
+    inputs = {"video_in": PortValueDict(type="Video", value=str(src))}
+    with (
+        patch("handlers.video_edit.ffprobe_video", AsyncMock(return_value=probe)),
+        patch("handlers.video_edit.render_video_edit_file", AsyncMock(return_value=src)),
+    ):
+        for _ in range(2):
+            await handle_video_edit(node, inputs, {})
+            first, second = node.params["clips"]
+            assert first["sourceIn"] == cut
+            assert first["sourceOut"] == 2 * cut
+            assert first["duration"] == cut / 2
+            assert second["sourceOut"] == (frame - 1) / fps
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("end", [3.0, 3.017])
+async def test_sourceOut_clamped_to_new_duration(tmp_path, monkeypatch, end) -> None:
     src = tmp_path / "src.mp4"
     src.write_bytes(b"fake")
     monkeypatch.setattr("handlers.video_edit.get_run_dir", lambda: tmp_path / "out")
     monkeypatch.setattr("handlers.video_edit.OUTPUT_ROOT", tmp_path)
     (tmp_path / "out").mkdir()
-    probe_result = type("PR", (), {"duration": 3.0, "fps": 30.0, "is_vfr": False})()
+    probe_result = type("PR", (), {"duration": end, "fps": 30.0, "is_vfr": False})()
 
     node = _node({
         "clips": [
@@ -343,7 +369,7 @@ async def test_sourceOut_clamped_to_new_duration(tmp_path, monkeypatch) -> None:
         patch("handlers.video_edit.run_ffmpeg", side_effect=fake),
     ):
         await handle_video_edit(node, {"video_in": PortValueDict(type="Video", value=str(src))}, {})
-    assert node.params["clips"][0]["sourceOut"] == 3.0
+    assert node.params["clips"][0]["sourceOut"] == end
 
 
 @pytest.mark.asyncio
@@ -369,7 +395,8 @@ async def test_aresample_chained_into_filter_complex_not_passed_as_simple_af(tmp
 
 
 @pytest.mark.asyncio
-async def test_empty_clips_seeds_full_span_from_probe(tmp_path: Path, monkeypatch) -> None:
+@pytest.mark.parametrize("end", [6.5, 6.52])
+async def test_empty_clips_seeds_full_span_from_probe(tmp_path: Path, monkeypatch, end) -> None:
     """Run on an edit node with no clips (e.g., spawned downstream of a
     generator that doesn't probe at upload time) must seed a full-span
     no-op clip and return the source video unchanged. Regression for the
@@ -380,7 +407,7 @@ async def test_empty_clips_seeds_full_span_from_probe(tmp_path: Path, monkeypatc
     monkeypatch.setattr("handlers.video_edit.get_run_dir", lambda: tmp_path / "out")
     monkeypatch.setattr("handlers.video_edit.OUTPUT_ROOT", tmp_path)
     (tmp_path / "out").mkdir()
-    probe_result = type("PR", (), {"duration": 6.5, "fps": 24.0, "is_vfr": False})()
+    probe_result = type("PR", (), {"duration": end, "fps": 24.0, "is_vfr": False})()
 
     node = _node()  # params={} — no 'clips' key
     inputs = {"video_in": PortValueDict(type="Video", value=str(src))}
@@ -390,14 +417,15 @@ async def test_empty_clips_seeds_full_span_from_probe(tmp_path: Path, monkeypatc
         patch("handlers.video_edit.run_ffmpeg", AsyncMock()) as mock_ffmpeg,
     ):
         result = await handle_video_edit(node, inputs, {}, emit=None)
+        assert await handle_video_edit(node, inputs, {}, emit=None) == result
 
     assert result == {"video": {"type": "Video", "value": str(src)}}
     mock_ffmpeg.assert_not_called()  # _is_no_op shortcut took the pass-through
     seeded = node.params["clips"]
     assert len(seeded) == 1
     assert seeded[0]["sourceIn"] == 0.0
-    assert seeded[0]["sourceOut"] == 6.5
-    assert seeded[0]["duration"] == 6.5
+    assert seeded[0]["sourceOut"] == end
+    assert seeded[0]["duration"] == end
     assert seeded[0]["speed"] == 1.0
     assert seeded[0]["volume"] == 1.0
     assert seeded[0]["mute"] is False

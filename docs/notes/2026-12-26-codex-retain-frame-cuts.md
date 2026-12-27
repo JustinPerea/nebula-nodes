@@ -1,0 +1,25 @@
+# Keep frame cuts and the last picture
+
+At 25 fps, 1.16 seconds is the start of picture 29. Multiplying that time
+by 25 can give a value just below 29. The editor and graph now keep the
+cut when it exactly equals the next frame index divided by the frame rate.
+An earlier request still rounds down.
+
+Both handles measure from the start of the clip. The editor checks the
+pointer against the frame position on the track to avoid losing a picture
+when converting pixels to seconds. OUT can reach the full source duration
+even when the last frame ends between grid points. The graph keeps that
+duration when it clamps a clip or runs a full clip again.
+
+Local checks used marked pictures at 24, 25, 30, 30000/1001 and 60 fps.
+With FFmpeg 9.0.2, direct and graph exports kept the selected pictures
+and length on repeat and through a full pass over the output. At 30 fps,
+34 pictures measured 1.133008 seconds, about 0.325 ms short. The same cut
+gave the same duration before the change. The difference did not grow.
+
+FFmpeg 7.1.5 still produced some MP4 files with a short duration or a
+missing last picture at the same cuts before and after this change.
+Exporting one of those files again can lose another picture. Very short
+keyboard trims in a sequence with speed changes can also leave out the
+middle shot. This change leaves export timing, keyboard
+controls and the minimum drag duration alone.

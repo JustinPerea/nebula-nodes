@@ -44,10 +44,14 @@ export function TimelineClip({ clip, sourceDuration, sourceFps, track, editNodeI
 
       function onMove(ev: PointerEvent) {
         const x = (ev.clientX - rect.left) / rect.width;
-        // Cursor position in TIMELINE-reference space (sourceDuration is
-        // the reference frame). Multiply by dragSpeed to get source-time
-        // delta from the clip edge.
         const cursorTimelineTime = x * sourceDuration;
+        const sourceTime = origSourceIn + (cursorTimelineTime - clip.start) * dragSpeed;
+        // Converting pixels to seconds can land just short of a cut. Check
+        // the boundary in pointer coordinates so earlier drags still floor.
+        const pointerX = (time: number) =>
+          rect.left + ((clip.start + (time - origSourceIn) / dragSpeed) / sourceDuration) * rect.width;
+        const frameTime = Math.round(sourceTime * sourceFps) / sourceFps;
+        const requested = sourceFps > 0 && ev.clientX === pointerX(frameTime) ? frameTime : sourceTime;
         // Minimum source range that still produces a floor-honoring output at
         // this speed. If the original source range is already below this, the
         // floor can't be achieved — collapse the handle to the opposing edge
@@ -56,28 +60,20 @@ export function TimelineClip({ clip, sourceDuration, sourceFps, track, editNodeI
         // negative against tiny source ranges).
         const minSourceRange = MIN_OUTPUT_DURATION * dragSpeed;
         if (edge === 'in') {
-          // IN handle: source-in shifts by (cursorTimelineTime - clip.start) * speed.
-          const deltaTimeline = cursorTimelineTime - clip.start;
-          const newSourceInUnclamped = origSourceIn + deltaTimeline * dragSpeed;
           const minSrcIn = 0;
           const maxSrcIn = Math.max(minSrcIn, origSourceOut - minSourceRange);
           const snappedSourceIn = snapToFrameGrid(
-            Math.max(minSrcIn, Math.min(newSourceInUnclamped, maxSrcIn)),
+            Math.max(minSrcIn, Math.min(requested, maxSrcIn)),
             sourceFps,
           );
           const newDuration = Math.max(MIN_OUTPUT_DURATION, (origSourceOut - snappedSourceIn) / dragSpeed);
           updateClip(editNodeId, clip.id, { sourceIn: snappedSourceIn, duration: newDuration });
         } else {
-          // OUT handle: source-out shifts by (cursorTimelineTime - (clip.start + clip.duration)) * speed.
-          const clipEnd = clip.start + clip.duration;
-          const deltaTimeline = cursorTimelineTime - clipEnd;
-          const newSourceOutUnclamped = origSourceOut + deltaTimeline * dragSpeed;
-          const maxSrcOut = sourceDuration;
-          const minSrcOut = Math.min(maxSrcOut, origSourceIn + minSourceRange);
-          const snappedSourceOut = snapToFrameGrid(
-            Math.max(minSrcOut, Math.min(newSourceOutUnclamped, maxSrcOut)),
-            sourceFps,
-          );
+          const minSrcOut = Math.min(sourceDuration, origSourceIn + minSourceRange);
+          const out = Math.max(minSrcOut, requested);
+          const snappedSourceOut = out >= sourceDuration || ev.clientX >= pointerX(sourceDuration)
+            ? sourceDuration
+            : snapToFrameGrid(out, sourceFps);
           const newDuration = Math.max(MIN_OUTPUT_DURATION, (snappedSourceOut - origSourceIn) / dragSpeed);
           updateClip(editNodeId, clip.id, { sourceOut: snappedSourceOut, duration: newDuration });
         }
