@@ -506,7 +506,7 @@ def recovered_name(source_name: str, catalog: Mapping[str, Any], taken: Iterable
         name = legacy.group("stem").rstrip(CUT_SPACES)
     if name != _RECOVERED_WORD and not name.startswith(f"{_RECOVERED_WORD} "):
         name = _fit(f"{_RECOVERED_WORD} {name}")
-    return _first_free(name, names)
+    return _first_free(name.rstrip(CUT_SPACES), names)
 
 
 def lost_row_name(name: str, catalog: Mapping[str, Any]) -> str:

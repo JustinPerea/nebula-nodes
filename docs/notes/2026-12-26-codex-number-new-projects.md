@@ -43,3 +43,23 @@ exceeded the original timeouts under CPU contention.
 Each affected file also passed on its own with the original timeouts
 (123 tests across seven files). The final combined run used CPU affinity
 for that command only. Both groups passed without changing test settings.
+
+## Recovery after exact-name creation
+
+Recovering `Shot ` twice saved two copies named `Recovered Shot`, even
+when the first was in Recently deleted. The availability check included
+a trailing space that saving the copy removed. The backend and the tab
+now remove trailing `CUT_SPACES` from the generated recovery name before
+checking availability. The original name stays exactly as typed.
+
+Before the correction, six backend cases and two frontend cases failed.
+Afterward, 350 focused backend tests and 106 frontend tests passed.
+Reopening the catalog showed distinct IDs for `Recovered Shot` and
+`Recovered Shot copy` with the first copy either listed or in Recently
+deleted. The source retained its trailing space.
+
+For this correction, the single ratchet run passed the 102-file backend
+group and 8,432 of 8,433 frontend tests. The tabindex scan in
+`focusRingCss.test.ts` took 6.24 seconds against a five-second limit.
+After further timeouts under CPU contention, all 55 tests in that file
+passed in isolation with the original limit.
