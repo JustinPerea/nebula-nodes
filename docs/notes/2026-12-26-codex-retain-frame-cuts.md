@@ -32,3 +32,9 @@ Exporting one of those files again can lose another picture. Very short
 keyboard trims in a sequence with speed changes can also leave out the
 middle shot. This change leaves export timing, keyboard
 controls and the minimum drag duration alone.
+
+The Quickstart recommends FFmpeg 9.0.2 or later. At 60 fps, the same
+drag on 7.1.5 used to start one frame early and include frames 122–318.
+It now starts on the requested frame 123 but ends at 317. With 9.0.2
+it keeps the requested frames 123–318. Frame numbers start at zero.
+The recommendation leaves the installer and the minimum version unchanged.
