@@ -628,7 +628,7 @@ describe('Settings — adding, replacing and removing keys (browser)', () => {
 
   // Design: a 409 for a settings file Nebula can't read names the file
   // by its full path, in the row, as the backend said it.
-  const UNREADABLE = 'Nothing was saved because Nebula can’t read the keys saved in /Users/fixture/.nebula/settings.json. Fix “apiKeys” in that file, then try again.';
+  const UNREADABLE = 'Nothing was saved because Nebula can’t read the keys saved in /home/fixture/.nebula/settings.json. Fix “apiKeys” in that file, then try again.';
   const unreadable = () => new RequestFailedError('Couldn’t save your settings.', 409, { detail: UNREADABLE, code: 'keys_unreadable' });
 
   it('says the 409 line with the full path when a save can’t read the settings file', async () => {

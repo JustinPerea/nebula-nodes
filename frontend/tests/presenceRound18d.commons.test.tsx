@@ -321,7 +321,7 @@ describe('the grid while the collections haven\'t loaded (design)', () => {
 
 describe('a settings write that landed, whose read-back failed (design)', () => {
   const link = async () => {
-    fireEvent.change(screen.getByPlaceholderText('/Users/you/Pictures/refs'), { target: { value: '/x' } });
+    fireEvent.change(screen.getByPlaceholderText('Absolute path to the folder'), { target: { value: '/x' } });
     fireEvent.click(screen.getByRole('button', { name: 'Link folder' }));
     await tick(1000);
   };
@@ -353,7 +353,7 @@ describe('a settings write that landed, whose read-back failed (design)', () => 
   it('the write itself refused: the action\'s line, in the error look', async () => {
     render(<CommonsSettings status={null} onOpenAsset={() => {}} onChanged={() => {}} />);
     await tick(1000);
-    fireEvent.change(screen.getByPlaceholderText('/Users/you/Pictures/refs'), { target: { value: '/x' } });
+    fireEvent.change(screen.getByPlaceholderText('Absolute path to the folder'), { target: { value: '/x' } });
     postFails['/api/commons/folders'] = 500;
     fireEvent.click(screen.getByRole('button', { name: 'Link folder' }));
     await tick(1000);
@@ -501,8 +501,8 @@ describe('a linked folder\'s name (design)', () => {
   it('the last segment, by either separator, trailing ones ignored; a root names itself; never empty', async () => {
     const { folderName, linkedFolderNotice } = await import('../src/lib/commonsFormat');
     expect(folderName('/private/tmp/x/moodboards')).toBe('moodboards');
-    expect(folderName('/Users/me/Pictures/refs/')).toBe('refs');
-    expect(folderName('/Users/me/Pictures/refs//')).toBe('refs');
+    expect(folderName('/home/me/Pictures/refs/')).toBe('refs');
+    expect(folderName('/home/me/Pictures/refs//')).toBe('refs');
     expect(folderName('C:\\Users\\me\\Refs')).toBe('Refs');
     expect(folderName('C:\\Users\\me\\Refs\\')).toBe('Refs');
     expect(folderName('/')).toBe('/');
@@ -515,11 +515,11 @@ describe('a linked folder\'s name (design)', () => {
   it('Settings shows it after Link folder, the full path in the title', async () => {
     render(<CommonsSettings status={null} onOpenAsset={() => {}} onChanged={() => {}} />);
     await tick(1000);
-    fireEvent.change(screen.getByPlaceholderText('/Users/you/Pictures/refs'), { target: { value: '/Users/me/Pictures/refs/' } });
+    fireEvent.change(screen.getByPlaceholderText('Absolute path to the folder'), { target: { value: '/home/me/Pictures/refs/' } });
     fireEvent.click(screen.getByRole('button', { name: 'Link folder' }));
     await tick(1000);
     const notice = screen.getByText('Linked “refs”. Scanning it now.');
-    expect(notice).toHaveAttribute('title', '/Users/me/Pictures/refs/');
+    expect(notice).toHaveAttribute('title', '/home/me/Pictures/refs/');
     expect(text()).not.toContain('scanning.');
   });
 });

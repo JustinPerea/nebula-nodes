@@ -641,7 +641,7 @@ def test_the_normalizer_keeps_the_size_when_an_old_root_names_the_same_file(tmp_
     # a root the outputs were moved from: each is rewritten to the served URL
     # and names the same file, so the size stays.
     for preview in (f"/api/outputs/chat-uploads/{name}", str(root / "chat-uploads" / name),
-                    f"/Users/old/nebula/output/chat-uploads/{name}"):
+                    f"/home/old/nebula/output/chat-uploads/{name}"):
         kept = main_module._normalize_image_input_params({"_previewUrl": preview, "_previewSize": size})
         assert kept["_previewUrl"] == f"/api/outputs/chat-uploads/{name}", preview
         assert kept["_previewSize"] == size, preview
@@ -766,7 +766,7 @@ def test_the_same_file_spelled_another_way_keeps_its_preview_and_size(client, tm
 
 
 def test_an_old_root_that_no_longer_resolves_falls_back_to_the_name():
-    gone = "/Users/old/nebula/output/run1/n1_final.png"
+    gone = "/home/old/nebula/output/run1/n1_final.png"
     assert main_module._ref_identity(gone) is None
     assert main_module._same_ref_file(gone, "/elsewhere/output/run1/n1_final.png")
     assert not main_module._same_ref_file(gone, "/elsewhere/output/run1/other.png")

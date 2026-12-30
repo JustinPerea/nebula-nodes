@@ -4259,7 +4259,7 @@ Formats checked against each app's docs on 2026-10-13 (Antigravity CLI on
       args: ["<repo>/backend/mcp_server.py"]
       env:
         NEBULA_URL: "http://127.0.0.1:8000"
-        NEBULA_APP_TOKEN_FILE: "/Users/you/.nebula/app-tokens/<app id>.token"
+        NEBULA_APP_TOKEN_FILE: "<home>/.nebula/app-tokens/<app id>.token"
       trust: untrusted
   ```
 
@@ -4298,7 +4298,7 @@ Formats checked against each app's docs on 2026-10-13 (Antigravity CLI on
 
   ```bash
   agy mcp add --env NEBULA_URL=http://127.0.0.1:8000 \
-    --env NEBULA_APP_TOKEN_FILE=/Users/you/.nebula/app-tokens/<app id>.token \
+    --env NEBULA_APP_TOKEN_FILE="$HOME/.nebula/app-tokens/<app id>.token" \
     nebula -- <repo>/backend/.venv/bin/python <repo>/backend/mcp_server.py
   ```
 

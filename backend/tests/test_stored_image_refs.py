@@ -380,7 +380,7 @@ def test_links_a_browser_reads_as_another_host_are_outside_links(client, link):
     assert "params._previewUrl" in _detail(response)
 
 
-@pytest.mark.parametrize("local", ["/api/outputs/a.png", "/Users/me/output/a.png", "C:\\Users\\me\\output\\a.png",
+@pytest.mark.parametrize("local", ["/api/outputs/a.png", "/home/me/output/a.png", "C:\\Users\\me\\output\\a.png",
                                    "http://127.0.0.1:8000/api/outputs/a.png", "a photo of a cat"])
 def test_local_references_and_text_are_not_outside_links(local):
     from services.stored_image_refs import is_outside_link

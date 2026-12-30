@@ -451,18 +451,18 @@ describe('a linked folder\'s own name (design)', () => {
   const notice = () => document.querySelector<HTMLElement>('.commons-notice[role="status"]');
 
   it('the typed text until the read-back has it, then the resolved folder\'s name', async () => {
-    folderState.linked = { id: 'f9', path: '/Users/me', ignores: [] };
+    folderState.linked = { id: 'f9', path: '/home/me', ignores: [] };
     let release = () => {};
     await link('~');
     held.folders = new Promise((resolve) => { release = resolve; });
     await tick(10);
     expect(notice()?.textContent).toBe('Linked “~”. Scanning it now.');
     expect(notice()?.title).toBe('~');
-    folderState.list = [{ id: 'f9', path: '/Users/me', ignores: [], last_scan_at: null, last_scan_summary: null, device_states: [] }];
+    folderState.list = [{ id: 'f9', path: '/home/me', ignores: [], last_scan_at: null, last_scan_summary: null, device_states: [] }];
     release();
     await tick(100);
     expect(notice()?.textContent).toBe('Linked “me”. Scanning it now.');
-    expect(notice()?.title).toBe('/Users/me');
+    expect(notice()?.title).toBe('/home/me');
   });
 
   it('a failed read-back keeps the typed text', async () => {

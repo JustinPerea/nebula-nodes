@@ -42,8 +42,8 @@ function base(path: string, init?: RequestInit): Promise<Response> {
   if (path.endsWith('/collections') && init?.method === 'POST') return Promise.resolve(json({ id: 'c2', name: 'New', kind: 'manual' }));
   if (path.endsWith('/collections')) return Promise.resolve(json([{ id: 'c1', name: 'Refs', kind: 'manual' }]));
   if (path.endsWith('/search')) return Promise.resolve(json({ results: [] }));
-  if (path.endsWith('/folders') && init?.method === 'POST') return Promise.resolve(json({ id: 'f9', path: '/Users/me', ignores: [] }));
-  if (path.endsWith('/folders')) return Promise.resolve(json([{ id: 'f9', path: '/Users/me', ignores: [], last_scan_at: null, last_scan_summary: null, device_states: [] }]));
+  if (path.endsWith('/folders') && init?.method === 'POST') return Promise.resolve(json({ id: 'f9', path: '/home/me', ignores: [] }));
+  if (path.endsWith('/folders')) return Promise.resolve(json([{ id: 'f9', path: '/home/me', ignores: [], last_scan_at: null, last_scan_summary: null, device_states: [] }]));
   if (path.endsWith('/candidates')) return Promise.resolve(json([]));
   if (path.endsWith('/settings')) return Promise.resolve(json({ daily_cap: 100 }));
   if (path.includes('reanalyze')) return Promise.resolve(json({ queued: 0 }));

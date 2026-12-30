@@ -1,7 +1,6 @@
 /**
  * Every tunable (t) number of the agent cursor, in one place, each beside the
- * line of the design's cursor spec (.planning/private/cursor-design.md) it
- * comes from, so a retune is a one-line diff here (design).
+ * section of the cursor spec it comes from. Change a value here to retune it.
  *
  * Phase 1's motion numbers live here too (the planner re-exports them under
  * their old names). Values marked "build" are not numbered in the spec: the

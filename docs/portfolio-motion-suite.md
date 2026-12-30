@@ -1,20 +1,15 @@
 # Motion Suite — Slava-Restraint skin (nebula_nodes)
 
-> **Portfolio destination**: `justinperea.com` (case study or `/lab` page).
-> Surface this when the portfolio polish session begins.
-
 **Started**: 2026-05-05
 **Branch**: `ui/explore`
 **Skin**: Slava — Restraint (Direction A)
-**Status**: 15 of 15 prioritized motion shipments complete (audit in `~/Documents/Obsidian Vault/Research/topics/motion-libraries-2026-05.md`)
+**Status**: 15 of 15 prioritized motion shipments complete
 
 ---
 
 ## What this is
 
 A coordinated suite of tuned micro-interactions on the Slava Restraint skin of `nebula_nodes`. Each interaction picks a calibrated cubic-bezier from a researched preset table (motion.dev, Apple WWDC23, Material 3, Vaul / Sonner). All animate "safe" properties only inside React Flow nodes — a constraint codified after **three failed `transform`-based handle iterations** that became the technical anchor of the case study.
-
-The work is paired with a reusable `motion-design` skill at `~/.claude/skills/motion-design/SKILL.md` and the canonical research note at `~/Documents/Obsidian Vault/Research/topics/motion-libraries-2026-05.md`.
 
 ---
 
@@ -278,14 +273,6 @@ The vocabulary used across this suite. From canonical primary sources only — m
   - `frontend/src/styles/slava-restraint.css` — Slava motion suite + reduced-motion guards
   - `frontend/src/components/edges/TypedEdge.tsx` — `pathLength={100}` for edge draw (#3)
   - `frontend/src/components/panels/Inspector.tsx` — `key={selectedNodeId}` on `.panel__body` (#7)
-- **Research**:
-  - `~/Documents/Obsidian Vault/Research/topics/motion-libraries-2026-05.md` — canonical full research artifact
-  - `~/Documents/Obsidian Vault/Research/_hot.md` (entry 2026-05-05)
-  - `~/Documents/Obsidian Vault/Research/_index.md` (motion-libraries-2026-05 row)
-- **Skill**:
-  - `~/.claude/skills/motion-design/SKILL.md` — decision matrix + preset table for cross-project reuse
-- **Activity log**:
-  - `~/.claude/activity/2026-05-05.log` — chronological trace of all seven shipments + research sessions
 - **Branch**: `ui/explore` (isolated from `main`; merge gating on full audit completion or skin selection)
 
 ---
@@ -293,8 +280,6 @@ The vocabulary used across this suite. From canonical primary sources only — m
 ## Open follow-ups
 
 The prioritized Slava motion audit is complete: 15 of 15 shipped.
-
-Full audit table at `~/Documents/Obsidian Vault/Research/topics/motion-libraries-2026-05.md` → "Application: nebula_nodes" section.
 
 Remaining work should be treated as QA, capture, and case-study packaging rather than unshipped motion scope.
 

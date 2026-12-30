@@ -7,8 +7,8 @@ SQLite/media stores. The mounted HTTP checks run against the actual Nebula
 FastAPI application. They never edit a real Paper document or invoke a provider.
 
 ```sh
-cd /Users/justinperea/.codex/worktrees/paper-linked-source/nebula_nodes/backend
-/Users/justinperea/Developer/projects/nebula_nodes/backend/.venv/bin/python -m pytest tests/test_paper_sources.py tests/test_paper_routes.py -q
+cd backend
+.venv/bin/python -m pytest tests/test_paper_sources.py tests/test_paper_routes.py -q
 ```
 
 Current Paper coverage: **105 checks** across `test_paper_sources.py`,
@@ -23,7 +23,7 @@ Paper-error changes. The utility manifest and catalog-count checks pass with the
 additive Paper node. No packages were installed or upgraded.
 
 ```sh
-/Users/justinperea/Developer/projects/nebula_nodes/backend/.venv/bin/python -m pytest tests -q
+.venv/bin/python -m pytest tests -q
 ```
 
 Verified behavior:

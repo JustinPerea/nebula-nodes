@@ -18,7 +18,7 @@ describe('storedImageView', () => {
   });
 
   it('draws an upload’s file path from the output folder as its served URL', () => {
-    expect(storedImageView('/Users/me/nebula/output/chat-uploads/a.png'))
+    expect(storedImageView('/home/me/nebula/output/chat-uploads/a.png'))
       .toEqual({ src: backendAssetUrlSync('/api/outputs/chat-uploads/a.png'), outside: false });
   });
 
@@ -50,6 +50,6 @@ describe('storedImageView', () => {
   });
 
   it('draws nothing for a local path it can’t serve, without calling it outside', () => {
-    expect(storedImageView('/Users/me/Desktop/face.png')).toEqual({ src: null, outside: false });
+    expect(storedImageView('/home/me/Desktop/face.png')).toEqual({ src: null, outside: false });
   });
 });

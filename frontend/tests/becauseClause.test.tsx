@@ -217,7 +217,7 @@ describe('curlApostrophes', () => {
     expect(curlApostrophes("Couldn't read dusk's.png")).toBe("Couldn’t read dusk's.png");
     expect(curlApostrophes("photo 3's copy")).toBe("photo 3's copy");
     expect(curlApostrophes("shot 2's frame")).toBe("shot 2's frame");
-    expect(curlApostrophes("/Users/o'brien/Krea's/x")).toBe("/Users/o'brien/Krea's/x");
+    expect(curlApostrophes("/home/o'brien/Krea's/x")).toBe("/home/o'brien/Krea's/x");
     expect(curlApostrophes('C:\\Users\\o\'brien')).toBe('C:\\Users\\o\'brien');
     expect(curlApostrophes("node_7's id")).toBe("node_7's id");
     expect(curlApostrophes('“don\'t” and "can\'t" and `isn\'t`')).toBe('“don\'t” and "can\'t" and `isn\'t`');

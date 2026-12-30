@@ -488,7 +488,7 @@ describe('what a paste never takes', () => {
 
   it('data:, file:, blob: and javascript: links are refused, never fetched: the nothing-to-add line', async () => {
     await openStudio('list');
-    for (const text of ['data:image/png;base64,iVBORw0KGgo=', 'file:///Users/me/a.png', 'blob:http://x/1', 'javascript:alert(1)']) {
+    for (const text of ['data:image/png;base64,iVBORw0KGgo=', 'file:///home/me/a.png', 'blob:http://x/1', 'javascript:alert(1)']) {
       const event = paste(clipboard({ text }));
       expect(event.defaultPrevented).toBe(true);
     }

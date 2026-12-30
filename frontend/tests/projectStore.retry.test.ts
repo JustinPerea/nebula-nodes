@@ -451,7 +451,7 @@ describe('the startup load never shows an error\'s own message', () => {
 
 describe("every Projects action reads a plain Error through design's mapping", () => {
   const GENERAL = "Try again, or reload the page if it keeps happening.";
-  const RAW = 'internal: snapshot.nodes is not iterable at /Users/someone/state.json';
+  const RAW = 'internal: snapshot.nodes is not iterable at /home/someone/state.json';
 
   it.each([
     ['rename', "Couldn't rename the project.", async () => {

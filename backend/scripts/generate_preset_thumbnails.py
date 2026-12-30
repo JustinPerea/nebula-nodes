@@ -66,7 +66,7 @@ def _image_ref(outputs: dict) -> str | None:
 
 def _load_bytes(ref: str) -> bytes:
     """Read the generated image. ``/api/quick`` returns an absolute filesystem
-    path (e.g. ``/Users/.../output/<run>/<id>.jpeg``); read it straight from
+    path (e.g. ``/path/to/output/<run>/<id>.jpeg``); read it straight from
     disk. Fall back to HTTP for ``/api/outputs/...`` or ``http(s)://`` refs."""
     p = Path(ref)
     if p.is_absolute() and p.exists():

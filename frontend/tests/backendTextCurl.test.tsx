@@ -114,7 +114,7 @@ afterEach(() => {
 /** What the backend sent. */
 export const FIXTURE = "Krea's key doesn't work";
 /** A fixture with a quoted name, a path, a file name and a code span that must not change. */
-export const KEEP = ['“Bob\'s file”', '/Users/me/Krea\'s/key.json', "Bob's_notes.txt", '`don\'t_touch`'];
+export const KEEP = ['“Bob\'s file”', '/home/me/Krea\'s/key.json', "Bob's_notes.txt", '`don\'t_touch`'];
 export const FIXTURE_WITH_CODE = `${FIXTURE} in ${KEEP.join(' and ')}`;
 /** A reason that names a path in backticks: the span draws as code, its apostrophe untouched, and the prose around it is curled. */
 export const CODE_FIXTURE = "Couldn't read `~/it's/file.png` because it isn't there";
@@ -230,7 +230,7 @@ const clashBrief = (t: string) => ({
 }) as never;
 
 const setup = (t: string) => ({ client: 'c', label: 'Client', kind: 'json', format: 'json', where: t, snippet: t, steps: [t],
-  alternative: { format: 'json', where: t, snippet: t }, tokenFile: '/Users/me/token', cli: t, warnings: [t] }) as never;
+  alternative: { format: 'json', where: t, snippet: t }, tokenFile: '/home/me/token', cli: t, warnings: [t] }) as never;
 
 const gridRow = { id: 'ast_1', membership_id: 'mem_1', collection_id: 'col_1', collection: 'Open refs', summary: 'x', role: 'neutral', media: 'image',
   made_by: 'unknown', analysis_state: 'ready', in_inbox: false, comment_count: 0, matched: [], score: 1, blob_key: 'a.png', also_in: [] } as never;
@@ -326,8 +326,8 @@ export const RENDER_PATHS: Row[] = [
   { id: 'chat error Details', mode: 'raw', files: ['lib/chatErrorLine.ts'], show: (t) => chatErrorLine({ message: `${t}\nmore`, agentName: 'Claude' }).details ?? '' },
   // Settings
   { id: 'settings top notice', mode: 'curl', fields: ['SettingsNotice.line'], files: ['lib/settingsNotice.ts'],
-    straight: ["/Users/me/Krea's/settings.json"],
-    show: (t) => { const parts = noticeParts({ line: `${t} /Users/me/Krea's/settings.json ${t}`, path: "/Users/me/Krea's/settings.json" } as never); return `${parts.before}${parts.path}${parts.after}`; } },
+    straight: ["/home/me/Krea's/settings.json"],
+    show: (t) => { const parts = noticeParts({ line: `${t} /home/me/Krea's/settings.json ${t}`, path: "/home/me/Krea's/settings.json" } as never); return `${parts.before}${parts.path}${parts.after}`; } },
   // Agent surfaces: Nebula's own words are curled, an agent's own are not
   { id: 'agent log: the backend’s log field', mode: 'curl', fields: ['AgentPresenceEvent.log'], files: ['store/agentLogStore.ts', 'components/panels/AgentLogEntryRow.tsx'], show: (t) => logRow({ say: 'ok', log: t }) },
   { id: 'agent log: the agent’s say', mode: 'agent', fields: ['AgentPresenceEvent.say'], files: ['store/agentLogStore.ts', 'components/panels/AgentLogEntryRow.tsx'], show: (t) => logRow({ say: t }) },
@@ -371,8 +371,8 @@ export const RENDER_PATHS: Row[] = [
   { id: 'Commons detail: the stage image alt (the model-read summary)', mode: 'curl', code: 'an alt attribute: it can only show text, so no code span', fields: ['EffectiveFields.summary'], files: ['components/commons/CommonsDetail.tsx'],
     show: async (t) => { const { container } = await commonsDetail({}, { summary: { value: t } }); return container.querySelector('.commons-stage [data-commons-media]')?.getAttribute('alt') ?? ''; } },
   // Settings
-  { id: 'settings top notice (rendered)', mode: 'curl', code: 'the notice line is plain spans around its path (curled); the one LineText on this surface is Nebula\'s fixed dismiss-failed copy', files: ['components/panels/settings/SettingsTopNotice.tsx'], straight: ["/Users/me/Krea's/settings.json"],
-    show: async (t) => { net.settingsNotice.mockResolvedValue({ kind: 'restored', line: `${t} /Users/me/Krea's/settings.json`, path: "/Users/me/Krea's/settings.json" });
+  { id: 'settings top notice (rendered)', mode: 'curl', code: 'the notice line is plain spans around its path (curled); the one LineText on this surface is Nebula\'s fixed dismiss-failed copy', files: ['components/panels/settings/SettingsTopNotice.tsx'], straight: ["/home/me/Krea's/settings.json"],
+    show: async (t) => { net.settingsNotice.mockResolvedValue({ kind: 'restored', line: `${t} /home/me/Krea's/settings.json`, path: "/home/me/Krea's/settings.json" });
       const { container } = render(<SettingsTopNotice visible />); await eventually(() => expect(container.querySelector('.settings-top-notice__line')).not.toBeNull());
       return container.querySelector('.settings-top-notice__line')?.textContent ?? ''; } },
   { id: 'Connect your agent: why a checkout can’t be pointed at', mode: 'curl', code: 'a plain paragraph (curled); it is not a LineText', fields: ['OutsideSpend.reason'], files: ['components/panels/settings/ConnectedApps.tsx', 'lib/api.ts'],

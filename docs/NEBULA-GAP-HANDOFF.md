@@ -1,7 +1,6 @@
 # Handoff — Close Flora gaps in Nebula Nodes
 
-Paste the prompt below into a **new Cursor chat** with workspace root
-`/Users/justinperea/Documents/Workspace/Projects/nebula_nodes`.
+Paste the prompt below into a **new Cursor chat** at the root of this repository.
 
 Keep Nari / Flora character work in the other chat. This chat is for shipping first-class Nebula nodes.
 

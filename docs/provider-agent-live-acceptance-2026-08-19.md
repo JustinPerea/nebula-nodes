@@ -173,7 +173,7 @@ deterministic regression and is included in the full green backend suite:
   0.0 seconds before any provider call.
 - Final restoration: the normal backend reloaded 8 nodes / 5 edges from the
   original state, the SHA-256 remained byte-identical, and the normal UI showed
-  8 nodes ([screenshots 52-53](evidence/provider-agent-live-acceptance-2026-08-19/README.md)).
+  8 nodes (screenshots 52-53).
 
 ## Live execution results
 
@@ -186,15 +186,15 @@ billing, or plans.
 |---|---|---|
 | OpenRouter | **Passed** | `openrouter/free` returned the requested 12-line deterministic text and survived graph reload. The run completed before the numbered screenshot set began. |
 | Google | **Passed** | `gemini-3.1-flash-lite` returned the same exact 12-line text and persisted. The run completed before the numbered screenshot set began. |
-| Nous Portal | **Passed after repair** | The first run exposed an expired preferred Hermes key shadowing a usable fallback. Expiry-aware/profile-pool selection, JWT checks, host pinning, and credential-bound caches were added; `poolside/laguna-s-2.1:free` then streamed the exact text and survived reload ([screenshots 04-09](evidence/provider-agent-live-acceptance-2026-08-19/README.md)). |
-| Anthropic | **Provider-blocked** | Request reached Anthropic and returned HTTP 400 because the account credit balance was too low. No credential change or purchase was attempted ([screenshots 10-12](evidence/provider-agent-live-acceptance-2026-08-19/README.md)). |
-| ElevenLabs | **Passed after repair** | TTS produced valid 22.05 kHz mono MP3s (5,451 and 4,929 bytes). The first absolute custom-root event URL rendered only after reload; canonicalizing outputs before broadcast fixed immediate controls/playback, then reload persistence passed ([screenshots 13-15 and 30-31](evidence/provider-agent-live-acceptance-2026-08-19/README.md)). |
-| FAL | **Provider-blocked** | Flux Schnell reached FAL and returned HTTP 403 because the user/account was locked or exhausted. No generation artifact was accepted ([screenshot 16](evidence/provider-agent-live-acceptance-2026-08-19/16-fal-flux-running.jpg)). |
-| Replicate | **Passed after repair** | UI schema fetch succeeded. Flux Schnell returned a streamed `data:image/webp` value; the handler incorrectly typed that stream as Text, producing an empty manifest. Stream inference now routes media data URIs through centralized materialization. The retest produced a valid 1,024x1,024 WebP (2,366 bytes), one manifest output, no embedded base64, and an in-app image ([screenshots 17-29](evidence/provider-agent-live-acceptance-2026-08-19/README.md)). A follow-up regression also proves streamed media data URIs emit no transient text-delta telemetry. The provider's near-white image is an output-quality observation, not an app persistence failure. |
-| Runway | **Provider-blocked** | TTS was rejected with HTTP 400 before work because the account had insufficient credits ([screenshots 32-33](evidence/provider-agent-live-acceptance-2026-08-19/README.md)). |
-| Meshy | **Provider-blocked** | Text-to-image submit returned HTTP 402 because the free plan no longer permits task creation. No Meshy credits were consumed and no task id existed to cancel ([screenshot 34](evidence/provider-agent-live-acceptance-2026-08-19/34-meshy-credit-blocked-details.jpg)). |
-| Ideogram | **Passed** | Transparent Turbo generation produced a valid 1,024x1,024 RGBA PNG (145,289 bytes), one manifest output, and an in-app render ([screenshots 35-36](evidence/provider-agent-live-acceptance-2026-08-19/README.md)). |
-| QuiverAI | **Provider-blocked** | Arrow generation was rejected for insufficient credits before a billable SVG completed ([screenshot 37](evidence/provider-agent-live-acceptance-2026-08-19/37-quiver-credit-blocked.jpg)). |
+| Nous Portal | **Passed after repair** | The first run exposed an expired preferred Hermes key shadowing a usable fallback. Expiry-aware/profile-pool selection, JWT checks, host pinning, and credential-bound caches were added; `poolside/laguna-s-2.1:free` then streamed the exact text and survived reload (screenshots 04-09). |
+| Anthropic | **Provider-blocked** | Request reached Anthropic and returned HTTP 400 because the account credit balance was too low. No credential change or purchase was attempted (screenshots 10-12). |
+| ElevenLabs | **Passed after repair** | TTS produced valid 22.05 kHz mono MP3s (5,451 and 4,929 bytes). The first absolute custom-root event URL rendered only after reload; canonicalizing outputs before broadcast fixed immediate controls/playback, then reload persistence passed (screenshots 13-15 and 30-31). |
+| FAL | **Provider-blocked** | Flux Schnell reached FAL and returned HTTP 403 because the user/account was locked or exhausted. No generation artifact was accepted (screenshot 16). |
+| Replicate | **Passed after repair** | UI schema fetch succeeded. Flux Schnell returned a streamed `data:image/webp` value; the handler incorrectly typed that stream as Text, producing an empty manifest. Stream inference now routes media data URIs through centralized materialization. The retest produced a valid 1,024x1,024 WebP (2,366 bytes), one manifest output, no embedded base64, and an in-app image (screenshots 17-29). A follow-up regression also proves streamed media data URIs emit no transient text-delta telemetry. The provider's near-white image is an output-quality observation, not an app persistence failure. |
+| Runway | **Provider-blocked** | TTS was rejected with HTTP 400 before work because the account had insufficient credits (screenshots 32-33). |
+| Meshy | **Provider-blocked** | Text-to-image submit returned HTTP 402 because the free plan no longer permits task creation. No Meshy credits were consumed and no task id existed to cancel (screenshot 34). |
+| Ideogram | **Passed** | Transparent Turbo generation produced a valid 1,024x1,024 RGBA PNG (145,289 bytes), one manifest output, and an in-app render (screenshots 35-36). |
+| QuiverAI | **Provider-blocked** | Arrow generation was rejected for insufficient credits before a billable SVG completed (screenshot 37). |
 
 The request-price estimate for successful calls remains below **$0.10**, safely
 inside the approved $1 cap, but no billing dashboard was queried and this is not
@@ -213,9 +213,9 @@ live ceiling is UI/backend cancellation behavior only.
 
 | Agent | Read-only turn | Mutation turn | Live verdict |
 |---|---|---|---|
-| Claude | Correctly reported one node, zero edges, and marker `n1` | Created only `n2` with `AGENT_MUTATION_CLAUDE_20260819` | **Passed** inventory and mutation ([screenshots 38-40](evidence/provider-agent-live-acceptance-2026-08-19/README.md)); the log incorrectly labeled activity `hermes`, leading to the attribution repair. |
-| Codex | Correctly reported two nodes, zero edges, and markers `n1,n2` | Created only `n3` with `AGENT_MUTATION_CODEX_20260819` | **Passed** inventory and mutation ([screenshots 41-42](evidence/provider-agent-live-acceptance-2026-08-19/README.md)); reproduced the same attribution defect. |
-| Daedalus | Reported the correct three-node/zero-edge counts but omitted the requested marker IDs | Created only `n4` with `AGENT_MUTATION_DAEDALUS_20260819` | **Partial** read-only response quality; **passed** graph mutation ([screenshots 43-44](evidence/provider-agent-live-acceptance-2026-08-19/README.md)). |
+| Claude | Correctly reported one node, zero edges, and marker `n1` | Created only `n2` with `AGENT_MUTATION_CLAUDE_20260819` | **Passed** inventory and mutation (screenshots 38-40); the log incorrectly labeled activity `hermes`, leading to the attribution repair. |
+| Codex | Correctly reported two nodes, zero edges, and markers `n1,n2` | Created only `n3` with `AGENT_MUTATION_CODEX_20260819` | **Passed** inventory and mutation (screenshots 41-42); reproduced the same attribution defect. |
+| Daedalus | Reported the correct three-node/zero-edge counts but omitted the requested marker IDs | Created only `n4` with `AGENT_MUTATION_DAEDALUS_20260819` | **Partial** read-only response quality; **passed** graph mutation (screenshots 43-44). |
 
 The first Stop probe showed an immediate unacknowledged `Cancelled.` state and
 an agent descendant briefly outliving its wrapper. A requested/confirmed
@@ -223,11 +223,11 @@ WebSocket protocol and truthful sources were added. The next live Claude probe
 proved the UI ordering but found a deeper backend defect: Claude's Bash tool
 created a new process group, so the group-only cleanup falsely confirmed while
 the shell and Python sleep remained orphaned under PID 1. Exact sanitized
-topology and screenshots are retained in the [process evidence](evidence/provider-agent-live-acceptance-2026-08-19/runtime-process-evidence.md).
+topology and screenshots are archived separately.
 The final repair freezes and discovers descendants across new groups/sessions,
 kills every captured PID, and verifies disappearance before confirmation. The
 deterministic separate-session sentinel and cleanup-failure regressions pass.
-The final Daedalus turn proved corrected attribution ([screenshots 50-51](evidence/provider-agent-live-acceptance-2026-08-19/README.md)), but the isolated sessions ended during the interrupted review before Stop/process inspection completed. It was not repeated beyond the approved allowance, so live full-descendant cancellation remains **inconclusive**, not a claimed pass.
+The final Daedalus turn proved corrected attribution (screenshots 50-51), but the isolated sessions ended during the interrupted review before Stop/process inspection completed. It was not repeated beyond the approved allowance, so live full-descendant cancellation remains **inconclusive**, not a claimed pass.
 
 ## Approval envelopes
 
@@ -276,7 +276,7 @@ unconfigured.
 | Retries | **Live failure/retry UI exercised; deterministic transient coverage green** | Nous failure/retry/fallback sequence plus mocked 429/5xx contracts |
 | Outputs and persistence | **Passed for available output families** | MP3, WebP, and alpha PNG artifacts validated; immediate audio and reload persistence retested |
 | Agent-driven graph actions | **Complete with one response-quality partial** | All three agents inspected and mutated the isolated graph; Daedalus omitted requested IDs in its read-only prose |
-| Screenshots | **50 numbered captures (04-53), including restoration** | [Evidence index](evidence/provider-agent-live-acceptance-2026-08-19/README.md) |
+| Screenshots | **50 numbered captures (04-53), including restoration** | Archived separately |
 | Defect repair | **All reproduced defects repaired at the deterministic ceiling** | Full-descendant cancellation and media-stream redaction regressions included; live Daedalus cleanup remains explicitly inconclusive |
 | Release gates, push, CI | **Local gates at documented ceiling; publication blocked by environment** | Publish the reviewed workspace from a Git-capable session, replace the read-only Replicate skill mirror, then require all three GitHub Actions jobs green |
 

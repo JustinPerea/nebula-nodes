@@ -16,7 +16,7 @@
 - **Floor:** full capability parity with what Flora ships today (every node type, every workflow, every mode the Flora canvas supports).
 - **Ceiling:** "better than Flora" — primarily via the things Flora can't do as a closed-source hosted SaaS: open-source (AGPL-3.0), BYOK against your own provider accounts (no platform markup), local-first execution, full graph + output ownership, extensibility.
 - **Lost differentiator (recent):** Nebula's chat-driven canvas (Daedalus on Hermes Agent + Kimi K2.6) was a real moat when Flora didn't have agent chat. **Flora has since added agent chat too**, so chat-driven canvas is now table stakes, not a moat. Daedalus still ships; the work to make it materially better than Flora's agent (longer-horizon planning, per-model skill graph, vision-QA discipline, learnings persistence) is part of the "better" thesis.
-- **Earlier prior research targeting Higgsfield Canvas as the gap-close reference (2026-05-10) was aimed at the wrong product.** Higgsfield is a useful secondary reference but Flora is the north star. Plans derived from that research (`.planning/style-reference-node-PLAN.md`) should be re-evaluated against Flora's surface before implementation.
+- **Earlier prior research targeting Higgsfield Canvas as the gap-close reference (2026-05-10) was aimed at the wrong product.** Higgsfield is a useful secondary reference but Flora is the north star. Plans derived from that research, including the Style Reference plan, should be re-evaluated against Flora's surface before implementation.
 
 ---
 
@@ -72,10 +72,7 @@ Nebula Nodes is a local-first, BYOK (bring-your-own-keys) visual node-based AI p
 - ~~`docs/superpowers/`~~: removed 2026-07-22 (historical milestone plans; superseded by `docs/contracts/`)
 - `docs/model-providers/{google,hunyuan,meshy,openai}/*.md` — two-file split (canonical reference + Nebula integration notes) added 2026-05-10; **rest of providers not yet migrated**
 - `docs/themes/slava-restraint/CASE_STUDY.md` — full case study of the UI system pass
-- `.planning/style-reference-node-PLAN.md` — unimplemented plan for the Higgsfield-gap-close first node
-- `.planning/handoff-2026-04-{17,18,20}.md` — three deep handoffs (FAL gap report → chat panel v1 → cli_graph round-trip)
-- `.planning/backlog/{chat-panel-followups,fal-catalog-automation,meshy-single-image-params}.md` — three parked items
-- `.planning/fal-node-gap-report.md` — full FAL audit from 2026-04-17
+- Archived research includes the Style Reference plan, three April handoffs, the FAL audit, and follow-ups for the chat panel, catalog automation, and Meshy.
 - `HANDOFF-2026-05-09-slava-checkpoint.md` — most recent handoff covering Slava default-skin checkpoint
 
 ---
@@ -106,7 +103,7 @@ The original chat agent is **Claude** (`backend/services/chat_session.py`, wraps
 - **Branch:** `main`. Recent commits cluster on node UI cleanup: `c2a5a5c Refine node UI cleanup`, `43b1ae5 Clean up model tool registry audit`, `cfb81b6 Automate utility node regression checks`, `e09dfbe Refine node panel and connection UX`, `a7c7e4c add utility node test checklist`.
 - **Repo moved** 2026-05-09 from `~/Documents/Projects/nebula_nodes` to `~/Documents/Workspace/Projects/nebula_nodes` so Daedalus stays resident alongside actively-authored work.
 - **Slava-Restraint** became the default skin and reached a case-study checkpoint with 15 motion shipments, screenshot regression suite (`output/slava-screenshot-check/`), CSS scope guards, and reduced-motion fallbacks. Daedalus skin still selectable.
-- **Higgsfield Canvas gap research** completed 2026-05-10 (see activity log + `nebula_nodes/.planning/style-reference-node-PLAN.md`). Output: prioritized 5-step build order (1. Style Reference, 2. Variation Fan-Out, 3. Masked Edit + brush UI, 4. Identity Token, 5. templates/library/collab — skip). Step 1 plan written, not implemented.
+- **Higgsfield Canvas gap research** completed 2026-05-10. Output: prioritized 5-step build order (1. Style Reference, 2. Variation Fan-Out, 3. Masked Edit + brush UI, 4. Identity Token, 5. templates/library/collab — skip). Step 1 plan written, not implemented.
 - **Provider docs migration** started 2026-05-10: `docs/model-providers/{google,hunyuan,meshy,openai}/*.md` introduce a two-file split — canonical shared reference + Nebula-specific integration notes. Migrated providers carry `verified: 2026-05-10` and `stale_after_days: 14` frontmatter. Remaining providers (FAL, Runway, Anthropic, ElevenLabs, Replicate, MiniMax, Higgsfield, xAI, BFL, Recraft, Luma, Kling, ByteDance/Seedance, Moonvalley, Pixverse) are not yet in this format.
 - **Uncommitted working tree on main:** README front matter added; small polish to `Canvas.tsx`, `DynamicNode.tsx`, `ModelNode.tsx`, `NodeLibrary.tsx`, `uiStore.ts`, `layouts.css`, `panels.css`, `slava-restraint.css`; new `style-reference-node-PLAN.md` and `docs/model-providers/` directory.
 

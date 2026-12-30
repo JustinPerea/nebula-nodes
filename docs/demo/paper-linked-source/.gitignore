@@ -1,4 +1,6 @@
 renders/
+evidence/
+assets/gsap.min.js
 .hyperframes/
 .thumbnails/
 snapshots/
