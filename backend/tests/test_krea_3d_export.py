@@ -12,6 +12,8 @@ from handlers import krea_export
 from models.graph import GraphNode, PortValueDict
 from services import output
 
+pytestmark = pytest.mark.usefixtures("pinned_media_routes")
+
 JOB = "633d1ed4-7fff-45cb-8588-8413a1cd58f5"
 ZIP_URL = "https://exports.example.test/model.zip"
 KEYS = {"KREA_API_TOKEN": "fixture"}

@@ -209,7 +209,7 @@ RUN_TIME_DIRS = ("handlers", "execution")
 # and the ones that write the pre-run check's and the route switcher's lines.
 SERVICES = ("media_input", "qc_common", "qc_jev", "typesafe_client", "vision_llm", "google_vertex", "quiver_client",
             "krea_mcp_generation", "edit_masks", "ffmpeg", "krea_account", "nous_auth", "image_input", "node_route",
-            "port_contracts", "paper_copy", "node_readiness")
+            "port_contracts", "paper_copy", "node_readiness", "public_url")
 LINE_WRAPPERS = {"with_person_line", "with_provider_line", "with_details_line"}
 MARKERS = {"with_api_status", "as_job_failure", "with_call_facts"}
 # A line may end with one of these: each is a whole sentence (checked below).
@@ -578,11 +578,8 @@ def test_line_93_a_route_that_needs_a_prompt_says_what_to_do() -> None:
 
 
 def test_lines_110_178_189_a_download_leads_with_couldnt() -> None:
-    for rel, fragment, provider in (("handlers/bfl.py", "result download failed (HTTP {});", "Black Forest Labs"),
-                                    ("handlers/openrouter_media.py", "video download failed", "OpenRouter"),
-                                    ("handlers/replicate_model.py", "result download failed", "Replicate")):
-        assert _line_beside(rel, fragment) == (f"Couldn't download the result from {provider}. Its download link "
-                                               "may have expired. Run the node again.")
+    assert _line_beside("services/public_url.py", "Media download failed (HTTP {})") == (
+        "Couldn’t download the result. The link may have expired. Check the link or run the node again.")
 
 
 def test_the_slow_job_line_says_nebula_stopped_waiting() -> None:

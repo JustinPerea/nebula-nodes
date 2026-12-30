@@ -4,6 +4,7 @@ import { Lottie, type LottieAnimationData } from '@remotion/lottie';
 import type { TrackItem } from '../../../types/video';
 import { interpolateScalar, interpolateVec3 } from '../../../lib/video/keyframeInterp';
 import { writtenLine } from '../../../lib/errorCopy';
+import { LineText } from '../../LineText';
 import { transformOriginFromAnchor } from '../../../lib/video/spatialCss';
 
 interface LottieRendererProps {
@@ -86,7 +87,7 @@ function LottieLayer({ item, src }: LottieRendererProps & { src: string | null }
             transform: `translate3d(${position[0]}px, ${position[1]}px, ${position[2]}px) rotateX(${rotation[0]}deg) rotateY(${rotation[1]}deg) rotateZ(${rotation[2]}deg) scale3d(${scale[0]}, ${scale[1]}, ${scale[2]})`,
           }}
         >
-          [no lottie src]
+          Choose a Lottie JSON file to preview the animation.
         </span>
       </AbsoluteFill>
     );
@@ -103,7 +104,7 @@ function LottieLayer({ item, src }: LottieRendererProps & { src: string | null }
             transform: `translate3d(${position[0]}px, ${position[1]}px, ${position[2]}px) rotateX(${rotation[0]}deg) rotateY(${rotation[1]}deg) rotateZ(${rotation[2]}deg) scale3d(${scale[0]}, ${scale[1]}, ${scale[2]})`,
           }}
         >
-          {failed ? failure : 'Loading animation…'}
+          {failed ? <LineText text={failure} /> : 'Loading animation…'}
         </span>
       </AbsoluteFill>
     );

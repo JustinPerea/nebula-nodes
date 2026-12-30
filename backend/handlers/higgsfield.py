@@ -3,14 +3,13 @@ from __future__ import annotations
 import asyncio
 import sys
 from typing import Any, Awaitable, Callable
-from uuid import uuid4
 
 import httpx
 
 from models.graph import GraphNode, PortValueDict
 from models.events import ExecutionEvent, ProgressEvent
 from services.cancellation import schedule_detached_cancel
-from services.output import get_run_dir
+from services.output import download_run_media, get_run_dir
 from execution.missing_credential import MissingCredentialError
 from execution.person_line import as_job_failure, slow_job_line, with_api_status, with_person_line
 
@@ -149,12 +148,7 @@ async def handle_higgsfield(
                 # Completed response: {"status": "completed", "video": {"url": "..."}}
                 video_url = poll_data.get("video", {}).get("url", "")
                 if video_url:
-                    run_dir = get_run_dir()
-                    filename = f"{uuid4().hex[:12]}.mp4"
-                    file_path = run_dir / filename
-                    dl = await client.get(video_url, timeout=120.0)
-                    dl.raise_for_status()
-                    file_path.write_bytes(dl.content)
+                    file_path = await download_run_media(video_url, "Video", get_run_dir(), extension="mp4")
                     _log(f"saved to {file_path}")
                     return {"video": {"type": "Video", "value": str(file_path)}}
                 raise RuntimeError(f"Higgsfield completed but no video URL: {poll_data}")

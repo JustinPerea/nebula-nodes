@@ -44,7 +44,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Any, Awaitable, Callable
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 
 import httpx
 
@@ -168,29 +168,12 @@ async def generate_image(key: str, body: dict[str, Any]) -> str:
     return str(path)
 
 
-async def _download(client: httpx.AsyncClient, key: str, url: Any) -> str:
-    from services.output import get_run_dir, write_media_bytes
+async def _download(key: str, url: Any) -> str:
+    from services.output import download_run_media, get_run_dir
 
     if not isinstance(url, str) or not url.startswith("https://"):
         raise RuntimeError("OpenRouter reported the video completed but returned no download URL")
-    try:
-        host = (urlsplit(url).hostname or "").lower()
-    except ValueError:
-        host = ""
-    # The content endpoint needs the key; any other host never gets it.
-    headers = {"Authorization": f"Bearer {key}"} if host == "openrouter.ai" else {}
-    try:
-        response = await client.get(url, headers=headers, follow_redirects=True)
-    except httpx.TransportError as exc:
-        raise RuntimeError(f"Couldn't download OpenRouter's video: {type(exc).__name__}: {exc}") from exc
-    if response.status_code >= 400:
-        # no API status: a download of the finished video.
-        raise with_person_line(
-            RuntimeError(f"OpenRouter's video download failed (HTTP {response.status_code}). Run again."),
-            "Couldn't download the result from OpenRouter. Its download link may have expired. Run the node again.")
-    path = await write_media_bytes(response.content, response.headers.get("content-type", ""), "Video",
-                                   get_run_dir(), url)
-    return str(path)
+    return str(await download_run_media(url, "Video", get_run_dir(), auth=("openrouter", key)))
 
 
 async def generate_video(
@@ -227,7 +210,7 @@ async def generate_video(
             polls += 1
             if status == "completed":
                 urls = job.get("unsigned_urls") if isinstance(job.get("unsigned_urls"), list) else []
-                saved = await _download(client, key, urls[0] if urls else None)
+                saved = await _download(key, urls[0] if urls else None)
                 logging.getLogger(__name__).info("OpenRouter video %s job %s: usage cost %s", body.get("model"),
                                                  job_id, (job.get("usage") or {}).get("cost"))
                 return saved

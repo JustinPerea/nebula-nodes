@@ -23,7 +23,7 @@ from services.ffmpeg import ffprobe_video
 from services.settings import load_settings
 from services.file_access import require_allowed_path
 from services.media_types import MEDIA_EXTENSIONS
-from services.public_url import download_public_media
+from services.public_url import DeliveryAuth, download_public_media
 
 logger = logging.getLogger(__name__)
 
@@ -42,52 +42,41 @@ mimetypes.add_type("application/octet-stream", ".spz")
 DEFAULT_OUTPUT_ROOT = Path(__file__).resolve().parent.parent.parent / "output"
 
 
+def validate_output_root(value: str | None) -> Path:
+    """Check a setting without creating its folder. Relative paths use the repository root."""
+    if value is not None and not isinstance(value, str):
+        raise ValueError("Expected a folder name")
+    path = Path(value).expanduser() if value and value.strip() else DEFAULT_OUTPUT_ROOT
+    if not path.is_absolute():
+        path = DEFAULT_OUTPUT_ROOT.parent / path
+    path = require_allowed_path(path)
+    if path.exists() and not path.is_dir():
+        raise NotADirectoryError("The output folder must be a directory")
+    return path
+
+
 def _resolve_output_root() -> Path:
-    """Resolve the output root with precedence: env override > persisted setting > default.
-
-    Computed once at import time; applies after backend restart.
-
-    Guarantees:
-    - Relative paths are anchored to the repo root (sibling of DEFAULT_OUTPUT_ROOT),
-      not the process CWD, so the resolved path is deterministic regardless of where
-      uvicorn was started from.
-    - The chosen directory is always created before returning, so callers never
-      encounter a missing directory.
-    - If the candidate directory cannot be created (unwritable path, non-directory
-      component, etc.) we fall back to DEFAULT_OUTPUT_ROOT so startup never bricks.
+    """Try the environment or saved setting first. Recover from an obsolete setting
+    without writing to the disallowed folder or silently editing the person's settings.
     """
-    env = os.environ.get("NEBULA_OUTPUT_ROOT")
-    if env:
-        candidate: Path | None = Path(env).expanduser()
-    else:
-        candidate = None
+    chosen = os.environ.get("NEBULA_OUTPUT_ROOT", "")
+    if not chosen.strip():
         try:
-            sp = load_settings().get("outputPath")
-            if sp:
-                candidate = Path(str(sp)).expanduser()
+            chosen = load_settings().get("outputPath")
         except Exception:
-            candidate = None
-        if candidate is None:
-            candidate = DEFAULT_OUTPUT_ROOT
-
-    # Fix 3: anchor relative paths to the repo root for deterministic resolution.
-    if not candidate.is_absolute():
-        candidate = DEFAULT_OUTPUT_ROOT.parent / candidate
-
-    candidate = require_allowed_path(candidate)
-
-    # Fix 1: guarantee the directory exists; fall back if it can't be created.
+            chosen = None
     try:
+        candidate = validate_output_root(chosen)
         candidate.mkdir(parents=True, exist_ok=True)
         return candidate
-    except OSError as exc:
-        print(
-            f"[output] cannot use output root {candidate}: {exc}"
-            f" — falling back to {DEFAULT_OUTPUT_ROOT}",
-            flush=True,
-        )
-        require_allowed_path(DEFAULT_OUTPUT_ROOT).mkdir(parents=True, exist_ok=True)
-        return DEFAULT_OUTPUT_ROOT
+    except (OSError, ValueError, RuntimeError):
+        logger.warning("Cannot use the selected output folder. Trying the default folder. "
+                       "Choose a different output folder in Settings.")
+    # The fallback is subject to exactly the same restrictions, including
+    # when an installation places its default output directory under state.
+    fallback = validate_output_root(None)
+    fallback.mkdir(parents=True, exist_ok=True)
+    return fallback
 
 
 OUTPUT_ROOT = _resolve_output_root()
@@ -385,12 +374,16 @@ MAX_DOWNLOAD_BYTES = {
 
 async def download_run_media(
     url: str, media_type: str, run_dir: Path, *, name: str | None = None, extension: str | None = None,
+    auth: DeliveryAuth | None = None, max_bytes: int | None = None,
 ) -> Path:
     """Publish a complete provider asset only after the bounded stream closes."""
+    limit = MAX_DOWNLOAD_BYTES[media_type]
+    if max_bytes is not None:
+        limit = min(limit, max_bytes)
     temp = run_output_path(run_dir, uuid4().hex, "part")
     try:
         with temp.open("xb") as stream:
-            mime = await download_public_media(url, stream, max_bytes=MAX_DOWNLOAD_BYTES[media_type])
+            mime = await download_public_media(url, stream, max_bytes=limit, auth=auth)
             if not stream.tell():
                 raise RuntimeError("provider returned an empty media artifact")
         suffix = extension or _media_extension(media_type, mime, url)

@@ -197,3 +197,27 @@ def test_all_output_responses_share_the_sandbox_policy(outputs):
         assert "default-src 'none'" in response.headers["content-security-policy"]
         assert response.headers["x-content-type-options"] == "nosniff"
         assert (response.headers.get("content-disposition") == "attachment") is attachment
+
+
+def test_direct_cached_and_converted_glb_files_have_the_same_headers(outputs, monkeypatch):
+    import trimesh
+
+    client, root, _ = outputs
+    (root / "direct.glb").write_bytes(b"direct")
+    (root / "cached.obj").write_bytes(b"source")
+    (root / "cached.preview.glb").write_bytes(b"cached")
+    (root / "fresh.obj").write_bytes(b"mesh")
+
+    class Model:
+        def export(self, path, file_type):
+            assert file_type == "glb"
+            Path(path).write_bytes(b"converted")
+
+    monkeypatch.setattr(trimesh, "load", lambda *args, **kw: Model())
+    for name, expected in (("direct.glb", b"direct"), ("cached.obj", b"cached"), ("fresh.obj", b"converted")):
+        response = client.get("/api/convert-to-glb", params={"path": name})
+        assert response.status_code == 200 and response.content == expected
+        assert "sandbox" in response.headers["content-security-policy"]
+        assert "default-src 'none'" in response.headers["content-security-policy"]
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.headers["content-disposition"] == "attachment"

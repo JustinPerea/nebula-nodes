@@ -18,8 +18,10 @@ whether a key is configured. It never runs a paid search to test a key.
    1,000 characters each per result.
 4. To read a page, connect **First link** to **Page link** on **Exa Contents**
    (`exa-contents`). Each Contents run sends one public HTTPS URL to Exa
-   for extraction. You can also enter a page link directly. **Character
-   limit** defaults to 10,000 and accepts 1 to 20,000. The node returns the
+   for extraction. **First link** preserves the first result’s URL, including
+   HTTP links. If it is unavailable over public HTTPS, disconnect the wire
+   and paste another result’s public HTTPS URL into **Page link**.
+   **Character limit** defaults to 10,000 and accepts 1 to 20,000. The node returns the
    page text, title and source link.
 
 The search sends the query to Exa. The page reader sends the selected URL,
@@ -35,7 +37,10 @@ with highlights at $0.007 for up to ten results. One
 [Contents request](https://exa.ai/docs/reference/get-contents) for the
 [text of one page](https://exa.ai/docs/contents/quickstart) costs $0.001.
 Running both once costs an estimated $0.008 before any account credits.
-Neither node requests generated summaries.
+Neither node requests generated summaries. The agent spending limit reserves
+the estimate for both nodes and gives back the share for a cache hit or a
+node skipped after a failure. An input refused inside a running node can
+still count toward the limit even when no request reaches Exa.
 
 ## Agent access
 

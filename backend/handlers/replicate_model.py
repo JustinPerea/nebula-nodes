@@ -34,10 +34,9 @@ from __future__ import annotations
 
 import logging
 import mimetypes
-import re
 from pathlib import Path
 from typing import Any, Awaitable, Callable
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 
 import httpx
 
@@ -45,11 +44,12 @@ from execution.async_poll_runner import AsyncPollConfig, poll_until_terminal
 from execution.missing_credential import MissingCredentialError
 from models.events import ExecutionEvent
 from execution.person_line import with_api_status, with_person_line
+from services.public_url import replicate_delivery_host as delivery_host
+from services.replicate_urls import valid_identifier
 
 REPLICATE_KEY = "REPLICATE_API_TOKEN"
 REPLICATE_API_BASE = "https://api.replicate.com/v1"
 MAX_UPLOAD_BYTES = 100_000_000
-_SEGMENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _TIMEOUT = httpx.Timeout(120.0, connect=30.0)
 # A FLUX 3 video takes several minutes; 300 polls x 3 s is 15 minutes.
 POLL_INTERVAL = 3.0
@@ -67,23 +67,11 @@ def model_path(model: Any) -> str:
     """``owner/name`` as a URL path, refusing anything else (a version hash,
     a query, a ``..``)."""
     parts = str(model or "").split("/")
-    if len(parts) != 2 or not all(_SEGMENT.fullmatch(part) and part not in (".", "..") for part in parts):
+    if len(parts) != 2 or not all(valid_identifier(part) and part[0].isalnum() for part in parts):
         # The model comes from Nebula's route table (route_clients), never
         # from the person: a developer-only state keeps the general line.
         raise ValueError(f"Replicate model must be owner/name (got {model!r})")
     return f"{quote(parts[0], safe='')}/{quote(parts[1], safe='')}"
-
-
-def delivery_host(url: str) -> bool:
-    """True for an https URL on replicate.delivery or one of its subdomains."""
-    try:
-        parts = urlsplit(url)
-        port = parts.port
-    except ValueError:
-        return False
-    host = (parts.hostname or "").lower()
-    return (parts.scheme == "https" and parts.username is None and port in (None, 443)
-            and (host == "replicate.delivery" or host.endswith(".replicate.delivery")))
 
 
 def _error(response: httpx.Response, what: str) -> RuntimeError:
@@ -147,25 +135,14 @@ async def _resolve_media(client: httpx.AsyncClient, key: str, value: Any,
     return uploaded[str(path)]
 
 
-async def _save_output(client: httpx.AsyncClient, key: str, output: Any, media_type: str) -> str:
-    from services.output import get_run_dir, write_media_bytes
+async def _save_output(key: str, output: Any, media_type: str) -> str:
+    from services.output import download_run_media, get_run_dir
 
     url = output[0] if isinstance(output, list) and output else output
-    if not isinstance(url, str) or not url.startswith(("https://", "http://")):
+    if not isinstance(url, str) or not url:
         raise RuntimeError(f"Replicate finished but returned no {media_type.lower()} URL")
-    headers = {"Authorization": f"Bearer {key}"} if delivery_host(url) else {}
-    try:
-        response = await client.get(url, headers=headers, follow_redirects=True)
-    except httpx.TransportError as exc:
-        raise RuntimeError(f"Couldn't download Replicate's result: {type(exc).__name__}: {exc}") from exc
-    if response.status_code >= 400:
-        # no API status: a download of the result file, not Replicate's API.
-        raise with_person_line(
-            RuntimeError(f"Replicate's result download failed (HTTP {response.status_code}). Run again."),
-            "Couldn't download the result from Replicate. Its download link may have expired. Run the node again.")
-    path = await write_media_bytes(response.content, response.headers.get("content-type", ""), media_type,
-                                   get_run_dir(), url)
-    return str(path)
+    auth = ("replicate", key) if delivery_host(url) else None
+    return str(await download_run_media(url, media_type, get_run_dir(), auth=auth))
 
 
 async def run_model(
@@ -215,4 +192,4 @@ async def run_model(
             prediction = await poll_until_terminal(client, config, task_id, node_id, emit or _quiet)
         logging.getLogger(__name__).info("Replicate %s prediction %s: %s", model, task_id,
                                          (prediction.get("metrics") or {}).get("predict_time"))
-        return await _save_output(client, key, prediction.get("output"), media_type)
+        return await _save_output(key, prediction.get("output"), media_type)

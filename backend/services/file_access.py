@@ -19,6 +19,7 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from services.input_file_name import PARAM as KEPT_NAME_PARAM
+from services.state_paths import configured_state_dir
 
 
 class ProtectedPathError(ValueError):
@@ -112,12 +113,23 @@ def _require_allowed_path(value: str | Path, *, graph_store: bool) -> Path:
     lexical = Path(os.path.abspath(path))
     resolved = path.resolve()
     home = Path.home()
+    state = configured_state_dir()
+    current = active_workspace()
+    # A person can keep app state in their configuration folder. Only
+    # the store's own state file and an authenticated workspace within
+    # that state directory may use it, never a general graph reference.
+    own_state = (graph_store and path.absolute() == state / "state.json" and not path.is_symlink()
+                 and resolved == state.resolve() / "state.json")
+    own_workspace = (current is not None and current.is_relative_to((state / "agent-workspaces").resolve())
+                     and lexical.is_relative_to(current) and resolved.is_relative_to(current))
     homes = {_comparison_path(home), _comparison_path(home.resolve())}
     for candidate in map(_comparison_path, (lexical, resolved)):
         for root in homes:
             if candidate.is_relative_to(root):
                 relative = candidate.relative_to(root)
-                if any(relative.is_relative_to(folder) for folder in _PRIVATE_HOME_PATHS):
+                if any(relative.is_relative_to(folder) and
+                       not (folder == Path(".config") and (own_state or own_workspace))
+                       for folder in _PRIVATE_HOME_PATHS):
                     raise ProtectedPathError("Protected account files cannot be used in graph or media operations")
         if any(candidate == root or candidate.is_relative_to(root)
                for root in (Path("/dev"), Path("/proc"), Path("/sys"), Path("/.vol"))):
@@ -132,12 +144,8 @@ def _require_allowed_path(value: str | Path, *, graph_store: bool) -> Path:
             raise ProtectedPathError("Protected file access is not allowed through graph or media operations; use the scoped Commons API for references")
         if _identity_contains(resolved, protected.expanduser().resolve()):
             raise ProtectedPathError("Protected file identity cannot be used through graph or media operations")
-    current = active_workspace()
     # Only an authenticated chat may use its own managed workspace under
     # state. Nothing else in the state tree is a general-purpose media file.
-    state = Path(os.environ.get("NEBULA_STATE_DIR", home / ".nebula")).expanduser()
-    own_state = (graph_store and path == state / "state.json" and not path.is_symlink()
-                 and resolved == state.resolve() / "state.json")
     for root in dict.fromkeys([*workspace_deny_roots(current), state, home / ".nebula"]):
         if own_state and root in (state, home / ".nebula"):
             continue
@@ -153,7 +161,7 @@ def _require_allowed_path(value: str | Path, *, graph_store: bool) -> Path:
                 permitted = permitted and _comparison_path(lexical).is_relative_to(_comparison_path(current))
             if not permitted:
                 if root in (state, home / ".nebula"):
-                    raise ProtectedPathError("Protected application state cannot be used in graph or media operations")
+                    raise ProtectedPathError("Protected location. Choose a file or folder outside Nebula’s state folder.")
                 raise ProtectedPathError("Private agent workspace belongs to a different chat or has no authenticated session")
     try:
         info = resolved.stat()

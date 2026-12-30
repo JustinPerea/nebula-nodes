@@ -73,6 +73,12 @@
     },
     {
       "keys": [
+        "EXA_API_KEY"
+      ],
+      "line": "Add an Exa API key in Settings to run this node."
+    },
+    {
+      "keys": [
         "FAL_KEY"
       ],
       "line": "Add a fal.ai API key in Settings to run this node."

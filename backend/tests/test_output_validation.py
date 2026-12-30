@@ -84,7 +84,8 @@ def _make_audio_only_mp4(path: Path) -> Path:
 
 def _mock_http_download(payload: bytes):
     """Exercise the file writer without an HTTP connection."""
-    async def download(url, stream, *, max_bytes):
+    async def download(url, stream, *, max_bytes, auth):
+        assert auth is None
         for start in range(0, len(payload), 7):
             stream.write(payload[start:start + 7])
         return "application/octet-stream"

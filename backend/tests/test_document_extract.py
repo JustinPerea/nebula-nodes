@@ -137,3 +137,57 @@ async def test_document_run_accepts_only_uploaded_reference(tmp_path, monkeypatc
         assert [e.type for e in events if e.type in ("executed", "error")] == [result]
         if result == "error":
             assert "Upload" in next(e for e in events if e.type == result).person
+
+
+def test_pdf_character_limit_counts_only_retained_pages(monkeypatch):
+    from types import SimpleNamespace
+    import pypdf
+    from services import pdf_worker
+
+    def read(pages, limit):
+        reader = SimpleNamespace(pages=[SimpleNamespace(extract_text=lambda text=text: text) for text in pages])
+        monkeypatch.setattr(pypdf, "PdfReader", lambda stream: reader)
+        return pdf_worker.extract_pdf(b"fixture", 10, limit)
+
+    assert read(["abcd", "", "  ", None], 4) == (0, "abcd")
+    assert read(["a", "", "b"], 4) == (0, "a\n\nb")
+    assert read(["a", "", "b"], 3) == (pdf_worker.TEXT_LIMIT, "")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["cancel", "deadline"])
+async def test_stalled_pdf_is_stopped_and_reaped(monkeypatch, tmp_path, reason):
+    import asyncio
+    from services import document_extract as documents
+
+    script = tmp_path / "stall.py"
+    script.write_text("import time\ntime.sleep(60)\n")
+    path = tmp_path / "sample.pdf"
+    path.write_bytes(_make_pdf())
+    monkeypatch.setattr("services.output.OUTPUT_ROOT", tmp_path)
+    monkeypatch.setattr(documents, "_PDF_WORKER", script)
+    monkeypatch.setattr(documents, "PDF_TIMEOUT_SECONDS", 0.2 if reason == "deadline" else 10)
+    monkeypatch.setenv("NEBULA_PERSON_TOKEN", "synthetic")
+    ready = asyncio.Event()
+    children = []
+    spawn = documents._spawn_subprocess
+
+    async def record(*args, **kwargs):
+        assert "NEBULA_PERSON_TOKEN" not in kwargs["env"]
+        child = await spawn(*args, **kwargs)
+        children.append(child)
+        ready.set()
+        return child
+
+    monkeypatch.setattr(documents, "_spawn_subprocess", record)
+    task = asyncio.create_task(documents.extract_text_async(path))
+    async with asyncio.timeout(10):
+        await ready.wait()
+        if reason == "cancel":
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        else:
+            with pytest.raises(ValueError, match="took too long"):
+                await task
+    assert len(children) == 1 and children[0].returncode is not None

@@ -1,6 +1,7 @@
 """The extraction page's server: its guards, its routes and the launch line. No model, no network."""
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from pathlib import Path
@@ -256,6 +257,25 @@ def test_a_symlinked_rendering_is_not_served(client, folder, tmp_path):
 
 
 # -- the built page ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_buffered_request_stays_connected_until_the_client_disconnects():
+    disconnected = asyncio.Event()
+
+    async def original():
+        await disconnected.wait()
+        return {"type": "http.disconnect"}
+
+    receive = server._replay(b"body", original)
+    assert await receive() == {"type": "http.request", "body": b"body", "more_body": False}
+    listener = asyncio.create_task(receive())
+    try:
+        await asyncio.sleep(0)
+        assert not listener.done()
+    finally:
+        disconnected.set()
+    assert await listener == {"type": "http.disconnect"}
 
 
 def test_the_page_is_served_from_dist_and_a_missing_build_says_so(tmp_path):

@@ -49,6 +49,10 @@ class RenderJobManager:
         self._jobs: dict[str, RenderJob] = {}
         self._max_jobs = max_jobs
 
+    def slot(self) -> asyncio.Semaphore:
+        """Graph callers and queued editor jobs share the same export limit."""
+        return self._slots
+
     def get(self, job_id: str) -> RenderJob | None:
         return self._jobs.get(job_id)
 
@@ -66,7 +70,7 @@ class RenderJobManager:
         async def _run() -> None:
             try:
                 # Waiting jobs hold no run directory and cancellation releases their slot.
-                async with self._slots:
+                async with self.slot():
                     run_dir = create_run_dir(f"render-{job.id[:8]}")
                     token = execution_run_dir.set(run_dir)
                     try:

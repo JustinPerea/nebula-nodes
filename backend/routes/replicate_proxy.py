@@ -1,18 +1,16 @@
 from __future__ import annotations
 
-import re
 from typing import Any
 
 import httpx
 from fastapi import APIRouter, HTTPException
 
+from services.replicate_urls import REPLICATE_API_BASE, valid_identifier
 from services.settings import load_settings
 from services.model_cache import model_cache
 
 router = APIRouter(prefix="/api/replicate", tags=["replicate"])
 
-REPLICATE_API_BASE = "https://api.replicate.com/v1"
-_IDENTIFIER = re.compile(r"[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,127}")
 CACHE_TTL = 3600.0  # 1 hour — schemas don't change often
 # How much of the model's example output is kept with its schema: enough to
 # read a file's type (services/universal_ports.replicate_output), never a whole
@@ -47,7 +45,7 @@ def _example_output(value: Any, depth: int = 0) -> Any:
 @router.get("/schema/{owner}/{name}")
 async def get_model_schema(owner: str, name: str) -> dict[str, Any]:
     """Fetch a Replicate model's latest version schema. Caches for 1 hour."""
-    if not _IDENTIFIER.fullmatch(owner) or not _IDENTIFIER.fullmatch(name):
+    if not valid_identifier(owner) or not valid_identifier(name):
         raise HTTPException(status_code=400, detail="Enter a Replicate model in the form owner/name.")
     cache_key = f"replicate:schema:{owner}/{name}"
     cached = model_cache.get(cache_key)
@@ -77,7 +75,7 @@ async def get_model_schema(owner: str, name: str) -> dict[str, Any]:
         if not version_id:
             raise HTTPException(status_code=404, detail=f"No version found for {owner}/{name}")
 
-        if not isinstance(version_id, str) or not _IDENTIFIER.fullmatch(version_id):
+        if not valid_identifier(version_id):
             raise HTTPException(status_code=502, detail="Replicate returned an invalid version ID.")
 
         # Step 2: Get version with full OpenAPI schema

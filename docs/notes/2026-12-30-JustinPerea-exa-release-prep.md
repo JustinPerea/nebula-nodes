@@ -100,3 +100,56 @@ removing whitespace around the license header and at the end of the file.
 The export worker stages its media outside the output server. Release the
 first Lottie render handle after React mounts the player so that frame
 capture always has an active handle until the animation is ready.
+
+## Startup, delivery and rendering
+
+Older configuration examples left optional path settings blank. Treat a
+blank state setting as unset everywhere, expand home paths the same way,
+and check a new output folder before saving. If an existing folder is no
+longer usable, try the default under the same access rules and keep the
+saved setting available to correct. The general file guard still excludes
+state when the state folder is inside another protected location.
+
+Apply the shared media limits to provider result files as they stream in.
+For services that need a key to return a result, the first request to the
+documented service can carry that key. Redirects start with a fresh
+anonymous request. The [Replicate stream](https://replicate.com/docs/topics/predictions/streaming)
+is optional. If the prediction has no usable stream address, poll that
+same prediction. The converted model route uses the output download
+policy for both cached and fresh files.
+
+Preview requests claim their tab before probing the source. Check the
+claim again after each wait so a late result cannot replace the current
+file. Use the source frame grid and actual duration in preview, editor
+export and graph execution. If a cut no longer fits, identify it and
+leave the saved edit intact. Editor and graph exports acquire one of the
+same two rendering slots.
+
+Only stage media the renderer uses. For an SVG layer, embedded markup
+takes precedence over the source link and counts by its UTF-8 size.
+Validate the effective layers before queueing and stage each distinct
+source once. Bound diagnostics in the worker and on receipt.
+
+Read document uploads with the document limit. Run PDF processing in a
+separate child with a 30-second timeout and stop it on cancellation.
+Apply a CPU limit on macOS and Linux and a memory limit on Linux. Blank
+pages add no text or separators to the extracted character count.
+
+Search preserves result order. If the first result uses HTTP, choose an
+HTTPS result to pass to Contents. A cache hit releases the agent budget
+reservation. Once a handler starts, its reservation can count toward
+the local limit even if it rejects an input before contacting Exa.
+
+## Compatibility follow-up
+
+The extraction page buffers the upload body. After replaying that body,
+pass subsequent reads to the original connection. A file response can
+check for a disconnect while it sends bytes, and reporting one early
+ended a successful response before the browser received the page.
+
+The old provider download errors had separate copy exceptions. The new
+shared line explains that a link can expire, while the technical details
+keep the HTTP status. A delivery failure alone cannot establish that an
+account key was rejected. Remove the obsolete exceptions and tighten the
+counts for errors without recovery copy. Keep both the Python and browser
+key prompts covered by the same Exa row.

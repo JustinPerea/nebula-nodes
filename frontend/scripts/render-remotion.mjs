@@ -9,6 +9,14 @@ import {
 } from '@remotion/renderer';
 
 const COMPOSITION_ID = 'NebulaComposition';
+const MAX_ERROR_BYTES = 2048;
+
+function diagnostic(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  // Bound both the input to Buffer and the UTF-8 bytes before JSON escaping.
+  const bytes = Buffer.from(message.slice(-MAX_ERROR_BYTES)).subarray(-MAX_ERROR_BYTES);
+  return bytes.toString('utf8').replace(/^\uFFFD/, '');
+}
 
 function emit(message) {
   process.stdout.write(`${JSON.stringify(message)}\n`);
@@ -98,7 +106,7 @@ try {
     emit({ type: 'cancelled' });
     process.exitCode = 130;
   } else {
-    emit({ type: 'error', error: error instanceof Error ? error.message : String(error) });
+    emit({ type: 'error', error: diagnostic(error) });
     process.exitCode = 1;
   }
 } finally {

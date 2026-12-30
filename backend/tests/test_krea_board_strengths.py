@@ -21,6 +21,8 @@ from handlers.krea import KREA_BASE_URL, _collect_native_moodboard_style_referen
 from models.events import execution_notes
 from models.graph import GraphNode, PortValueDict
 
+pytestmark = pytest.mark.usefixtures("pinned_media_routes")
+
 
 def _board(weights: list[float], strength: float = 0.7, name: str = "Dusk", **extra: Any) -> dict[str, Any]:
     return {

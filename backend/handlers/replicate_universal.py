@@ -12,10 +12,9 @@ from execution.stream_runner import ReplicateStreamOutputMode, stream_execute_re
 from services.cancellation import schedule_detached_cancel
 from execution.missing_credential import MissingCredentialError
 from services import universal_ports
+from services.replicate_urls import REPLICATE_API_BASE, is_stream_url, valid_identifier
 from services.media_types import MEDIA_PORT_IDS, media_of_value
 from execution.person_line import field_label, with_api_status, with_person_line
-
-REPLICATE_API_BASE = "https://api.replicate.com/v1"
 
 
 def _infer_data_uri_output(value: str) -> dict[str, Any] | None:
@@ -79,7 +78,10 @@ def _classify_stream_output_prefix(value: str) -> ReplicateStreamOutputMode:
 
 async def _resolve_version(owner: str, name: str, api_key: str) -> str:
     """Fetch the latest version ID for a model."""
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    if not valid_identifier(owner) or not valid_identifier(name):
+        raise with_person_line(ValueError("Enter a Replicate model in the form owner/name."),
+                               "Enter the owner and model name from Replicate, separated by a slash.")
+    async with httpx.AsyncClient(timeout=30.0, follow_redirects=False, trust_env=False) as client:
         resp = await client.get(
             f"{REPLICATE_API_BASE}/models/{owner}/{name}",
             headers={"Authorization": f"Bearer {api_key}"},
@@ -89,8 +91,9 @@ async def _resolve_version(owner: str, name: str, api_key: str) -> str:
                 RuntimeError(f"Failed to fetch Replicate model {owner}/{name}: {resp.status_code} {resp.text}"),
                 resp.status_code)
         data = resp.json()
-        version_id = data.get("latest_version", {}).get("id")
-        if not version_id:
+        latest = data.get("latest_version")
+        version_id = latest.get("id") if isinstance(latest, dict) else None
+        if not valid_identifier(version_id):
             # The text names the model for agents; the card names the field (design: no ids).
             raise with_person_line(RuntimeError(f"No version found for {owner}/{name}"),
                                    "Replicate has no version of the model in “Model ID” to run. "
@@ -219,16 +222,18 @@ async def handle_replicate_universal(
         raise MissingCredentialError("REPLICATE_API_TOKEN is required")
 
     model_id = node.params.get("model_id", "")
-    if not model_id or "/" not in str(model_id):
+    owner, _, name = model_id.partition("/") if isinstance(model_id, str) else ("", "", "")
+    if not valid_identifier(owner) or not valid_identifier(name):
         raise with_person_line(ValueError("Model ID is required (format: owner/name, e.g. stability-ai/sdxl)"), f"Enter a Replicate model in “{field_label(node.definition_id, 'model_id', 'Model ID')}”, "
             "as its page on Replicate writes it, then run the node again.")
 
-    owner, name = str(model_id).split("/", 1)
-
     # Resolve version
     version_id = node.params.get("_version_id", "")
-    if not version_id:
+    if version_id in (None, ""):
         version_id = await _resolve_version(owner, name, api_key)
+    elif not valid_identifier(version_id):
+        raise with_person_line(ValueError("Invalid Replicate version ID"),
+                               "Select the model again to refresh its version.")
 
     # Build input dict from node params and connected inputs
     prediction_input: dict[str, Any] = {}
@@ -277,7 +282,7 @@ async def handle_replicate_universal(
     # Submit the prediction ourselves so we can detect streaming support before
     # committing to a poll loop. Replicate may return `urls.stream` for either text
     # token streams or complete inline media artifacts.
-    async with httpx.AsyncClient(timeout=config.timeout) as client:
+    async with httpx.AsyncClient(timeout=config.timeout, follow_redirects=False, trust_env=False) as client:
         submit_resp = await client.post(config.submit_url, headers=config.headers, json=submit_body)
         if submit_resp.status_code not in (200, 201):
             raise with_api_status(
@@ -286,12 +291,12 @@ async def handle_replicate_universal(
 
         submit_data = submit_resp.json()
         task_id = submit_data.get("id")
-        if not task_id:
-            raise RuntimeError(f"Replicate submit returned no prediction id: {submit_data}")
-        task_id = str(task_id)
-        stream_url = (submit_data.get("urls") or {}).get("stream")
+        if not valid_identifier(task_id):
+            raise RuntimeError("Replicate submit returned no prediction id or an invalid id")
+        urls = submit_data.get("urls")
+        stream_url = urls.get("stream") if isinstance(urls, dict) else None
 
-        if stream_url and emit is not None:
+        if is_stream_url(stream_url) and emit is not None:
             # Consume text deltas live, but classify a possible media data URI before
             # emitting anything. This keeps base64 artifacts out of text telemetry while
             # preserving normal text streaming. On cancel, stop the prediction upstream.

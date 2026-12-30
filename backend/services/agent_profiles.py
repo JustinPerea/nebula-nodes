@@ -43,6 +43,7 @@ from typing import Any
 
 from services.krea_agent_mcp import KREA_READONLY_TOOLS, NEBULA_MCP_TOOLS, NEBULA_SERVER_NAME
 from services.krea_agent_mcp import SERVER_NAME as KREA_SERVER_NAME
+from services.state_paths import configured_state_dir
 
 
 # Legacy/direct runner normalization. Picker choices are validated against
@@ -190,7 +191,7 @@ def protected_agent_dirs() -> list[Path]:
     from services.settings import settings_copy_folder
 
     # Derive paths only; importing the connector would construct its real vault.
-    state_root = Path(os.environ.get("NEBULA_STATE_DIR", Path.home() / ".nebula"))
+    state_root = configured_state_dir()
     return [commons_root(), state_root / "krea",
             app_token_file.root(state_root), agent_token_file.root(state_root), settings_copy_folder()]
 
@@ -260,7 +261,7 @@ def agent_workspace_env(workdir: Path) -> dict[str, str]:
     if roots and workdir.resolve().is_relative_to(roots[0].resolve()):
         return {"NEBULA_STATE_DIR": str(roots[0].resolve().parent)}
     raw = os.environ.get("NEBULA_STATE_DIR")
-    return {"NEBULA_STATE_DIR": str(Path(raw).expanduser().resolve())} if raw else {}
+    return {"NEBULA_STATE_DIR": str(configured_state_dir().resolve())} if raw and raw.strip() else {}
 
 
 def default_secret_paths() -> list[Path]:

@@ -22,6 +22,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 from execution.missing_credential import MissingCredentialError
+from services.state_paths import configured_state_dir
 from services.krea_agent_mcp import KREA_READONLY_TOOLS as READONLY_TOOLS
 
 SERVER = "https://api.krea.ai/mcp"
@@ -161,7 +162,7 @@ class KreaConnector:
         self._lock = asyncio.Lock()
         self._tools = []
         try:
-            self.vault = Vault(directory or Path(os.environ.get("NEBULA_STATE_DIR", Path.home() / ".nebula")) / "krea")
+            self.vault = Vault(directory or configured_state_dir() / "krea")
         except Exception as exc:
             self.vault = None
             self._state = "error"

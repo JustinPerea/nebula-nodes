@@ -179,13 +179,14 @@ NOT_PROVIDER_CALLS = {
     # it key_text, the one "token is set and usable" reading the run gate and
     # the handlers share (the standard library, and execution.person_line's
     # wording, itself re and typing only; no network), PR #203.
-    "services.settings": {"httpx", "services.google_vertex", "services.nous_auth", "services", "services.node_route"},
+    "services.settings": {"httpx", "services.google_vertex", "services.nous_auth", "services", "services.node_route",
+                          "services.state_paths"},
     # Path rules for local files; it imports the agent/workspace stack, never a provider.
     # services.input_file_name is the kept upload name's param key (re and typing
     # only; no network, no backend import), skipped by validate_file_references
     # (2026-10-24).
     "services.file_access": {"services.agent_profiles", "services.agent_workspaces", "services.output",
-                             "services.input_file_name"},
+                             "services.input_file_name", "services.state_paths"},
 }
 # Modules that spawn a process the walk can't see into, but whose program is
 # known and calls no paid API, each with why. Only their own spawn is excused;
@@ -335,6 +336,11 @@ def test_the_walk_stops_only_where_it_was_reviewed(module):
     """The walk stops at these modules, so they can't quietly gain a provider
     import: their direct imports are pinned to what was reviewed."""
     assert _direct_reach(module) == NOT_PROVIDER_CALLS[module]
+
+
+def test_state_folder_resolution_stays_local():
+    # Settings and file access share this path helper. Neither may reach a provider through it.
+    assert _direct_reach("services.state_paths") == set()
 
 
 def test_the_walk_fails_closed_on_what_it_cannot_follow():

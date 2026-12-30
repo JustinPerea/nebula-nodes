@@ -84,7 +84,7 @@ describe('CSS-driven renderers — data-track-item-id', () => {
     expect(container.querySelector('[data-track-item-content-id="track-abc"]')).not.toBeNull();
   });
 
-  it('LottieRenderer empty-state ([no lottie src]) puts data-track-item-id', () => {
+  it('LottieRenderer empty state has data-track-item-id', () => {
     const { container } = render(<LottieRenderer item={makeItem({ componentType: 'LottieNode', props: {} })} />);
     expect(container.querySelector('[data-track-item-id="track-abc"]')).not.toBeNull();
     expect(container.querySelector('[data-track-item-content-id="track-abc"]')).not.toBeNull();

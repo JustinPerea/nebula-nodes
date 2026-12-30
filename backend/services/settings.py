@@ -21,6 +21,8 @@ from typing import Any, Callable, Iterator, NamedTuple
 
 import httpx
 
+from services.state_paths import configured_state_dir as _state_dir
+
 # Where settings.json lives when NEBULA_SETTINGS_PATH isn't set: the repo
 # root (browser mode).
 _DEFAULT_SETTINGS_PATH = Path(__file__).resolve().parent.parent.parent / "settings.json"
@@ -1354,11 +1356,6 @@ REPLACED_PREFIX = "settings-replaced-"
 # no marker or hash to verify.
 LEGACY_PREFIX = "legacy-"
 _LEGACY_COPY_NAME = re.compile(r"settings-backup-[0-9a-f]{16}\.json")
-
-
-def _state_dir() -> Path:
-    raw = os.environ.get("NEBULA_STATE_DIR")
-    return (Path(raw) if raw else Path.home() / ".nebula").expanduser()
 
 
 def settings_copy_folder() -> Path:

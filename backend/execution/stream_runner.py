@@ -13,6 +13,7 @@ import httpx
 from models.events import ExecutionEvent, StreamDeltaEvent, StreamPartialImageEvent
 from services.fal_urls import fal_queue_url, fal_request_base
 from services.http_errors import HTTP_ERRORS, describe
+from services.replicate_urls import is_stream_url
 from services.output import download_run_media, output_node_stem, save_base64_image_named
 from execution.person_line import as_job_failure, slow_job_line, with_api_status, with_person_line
 
@@ -158,6 +159,9 @@ async def stream_execute_replicate(
     current_event_type: str | None = None
     data_lines: list[str] = []
 
+    if not is_stream_url(stream_url):
+        raise with_person_line(RuntimeError("Replicate returned an unsupported streaming address."),
+                               "Couldn’t open the live results. Check the prediction on Replicate before running the node again.")
     req_headers = {**headers, "Accept": "text/event-stream"}
 
     async def _emit_unreported_text_chunks() -> None:
@@ -207,7 +211,8 @@ async def stream_execute_replicate(
         elif current_event_type == "done":
             saw_done = True
 
-    async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, read=None)) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, read=None),
+                                 follow_redirects=False, trust_env=False) as client:
         async with client.stream("GET", stream_url, headers=req_headers) as response:
             if response.status_code != 200:
                 error_body = ""

@@ -227,3 +227,58 @@ def test_wiring_a_page_read_adds_its_price_to_the_agent_limit():
     assert allowed.charge == {"exa-search": 0.007, "exa-contents": 0.001}
     assert allowed.refusal is None
     assert decision(0.008).refusal is not None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["cached", "upstream", "local"])
+async def test_agent_settlement_and_mixed_first_link(monkeypatch, outcome):
+    """The app counts handler entry conservatively. Check provider calls separately."""
+    from unittest.mock import Mock
+
+    import main
+    from services.cache import ExecutionCache
+
+    nodes = [_node(query="meteor showers"), _node("contents")]
+    edges = [GraphEdge(id="wire", source="search", sourceHandle="url", target="contents", targetHandle="url")]
+    events = []
+    cache = ExecutionCache()
+    refunds = Mock()
+    monkeypatch.setattr(main.agent_spend_ledger, "refund", refunds)
+    run_id = "exa-settlement-" + outcome
+
+    async def emit(event):
+        events.append(event)
+
+    async def run(identifier):
+        await execute_graph(nodes, edges, KEYS, get_handler_registry(emit), emit, cache=cache, run_id=identifier)
+
+    with respx.mock(assert_all_called=False) as router:
+        rows = [SAMPLE]
+        if outcome == "local":
+            rows = [{**SAMPLE, "url": "http://example.test/first"}, SAMPLE]
+        search = router.post(SEARCH_URL).respond(503 if outcome == "upstream" else 200, json={"results": rows})
+        page = router.post(CONTENTS_URL).respond(200, json={"results": [{"text": "Page"}]})
+        if outcome == "cached":
+            await run("exa-warmup")
+            assert len(search.calls) == len(page.calls) == 1
+            events.clear()
+        main._place_hold(run_id, "test-agent", {"search": ("exa-search", 0.007), "contents": ("exa-contents", 0.001)})
+        try:
+            await run(run_id)
+        finally:
+            main._settle_hold(run_id)
+
+        if outcome == "cached":
+            assert len(search.calls) == len(page.calls) == 1
+            refunds.assert_called_once_with("test-agent", {"exa-search": 0.007, "exa-contents": 0.001}, {}, at=None)
+        elif outcome == "upstream":
+            assert len(search.calls) == 1 and not page.calls
+            refunds.assert_called_once_with("test-agent", {"exa-contents": 0.001}, {}, at=None)
+        else:
+            assert len(search.calls) == 1 and not page.calls
+            outputs = next(event.outputs for event in events if event.type == "executed" and event.node_id == "search")
+            assert outputs["url"]["value"] == rows[0]["url"]
+            assert json.loads(outputs["results"]["value"])[1]["url"] == PAGE
+            assert any(event.type == "error" and event.node_id == "contents" for event in events)
+            refunds.assert_not_called()
+    assert run_id not in main._spend_holds

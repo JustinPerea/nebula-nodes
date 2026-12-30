@@ -50,7 +50,7 @@ describe('LottieRenderer', () => {
 
   it('renders empty state when src is missing', () => {
     render(<LottieRenderer item={makeItem({ props: {} })} />);
-    expect(screen.getByText(/no lottie src/i)).toBeInTheDocument();
+    expect(screen.getByText(/choose a Lottie JSON file/i)).toBeInTheDocument();
     expect(screen.queryByTestId('lottie-mounted')).toBeNull();
   });
 

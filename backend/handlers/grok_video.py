@@ -23,7 +23,6 @@ import asyncio
 import sys
 from typing import Any, Awaitable, Callable
 from urllib.parse import quote
-from uuid import uuid4
 
 import httpx
 
@@ -32,7 +31,7 @@ from execution.poll_retry import poll_request
 from handlers.xai_image import XAI_API_BASE, xai_image_url
 from models.events import ExecutionEvent, ProgressEvent
 from models.graph import GraphNode, PortValueDict
-from services.output import get_run_dir
+from services.output import download_run_media, get_run_dir
 from execution.person_line import as_job_failure, slow_job_line, with_api_status, with_person_line
 
 # Canonical xAI model id for the grok-imagine-video node
@@ -105,10 +104,7 @@ async def run_xai_video(
                 video = poll_data.get("video") or {}
                 video_url = video.get("url") or ""
                 if video_url:
-                    file_path = get_run_dir() / f"{uuid4().hex[:12]}.mp4"
-                    dl = await client.get(video_url, timeout=120.0)
-                    dl.raise_for_status()
-                    file_path.write_bytes(dl.content)
+                    file_path = await download_run_media(video_url, "Video", get_run_dir(), extension="mp4")
                     _log(f"saved to {file_path}")
                     return str(file_path)
                 if video.get("respect_moderation") is False:

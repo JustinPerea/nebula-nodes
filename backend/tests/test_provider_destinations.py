@@ -141,3 +141,100 @@ async def test_oversize_download_discards_partial_file(monkeypatch, tmp_path, de
         with pytest.raises(RuntimeError, match="download limit"):
             await output.save_video_from_url(url, tmp_path)
         assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider,host,path,header", [
+    ("replicate", "files.replicate.delivery", "/file", "authorization"),
+    ("google-files", "generativelanguage.googleapis.com", "/v1beta/files/clip:download", "x-goog-api-key"),
+    ("openrouter", "openrouter.ai", "/api/v1/videos/job/content", "authorization"),
+    ("gcs", "storage.googleapis.com", "/storage/v1/b/bucket/o/object", "authorization"),
+    ("elevenlabs", "api.elevenlabs.io", "/v1/dubbing/job/audio/fr", "xi-api-key"),
+])
+async def test_only_the_original_delivery_service_gets_credentials(monkeypatch, provider, host, path, header):
+    addresses = {host: "93.184.216.34", "cdn.example.test": "93.184.216.35"}
+    monkeypatch.setattr(net, "resolve_pinned", lambda name, port: ipaddress.ip_address(addresses[name]))
+    with respx.mock as router:
+        first = router.get("https://93.184.216.34" + path).respond(
+            302, headers={"Location": "https://cdn.example.test/file"})
+        cdn = router.get("https://93.184.216.35/file").respond(200, content=b"data")
+        for name, resource in ((host, path), ("cdn.example.test", "/file")):
+            stream = BytesIO()
+            await download_public_media(f"https://{name}{resource}", stream, max_bytes=4, auth=(provider, "synthetic"))
+            assert stream.getvalue() == b"data"
+        assert "synthetic" in first.calls[0].request.headers[header]
+        assert len(cdn.calls) == 2
+        for call in cdn.calls:
+            assert call.request.extensions["sni_hostname"] == "cdn.example.test"
+            assert not {"authorization", "x-goog-api-key", "xi-api-key"}.intersection(call.request.headers)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("handler,kind", [
+    ("grok", "Video"), ("ideogram", "Image"), ("runway", "Audio"), ("replicate", "Image"),
+])
+@pytest.mark.parametrize("declared", [True, False])
+async def test_provider_results_use_the_transfer_budget(monkeypatch, tmp_path, handler, kind, declared):
+    from handlers import grok_video, ideogram, replicate_model, runway
+
+    class Chunks(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b"123"
+            yield b"45"
+
+    for module in (output, grok_video, ideogram, runway):
+        monkeypatch.setattr(module, "get_run_dir", lambda: tmp_path)
+    monkeypatch.setitem(output.MAX_DOWNLOAD_BYTES, kind, 4)
+    monkeypatch.setattr(grok_video, "POLL_INTERVAL", 0)
+    monkeypatch.setattr(net, "resolve_pinned", lambda host, port: ipaddress.ip_address("93.184.216.34"))
+    url = "https://replicate.delivery/file" if handler == "replicate" else "https://cdn.example.test/file"
+    with respx.mock as router:
+        if handler == "grok":
+            router.post(grok_video.ENDPOINTS["generations"]).respond(200, json={"request_id": "clip"})
+            router.get(grok_video.XAI_API_BASE + "/videos/clip").respond(
+                200, json={"status": "done", "video": {"url": url}})
+        file = router.get("https://93.184.216.34/file").mock(return_value=httpx.Response(
+            200, headers={"content-length": "5"} if declared else {}, stream=Chunks()))
+        with pytest.raises(RuntimeError, match="download limit"):
+            if handler == "grok":
+                await grok_video.run_xai_video(node_id="clip", api_key="test", endpoint="generations", body={})
+            elif handler == "ideogram":
+                await ideogram._save_first_image({"data": [{"url": url}]})
+            elif handler == "runway":
+                await runway._save_audio_from_url(url)
+            else:
+                await replicate_model._save_output("test", url, "Image")
+        assert ("authorization" in file.calls[0].request.headers) == (handler == "replicate")
+        assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("auth", [None, ("replicate", "test")])
+async def test_delivery_refusal_keeps_the_status_out_of_account_diagnostics(tmp_path, monkeypatch, auth):
+    from execution.person_line import api_status, person_line
+
+    monkeypatch.setattr(net, "resolve_pinned", lambda *_: ipaddress.ip_address("93.184.216.34"))
+    with respx.mock as router:
+        router.get("https://93.184.216.34/file").respond(403)
+        with pytest.raises(RuntimeError, match=r"download failed \(HTTP 403\)") as caught:
+            await output.download_run_media("https://replicate.delivery/file", "Image", tmp_path, auth=auth)
+    assert api_status(caught.value) is None
+    assert "link may have expired" in person_line(caught.value)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.asyncio
+async def test_cancelled_download_removes_partial_file(tmp_path):
+    import asyncio
+
+    class Interrupted(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b"first"
+            raise asyncio.CancelledError
+
+    with respx.mock as router:
+        url = "https://93.184.216.34/audio"
+        router.get(url).mock(return_value=httpx.Response(200, stream=Interrupted()))
+        with pytest.raises(asyncio.CancelledError):
+            await output.download_run_media(url, "Audio", tmp_path)
+        assert not list(tmp_path.iterdir())

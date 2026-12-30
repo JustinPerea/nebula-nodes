@@ -39,7 +39,9 @@ class OutputHeaders:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not scope["path"].startswith("/api/outputs/"):
+        if scope["type"] != "http" or not (
+            scope["path"].startswith("/api/outputs/") or scope["path"] == "/api/convert-to-glb"
+        ):
             return await self.app(scope, receive, send)
 
         async def protected_send(message: Message) -> None:

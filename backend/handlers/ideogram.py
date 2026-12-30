@@ -26,7 +26,6 @@ Direct-vs-FAL param dialects (why directParams/falParams differ in the registry)
 
 from __future__ import annotations
 
-import base64
 import json
 from typing import Any, Awaitable, Callable
 from urllib.parse import quote, urlsplit
@@ -37,7 +36,7 @@ from models.events import ExecutionEvent
 from models.graph import GraphNode, PortValueDict
 from services.maker_sizes import IDEOGRAM_V3_RESOLUTIONS as _V3_RESOLUTIONS
 from services.media_input import load_media
-from services.output import get_run_dir, save_base64_image
+from services.output import download_run_media, get_run_dir
 from execution.missing_credential import MissingCredentialError
 from execution.person_line import (as_job_failure, field_label, input_words, it_was, slow_job_line, with_api_status,
                                    with_person_line)
@@ -148,15 +147,7 @@ async def _save_first_image(result: dict[str, Any]) -> dict[str, Any]:
     url = entries[0].get("url")
     if not url:
         raise RuntimeError(f"Ideogram result missing url: {entries[0]}")
-    async with httpx.AsyncClient(timeout=120.0) as client:
-        resp = await client.get(url, follow_redirects=True)
-        resp.raise_for_status()
-    mime = resp.headers.get("content-type", "image/png").split(";", 1)[0]
-    extension = "jpeg" if mime == "image/jpeg" else mime.split("/", 1)[-1] or "png"
-    if extension not in ("png", "jpeg", "webp"):
-        extension = "png"
-    b64_data = base64.b64encode(resp.content).decode("ascii")
-    file_path = save_base64_image(b64_data, get_run_dir(), extension=extension)
+    file_path = await download_run_media(url, "Image", get_run_dir())
     return {"image": {"type": "Image", "value": str(file_path)}}
 
 

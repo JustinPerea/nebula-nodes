@@ -95,10 +95,13 @@ def resolve_pinned(host: str, port: int) -> ipaddress.IPv4Address | ipaddress.IP
 
 async def safe_fetch(url: str, *, max_bytes: int, accept: str = "*/*", range_bytes: int | None = None,
                      resolver=None, transport: httpx.AsyncBaseTransport | None = None,
-                     https_only: bool = False, sink: BinaryIO | None = None, timeout: float = 20.0) -> Fetched:
+                     https_only: bool = False, sink: BinaryIO | None = None, timeout: float = 20.0,
+                     first_headers: dict[str, str] | None = None) -> Fetched:
     """Pin each connection to the checked address. A sink receives bounded
     chunks instead of accumulating a second copy of a large result in memory."""
     resolver = resolver or resolve_pinned
+    if first_headers and (not https_only or set(first_headers) - {"Authorization", "x-goog-api-key", "xi-api-key"}):
+        raise FetchBlocked("invalid delivery credentials")
     current = url
     for _hop in range(MAX_REDIRECTS + 1):
         if len(current) > 8192 or "\\" in current or any(ord(c) < 33 for c in current):
@@ -135,6 +138,10 @@ async def safe_fetch(url: str, *, max_bytes: int, accept: str = "*/*", range_byt
         if explicit_port is not None:
             host_header += f":{explicit_port}"
         headers = {"Host": host_header, "User-Agent": USER_AGENT, "Accept": accept}
+        # Only the original, explicitly authorized HTTPS origin may receive
+        # these headers. Rebuild the request at every hop, even on the same host.
+        if _hop == 0 and first_headers:
+            headers.update(first_headers)
         if sink is not None:
             headers["Accept-Encoding"] = "identity"
         if range_bytes:

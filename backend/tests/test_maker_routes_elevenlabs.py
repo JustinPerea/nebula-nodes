@@ -302,7 +302,7 @@ def test_the_sts_translator_still_refuses_video_only():
 
 
 @pytest.mark.asyncio
-async def test_runway_dubbing_runs_on_elevenlabs_with_renamed_fields():
+async def test_runway_dubbing_runs_on_elevenlabs_with_renamed_fields(stub_result_delivery):
     node = GraphNode(id="d", definitionId="runway-dubbing", params={
         **_defaults("runway-dubbing"), "targetLang": "ja", "numSpeakers": 2, "dropBackgroundAudio": True,
         "disableVoiceCloning": True})
@@ -310,8 +310,7 @@ async def test_runway_dubbing_runs_on_elevenlabs_with_renamed_fields():
     client = _client(json_body={"dubbing_id": "dub1", "expected_duration_sec": 3})
     status = MagicMock(status_code=200)
     status.json.return_value = {"status": "dubbed"}
-    audio = MagicMock(status_code=200, content=b"ID3dub")
-    client.get.side_effect = [status, audio]
+    client.get.return_value = status
     with patch("handlers.elevenlabs.httpx.AsyncClient", return_value=client), \
             patch("handlers.elevenlabs.asyncio.sleep", new_callable=AsyncMock), \
             patch("handlers.runway.async_poll_execute", new_callable=AsyncMock) as poll:
@@ -321,7 +320,7 @@ async def test_runway_dubbing_runs_on_elevenlabs_with_renamed_fields():
     assert client.post.call_args.args[0] == "https://api.elevenlabs.io/v1/dubbing"
     assert client.post.call_args.kwargs["data"] == {
         "target_lang": "ja", "num_speakers": "2", "drop_background_audio": "true", "disable_voice_cloning": "true"}
-    assert client.get.call_args_list[-1].args[0] == "https://api.elevenlabs.io/v1/dubbing/dub1/audio/ja"
+    assert stub_result_delivery.call_args.args[0] == "https://api.elevenlabs.io/v1/dubbing/dub1/audio/ja"
     assert result["audio"]["type"] == "Audio"
 
 

@@ -12,7 +12,7 @@ import httpx
 from models.events import ExecutionEvent, ProgressEvent
 from models.graph import GraphNode, PortValueDict
 from services.cancellation import schedule_detached_cancel
-from services.output import get_run_dir
+from services.output import download_run_media, get_run_dir
 from services.media_input import read_local_media
 from services.public_url import fetch_public_media
 from services.provider_capabilities import enforce_gemini_omni_capabilities
@@ -301,21 +301,15 @@ async def handle_gemini_omni(
         video_bytes, video_uri = _video_from_interaction(data)
         if video_uri:
             await _wait_for_file_active(client, video_uri, api_key)
-            dl_resp = await client.get(
-                video_uri,
-                headers={"x-goog-api-key": api_key},
-                timeout=180.0,
-                follow_redirects=True,
+            out_path = await download_run_media(
+                video_uri, "Video", get_run_dir(), extension="mp4", auth=("google-files", api_key),
             )
-            dl_resp.raise_for_status()
-            video_bytes = dl_resp.content
-
-        if not video_bytes:
+        elif video_bytes:
+            out_path = get_run_dir() / f"{uuid4().hex[:12]}.mp4"
+            out_path.write_bytes(video_bytes)
+        else:
             raise RuntimeError("Gemini Omni completed but returned no video")
 
-        run_dir = get_run_dir()
-        out_path = run_dir / f"{uuid4().hex[:12]}.mp4"
-        out_path.write_bytes(video_bytes)
         _log(f"saved video to {out_path}")
 
         result: dict[str, Any] = {

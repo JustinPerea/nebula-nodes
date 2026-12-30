@@ -38,7 +38,7 @@ from services.output import (
     seal_run_dir,
     write_manifest,
 )
-from services.document_extract import extract_text
+from services.document_extract import extract_text_async
 from services.port_contracts import (
     ContractEdge,
     ContractNode,
@@ -315,7 +315,7 @@ def _svg_dimension(value: Any) -> int:
         side = 0
     if isinstance(value, bool) or (isinstance(value, float) and value != side) or not 1 <= side <= 8192:
         raise with_person_line(ValueError("SVG dimensions must be integers from 1 to 8192"),
-                               "Set Width and Height to whole numbers from 1 to 8,192 pixels.")
+                               "Set “Width” and “Height” to whole numbers from 1 to 8,192 pixels.")
     return side
 
 
@@ -1485,7 +1485,7 @@ async def _execute_graph(
                     node_outputs = _image_input_output(node.params)
                 elif node.definition_id == "document-input":
                     fp = resolve_output_ref(str(node.params.get("filePath", "")))
-                    text_value = await asyncio.to_thread(extract_text, fp) if fp else ""
+                    text_value = await extract_text_async(fp) if fp else ""
                     node_outputs = {"text": {"type": "Text", "value": text_value}}
                 elif node.definition_id == "video-input":
                     file_path = node.params.get("filePath", "")

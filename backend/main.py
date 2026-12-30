@@ -53,6 +53,7 @@ from fastapi.responses import FileResponse, Response, JSONResponse
 # so .env is not a second credential store.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 
+from services.state_paths import configured_state_dir
 from models.graph import valid_node_id
 from models import (
     ExecuteRequest,
@@ -153,6 +154,8 @@ from services.media_types import MEDIA_PORT_IDS
 from services.file_access import ProtectedPathError, require_allowed_path, validate_file_references
 from services.qc_common import extract_frames
 from services.output import OUTPUT_ROOT, DEFAULT_OUTPUT_ROOT, resolve_output_ref, portable_output_ref, ManifestError, find_output_record, read_manifest, write_new_file, link_new, is_being_written
+from services.output import validate_output_root
+from services import document_extract
 from services.image_input import is_remote_or_data_uri
 from services.cache import ExecutionCache
 from services.execution_runs import (
@@ -335,7 +338,7 @@ workspace_sessions = WorkspaceSessions()
 # it on boot. Survives uvicorn restart so a crash or `kill` no longer wipes
 # the canvas. Per-user state dir keeps different projects on the same machine
 # isolated; override with NEBULA_STATE_DIR if you need a project-scoped file.
-_STATE_DIR = Path(os.environ.get("NEBULA_STATE_DIR", Path.home() / ".nebula"))
+_STATE_DIR = configured_state_dir()
 try:
     _STATE_DIR.mkdir(parents=True, exist_ok=True)
 except Exception as exc:
@@ -5225,7 +5228,22 @@ async def upload_file_consolidated(
         _refuse_tab_write_without_revision()
         _check_workspace_revision()
         fence = _graph_fence()
-    content = await file.read()
+    # UploadFile may be backed by a spooled file. Bound the read before
+    # bringing its contents into memory. Audio and video keep their larger
+    # budget, including an MP4 whose audio tracks require a full-file sniff.
+    header = await file.read(16)
+    is_text_name = Path(file.filename or "").suffix.lower() in _DOC_TEXT_EXTS
+    image_header = _sniff_image_type(header)
+    large_media = not image_header and (
+        _sniff_video_type(header) or (not is_text_name and _sniff_audio_type(header))
+    )
+    limit = MAX_VIDEO_UPLOAD_BYTES if large_media else MAX_CHAT_UPLOAD_BYTES
+    if not large_media and not image_header and _sniff_document_type(header, file.filename):
+        limit = min(limit, document_extract.MAX_DOCUMENT_BYTES)
+        if file.size is not None and file.size > limit:
+            raise HTTPException(status_code=413, detail="Document exceeds 20 MB limit")
+    await file.seek(0)
+    content = await file.read(limit + 1)
     # Reject anything that cannot possibly be an accepted file before sniffing.
     # Images are capped at MAX_CHAT_UPLOAD_BYTES; videos at MAX_VIDEO_UPLOAD_BYTES.
     # Check the tighter image cap first so oversized non-video uploads get 413
@@ -5240,7 +5258,6 @@ async def upload_file_consolidated(
     image_sniffed = _sniff_image_type(content[:16])
     # A text name wins over a bare audio guess: a .txt saved as UTF-16 starts
     # FF FE (an MPEG frame sync) and one can start "ID3"; both stay documents.
-    is_text_name = Path(file.filename or "").suffix.lower() in _DOC_TEXT_EXTS
     audio_sniffed = (_sniff_audio_type(content)
                      if image_sniffed is None and not is_text_name else None)
     video_sniffed = (_sniff_video_type(content[:16])
@@ -5261,7 +5278,7 @@ async def upload_file_consolidated(
         _, ext = video_sniffed
         node_type = "video-input"
     elif (doc_sniffed := _sniff_document_type(content[:8], file.filename)) is not None:
-        if len(content) > MAX_CHAT_UPLOAD_BYTES:
+        if len(content) > min(MAX_CHAT_UPLOAD_BYTES, document_extract.MAX_DOCUMENT_BYTES):
             raise HTTPException(status_code=413, detail="Document exceeds 20 MB limit")
         _, ext = doc_sniffed
         node_type = "document-input"
@@ -13800,6 +13817,11 @@ async def update_settings(body: dict[str, Any]) -> dict:
     # Settings are the person's: keys, output paths, routing and the limits
     # that hold agents back. Agents only ever read them (GET).
     require_person(current_request_headers())
+    if "outputPath" in body:
+        try:
+            validate_output_root(body["outputPath"])
+        except (OSError, ValueError, RuntimeError):
+            raise HTTPException(400, "Choose an output folder outside your account settings and Nebula’s private files.") from None
     if "kreaConnectionMode" in body and body["kreaConnectionMode"] not in ("api-token", "mcp"):
         raise HTTPException(400, "Krea connection mode must be api-token or mcp")
     if "zoomTelemetryEnabled" in body and not isinstance(body["zoomTelemetryEnabled"], bool):

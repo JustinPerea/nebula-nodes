@@ -60,6 +60,44 @@ def test_default_used_when_setting_load_raises(monkeypatch):
     assert result == DEFAULT_OUTPUT_ROOT
 
 
+@pytest.mark.parametrize("legacy", [False, True])
+def test_example_paths_allow_startup_in_the_project_folder(tmp_path, monkeypatch, legacy):
+    from dotenv import dotenv_values
+    from services.state_paths import configured_state_dir
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    example = dotenv_values(Path(__file__).resolve().parents[2] / ".env.example")
+    for key in ("NEBULA_STATE_DIR", "NEBULA_OUTPUT_ROOT", "NEBULA_PRESET_ROOT"):
+        assert key not in example
+        monkeypatch.delenv(key, raising=False)
+        if legacy:
+            monkeypatch.setenv(key, "")
+    default = tmp_path / "output"
+    monkeypatch.setattr(output_mod, "DEFAULT_OUTPUT_ROOT", default)
+    monkeypatch.setattr(output_mod, "load_settings", lambda: {})
+    assert configured_state_dir() == tmp_path / "home" / ".nebula"
+    assert _resolve_output_root() == default
+    assert default.is_dir()
+
+
+def test_legacy_output_setting_recovers_without_creating_protected_folder(tmp_path, monkeypatch):
+    from services.file_access import ProtectedPathError
+
+    bad = tmp_path / "state" / "generated"
+    default = tmp_path / "output"
+    monkeypatch.delenv("NEBULA_OUTPUT_ROOT", raising=False)
+    monkeypatch.setenv("NEBULA_STATE_DIR", str(bad.parent))
+    monkeypatch.setattr(output_mod, "DEFAULT_OUTPUT_ROOT", default)
+    monkeypatch.setattr(output_mod, "load_settings", lambda: {"outputPath": str(bad)})
+    assert _resolve_output_root() == default
+    assert not bad.exists()
+    monkeypatch.setattr(output_mod, "DEFAULT_OUTPUT_ROOT", bad)
+    with pytest.raises(ProtectedPathError):
+        _resolve_output_root()
+    assert not bad.exists()
+
+
 # ─── GET /api/outputs/<rel> serve route ───────────────────────────────────────
 
 @pytest.fixture()

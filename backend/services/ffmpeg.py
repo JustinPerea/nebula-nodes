@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from execution.person_line import with_person_line
+from execution.person_line import with_person_line, with_provider_line
 from services.child_env import scrubbed_env
 from services.file_access import require_allowed_path
 
@@ -175,14 +175,18 @@ async def run_ffmpeg(
     of key=value pairs (e.g. {'out_time_us': '1500000', 'progress': 'continue'}).
     """
     cmd = ["ffmpeg", "-hide_banner", "-y", *_guard_ffmpeg_inputs(args)]
-    proc = await _spawn_subprocess(
-        *cmd,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-        env=scrubbed_env(),
-    )
+    try:
+        proc = await _spawn_subprocess(
+            *cmd,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            env=scrubbed_env(),
+        )
+    except OSError:
+        raise with_person_line(RuntimeError("Could not launch FFmpeg"),
+                               "Install FFmpeg and restart Nebula before exporting the video.") from None
 
-    stderr_buf: list[bytes] = []
+    stderr_buf = bytearray()
     block: dict[str, str] = {}
 
     async def _read_stdout() -> None:
@@ -199,16 +203,15 @@ async def run_ffmpeg(
 
     async def _read_stderr() -> None:
         assert proc.stderr is not None
-        async for raw in proc.stderr:
-            stderr_buf.append(raw)
+        while chunk := await proc.stderr.read(8192):
+            stderr_buf.extend(chunk)
+            del stderr_buf[:-1024]
 
     try:
         await asyncio.gather(_read_stdout(), _read_stderr())
         rc = await proc.wait()
-    except asyncio.CancelledError:
-        # A render job can be cancelled from the editor while ffmpeg is still
-        # encoding. Terminate the child process before propagating cancellation
-        # so CPU use and partial renders do not continue in the background.
+    except BaseException:
+        # Stop encoding when the job is cancelled or a callback fails.
         if proc.returncode is None:
             proc.terminate()
             try:
@@ -218,5 +221,6 @@ async def run_ffmpeg(
                 await proc.wait()
         raise
     if rc != 0:
-        tail = b"".join(stderr_buf)[-1024:].decode(errors="replace")
-        raise RuntimeError(f"ffmpeg failed (exit {rc}): {tail}")
+        tail = stderr_buf.decode(errors="ignore")
+        raise with_provider_line(RuntimeError(f"ffmpeg failed (exit {rc}): {tail}"),
+                                 "Couldn’t render the video. Check the source and clip times, then try again.")

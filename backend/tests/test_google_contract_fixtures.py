@@ -29,6 +29,8 @@ from handlers.style_reference import _STYLE_PROMPTS, handle_style_reference
 from handlers.veo import handle_veo
 from models.graph import GraphNode, PortValueDict
 
+pytestmark = pytest.mark.usefixtures("stub_result_delivery")
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = REPO_ROOT / "contracts" / "fixtures" / "handlers" / "google"
 

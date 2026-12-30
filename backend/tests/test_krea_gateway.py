@@ -26,6 +26,8 @@ from models.graph import GraphEdge, GraphNode, PortValueDict
 from services import cancellation
 from services import output as output_service
 
+pytestmark = pytest.mark.usefixtures("pinned_media_routes")
+
 
 IMAGE_ID = "krea-image-openai-gpt-image-2"
 VIDEO_ID = "krea-video-google-veo-3-1"

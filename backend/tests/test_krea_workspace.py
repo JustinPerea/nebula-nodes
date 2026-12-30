@@ -25,6 +25,8 @@ import ipaddress
 
 from services import krea_account, output, public_url
 
+pytestmark = pytest.mark.usefixtures("pinned_media_routes")
+
 TOOLS = Path(__file__).with_name("fixtures") / "krea_mcp_tools.json"
 UPLOAD = "https://api.krea.ai/assets/presigned?sig=fixture"
 ASSET = "https://assets.krea.ai/uploaded.png"
@@ -421,7 +423,7 @@ async def test_agent_deliverables_on_private_hosts_are_never_fetched(session):
         {"name": "x", "url": "https://internal.example.test/admin", "contentType": "image/png"}]}
     with respx.mock(assert_all_called=False) as router:
         internal = router.route(host="internal.example.test").respond(200, content=png())
-        with pytest.raises(RuntimeError, match="will not fetch"):
+        with pytest.raises(RuntimeError, match="public HTTPS"):
             await workspace.handle_krea_agent(node("krea-agent", prompt="Make an image"), {}, {})
         assert not internal.called
 

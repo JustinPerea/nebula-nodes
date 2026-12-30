@@ -819,3 +819,33 @@ def timeless(value):
     if isinstance(value, list):
         return [timeless(v) for v in value]
     return value
+
+
+@pytest.fixture
+def pinned_media_routes(monkeypatch):
+    """Keep provider URL fixtures offline while the real downloader checks host and budget."""
+    from tests.media_delivery import mock_delivery_routes
+
+    mock_delivery_routes(monkeypatch)
+
+
+@pytest.fixture
+def stub_result_delivery(monkeypatch):
+    """Request-construction tests use synthetic output bytes after the mocked API call."""
+    from unittest.mock import AsyncMock
+    from services import output
+
+    async def send(url, sink, *, max_bytes, auth):
+        if max_bytes == output.MAX_DOWNLOAD_BYTES["Video"]:
+            sink.write(b"fake-video")
+            return "video/mp4"
+        if max_bytes == output.MAX_DOWNLOAD_BYTES["Audio"]:
+            sink.write(b"ID3audio")
+            return "audio/mpeg"
+        sink.write(b"\x89PNG\r\n\x1a\n")
+        return "image/png"
+
+    download = AsyncMock(side_effect=send)
+    monkeypatch.setattr(output, "download_public_media", download)
+    monkeypatch.setattr(output, "ffprobe_video", AsyncMock(return_value={}))
+    return download

@@ -343,12 +343,27 @@ def test_mesh_resources_stay_in_each_namespace(tmp_path):
         resolver.get("missing/input.gltf")
 
 
-def test_only_the_configured_graph_can_persist_its_own_state(tmp_path, monkeypatch):
+@pytest.mark.parametrize("location", ["state", "~/.config/nebula", "relative", "", "  "])
+def test_only_the_configured_graph_can_persist_its_own_state(tmp_path, monkeypatch, location):
+    from services.agent_workspaces import create_workspace, workspace_root, workspace_scope
     from services.cli_graph import CLIGraph
+    from services.state_paths import configured_state_dir
 
-    state = tmp_path / "state"
-    state.mkdir()
-    monkeypatch.setenv("NEBULA_STATE_DIR", str(state))
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("NEBULA_STATE_DIR", str(tmp_path / location) if location == "state" else location)
+    state = configured_state_dir()
+    assert state == (Path(location).expanduser().absolute() if location.strip() else home / ".nebula")
+    assert workspace_root() == state / "agent-workspaces"
+    state.mkdir(parents=True)
+    workspace = create_workspace(state)
+    with workspace_scope(workspace):
+        assert require_allowed_path(workspace / "mine") == workspace / "mine"
+        with pytest.raises(ProtectedPathError):
+            require_allowed_path(home / ".config" / "other")
+    with pytest.raises(ProtectedPathError):
+        require_allowed_path(workspace / "mine")
     file = state / "state.json"
     graph = CLIGraph(persist_path=file)
     graph.save(file)

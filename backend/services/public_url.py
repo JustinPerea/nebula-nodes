@@ -9,28 +9,67 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import socket
-from typing import BinaryIO
+from typing import BinaryIO, Literal
 from urllib.parse import urljoin, urlsplit
 
 import httpx
 
 from commons import net
-from execution.person_line import as_person_line
+from execution.person_line import as_person_line, with_person_line
 
 MAX_REDIRECTS = 5
+DeliveryAuth = tuple[Literal["replicate", "openrouter", "google-files", "gcs", "elevenlabs"], str]
 
 
-async def download_public_media(url: str, stream: BinaryIO, *, max_bytes: int) -> str:
-    """Stream an output with a byte budget, without forwarding provider headers."""
+def replicate_delivery_host(url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+        return (parts.scheme == "https" and parts.username is None and parts.port in (None, 443)
+                and (host == "replicate.delivery" or host.endswith(".replicate.delivery")))
+    except ValueError:
+        return False
+
+
+def _delivery_headers(url: str, auth: DeliveryAuth | None) -> dict[str, str]:
+    """Accept provider credentials only at their documented file service."""
+    if not auth:
+        return {}
+    provider, key = auth
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.username is not None or parts.port not in (None, 443):
+        return {}
+    host, path = parts.hostname, parts.path
+    if provider == "replicate" and replicate_delivery_host(url):
+        return {"Authorization": f"Bearer {key}"}
+    if provider == "openrouter" and host == "openrouter.ai" and path.startswith("/api/v1/videos/"):
+        return {"Authorization": f"Bearer {key}"}
+    if provider == "google-files" and host == "generativelanguage.googleapis.com" and "/files/" in path:
+        return {"x-goog-api-key": key}
+    if provider == "gcs" and host == "storage.googleapis.com" and path.startswith("/storage/v1/b/"):
+        return {"Authorization": key}
+    if provider == "elevenlabs" and host == "api.elevenlabs.io" and path.startswith("/v1/dubbing/"):
+        return {"xi-api-key": key}
+    return {}
+
+
+async def download_public_media(url: str, stream: BinaryIO, *, max_bytes: int,
+                                auth: DeliveryAuth | None = None) -> str:
+    """Stream a bounded output. A redirect starts an independent, anonymous request."""
     try:
         async with asyncio.timeout(300):
-            result = await net.safe_fetch(url, https_only=True, max_bytes=max_bytes, sink=stream, timeout=120)
+            result = await net.safe_fetch(url, https_only=True, max_bytes=max_bytes, sink=stream, timeout=120,
+                                          first_headers=_delivery_headers(url, auth))
     except net.FetchTooLarge:
         raise as_person_line(RuntimeError(
             f"The media file exceeds the {max_bytes // 1_000_000} MB download limit. Choose a smaller file.")) from None
     except (net.FetchBlocked, ValueError, httpx.InvalidURL):
         raise as_person_line(RuntimeError(
             "Nebula can only download media from public HTTPS links. Upload the file or use a public link.")) from None
+    except net.FetchStatus as exc:
+        # no API status: an expired delivery link can return 403 even when the account key is valid.
+        raise with_person_line(RuntimeError(f"Media download failed (HTTP {exc.status}). The link may have expired."),
+                               "Couldn’t download the result. The link may have expired. Check the link or run the node again.") from None
     except (net.FetchError, httpx.HTTPError, TimeoutError):
         raise as_person_line(RuntimeError(
             "Couldn’t download the media. Check the link and try again.")) from None

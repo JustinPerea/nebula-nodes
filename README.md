@@ -14,7 +14,7 @@ Drop nodes, connect their inputs and outputs, and run a creative pipeline using 
 
 ### Exa web search
 
-Add your own [Exa API key](https://dashboard.exa.ai/api-keys) in **Settings > Providers**. Use **Exa Search** (`exa-search`) for up to ten sources with links and highlights. Connect **First link** to **Exa Contents** (`exa-contents`) to read one public HTTPS page.
+Add your own [Exa API key](https://dashboard.exa.ai/api-keys) in **Settings > Providers**. Use **Exa Search** (`exa-search`) for up to ten sources with links and highlights. Connect **First link** to **Exa Contents** (`exa-contents`) to read one public HTTPS page. If the first result lacks a public HTTPS link, disconnect it and paste another result’s HTTPS link into **Page link**.
 
 At [Exa’s listed prices](https://exa.ai/docs/reference/pricing), an Auto search costs $0.007 and reading one page costs $0.001. [The Exa guide](docs/api-guides/exa.md) covers inputs, limits and agent access. Exa reference discovery in Moodboard and Commons is planned.
 

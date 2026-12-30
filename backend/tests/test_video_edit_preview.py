@@ -147,7 +147,7 @@ def test_replace_only_successful_previews_for_the_calling_tab(tmp_path, monkeypa
         if len(writes) == 3:
             raise RuntimeError("interrupted")
 
-    monkeypatch.setattr("routes.video_edit_preview.ffprobe_video", AsyncMock(return_value=SimpleNamespace(has_audio=False)))
+    monkeypatch.setattr("routes.video_edit_preview.ffprobe_video", AsyncMock(return_value=SimpleNamespace(has_audio=False, duration=2.0, fps=30.0)))
     monkeypatch.setattr("routes.video_edit_preview.run_ffmpeg", render)
     client = TestClient(app)
 
@@ -177,3 +177,77 @@ def test_invalid_clips_refused_before_probing_or_rendering(tmp_path, monkeypatch
     assert response.status_code == 400
     assert "speed" in response.json()["detail"]
     probe.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("delay", ["probe", "encode"])
+async def test_late_preview_cannot_remove_the_newer_tabs_file(monkeypatch, tmp_path, delay):
+    import httpx
+    from routes import video_edit_preview as preview
+    from services.ffmpeg import ProbeResult
+
+    root = _isolate_output(tmp_path, monkeypatch)
+    source = root / "source.mp4"
+    source.touch()
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def block_first(phase):
+        if delay == phase and not started.is_set():
+            started.set()
+            await release.wait()
+
+    async def probe(path):
+        if path == source:
+            await block_first("probe")
+        return ProbeResult(1, 30, False)
+
+    async def encode(args):
+        Path(args[-1]).write_bytes(b"preview")
+        await block_first("encode")
+
+    monkeypatch.setattr(preview, "ffprobe_video", probe)
+    monkeypatch.setattr(preview, "run_ffmpeg", encode)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+        async def send():
+            return await client.post("/api/video-edit/preview-render",
+                                     headers={"X-Nebula-Tab": "one"}, json=_preview_request(source))
+
+        older = asyncio.create_task(send())
+        try:
+            await asyncio.wait_for(started.wait(), 5)
+            latest = await send()
+            assert latest.status_code == 200
+        finally:
+            release.set()
+            obsolete = await older
+        assert obsolete.status_code == 409
+        assert (await client.get(latest.json()["previewUrl"])).content == b"preview"
+    assert len(list((root / "_preview").iterdir())) == 1
+    assert not preview._latest_preview
+
+
+def test_an_unplayable_preview_keeps_the_last_good_one(monkeypatch, tmp_path):
+    from routes import video_edit_preview as preview
+    from services.ffmpeg import ProbeResult
+
+    root = _isolate_output(tmp_path, monkeypatch)
+    source = root / "movie.mp4"
+    source.touch()
+    valid = ProbeResult(1, 25, False)
+    monkeypatch.setattr(preview, "ffprobe_video", AsyncMock(side_effect=[
+        valid, valid, valid, RuntimeError("missing track"), valid,
+    ]))
+
+    async def encode(args):
+        Path(args[-1]).write_bytes(b"preview")
+
+    monkeypatch.setattr(preview, "run_ffmpeg", encode)
+    client = TestClient(app)
+    url = "/api/video-edit/preview-render"
+    good = client.post(url, json=_preview_request(source)).json()["previewUrl"]
+    assert client.post(url, json=_preview_request(source)).status_code == 422
+    request = _preview_request(source)
+    request["clips"][0].update(sourceIn=2, sourceOut=3)
+    assert client.post(url, json=request).status_code == 400
+    assert client.get(good).content == b"preview"
+    assert len(list((root / "_preview").iterdir())) == 1

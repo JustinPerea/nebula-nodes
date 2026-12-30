@@ -9,7 +9,6 @@ fetched from developer.ideogram.ai on 2026-06-10:
 
 from __future__ import annotations
 
-import base64
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -36,6 +35,8 @@ from handlers.ideogram import (
 )
 from models.graph import GraphNode, PortValueDict
 
+pytestmark = pytest.mark.usefixtures("stub_result_delivery")
+
 RED_PIXEL_B64 = (
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4"
     "2mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg=="
@@ -59,20 +60,10 @@ def _ideogram_response() -> MagicMock:
     return resp
 
 
-def _download_response() -> MagicMock:
-    resp = MagicMock()
-    resp.status_code = 200
-    resp.content = base64.b64decode(RED_PIXEL_B64)
-    resp.headers = {"content-type": "image/png"}
-    resp.raise_for_status = MagicMock()
-    return resp
-
-
 def _patch_client(post_resp: MagicMock):
-    """One mocked AsyncClient: POST returns the API response, GET the download."""
+    """The API client submits the job. The shared downloader gets its result."""
     mock_client = AsyncMock()
     mock_client.post = AsyncMock(return_value=post_resp)
-    mock_client.get = AsyncMock(return_value=_download_response())
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
     mock_client.__aexit__ = AsyncMock(return_value=False)
     return patch("handlers.ideogram.httpx.AsyncClient", return_value=mock_client), mock_client
@@ -690,7 +681,7 @@ async def test_remove_background_body_shape(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_layerize_downloads_base_plate(tmp_path):
+async def test_layerize_downloads_base_plate(tmp_path, stub_result_delivery):
     resp = MagicMock()
     resp.status_code = 200
     resp.json.return_value = {
@@ -711,7 +702,7 @@ async def test_layerize_downloads_base_plate(tmp_path):
     assert url.endswith("/v1/ideogram-v3/layerize-text")
     assert result["image"]["type"] == "Image"
     # the base plate URL is what gets downloaded
-    assert client.get.call_args.args[0].endswith("base.png")
+    assert stub_result_delivery.call_args.args[0].endswith("base.png")
 
 
 @pytest.mark.asyncio

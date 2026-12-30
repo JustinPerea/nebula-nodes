@@ -43,7 +43,6 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 from uuid import uuid4
 
-import httpx
 from PIL import Image
 
 from cinema.art_direction import (
@@ -60,7 +59,8 @@ from cinema.look import PRESETS, apply_look
 from models.events import ExecutionEvent, ProgressEvent
 from models.graph import GraphNode, PortValueDict
 from services.file_access import require_allowed_path
-from services.output import OUTPUT_ROOT, get_run_dir
+from services.output import MAX_DOWNLOAD_BYTES, OUTPUT_ROOT, get_run_dir
+from services.public_url import download_public_media
 from execution.error_classifier import classify_error
 from execution import person_line
 from execution.person_line import is_job_failure, with_person_line
@@ -111,12 +111,13 @@ async def _load_image(value: str) -> Image.Image:
     URL, or a remote ``http(s)`` URL (FAL). Resolve local refs against
     OUTPUT_ROOT; download remote URLs."""
     if value.startswith(("http://", "https://")):
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            resp = await client.get(value)
-            resp.raise_for_status()
         import io
 
-        return Image.open(io.BytesIO(resp.content)).convert("RGB")
+        with io.BytesIO() as stream:
+            await download_public_media(value, stream, max_bytes=MAX_DOWNLOAD_BYTES["Image"])
+            stream.seek(0)
+            with Image.open(stream) as image:
+                return image.convert("RGB")
     local = _resolve_local_path(value)
     if local is None:
         raise ValueError(f"Base model output could not be resolved to an image: {value!r}")

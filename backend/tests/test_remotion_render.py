@@ -14,14 +14,15 @@ from routes import render_exports
 from services import output, remotion_media, remotion_render
 
 
-def _manifest(src, component="ImageNode"):
+def _manifest(src, component="ImageAssetNode"):
     return {"graph": {"nodes": [], "edges": []}, "timeline": [
         {"componentType": component, "props": {"src": src}},
     ]}
 
 
 @pytest.mark.parametrize("src", ["http://example.test/i", "https://127.0.0.1/i", "file:///tmp/image.png",
-                                  "https://[::1]/i", "data:text/html,hello", "relative.png", 7])
+                                  "https://[::1]/i", "data:text/html,hello", "relative.png",
+                                  "data:image/png;base64,", "data:image/png,", 7])
 def test_route_rejects_bad_media_before_job(monkeypatch, src):
     app = FastAPI()
     app.include_router(render_exports.router)
@@ -89,6 +90,10 @@ if (manifest.mode === 'stall') process.on('SIGTERM', () => {});
 console.log(JSON.stringify({type: 'progress', value: 0.5}));
 if (manifest.mode === 'stall') {
   setInterval(() => {}, 1000);
+} else if (manifest.mode === 'oversize' || manifest.mode === 'long') {
+  const error = '試'.repeat(manifest.mode === 'oversize' ? 100000 : 3000) + ' at end';
+  console.log(JSON.stringify({type: 'error', error}));
+  process.exitCode = 1;
 } else if (manifest.mode === 'fail') {
   process.stderr.write('z'.repeat(200000) + 'end of error');
   process.exitCode = 1;
@@ -150,4 +155,88 @@ async def test_failure_stops_worker_and_removes_output(worker, tmp_path, monkeyp
     proc, scratch = worker[0]
     assert proc.returncode is not None
     assert not scratch.exists()
+    assert not list(folder.iterdir())
+
+
+@pytest.mark.asyncio
+async def test_inline_svg_takes_priority_and_is_staged_once_by_utf8_bytes(tmp_path, monkeypatch):
+    markup = "<svg>測試</svg>"
+    size = len(markup.encode())
+    monkeypatch.setattr(remotion_media, "MAX_INLINE_BYTES", size)
+    monkeypatch.setattr(remotion_media, "MAX_MEDIA_BYTES", size)
+    manifest = _manifest("http://unused.example.test/image", "SVGInput")
+    layer = manifest["timeline"][0]
+    layer["props"]["svg"] = markup
+    manifest["timeline"].append({"componentType": "SVGInput", "props": {"svg": markup}})
+    manifest["timeline"].extend(_manifest("http://unused.example.test/other", "TextNode")["timeline"])
+    with respx.mock as router:
+        await remotion_media.validate_render_sources(manifest)
+        staged = await remotion_media.stage_render_media(manifest, tmp_path)
+        assert not router.calls
+    first, second, text = staged["timeline"]
+    assert first["props"] == second["props"] == {"src": "media-0.svg"}
+    assert text["props"] == {}
+    assert (tmp_path / "media-0.svg").read_bytes() == markup.encode()
+    assert layer["props"]["svg"] == markup
+    monkeypatch.setattr(remotion_media, "MAX_MEDIA_BYTES", size - 1)
+    with pytest.raises(ValueError, match="export limit"):
+        await remotion_media.validate_render_sources(manifest)
+    monkeypatch.setattr(remotion_media, "MAX_INLINE_BYTES", size - 1)
+    with pytest.raises(ValueError, match="SVG on layer 1"):
+        await remotion_media.validate_render_sources(manifest)
+
+
+@pytest.mark.asyncio
+async def test_inline_svg_counts_toward_the_distinct_source_limit(monkeypatch):
+    monkeypatch.setattr(remotion_media, "MAX_SOURCES", 1)
+    manifest = _manifest("data:image/png,one")
+    manifest["timeline"].append({"componentType": "SVGInput", "props": {"svg": "<svg/>"}})
+    with pytest.raises(ValueError, match="64 different"):
+        await remotion_media.validate_render_sources(manifest)
+
+
+@pytest.mark.parametrize("component", ["SVGInput", "LottieNode", "ImageAssetNode", "VideoAssetNode"])
+def test_empty_media_layer_identified_before_queueing(component, monkeypatch):
+    app = FastAPI()
+    app.include_router(render_exports.router)
+    start = Mock()
+    monkeypatch.setattr(render_exports.render_job_manager, "start", start)
+    manifest = _manifest("data:image/png,test")
+    manifest["timeline"].extend(_manifest("", component)["timeline"])
+    with TestClient(app) as client:
+        response = client.post("/api/remotion-render", json={"manifest": manifest})
+    assert response.status_code == 400 and "layer 2" in response.json()["detail"]
+    start.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["missing", "oversize", "long"])
+async def test_worker_failures_have_bounded_diagnostics_and_recovery_copy(worker, tmp_path, monkeypatch, reason):
+    from services import render_jobs
+
+    if reason == "missing":
+        async def unavailable(*args, **kwargs):
+            raise FileNotFoundError("machine-specific details")
+        monkeypatch.setattr(remotion_render, "_spawn_subprocess", unavailable)
+    errors = []
+    folder = tmp_path / "finished"
+
+    async def run(progress):
+        try:
+            return await remotion_render.render_remotion_manifest(
+                {"mode": reason}, output_dir=folder, on_progress=progress)
+        except RuntimeError as exc:
+            errors.append(str(exc))
+            raise
+
+    job = render_jobs.RenderJobManager().start("remotion", run)
+    await asyncio.wait_for(job.task, 8)
+    assert job.status == "failed" and job.output_url is None
+    assert len(errors) == 1 and len(errors[0].encode()) < remotion_render.ERROR_BYTES + 100
+    if reason == "missing":
+        assert "Install Node.js" in job.error and "machine-specific" not in job.error
+    else:
+        assert "Check each layer" in job.error and "試" not in job.error
+        assert worker[0][0].returncode is not None and not worker[0][1].exists()
+        assert ("size limit" if reason == "oversize" else "at end") in errors[0]
     assert not list(folder.iterdir())

@@ -11,6 +11,7 @@ from models.events import ExecutionEvent, ProgressEvent
 from models.graph import GraphNode, PortValueDict
 from services.remotion_media import validate_render_sources
 from services.remotion_render import render_remotion_manifest
+from services.render_jobs import render_job_manager
 
 REQUIRED_TOP_LEVEL_KEYS = {"graph", "timeline"}
 REQUIRED_GRAPH_KEYS = {"nodes", "edges"}
@@ -55,7 +56,8 @@ async def handle_remotion_node(
         import asyncio as _asyncio
         _asyncio.create_task(emit(ProgressEvent(node_id=node.id, value=value)))
 
-    output_path = await render_remotion_manifest(manifest, on_progress=_on_progress)
+    async with render_job_manager.slot():
+        output_path = await render_remotion_manifest(manifest, on_progress=_on_progress)
     # The manifest stays in params; echoing it as an output would add a handle
     # the definition doesn't declare, and saving the project would fail.
     return {"video": {"type": "Video", "value": str(output_path)}}

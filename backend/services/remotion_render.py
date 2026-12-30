@@ -16,7 +16,7 @@ from services.child_env import scrubbed_env
 from services.output import get_run_dir
 from services.remotion_media import stage_render_media
 from execution.person_line import as_person_line, with_person_line, with_provider_line
-from services.file_access import require_allowed_path, validate_file_references
+from services.file_access import require_allowed_path
 
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -27,6 +27,9 @@ _spawn_subprocess = getattr(asyncio, "create_subprocess_exec")
 RENDER_TIMEOUT_SECONDS = 30 * 60
 TERMINATION_GRACE_SECONDS = 5.0
 ERROR_BYTES = 2048
+# The worker escapes control characters as up to six ASCII bytes each.
+MAX_EVENT_BYTES = 16 * 1024
+_RETRY = "Couldn’t export the composition. Check each layer’s media and try again."
 
 
 async def _drain(stream: asyncio.StreamReader, *, keep: int = 0) -> bytes:
@@ -65,21 +68,34 @@ async def _stop_worker(proc: asyncio.subprocess.Process) -> None:
 async def _render(
     request_path: Path, output_path: Path, on_progress: Callable[[float], None] | None,
 ) -> None:
-    proc = await _spawn_subprocess(
-        "node", str(_RENDER_SCRIPT), str(request_path), str(output_path),
-        cwd=str(_REPO_ROOT / "frontend"),
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-        start_new_session=os.name == "posix", env=scrubbed_env(),
-    )
+    try:
+        proc = await _spawn_subprocess(
+            "node", str(_RENDER_SCRIPT), str(request_path), str(output_path),
+            cwd=str(_REPO_ROOT / "frontend"), limit=MAX_EVENT_BYTES,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            start_new_session=os.name == "posix", env=scrubbed_env(),
+        )
+    except OSError:
+        raise as_person_line(RuntimeError(
+            "Couldn’t start the video exporter. Install Node.js 22 or newer, run setup again and restart Nebula."
+        )) from None
     stderr_task = None
     try:
         assert proc.stdout is not None and proc.stderr is not None
         stderr_task = asyncio.create_task(_drain(proc.stderr, keep=ERROR_BYTES))
         worker_error = None
-        async for raw_line in proc.stdout:
+        while True:
+            try:
+                raw_line = await proc.stdout.readuntil()
+            except asyncio.IncompleteReadError as exc:
+                if not exc.partial:
+                    break
+                raw_line = exc.partial
+            except asyncio.LimitOverrunError:
+                raise with_provider_line(RuntimeError("Render worker message exceeded the size limit."), _RETRY) from None
             try:
                 event = json.loads(raw_line.decode(errors="replace"))
-            except json.JSONDecodeError:
+            except (ValueError, RecursionError):
                 continue
             if not isinstance(event, dict):
                 continue
@@ -90,14 +106,14 @@ async def _render(
                     continue
                 on_progress(max(0.0, min(progress, 1.0)))
             elif event.get("type") == "error":
-                worker_error = str(event.get("error") or "Remotion render failed")[-ERROR_BYTES:]
+                message = str(event.get("error") or "Remotion render failed").encode("utf-8", "replace")
+                worker_error = message[-ERROR_BYTES:].decode("utf-8", "ignore")
 
         return_code = await proc.wait()
-        tail = (await stderr_task).decode(errors="replace").strip()
-        if return_code != 0:
+        tail = (await stderr_task).decode(errors="ignore").strip()
+        if return_code != 0 or worker_error:
             detail = worker_error or tail or f"worker exited {return_code}"
-            raise with_provider_line(RuntimeError(f"Remotion render failed: {detail}"),
-                                     "Couldn’t export the composition. Check each layer’s media and try again.")
+            raise with_provider_line(RuntimeError(f"Remotion render failed: {detail}"), _RETRY)
         if not output_path.is_file() or output_path.stat().st_size == 0:
             raise with_person_line(RuntimeError("Remotion render completed without an output file"),
                                    "The export didn’t produce a video. Check the available disk space and try again.")
@@ -119,13 +135,11 @@ async def render_remotion_manifest(
     on_progress: Callable[[float], None] | None = None,
 ) -> Path:
     """Render one immutable manifest. Keep inputs and the bundle outside served outputs."""
-    validate_file_references(manifest)
     if not _RENDER_SCRIPT.is_file():
         raise with_person_line(RuntimeError(f"Remotion render worker not found: {_RENDER_SCRIPT}"),
                                "The video exporter is missing. Reinstall Nebula and try again.")
 
     destination_dir = require_allowed_path(output_dir or get_run_dir())
-    destination_dir.mkdir(parents=True, exist_ok=True)
     output_path = destination_dir / f"{uuid4().hex[:12]}.mp4"
     success = False
     try:
@@ -134,6 +148,7 @@ async def render_remotion_manifest(
                 media_dir = Path(scratch) / "media"
                 media_dir.mkdir()
                 prepared = await stage_render_media(manifest, media_dir)
+                destination_dir.mkdir(parents=True, exist_ok=True)
                 request_path = Path(scratch) / "request.json"
                 request_path.write_text(json.dumps({
                     "manifest": prepared, "mediaDir": str(media_dir),

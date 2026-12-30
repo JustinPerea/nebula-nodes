@@ -11,6 +11,7 @@ import stat
 import unicodedata
 
 from services.file_access import require_allowed_path as require_media_path
+from services.state_paths import configured_state_dir
 
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -25,7 +26,7 @@ def _comparison_path(path: Path) -> Path:
 def _protected_roots() -> list[Path]:
     home = Path.home()
     roots = [home / name for name in (".codex", ".claude", ".ssh", ".aws", ".config", ".nebula")]
-    roots.append(Path(os.environ.get("NEBULA_STATE_DIR", home / ".nebula")))
+    roots.append(configured_state_dir())
     return roots
 
 

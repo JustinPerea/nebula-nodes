@@ -400,3 +400,34 @@ async def test_cancel_during_stream_cancels_upstream():
     args = mock_cancel.call_args.args
     assert args[0] == "https://api.replicate.com/v1/predictions/pred-c/cancel"
     assert args[1] == "POST"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("model,version", [("example/item/extra", "current"), ("example/item", "one/two"),
+                                           ("example/..", ""), ("example/item", 12)])
+async def test_execution_validates_model_and_version_before_submitting(model, version):
+    with patch("handlers.replicate_universal.httpx.AsyncClient") as client, pytest.raises(ValueError):
+        await handle_replicate_universal(_make_node({"model_id": model, "_version_id": version}),
+                                         {}, {"REPLICATE_API_TOKEN": "test"})
+    client.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_invalid_version_from_model_is_refused_before_submission():
+    client = _FakeClient(None, [_Resp(200, {"latest_version": {"id": "one/two"}})])
+    with _patch_httpx(client), pytest.raises(RuntimeError, match="No version"):
+        await handle_replicate_universal(_make_node({"model_id": "example/item"}),
+                                         {}, {"REPLICATE_API_TOKEN": "test"})
+    assert len(client.getted) == 1 and not client.posted
+
+
+@pytest.mark.asyncio
+async def test_unsupported_stream_polls_the_same_prediction_once():
+    submit = _Resp(201, {"id": "job-1", "urls": {"stream": "https://example.test/v1/files/alternate"}})
+    client = _FakeClient(submit, [_Resp(200, {"status": "succeeded", "output": "done"})])
+    with _patch_httpx(client), _patch_sleep(), patch("handlers.replicate_universal.stream_execute_replicate") as stream:
+        result = await handle_replicate_universal(_make_node(), {}, {"REPLICATE_API_TOKEN": "test"}, emit=AsyncMock())
+    stream.assert_not_called()
+    assert len(client.posted) == 1
+    assert [url for url, _ in client.getted] == ["https://api.replicate.com/v1/predictions/job-1"]
+    assert result["text"]["value"] == "done"

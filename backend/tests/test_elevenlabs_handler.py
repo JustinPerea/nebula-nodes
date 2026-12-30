@@ -505,7 +505,7 @@ async def test_isolation_raises_on_api_error(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_dubbing_full_flow(tmp_path: Path) -> None:
+async def test_dubbing_full_flow(tmp_path: Path, stub_result_delivery) -> None:
     """Submit → poll → download happy path."""
     audio_file, audio_port = _mock_audio_input(tmp_path)
 
@@ -517,14 +517,10 @@ async def test_dubbing_full_flow(tmp_path: Path) -> None:
     poll_resp.status_code = 200
     poll_resp.json.return_value = {"dubbing_id": "dub-xyz", "status": "dubbed"}
 
-    download_resp = MagicMock()
-    download_resp.status_code = 200
-    download_resp.content = b"dubbed audio bytes"
-
     with patch("handlers.elevenlabs.httpx.AsyncClient") as MockClient:
         mock_client = AsyncMock()
         mock_client.post.return_value = submit_resp
-        mock_client.get.side_effect = [poll_resp, download_resp]
+        mock_client.get.return_value = poll_resp
         mock_client.__aenter__ = AsyncMock(return_value=mock_client)
         mock_client.__aexit__ = AsyncMock(return_value=False)
         MockClient.return_value = mock_client
@@ -548,9 +544,8 @@ async def test_dubbing_full_flow(tmp_path: Path) -> None:
     get_calls = mock_client.get.call_args_list
     assert "dub-xyz" in get_calls[0].args[0]
 
-    # Verify download URL contains dubbing_id and language
-    assert "dub-xyz" in get_calls[1].args[0]
-    assert "fr" in get_calls[1].args[0]
+    assert stub_result_delivery.call_args.args[0] == "https://api.elevenlabs.io/v1/dubbing/dub-xyz/audio/fr"
+    assert stub_result_delivery.call_args.kwargs["auth"][0] == "elevenlabs"
 
     assert result["audio"]["type"] == "Audio"
     assert Path(result["audio"]["value"]).suffix == ".mp3"
@@ -617,7 +612,7 @@ async def test_dubbing_raises_after_repeated_poll_errors(tmp_path: Path) -> None
 
 
 @pytest.mark.asyncio
-async def test_dubbing_source_lang_auto_omitted(tmp_path: Path) -> None:
+async def test_dubbing_source_lang_auto_omitted(tmp_path: Path, stub_result_delivery) -> None:
     """source_lang='auto' must be omitted from the submit payload."""
     audio_file, audio_port = _mock_audio_input(tmp_path)
 
@@ -629,14 +624,10 @@ async def test_dubbing_source_lang_auto_omitted(tmp_path: Path) -> None:
     poll_resp.status_code = 200
     poll_resp.json.return_value = {"status": "dubbed"}
 
-    dl_resp = MagicMock()
-    dl_resp.status_code = 200
-    dl_resp.content = b"audio"
-
     with patch("handlers.elevenlabs.httpx.AsyncClient") as MockClient:
         mock_client = AsyncMock()
         mock_client.post.return_value = submit_resp
-        mock_client.get.side_effect = [poll_resp, dl_resp]
+        mock_client.get.return_value = poll_resp
         mock_client.__aenter__ = AsyncMock(return_value=mock_client)
         mock_client.__aexit__ = AsyncMock(return_value=False)
         MockClient.return_value = mock_client
@@ -656,7 +647,7 @@ async def test_dubbing_source_lang_auto_omitted(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_dubbing_optional_flags_forwarded(tmp_path: Path) -> None:
+async def test_dubbing_optional_flags_forwarded(tmp_path: Path, stub_result_delivery) -> None:
     """drop_background_audio and disable_voice_cloning must reach the submit payload."""
     audio_file, audio_port = _mock_audio_input(tmp_path)
 
@@ -668,14 +659,10 @@ async def test_dubbing_optional_flags_forwarded(tmp_path: Path) -> None:
     poll_resp.status_code = 200
     poll_resp.json.return_value = {"status": "dubbed"}
 
-    dl_resp = MagicMock()
-    dl_resp.status_code = 200
-    dl_resp.content = b"audio"
-
     with patch("handlers.elevenlabs.httpx.AsyncClient") as MockClient:
         mock_client = AsyncMock()
         mock_client.post.return_value = submit_resp
-        mock_client.get.side_effect = [poll_resp, dl_resp]
+        mock_client.get.return_value = poll_resp
         mock_client.__aenter__ = AsyncMock(return_value=mock_client)
         mock_client.__aexit__ = AsyncMock(return_value=False)
         MockClient.return_value = mock_client

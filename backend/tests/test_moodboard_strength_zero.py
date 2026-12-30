@@ -31,6 +31,8 @@ from services.moodboard_brief import apply_to_generator
 from services.moodboard_store import MoodboardStore
 from services.output import OUTPUT_ROOT
 
+pytestmark = pytest.mark.usefixtures("pinned_media_routes")
+
 NOTE = "Board strength is 0: board not sent"
 
 # One of each kind of node that takes a board today: instruction-following

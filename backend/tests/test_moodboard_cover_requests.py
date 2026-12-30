@@ -77,7 +77,7 @@ def _normalized(request: httpx.Request) -> tuple[str, str, bytes]:
 
 
 @pytest.fixture
-def transport(monkeypatch):
+def transport(monkeypatch, pinned_media_routes):
     from handlers import bfl
 
     sent: list[httpx.Request] = []

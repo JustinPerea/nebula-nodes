@@ -332,3 +332,14 @@ async def test_bare_error_event_without_detail_raises():
                 stream_url="https://stream.replicate.com/v1/files/abc",
                 headers={"Authorization": "Bearer r8_test"}, node_id="n", emit=emit,
             )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("url", [
+    "https://example.test/v1/files/unit", "http://stream.replicate.com/v1/files/unit",
+    "https://stream.replicate.com/other/unit", "https://stream.replicate.com:9000/v1/files/unit",
+])
+async def test_stream_client_checks_destination_before_opening(url):
+    with patch("execution.stream_runner.httpx.AsyncClient") as client, pytest.raises(RuntimeError, match="unsupported"):
+        await stream_execute_replicate(stream_url=url, headers={}, node_id="node", emit=AsyncMock())
+    client.assert_not_called()

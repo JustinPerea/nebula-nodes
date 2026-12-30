@@ -18,7 +18,7 @@ from handlers.video_edit import (
 )
 from services.remotion_media import validate_render_sources
 from services.remotion_render import render_remotion_manifest
-from services.file_access import ProtectedPathError, validate_file_references
+from services.file_access import ProtectedPathError
 from services.render_jobs import RenderQueueFull, RenderRunner, render_job_manager
 from services import refusal_copy
 
@@ -84,7 +84,6 @@ async def start_video_export(req: VideoExportRequest) -> dict[str, object | None
 async def start_remotion_render(req: RemotionRenderRequest) -> dict[str, object | None]:
     try:
         _validate_manifest(req.manifest)
-        validate_file_references(req.manifest)
         await validate_render_sources(req.manifest)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

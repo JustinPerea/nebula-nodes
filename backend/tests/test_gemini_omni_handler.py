@@ -224,7 +224,7 @@ async def test_cancel_interaction_posts_google_cancel_endpoint():
 
 
 @pytest.mark.asyncio
-async def test_gemini_omni_uri_delivery_uses_initial_response(tmp_path):
+async def test_gemini_omni_uri_delivery_uses_initial_response(tmp_path, stub_result_delivery):
     completed = {
         "id": "v1_uri",
         "status": "completed",
