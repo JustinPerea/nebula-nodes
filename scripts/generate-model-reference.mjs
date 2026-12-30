@@ -75,6 +75,7 @@ const PROVIDER_LABELS = {
   krea: 'Krea',
   nous: 'Nous',
   typesafe: 'TypeSafe',
+  exa: 'Exa',
   utility: 'Utility',
 };
 

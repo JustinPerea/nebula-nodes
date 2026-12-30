@@ -18,6 +18,7 @@
   "IDEOGRAM_API_KEY": "ideogram",
   "WORLDLABS_API_KEY": "worldlabs",
   "TYPESAFE_API_KEY": "typesafe",
+  "EXA_API_KEY": "exa",
   "GOOGLE_VERTEX_CREDENTIALS": "google",
   "BYTEPLUS_API_KEY": "bytedance",
   "BFL_API_KEY": "bfl",
@@ -47,6 +48,7 @@
   "worldlabs": "World Labs",
   "nous": "Nous",
   "typesafe": "TypeSafe",
+  "exa": "Exa",
   "utility": "Local tools",
   "speridlabs": "Speridlabs",
   "huggingface": "Hugging Face"
@@ -130,6 +132,10 @@
   ],
   "TYPESAFE_API_KEY": [
    "TypeSafe",
+   "API key"
+  ],
+  "EXA_API_KEY": [
+   "Exa",
    "API key"
   ],
   "WORLDLABS_API_KEY": [
@@ -653,6 +659,38 @@
     "face",
     "tile",
     "output_format"
+   ]
+  },
+  "exa-contents": {
+   "routes": [
+    {
+     "id": "exa",
+     "provider": "exa",
+     "keys": [
+      "EXA_API_KEY"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "url",
+    "max_characters"
+   ]
+  },
+  "exa-search": {
+   "routes": [
+    {
+     "id": "exa",
+     "provider": "exa",
+     "keys": [
+      "EXA_API_KEY"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "query",
+    "num_results"
    ]
   },
   "fal-universal": {

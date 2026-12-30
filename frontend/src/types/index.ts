@@ -74,6 +74,7 @@ export type APIProvider =
   | 'worldlabs'
   | 'nous'
   | 'typesafe'
+  | 'exa'
   | 'speridlabs'
   | 'huggingface'
   | 'utility';

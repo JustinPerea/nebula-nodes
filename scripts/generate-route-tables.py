@@ -24,13 +24,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if __name__ == "__main__":
+    # node_route imports services.setting_labels even outside the backend test runner.
+    sys.path.insert(0, str(ROOT / "backend"))
 DEFINITIONS = ROOT / "backend" / "data" / "node_definitions.json"
 CASES = ROOT / "backend" / "tests" / "fixtures" / "route_cases.json"
 OUT = ROOT / "backend" / "tests" / "fixtures" / "route_tables.json"
 
 
 def _node_route():
-    """backend/services/node_route.py (stdlib only), loaded without the backend's imports."""
+    """Load the rule and its label helper without starting the backend."""
     spec = importlib.util.spec_from_file_location("node_route", ROOT / "backend" / "services" / "node_route.py")
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None

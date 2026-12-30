@@ -369,6 +369,23 @@ describe('Settings — providers list and search', () => {
 });
 
 describe('Settings — adding, replacing and removing keys (browser)', () => {
+  it('finds Exa by either node and shows a saved key without claiming verification', async () => {
+    providerApiFetchMock.mockResolvedValue(healthResponse({ Exa: 'configured_unverified' }));
+    await renderSettings();
+    const search = screen.getByRole('searchbox', { name: 'Search providers and models' });
+    for (const value of ['Exa Search', 'Exa Contents']) {
+      fireEvent.change(search, { target: { value } });
+      expect(row('Exa')).toBeInTheDocument();
+    }
+    await addKey('Exa', 'fixture-exa-1234');
+    await waitFor(() => expect(rowNames(list(/^Connected/))).toContain('Exa'));
+    expect(updateSettingsMock.mock.calls).toEqual([[{ apiKeys: { EXA_API_KEY: 'fixture-exa-1234' } }]]);
+    await waitFor(() => expect(providerApiFetchMock).toHaveBeenCalledOnce());
+    expect(providerApiFetchMock.mock.calls).toEqual([['/api/health/providers?refresh=true']]);
+    expect(within(row('Exa')).getByText('Saved')).toBeInTheDocument();
+    expect(useUIStore.getState().settingsCache.apiKeys.EXA_API_KEY).toBe('***1234');
+  });
+
   it('saves one key on its own, moves it to Connected, focuses it and checks it once', async () => {
     providerApiFetchMock.mockResolvedValue(healthResponse({ Ideogram: 'invalid' }));
     await renderSettings({ apiKeys: { OPENAI_API_KEY: '***aaaa' } });

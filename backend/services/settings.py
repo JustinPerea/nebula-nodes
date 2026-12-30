@@ -2416,6 +2416,13 @@ PROVIDER_CHECKS: dict[str, ProviderCheck] = {
     # The model list is free and checks the key: a live probe (2026-10-14)
     # got 401 for a made-up key and 200 for a real one. System One calls are
     # billed, so health never sends one.
+    # A search or page extraction is billable. Record presence only until
+    # a free credential check is documented for a standard Exa API key.
+    "Exa": ProviderCheck(
+        ("EXA_API_KEY",),
+        "",
+        lambda key: {"x-api-key": key},
+    ),
     "TypeSafe": ProviderCheck(
         ("TYPESAFE_API_KEY",),
         "https://api.typesafe.ai/v1/models",

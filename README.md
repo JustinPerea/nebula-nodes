@@ -1,25 +1,3 @@
----
-name: Nebula Nodes
-slug: nebula-nodes
-status: active
-tagline: A local AI creation studio. Connect models, media, and editable artwork on one canvas.
-description: A visual node graph for image, video, audio, text, 3D, and world generation, with specialized creative workspaces and optional agent chat. Runs locally using your own provider keys.
-stack: [Python 3.12, FastAPI, React 19, TypeScript, Vite, React Flow, Zustand, WebSockets]
-features:
-  - Bring your own provider keys
-  - Typed node graph with streaming previews and subgraph caching
-  - Canvas, Create, Cinema, Character, Moodboard, Video Editor, and Remotion workspaces
-  - Paper-linked artwork with immutable snapshots and explicit recipe reruns
-  - Saveable graphs, local outputs, and retained run history
-  - Optional Claude Code and Codex chat with model and effort selection
-hero: docs/assets/banner.svg
-links:
-  github: https://github.com/JustinPerea/nebula-nodes
-  lab: https://justinperea.com/lab/nebula-quiver
-visibility: public
-lastUpdated: 2026-12-06
----
-
 <div align="center">
   <img src="docs/assets/banner.svg" alt="Nebula Nodes — an open-source canvas for AI graphs" width="900">
 </div>
@@ -28,11 +6,17 @@ lastUpdated: 2026-12-06
 
 **A local AI creation studio. Connect models, media, and editable artwork on one canvas.**
 
-Drop nodes, connect their inputs and outputs, and run a creative pipeline using your own provider keys. Generate images, video, audio, text, 3D assets, and worlds; keep the graph and its outputs on your machine.
+Drop nodes, connect their inputs and outputs, and run a creative pipeline using your own provider keys. Generate images, video, audio, text, 3D assets, and worlds. Your graph and outputs stay on your machine. Provider nodes send their inputs to the services you choose.
 
 [Quickstart](#quickstart) · [Recently added](#recently-added) · [Documentation](#documentation) · [Contributing](CONTRIBUTING.md)
 
 ## Recently added
+
+### Exa web search
+
+Add your own [Exa API key](https://dashboard.exa.ai/api-keys) in **Settings > Providers**. Use **Exa Search** (`exa-search`) for up to ten sources with links and highlights. Connect **First link** to **Exa Contents** (`exa-contents`) to read one public HTTPS page.
+
+At [Exa’s listed prices](https://exa.ai/docs/reference/pricing), an Auto search costs $0.007 and reading one page costs $0.001. [The Exa guide](docs/api-guides/exa.md) covers inputs, limits and agent access. Exa reference discovery in Moodboard and Commons is planned.
 
 ### Jev decision nodes (TypeSafe)
 
@@ -44,7 +28,7 @@ Start at **Projects** to create a blank canvas or reopen recent work. Projects a
 
 ### Krea models and workspace
 
-Connect your Krea account in Settings or use a Krea API token for **108 Krea models: 34 image, 41 video, 5 audio, 18 enhance and 10 3D**, including GPT Image 2, Nano Banana, Veo, Kling, Seedance, ElevenLabs Music, Topaz and Magnific. Choose **Krea** in Create's provider filter or search the node library. Saved recipes keep their account/API-token choice. Workspace nodes cover the rest of Krea: styles and moodboards, 3D export, job history, node apps, Krea Files, Krea Nodes, the Krea Agent, desktop apps and usage ([what each supports](docs/model-providers/krea/krea-workspace.md)). [Connect Krea with MCP](docs/KREA-MCP.md) · [Model workflows](docs/api-guides/krea.md).
+Connect your Krea account in Settings or use a Krea API token for **109 Krea models** (35 image, 41 video, 5 audio, 18 enhancement and 10 3D), including GPT Image 2, Nano Banana, Veo, Kling, Seedance, ElevenLabs Music, Topaz and Magnific. Choose **Krea** in Create's provider filter or search the node library. Saved recipes keep their account/API-token choice. Workspace nodes cover the rest of Krea: styles and moodboards, 3D export, job history, node apps, Krea Files, Krea Nodes, the Krea Agent, desktop apps and usage ([what each supports](docs/model-providers/krea/krea-workspace.md)). [Connect Krea with MCP](docs/KREA-MCP.md) · [Model workflows](docs/api-guides/krea.md).
 
 ### Paper Source
 
@@ -85,6 +69,8 @@ git clone https://github.com/JustinPerea/nebula-nodes.git
 cd nebula-nodes
 ```
 
+On macOS, install the system dependencies with `brew install python@3.12 node ffmpeg cairo`. If SVG rendering cannot load Cairo, run `bash scripts/setup.sh` again after installing it.
+
 **Terminal 1 — backend**, from the repository root:
 
 ```bash
@@ -93,7 +79,9 @@ backend/.venv/bin/python -m pip install -r backend/requirements.txt
 backend/.venv/bin/python backend/devserver.py --port 8000
 ```
 
-It prints a link like `http://localhost:5173/#nebula-person=…&backend=http://127.0.0.1:8000` (add `--open` to open it in your browser instead). That link connects the canvas as you: only a tab opened from it can change Settings, keys and connections, accept agent proposals and start agent chats. The token lasts until the backend stops, and survives code reloads. A tab opened without it still works for building and running, with those actions locked. Agents that reach Nebula only through its MCP server, CLI or API don't get the token, so they stay held to the spending limits. That covers the in-app agents: Claude and Codex (its shell has no network; it reaches Nebula through the Nebula MCP server). Personal agents get a per-session token in the shared outside budget instead ([docs/PERSONAL-AGENTS.md](docs/PERSONAL-AGENTS.md)). Anything with its own unsandboxed shell can still read the token from your browser's storage (see [docs/MCP-SETUP.md](docs/MCP-SETUP.md#who-counts-as-the-person) and [In-app agents use this server](docs/MCP-SETUP.md#in-app-agents-use-this-server)).
+In an interactive terminal, the backend prints a private link to the canvas. Keep the link to yourself. It unlocks Settings, provider keys, agent chats and proposal approvals until the backend stops.
+
+If you redirect output or start the backend without an interactive terminal, it hides the link. Start the frontend first, then use `backend/.venv/bin/python backend/devserver.py --port 8000 --open` to open the canvas as yourself. A tab opened without the link can still build and run graphs. Read the [local trust model](SECURITY.md) and [agent permissions](docs/MCP-SETUP.md#who-counts-as-the-person) before granting access.
 
 **Terminal 2 — frontend**, from the repository root:
 
@@ -108,7 +96,7 @@ To run a second copy next to this one (for tests or screenshots), see [Running a
 
 Run **Text Input → Preview** locally. You don’t need a provider account or API key.
 
-1. Open the link printed in Terminal 1. In **Projects**, click **New project** to start with a blank canvas.
+1. Open the link printed in Terminal 1 or use the tab opened by `--open`. In **Projects**, click **New project** to start with a blank canvas.
 2. If you see the welcome screen, click **Start browsing**. You can also open the **Nodes** panel with **Add nodes** (+) on the left.
 3. Search for **Text Input**, drag it onto the canvas and type `Hello, Nebula!` into the node.
 4. Search for **Preview** and drag it onto the canvas. Drag from the **Text** output on **Text Input** to the **Input** port on **Preview**.
@@ -144,6 +132,8 @@ Generated files go to `output/` by default; change the location in **Settings �
 
 | Guide | What it covers |
 | --- | --- |
+| [Exa](docs/api-guides/exa.md) | Find sources and read a page with your Exa key |
+| [Nebula × QuiverAI](https://justinperea.com/lab/nebula-quiver) | Explore the QuiverAI integration |
 | [Paper Source](docs/PAPER-SOURCE.md) | Link artwork, edit, refresh, and rerun |
 | [Node catalog](docs/MODEL_REFERENCE.md) | Nodes, parameters, ports, and endpoints |
 | [Model pricing](docs/MODEL-PRICING.md) | Run cost estimates, the cost confirm, and keeping prices current |
@@ -158,4 +148,8 @@ Generated files go to `output/` by default; change the location in **Settings �
 
 [Issues](https://github.com/JustinPerea/nebula-nodes/issues) and pull requests are welcome. Read the [contribution guide](CONTRIBUTING.md) before adding a node or changing a provider integration.
 
-Built with React Flow and FastAPI. Licensed under [AGPL-3.0](LICENSE).
+Please [report security concerns privately](SECURITY.md).
+
+## License
+
+Nebula Nodes code is licensed under [AGPL-3.0](LICENSE). The video editor and export worker use Remotion under its [separate license](https://github.com/remotion-dev/remotion/blob/v4.0.479/LICENSE.md). For-profit organizations with four or more employees need a Company License for commercial use. See [third-party notices](THIRD_PARTY_NOTICES.md) for eligibility, restrictions and other dependencies.

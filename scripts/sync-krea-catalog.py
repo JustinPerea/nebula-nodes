@@ -25,9 +25,13 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
+if __name__ == "__main__":
+    # node_route also needs services.setting_labels outside the backend test runner.
+    sys.path.insert(0, str(ROOT / "backend"))
 CATALOG = ROOT / "backend/data/krea_gateway_models.json"
 REGISTRY = ROOT / "backend/data/node_definitions.json"
 PRICING = ROOT / "backend/data/model_pricing.json"

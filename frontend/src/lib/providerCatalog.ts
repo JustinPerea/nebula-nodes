@@ -101,6 +101,8 @@ export const PROVIDER_KEYS: readonly ProviderKeySpec[] = [
   { key: 'KREA_USAGE_KEY', label: 'Krea · usage key', keyLink: 'Open Krea keys', placeholder: 'Service key', url: 'https://www.krea.ai/api-keys',
     note: 'Workspace spend reporting on enterprise plans' },
   { key: 'IDEOGRAM_API_KEY', label: 'Ideogram', keyLink: 'Open Ideogram keys', placeholder: 'ideogram_...', url: 'https://developer.ideogram.ai', brand: ['Ideogram'], lead: 'ideogram-v4' },
+  { key: 'EXA_API_KEY', label: 'Exa', keyLink: 'Open Exa keys', placeholder: 'Your Exa key', url: 'https://dashboard.exa.ai/api-keys',
+    brand: ['Exa'], note: 'Search the web and read a page' },
   { key: 'TYPESAFE_API_KEY', label: 'TypeSafe', keyLink: 'Open TypeSafe keys', placeholder: 'Your TypeSafe key', url: 'https://console.typesafe.ai/keys',
     brand: ['Jev'], note: 'Typed decisions with Jev', noteTitle: 'Typed judge, classify and pick-best decisions' },
   { key: 'WORLDLABS_API_KEY', label: 'World Labs', keyLink: 'Open World Labs keys', placeholder: 'wlt_...', url: 'https://platform.worldlabs.ai', brand: ['World Labs'] },

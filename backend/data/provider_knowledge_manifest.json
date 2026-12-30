@@ -238,6 +238,7 @@
     "docs/api-guides/bfl.md",
     "docs/api-guides/byteplus.md",
     "docs/api-guides/elevenlabs.md",
+    "docs/api-guides/exa.md",
     "docs/api-guides/fal.md",
     "docs/api-guides/google.md",
     "docs/api-guides/higgsfield.md",
@@ -251,6 +252,7 @@
     "docs/api-guides/quiver.md",
     "docs/api-guides/replicate.md",
     "docs/api-guides/runway.md",
+    "docs/api-guides/speridlabs.md",
     "docs/api-guides/typesafe.md",
     "docs/api-guides/worldlabs.md",
     "docs/api-guides/xai.md",
@@ -289,6 +291,7 @@
     "docs/model-providers/quiver/arrow-vectorize.md",
     "docs/model-providers/replicate-openrouter-nous/universal.md",
     "docs/model-providers/runway/runway.md",
+    "docs/model-providers/speridlabs/idol.md",
     "docs/model-providers/typesafe/_provider.md",
     "docs/model-providers/worldlabs/marble.md",
     "docs/model-providers/xai/grok-imagine-video.md"

@@ -35,6 +35,44 @@
         }
       }
     },
+    "exa-contents": {
+      "currency": "usd",
+      "per": "request",
+      "priceParams": [],
+      "rows": [
+        {
+          "match": {},
+          "price": 0.001
+        }
+      ],
+      "notes": "One URL per request with one content type (page text).",
+      "sources": [
+        {
+          "url": "https://exa.ai/docs/reference/pricing",
+          "quote": "/contents | $1 / 1k pages, per content type"
+        }
+      ],
+      "checked": "2026-12-30"
+    },
+    "exa-search": {
+      "currency": "usd",
+      "per": "request",
+      "priceParams": [],
+      "rows": [
+        {
+          "match": {},
+          "price": 0.007
+        }
+      ],
+      "notes": "One Auto search with highlights for one to ten results. No extra results or generated summaries.",
+      "sources": [
+        {
+          "url": "https://exa.ai/docs/reference/pricing",
+          "quote": "/search (auto, fast) | $7 / 1k requests"
+        }
+      ],
+      "checked": "2026-12-30"
+    },
     "flux-2-pro": {
       "routes": {
         "bfl": {

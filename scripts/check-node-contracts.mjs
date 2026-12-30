@@ -25,6 +25,8 @@ const PRICING_PATH = process.env.NEBULA_CONTRACTS_PRICING_PATH || join(REPO_ROOT
 const ADAPTERS_PATH = process.env.NEBULA_CONTRACTS_ADAPTERS_PATH || join(REPO_ROOT, 'backend', 'data', 'moodboard_adapters.json');
 const KREA_ADAPTERS_PATH = process.env.NEBULA_CONTRACTS_KREA_ADAPTERS_PATH || join(REPO_ROOT, 'backend', 'data', 'moodboard_adapters_krea.json');
 const KREA_CATALOG_PATH = join(REPO_ROOT, 'backend', 'data', 'krea_gateway_models.json');
+// The contract tests supply a copy with a changed model or category count.
+const README_PATH = process.env.NEBULA_CONTRACTS_README_PATH || join(REPO_ROOT, 'README.md');
 
 const VALID_CATEGORIES = new Set([
   'image-gen',
@@ -64,6 +66,7 @@ const VALID_PROVIDERS = new Set([
   'nous',
   'worldlabs',
   'typesafe',
+  'exa',
   'speridlabs',
   'utility',
 ]);
@@ -129,6 +132,7 @@ validateRoutes(definitions, '');
 validateRoutes(routeFixtures, 'route_cases.json ');
 validateHiddenPrices(definitions, pricing);
 validateFrontendBackendIdParity();
+validateKreaReadme(await readFile(README_PATH, 'utf8'));
 validateCredentialExampleCoverage();
 validateGeneratedReference();
 validatePinnedCorrections();
@@ -609,6 +613,21 @@ function validateMoodboardAdapters() {
   });
   errors.push(...problems);
   errors.push(...moodboardAdapterProblems(table, definitions, { catalog: kreaCatalog, keyProviders, repoRoot: REPO_ROOT }));
+}
+
+function validateKreaReadme(readme) {
+  // Count gateway endpoints once, including the ones offered as a route on a
+  // shared node. The registry also contains workspace tools, which are separate.
+  const entries = Object.values(kreaCatalog.models);
+  const counts = { image: 0, video: 0, audio: 0, enhance: 0, '3d': 0 };
+  for (const { endpoint } of entries) {
+    const group = endpoint.split('/')[2];
+    if (!Object.hasOwn(counts, group)) errors.push('Unknown Krea catalog group ' + group);
+    else counts[group] += 1;
+  }
+  const summary = '**' + entries.length + ' Krea models** (' + counts.image + ' image, ' + counts.video
+    + ' video, ' + counts.audio + ' audio, ' + counts.enhance + ' enhancement and ' + counts['3d'] + ' 3D)';
+  if (!readme.includes(summary)) errors.push('Update the Krea count in README.md to ' + summary);
 }
 
 function validateFrontendBackendIdParity() {

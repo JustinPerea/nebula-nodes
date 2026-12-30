@@ -54,6 +54,7 @@ PROVIDER_KEYS = {
     "Google Vertex": "GOOGLE_VERTEX_CREDENTIALS",
     "Higgsfield": "HIGGSFIELD_API_KEY",
     "TypeSafe": "TYPESAFE_API_KEY",
+    "Exa": "EXA_API_KEY",
     "World Labs": "WORLDLABS_API_KEY",
     "BytePlus": "BYTEPLUS_API_KEY",
     "Black Forest Labs": "BFL_API_KEY",
@@ -64,7 +65,7 @@ PROVIDER_KEYS = {
 
 ALL_PROVIDERS = list(PROVIDER_KEYS) + ["Nous"]
 # Providers health never probes over HTTP (presence-only or offline-validated).
-NO_HTTP_PROBE = {"Higgsfield", "Google Vertex", "BytePlus"}
+NO_HTTP_PROBE = {"Higgsfield", "Google Vertex", "BytePlus", "Exa"}
 
 ALLOWED_STATUSES = {
     "not_configured",
@@ -206,17 +207,18 @@ async def test_valid_key_reports_valid(monkeypatch, provider):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["Higgsfield", "Exa"])
 async def test_configured_provider_without_safe_probe_is_truthfully_unverified(
-    monkeypatch,
+    monkeypatch, provider,
 ):
-    _set_keys(monkeypatch, {"HIGGSFIELD_API_KEY": "test-key"})
+    _set_keys(monkeypatch, {PROVIDER_KEYS[provider]: "test-key"})
     log = _install_client(monkeypatch, lambda url, headers: _FakeResponse(200))
 
     result = await settings_service.validate_provider_keys()
 
-    assert result["Higgsfield"]["configured"] is True
-    assert result["Higgsfield"]["status"] == "configured_unverified"
-    assert "no safe validation probe" in result["Higgsfield"]["detail"]
+    assert result[provider]["configured"] is True
+    assert result[provider]["status"] == "configured_unverified"
+    assert "no safe validation probe" in result[provider]["detail"]
     assert log == []
 
 

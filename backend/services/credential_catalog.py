@@ -22,6 +22,7 @@ CREDENTIAL_PROVIDERS: frozenset[str] = frozenset({
     "BFL_API_KEY",
     "BYTEPLUS_API_KEY",
     "ELEVENLABS_API_KEY",
+    "EXA_API_KEY",
     "FAL_KEY",
     "GOOGLE_API_KEY",
     "GOOGLE_VERTEX_CREDENTIALS",
