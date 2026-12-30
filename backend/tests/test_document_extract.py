@@ -48,6 +48,10 @@ class TestClassify:
 
 
 class TestExtract:
+    @pytest.fixture(autouse=True)
+    def output_root(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("services.output.OUTPUT_ROOT", tmp_path)
+
     def test_pdf(self, tmp_path: Path) -> None:
         src = tmp_path / "doc.pdf"
         src.write_bytes(_make_pdf("Hello PDF"))
@@ -68,3 +72,68 @@ class TestExtract:
         src.write_bytes(b"\x89PNG\r\n")
         with pytest.raises(UnsupportedDocumentError):
             extract_text(src)
+
+
+@pytest.mark.parametrize("name", ["note.txt", "record.json", "report.pdf", "draft"])
+def test_outside_files_require_upload(tmp_path, monkeypatch, name):
+    from services.file_access import ProtectedPathError
+
+    output = tmp_path / "outputs"
+    output.mkdir()
+    monkeypatch.setattr("services.output.OUTPUT_ROOT", output)
+    original = tmp_path / name
+    original.write_text("edit")
+    alias = output / name
+    alias.symlink_to(original)
+    for path in (original, alias):
+        with pytest.raises(ProtectedPathError, match="Upload"):
+            extract_text(path)
+
+
+def test_text_and_pdf_byte_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr("services.output.OUTPUT_ROOT", tmp_path)
+    monkeypatch.setattr("services.document_extract.MAX_DOCUMENT_BYTES", 4)
+    path = tmp_path / "note.txt"
+    path.write_bytes(b"test")
+    assert extract_text(path) == "test"
+    for name in ["note.txt", "report.pdf"]:
+        path = tmp_path / name
+        path.write_bytes(b"12345")
+        with pytest.raises(ValueError, match="larger"):
+            extract_text(path)
+
+
+def test_pdf_limits_reject_instead_of_truncating(tmp_path, monkeypatch):
+    monkeypatch.setattr("services.output.OUTPUT_ROOT", tmp_path)
+    src = tmp_path / "report.pdf"
+    src.write_bytes(_make_pdf())
+    monkeypatch.setattr("services.document_extract.MAX_PDF_CHARS", 4)
+    with pytest.raises(ValueError, match="characters"):
+        extract_text(src)
+    monkeypatch.setattr("services.document_extract.MAX_PDF_PAGES", 0)
+    with pytest.raises(ValueError, match="pages"):
+        extract_text(src)
+
+
+@pytest.mark.asyncio
+async def test_document_run_accepts_only_uploaded_reference(tmp_path, monkeypatch):
+    from execution.engine import execute_graph
+    from models.graph import GraphNode
+
+    output = tmp_path / "output"
+    output.mkdir()
+    monkeypatch.setattr("services.output.OUTPUT_ROOT", output)
+    outside = tmp_path / "example.txt"
+    outside.write_text("sample")
+    (output / "example.txt").write_text("sample")
+    for value, result in [(str(outside), "error"), ("/api/outputs/example.txt", "executed")]:
+        events = []
+
+        async def emit(event):
+            events.append(event)
+
+        await execute_graph(nodes=[GraphNode(id="doc", definitionId="document-input", params={"filePath": value})],
+                            edges=[], api_keys={}, handler_registry={}, emit=emit)
+        assert [e.type for e in events if e.type in ("executed", "error")] == [result]
+        if result == "error":
+            assert "Upload" in next(e for e in events if e.type == result).person

@@ -18,6 +18,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useGraphStore } from '../../store/graphStore';
 import { useCanvasLock } from '../../lib/canvasLock';
 import { renderPreview } from '../../lib/editor/api';
+import { failureMessage } from '../../lib/errorCopy';
 import { edgesInto, nodeById } from '../../lib/graphIndex';
 import { jsonEqual } from '../../lib/structuralShare';
 import { backendAssetUrlSync } from '../../lib/backend';
@@ -205,7 +206,9 @@ export function EditorTransport({ editNode, sourceUrl, ref }: Props) {
       request.url = previewUrl;
       ui.setRenderedPreviewUrl(previewUrl);
     } catch (err) {
-      if (request === preview.current) console.error(err);
+      if (request !== preview.current || useUIStore.getState().renderedPreviewUrl !== renderedPreviewUrl) return;
+      const message = failureMessage(err, 'Couldn’t render the preview.');
+      if (message) useGraphStore.getState().notify(message, 'error', { error: err });
     } finally {
       if (request === preview.current) {
         if (request.url === null) preview.current = null;

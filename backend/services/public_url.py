@@ -1,20 +1,40 @@
 """Fetch provider-supplied media only from public https hosts.
 
 Provider responses can carry URLs that a model, a shared workspace or an agent
-chose. Each request and every redirect hop is checked against DNS so a URL
-cannot reach this machine or a private network. httpx resolves again for TLS,
-so this blocks ordinary SSRF targets but cannot pin against DNS rebinding.
+chose. Output downloads use Commons’ IP-pinned transport at each redirect.
+The legacy in-memory input helper checks DNS before each hop.
 """
 from __future__ import annotations
 
 import asyncio
 import ipaddress
 import socket
+from typing import BinaryIO
 from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from commons import net
+from execution.person_line import as_person_line
+
 MAX_REDIRECTS = 5
+
+
+async def download_public_media(url: str, stream: BinaryIO, *, max_bytes: int) -> str:
+    """Stream an output with a byte budget, without forwarding provider headers."""
+    try:
+        async with asyncio.timeout(300):
+            result = await net.safe_fetch(url, https_only=True, max_bytes=max_bytes, sink=stream, timeout=120)
+    except net.FetchTooLarge:
+        raise as_person_line(RuntimeError(
+            f"The media file exceeds the {max_bytes // 1_000_000} MB download limit. Choose a smaller file.")) from None
+    except (net.FetchBlocked, ValueError, httpx.InvalidURL):
+        raise as_person_line(RuntimeError(
+            "Nebula can only download media from public HTTPS links. Upload the file or use a public link.")) from None
+    except (net.FetchError, httpx.HTTPError, TimeoutError):
+        raise as_person_line(RuntimeError(
+            "Couldn’t download the media. Check the link and try again.")) from None
+    return result.content_type
 
 
 async def resolve_host(hostname: str, port: int) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
@@ -30,7 +50,8 @@ async def resolve_host(hostname: str, port: int) -> set[ipaddress.IPv4Address | 
 
 async def require_public_https(url: str, label: str) -> str:
     unsafe = RuntimeError(f"{label} returned a media URL Nebula will not fetch")
-    if not isinstance(url, str) or url != url.strip() or len(url) > 8192:
+    if (not isinstance(url, str) or len(url) > 8192 or "\\" in url
+            or any(ord(char) < 33 for char in url)):
         raise unsafe
     try:
         parsed = urlsplit(url)
@@ -38,14 +59,15 @@ async def require_public_https(url: str, label: str) -> str:
     except ValueError:
         raise unsafe from None
     hostname = (parsed.hostname or "").rstrip(".").lower()
-    if (parsed.scheme != "https" or not hostname or parsed.username is not None or parsed.password is not None
+    if (parsed.scheme != "https" or not hostname or "%" in hostname or parsed.username is not None or parsed.password is not None
             or port not in (None, 443) or hostname == "localhost" or hostname.endswith(".localhost")):
         raise unsafe
     try:
-        addresses = {ipaddress.ip_address(hostname)}
-    except ValueError:
-        addresses = await resolve_host(hostname, 443)
-    if not addresses or any(not address.is_global for address in addresses):
+        literal = net.parse_literal_host(hostname)
+    except net.FetchBlocked:
+        raise unsafe from None
+    addresses = {literal} if literal is not None else await resolve_host(hostname, 443)
+    if not addresses or any(net.ip_blocked(address) for address in addresses):
         raise unsafe
     return url
 

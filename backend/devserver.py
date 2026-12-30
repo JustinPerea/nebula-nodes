@@ -48,6 +48,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from services import person_session  # noqa: E402
+from services.cairo_loader import configure_cairo  # noqa: E402
 from services.credential_catalog import CREDENTIAL_PROVIDERS  # noqa: E402
 
 # Never inherited by the dev backend: keys come from Settings, and the backend
@@ -115,6 +116,7 @@ def announce(token: str, backend_origin: str, *, ui: str | None, open_browser: b
 
 def main(argv: list[str] | None = None) -> None:
     args = _parse(argv)
+    configure_cairo()
     host = {"0.0.0.0": "127.0.0.1", "": "127.0.0.1", "::": "::1"}.get(args.host, args.host)
     backend_origin = f"http://{f'[{host}]' if ':' in host else host}:{args.port}"
     # Where this backend is, for every agent child it starts (chat turns, the

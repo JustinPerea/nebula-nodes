@@ -1,7 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { LottieRenderer } from '../../src/components/video-editor/components/LottieRenderer';
 import type { TrackItem } from '../../src/types/video';
+
+const handles = vi.hoisted(() => ({
+  delayRender: vi.fn(() => 42),
+  continueRender: vi.fn(),
+  cancelRender: vi.fn(),
+}));
 
 // Mock Remotion's useCurrentFrame so LottieRenderer doesn't require a Composition context.
 vi.mock('remotion', async () => {
@@ -9,6 +15,8 @@ vi.mock('remotion', async () => {
   return {
     ...actual,
     useCurrentFrame: () => 0,
+    useDelayRender: () => handles,
+    getRemotionEnvironment: () => ({ isRendering: false }),
   };
 });
 
@@ -35,8 +43,10 @@ function makeItem(overrides: Partial<TrackItem> = {}): TrackItem {
 
 describe('LottieRenderer', () => {
   beforeEach(() => {
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('renders empty state when src is missing', () => {
     render(<LottieRenderer item={makeItem({ props: {} })} />);
@@ -45,8 +55,13 @@ describe('LottieRenderer', () => {
   });
 
   it('fetches the Lottie JSON from props.src and mounts <Lottie>', async () => {
+    let mountedAtRelease = false;
+    handles.continueRender.mockImplementationOnce(() => {
+      mountedAtRelease = Boolean(screen.queryByTestId('lottie-mounted'));
+    });
     const fakeJson = { v: '5.7.1', layers: [] };
     const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
       json: () => Promise.resolve(fakeJson),
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -56,11 +71,34 @@ describe('LottieRenderer', () => {
     await waitFor(() => {
       expect(screen.getByTestId('lottie-mounted')).toBeInTheDocument();
     });
-    expect(fetchMock).toHaveBeenCalledWith('https://example.com/anim.json');
+    expect(fetchMock).toHaveBeenCalledWith('https://example.com/anim.json', expect.objectContaining({
+      credentials: 'omit', signal: expect.any(AbortSignal),
+    }));
+    expect(handles.delayRender).toHaveBeenCalledOnce();
+    expect(handles.continueRender).toHaveBeenCalledWith(42);
+    expect(mountedAtRelease).toBe(true);
+  });
+
+  it('keeps the render waiting and releases the handle if the layer is removed', () => {
+    const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetchMock);
+    const { unmount } = render(<LottieRenderer item={makeItem({ props: { src: 'anim.json' } })} />);
+    expect(handles.delayRender).toHaveBeenCalledOnce();
+    expect(handles.continueRender).not.toHaveBeenCalled();
+    unmount();
+    expect(handles.continueRender).toHaveBeenCalledExactlyOnceWith(42);
+  });
+
+  it('shows recovery copy in the player when the animation cannot load', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
+    render(<LottieRenderer item={makeItem({ props: { src: 'anim.json' } })} />);
+    expect(await screen.findByText(/check the link/i)).toBeInTheDocument();
+    expect(handles.continueRender).toHaveBeenCalledExactlyOnceWith(42);
   });
 
   it('applies spatial transform to the successful Lottie wrapper', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
       json: () => Promise.resolve({ v: '5.7.1', layers: [] }),
     }));
 

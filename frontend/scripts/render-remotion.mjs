@@ -45,6 +45,8 @@ try {
   emit({ type: 'progress', value: 0.01, stage: 'bundling' });
   serveUrl = await bundle({
     entryPoint,
+    publicDir: request.mediaDir,
+    outDir: path.join(path.dirname(requestPath), 'bundle'),
     webpackOverride: (config) => ({
       ...config,
       resolve: {
@@ -75,6 +77,7 @@ try {
     composition,
     serveUrl,
     codec: 'h264',
+    concurrency: 2,
     outputLocation,
     inputProps,
     cancelSignal,

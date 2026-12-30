@@ -62,3 +62,49 @@ async def test_failed_render_exposes_error_without_output() -> None:
     assert job.status == "failed"
     assert job.error == "encoder exploded"
     assert job.output_url is None
+
+
+@pytest.mark.asyncio
+async def test_render_status_uses_the_recovery_message():
+    from execution.person_line import with_provider_line
+
+    async def runner(on_progress):
+        raise with_provider_line(RuntimeError("private worker diagnostics"), "Check the media and retry.")
+
+    job = RenderJobManager().start("remotion", runner)
+    await job.task
+    assert job.payload()["error"] == "Check the media and retry."
+
+
+@pytest.mark.asyncio
+async def test_render_slots_limit_active_work_and_cancel_waiters(monkeypatch, tmp_path):
+    from services import render_jobs
+
+    monkeypatch.setattr(render_jobs, "OUTPUT_ROOT", tmp_path)
+    started = []
+    sealed = []
+    monkeypatch.setattr(render_jobs, "create_run_dir", lambda name: tmp_path / name)
+    monkeypatch.setattr(render_jobs, "seal_run_dir", sealed.append)
+    gate = asyncio.Event()
+
+    async def runner(on_progress):
+        started.append(render_jobs.execution_run_dir.get())
+        await gate.wait()
+        return tmp_path / "movie.mp4"
+
+    manager = RenderJobManager(max_jobs=3, concurrency=1)
+    first, second, third = [manager.start("remotion", runner) for _ in range(3)]
+    with pytest.raises(render_jobs.RenderQueueFull):
+        manager.start("remotion", runner)
+    await asyncio.sleep(0)
+    assert len(started) == 1
+    manager.cancel(second.id)
+    await second.task
+    assert second.status == "cancelled"
+    manager.cancel(first.id)
+    await first.task
+    gate.set()
+    await third.task
+    assert len(started) == 2
+    assert sealed == started
+    assert third.status == "complete"

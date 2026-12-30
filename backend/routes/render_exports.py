@@ -14,10 +14,12 @@ from handlers.video_edit import (
     VIDEO_EXPORT_RESOLUTIONS,
     _resolve_local_path,
     render_video_edit_file,
+    validated_clips,
 )
+from services.remotion_media import validate_render_sources
 from services.remotion_render import render_remotion_manifest
 from services.file_access import ProtectedPathError, validate_file_references
-from services.render_jobs import render_job_manager
+from services.render_jobs import RenderQueueFull, RenderRunner, render_job_manager
 from services import refusal_copy
 
 # The design's 404 pattern: the video the edit cuts from is gone.
@@ -39,6 +41,13 @@ class RemotionRenderRequest(BaseModel):
     manifest: dict[str, Any]
 
 
+def _enqueue(kind: str, runner: RenderRunner) -> dict[str, object | None]:
+    try:
+        return render_job_manager.start(kind, runner).payload()
+    except RenderQueueFull as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+
+
 @router.post("/api/video-edit/export", status_code=202)
 async def start_video_export(req: VideoExportRequest) -> dict[str, object | None]:
     try:
@@ -47,8 +56,10 @@ async def start_video_export(req: VideoExportRequest) -> dict[str, object | None
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if source_path is None:
         raise refusal_copy.refusal(404, f"Source not found: {req.sourceUrl}", SOURCE_GONE)
-    if not req.clips:
-        raise HTTPException(status_code=400, detail="clips required")
+    try:
+        clips = validated_clips(req.clips)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     if req.format not in VIDEO_EXPORT_FORMATS:
         raise HTTPException(status_code=400, detail="unsupported format")
     if req.resolution not in VIDEO_EXPORT_RESOLUTIONS:
@@ -59,14 +70,14 @@ async def start_video_export(req: VideoExportRequest) -> dict[str, object | None
     async def _runner(on_progress):
         return await render_video_edit_file(
             source_path,
-            req.clips,
+            clips,
             output_format=req.format,
             resolution=req.resolution,
             quality=req.quality,
             on_progress=on_progress,
         )
 
-    return render_job_manager.start("video-edit", _runner).payload()
+    return _enqueue("video-edit", _runner)
 
 
 @router.post("/api/remotion-render", status_code=202)
@@ -74,13 +85,14 @@ async def start_remotion_render(req: RemotionRenderRequest) -> dict[str, object 
     try:
         _validate_manifest(req.manifest)
         validate_file_references(req.manifest)
+        await validate_render_sources(req.manifest)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     async def _runner(on_progress):
         return await render_remotion_manifest(req.manifest, on_progress=on_progress)
 
-    return render_job_manager.start("remotion", _runner).payload()
+    return _enqueue("remotion", _runner)
 
 
 @router.get("/api/render-jobs/{job_id}")

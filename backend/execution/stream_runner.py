@@ -11,8 +11,9 @@ from typing import Any, Awaitable, Callable, Literal
 import httpx
 
 from models.events import ExecutionEvent, StreamDeltaEvent, StreamPartialImageEvent
+from services.fal_urls import fal_queue_url, fal_request_base
 from services.http_errors import HTTP_ERRORS, describe
-from services.output import save_base64_image_named
+from services.output import download_run_media, output_node_stem, save_base64_image_named
 from execution.person_line import as_job_failure, slow_job_line, with_api_status, with_person_line
 
 logger = logging.getLogger(__name__)
@@ -292,7 +293,11 @@ async def stream_execute_image(
     raw_events: deque[str] = deque(maxlen=_RAW_EVENT_BUFFER)
     current_event_type: str | None = None
 
-    async with httpx.AsyncClient(timeout=httpx.Timeout(config.timeout, read=None)) as client:
+    if provider == "fal":
+        fal_queue_url(config.url)
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(config.timeout, read=None), follow_redirects=False, trust_env=False,
+    ) as client:
         async with client.stream("POST", config.url, headers=config.headers, json=request_body) as response:
             if response.status_code != 200:
                 error_body = ""
@@ -338,21 +343,21 @@ async def stream_execute_image(
                     continue
                 if parsed.kind == "partial" and parsed.b64:
                     path = save_base64_image_named(
-                        parsed.b64, run_dir, name=f"{node_id}_partial_{parsed.index}"
+                        parsed.b64, run_dir, name=f"{output_node_stem(node_id)}_partial_{parsed.index}"
                     )
                     await emit(StreamPartialImageEvent(
                         node_id=node_id, partial_index=parsed.index, src=str(path), is_final=False,
                     ))
                 elif parsed.kind == "final":
                     if parsed.b64:
-                        final_path = save_base64_image_named(parsed.b64, run_dir, name=f"{node_id}_final")
+                        final_path = save_base64_image_named(parsed.b64, run_dir, name=f"{output_node_stem(node_id)}_final")
                     elif parsed.url:
                         final_ref = parsed.url
 
         if final_path is not None:
             return str(final_path)
         if final_ref is not None:
-            return await _persist_final_image(client, final_ref, run_dir, node_id)
+            return await _persist_final_image(final_ref, run_dir, node_id)
 
         recovery_note = ""
         job_state = None
@@ -556,39 +561,17 @@ def _parse_fal_image_event(data: dict[str, Any]) -> _ParsedImageEvent | None:
     return None
 
 
-async def _persist_final_image(
-    client: httpx.AsyncClient, ref: str, run_dir: Path, node_id: str
-) -> str:
-    """Persist a URL/data-URI final image into the run dir; return its path.
-
-    Falls back to returning the URL itself when the download fails — a hosted
-    FAL URL is still a valid Image port value (the async-poll path returns URLs
-    directly), so a CDN hiccup must not lose the artifact reference.
-    """
+async def _persist_final_image(ref: str, run_dir: Path, node_id: str) -> str:
+    """Keep the image in this run, never forwarding the stream credentials."""
+    name = f"{output_node_stem(node_id)}_final"
     if ref.startswith("data:") and ";base64," in ref:
         header, b64 = ref.split(",", 1)
         mime = header[len("data:"):].split(";")[0]
         ext = mime.rsplit("/", 1)[-1] if "/" in mime else "png"
         if ext not in _IMAGE_EXTENSIONS:
             ext = "png"
-        return str(save_base64_image_named(b64, run_dir, name=f"{node_id}_final", extension=ext))
-
-    try:
-        resp = await client.get(ref)
-        resp.raise_for_status()
-    except Exception:
-        logger.warning("Could not download final image %s — returning URL as-is", ref)
-        return ref
-
-    suffix = Path(httpx.URL(ref).path).suffix.lstrip(".").lower()
-    if suffix not in _IMAGE_EXTENSIONS:
-        content_type = resp.headers.get("content-type", "")
-        suffix = content_type.rsplit("/", 1)[-1].split(";")[0].strip().lower()
-    if suffix not in _IMAGE_EXTENSIONS:
-        suffix = "png"
-    path = run_dir / f"{node_id}_final.{suffix}"
-    path.write_bytes(resp.content)
-    return str(path)
+        return str(save_base64_image_named(b64, run_dir, name=name, extension=ext))
+    return str(await download_run_media(ref, "Image", run_dir, name=name))
 
 
 async def _recover_fal_image(
@@ -616,7 +599,8 @@ async def _recover_fal_image(
     base = config.url.rstrip("/")
     if base.endswith("/stream"):
         base = base[: -len("/stream")]
-    status_url = f"{base}/requests/{request_id}/status"
+    job_url = fal_request_base(base, request_id)
+    status_url = f"{job_url}/status"
     last_status = "unknown"
 
     for attempt in range(1, max_polls + 1):
@@ -642,9 +626,9 @@ async def _recover_fal_image(
         if status is None or status == "COMPLETED":
             extracted = _extract_fal_image(payload)
             if extracted is None:
-                result_url = payload.get("response_url") or f"{base}/requests/{request_id}"
+                result_url = fal_queue_url(payload.get("response_url") or job_url)
                 try:
-                    result_resp = await client.get(str(result_url), headers=config.headers)
+                    result_resp = await client.get(result_url, headers=config.headers)
                 except HTTP_ERRORS as exc:
                     return None, f"result request error: {describe(exc)}", None
                 if result_resp.status_code != 200:
@@ -658,10 +642,10 @@ async def _recover_fal_image(
                 return None, "job completed but no image found in the result payload", None
             b64, url = extracted
             if b64:
-                path = save_base64_image_named(b64, run_dir, name=f"{node_id}_final")
+                path = save_base64_image_named(b64, run_dir, name=f"{output_node_stem(node_id)}_final")
                 return str(path), "recovered from status/result payload", None
             assert url is not None
-            ref = await _persist_final_image(client, url, run_dir, node_id)
+            ref = await _persist_final_image(url, run_dir, node_id)
             return ref, "recovered from status/result payload", None
 
         # IN_QUEUE / IN_PROGRESS — the stream dropped but the job is still running.

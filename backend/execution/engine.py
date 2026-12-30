@@ -308,6 +308,17 @@ def _local_media_inputs(inputs: dict[str, PortValueDict]) -> dict[str, PortValue
     return mapped
 
 
+def _svg_dimension(value: Any) -> int:
+    try:
+        side = int(value)
+    except (TypeError, ValueError, OverflowError):
+        side = 0
+    if isinstance(value, bool) or (isinstance(value, float) and value != side) or not 1 <= side <= 8192:
+        raise with_person_line(ValueError("SVG dimensions must be integers from 1 to 8192"),
+                               "Set Width and Height to whole numbers from 1 to 8,192 pixels.")
+    return side
+
+
 def _image_input_output(params: dict) -> dict:
     file_path = resolve_output_ref(str(params.get("filePath", "")))
     validate_file_references(file_path)
@@ -1474,7 +1485,7 @@ async def _execute_graph(
                     node_outputs = _image_input_output(node.params)
                 elif node.definition_id == "document-input":
                     fp = resolve_output_ref(str(node.params.get("filePath", "")))
-                    text_value = extract_text(fp) if fp else ""
+                    text_value = await asyncio.to_thread(extract_text, fp) if fp else ""
                     node_outputs = {"text": {"type": "Text", "value": text_value}}
                 elif node.definition_id == "video-input":
                     file_path = node.params.get("filePath", "")
@@ -1558,37 +1569,34 @@ async def _execute_graph(
                     if not svg_input or not svg_input.value:
                         raise with_person_line(ValueError("SVG input is required"), "Connect an SVG to this node, then run it again.")
                     svg_value = str(svg_input.value)
-                    width = int(node.params.get("width", 1024))
-                    height = int(node.params.get("height", 1024))
+                    width = _svg_dimension(node.params.get("width", 1024))
+                    height = _svg_dimension(node.params.get("height", 1024))
                     bg = node.params.get("background", "transparent")
-
+                    from services.cairo_loader import load_cairosvg
                     from services.output import get_run_dir
                     from uuid import uuid4
 
-                    run_dir = get_run_dir()
-                    out_path = run_dir / f"{uuid4().hex[:12]}.png"
-
                     try:
-                        import cairosvg
-                        # Read SVG content — could be a file path or raw SVG string
-                        from pathlib import Path as _Path
-                        svg_path = _Path(svg_value)
-                        if svg_path.exists():
-                            svg_data = require_allowed_path(svg_path).read_text()
-                        else:
-                            svg_data = svg_value
-
-                        bg_color = None if bg == "transparent" else "#FFFFFF"
-                        cairosvg.svg2png(
-                            bytestring=svg_data.encode("utf-8"),
-                            write_to=str(out_path),
-                            output_width=width,
-                            output_height=height,
-                            background_color=bg_color,
-                        )
-                        node_outputs = {"image": {"type": "Image", "value": str(out_path)}}
-                    except ImportError:
-                        raise ValueError("cairosvg not installed — run: pip install cairosvg")
+                        cairosvg = load_cairosvg()
+                    except (ImportError, OSError) as exc:
+                        raise with_person_line(
+                            ValueError("CairoSVG could not load. Install Cairo and run bash scripts/setup.sh again."),
+                            "Install Cairo, run setup again, then restart Nebula to render SVG files.",
+                        ) from exc
+                    if svg_value.lstrip().startswith("<"):
+                        svg_data = svg_value.encode("utf-8")
+                    else:
+                        svg_data = require_allowed_path(local_media_ref(svg_value)).read_bytes()
+                    out_path = get_run_dir() / f"{uuid4().hex[:12]}.png"
+                    await asyncio.to_thread(
+                        cairosvg.svg2png,
+                        bytestring=svg_data,
+                        write_to=str(out_path),
+                        output_width=width,
+                        output_height=height,
+                        background_color=None if bg == "transparent" else "#FFFFFF",
+                    )
+                    node_outputs = {"image": {"type": "Image", "value": str(out_path)}}
                 elif node.definition_id == "mask-painter":
                     # Painted strokes are stored WHITE-on-BLACK in params._maskData
                     # (a PNG data URI written by the paint modal). Export resizes the

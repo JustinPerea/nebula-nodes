@@ -177,3 +177,23 @@ def test_the_cache_keeps_the_most_recently_used(outputs, monkeypatch):
     key5 = output_thumbnail._key((root / "run-3" / "img5.png"))
     names = {entry.stem for entry in kept}
     assert key0 in names and key5 in names
+
+
+def test_all_output_responses_share_the_sandbox_policy(outputs):
+    client, root, _ = outputs
+    _png(root / "poster.png", size=(80, 80))
+    (root / "notes.txt").write_text("notes")
+    url = "/api/outputs/"
+    cases = [
+        (client.get(url + "poster.png?thumb=1"), 200, False),
+        (client.get(url + "poster.png", headers={"Range": "bytes=0-7"}), 206, False),
+        (client.get(url + "notes.txt", headers={"Range": "bytes=0-2"}), 206, True),
+        (client.get(url + "poster.png/meta"), 404, True),
+        (client.get(url + "missing.png"), 404, True),
+    ]
+    for response, status, attachment in cases:
+        assert response.status_code == status
+        assert "sandbox" in response.headers["content-security-policy"]
+        assert "default-src 'none'" in response.headers["content-security-policy"]
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert (response.headers.get("content-disposition") == "attachment") is attachment

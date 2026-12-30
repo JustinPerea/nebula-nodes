@@ -258,7 +258,7 @@ def test_a_missing_key_message_of_another_shape_keeps_its_own_way() -> None:
 RUN_TIME_DIRS = ("handlers", "execution")
 RUN_TIME_SERVICES = ("media_input", "qc_common", "qc_jev", "typesafe_client", "vision_llm",
                      "google_vertex", "quiver_client", "krea_mcp_generation", "edit_masks", "ffmpeg", "krea_account",
-                     "nous_auth")
+                     "nous_auth", "document_extract", "fal_urls", "cairo_loader", "remotion_media", "remotion_render")
 WRAPPERS = {"with_person_line", "as_person_line", "with_provider_line", "with_details_line"}
 # Facts a raise attaches beside its text: the guard reads
 # the exception inside them.
@@ -402,8 +402,8 @@ UNLINED_BASELINE: dict[str, int] = {
     "handlers/qc_base.py": 1, "handlers/quiver.py": 6, "handlers/remotion_node.py": 5,
     "handlers/replicate_model.py": 12, "handlers/replicate_universal.py": 4, "handlers/runway.py": 11,
     "handlers/spatial.py": 12, "handlers/style_reference.py": 3, "handlers/veo.py": 10,
-    "handlers/video_edit.py": 4, "handlers/worldlabs.py": 86, "handlers/xai_image.py": 2,
-    "execution/async_poll_runner.py": 6, "execution/engine.py": 6, "execution/gating.py": 3,
+    "handlers/video_edit.py": 3, "handlers/worldlabs.py": 86, "handlers/xai_image.py": 2,
+    "execution/async_poll_runner.py": 6, "execution/engine.py": 5, "execution/gating.py": 3,
     "execution/maker_routes.py": 5, "execution/maker_routes_byteplus.py": 4,
     "execution/maker_routes_byteplus_seedance.py": 3, "execution/maker_routes_elevenlabs.py": 1,
     "execution/maker_routes_google.py": 2, "execution/maker_routes_ideogram_runway.py": 3,

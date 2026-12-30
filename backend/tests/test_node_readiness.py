@@ -168,8 +168,11 @@ NOT_PROVIDER_CALLS = {
     # and takes its default bound from services.image_input (local reads only).
     # services.media_types is the extension table (re, pathlib, urllib.parse only;
     # no network, no backend import), shared with universal_ports (2026-10-21).
-    "services.output": {"httpx", "services.ffmpeg", "services.file_access", "services.settings",
+    "services.output": {"services.public_url", "services.ffmpeg", "services.file_access", "services.settings",
                         "services.image_input", "services.media_input", "services.media_types"},
+    # Only credential-free public media (including staged Remotion layers).
+    # Pin all imports so adding a provider dependency requires a review.
+    "services.public_url": {"httpx", "commons", "commons.net", "execution.person_line"},
     # The settings store; its httpx use is Settings > Providers' key check, which
     # the person starts and which costs nothing (google_vertex and nous_auth are
     # the credential checks for those two providers). services.node_route gives

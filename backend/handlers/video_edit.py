@@ -9,6 +9,7 @@ Anything else triggers an ffmpeg render.
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Literal
 from uuid import uuid4
@@ -18,10 +19,53 @@ from models.graph import GraphNode, PortValueDict
 from services.file_access import require_allowed_path
 from services.ffmpeg import ProbeResult, ffprobe_video, run_ffmpeg
 from services.output import OUTPUT_ROOT, get_run_dir
-from execution.person_line import missing_file_line, with_person_line
+from execution.person_line import as_person_line, missing_file_line, with_person_line
 
 
 _OUTPUTS_URL_PREFIX = "/api/outputs/"
+MAX_EDIT_CLIPS = 500
+
+
+def _number(value: Any, label: str) -> float:
+    if not isinstance(value, bool):
+        try:
+            result = float(value)
+        except (TypeError, ValueError, OverflowError):
+            pass
+        else:
+            if math.isfinite(result):
+                return result
+    raise as_person_line(ValueError(f"Enter a finite number for the clip’s {label}."))
+
+
+def _checked_speed(value: Any) -> float:
+    speed = _number(value, "speed")
+    if not 0.0625 <= speed <= 16:
+        raise as_person_line(ValueError("Set the clip speed between 0.0625× and 16×."))
+    return speed
+
+
+def validated_clips(clips: Any) -> list[dict[str, Any]]:
+    """Normalize once before snapping, probing or constructing FFmpeg filters."""
+    if not isinstance(clips, list) or not 1 <= len(clips) <= MAX_EDIT_CLIPS:
+        raise as_person_line(ValueError(f"Use between 1 and {MAX_EDIT_CLIPS} clips in an edit."))
+    normalized = []
+    for index, clip in enumerate(clips, 1):
+        if not isinstance(clip, dict):
+            raise as_person_line(ValueError(f"Clip {index} is incomplete. Add it to the edit again."))
+        start = _number(clip.get("sourceIn"), "start time")
+        end = _number(clip.get("sourceOut"), "end time")
+        if start < 0 or end <= start:
+            raise as_person_line(ValueError(
+                f"Start clip {index} at zero or later and set the end after the start."))
+        speed = _checked_speed(clip.get("speed", 1.0))
+        volume = _number(clip.get("volume", 1.0), "volume")
+        if not 0 <= volume <= 4:
+            raise as_person_line(ValueError("Set the clip volume between 0% and 400%."))
+        if not isinstance(clip.get("mute", False), bool):
+            raise as_person_line(ValueError(f"Turn mute on or off for clip {index}."))
+        normalized.append({**clip, "sourceIn": start, "sourceOut": end, "speed": speed, "volume": volume})
+    return normalized
 
 
 def _resolve_local_path(value: str) -> Path | None:
@@ -70,8 +114,9 @@ def _atempo_chain(speed: float) -> str:
     """Build an atempo filter chain that handles speeds outside the [0.5, 2.0] single-filter range.
 
     Per ffmpeg docs, atempo supports [0.5, 100.0] but accuracy degrades outside
-    [0.5, 2.0]; chain multiple atempo filters by sqrt to stay in range.
+    [0.5, 2.0]; chain factors of two to stay in range.
     """
+    speed = _checked_speed(speed)
     if 0.5 <= speed <= 2.0:
         return f"atempo={speed}"
     factors: list[float] = []
@@ -111,6 +156,7 @@ def _build_filter_complex(
       [v0][a0][v1][a1]... — muted clips get a silent anullsrc track sized to
       their output duration so the stream count matches.
     """
+    clips = validated_clips(clips)
     parts: list[str] = []
     n = len(clips)
     has_audio = (
@@ -198,8 +244,7 @@ async def render_video_edit_file(
         raise ValueError(f"unsupported video export resolution: {resolution}")
     if quality not in VIDEO_EXPORT_QUALITIES:
         raise ValueError(f"unsupported video export quality: {quality}")
-    if not clips:
-        raise ValueError("clips required")
+    clips = validated_clips(clips)
     source_path = require_allowed_path(source_path)
 
     # GIF never carries audio. For other containers, build an audio graph only
@@ -320,6 +365,9 @@ async def handle_video_edit(
             FileNotFoundError(f"Source video not found: {src_input.value}"),
             missing_file_line("video file"))
 
+    existing_clips = node.params.get("clips")
+    if existing_clips is not None and existing_clips != []:
+        existing_clips = validated_clips(existing_clips)
     probe = await ffprobe_video(src_path)
     node.params["sourceDuration"] = probe.duration
     node.params["sourceFps"] = probe.fps
@@ -329,7 +377,6 @@ async def handle_video_edit(
     # If the source shrank, drop sub-clips that fall entirely outside and clamp
     # any that hang off the end. Snap times to the source frame grid so the
     # virtual editor preview and the final ffmpeg render agree at boundaries.
-    existing_clips = node.params.get("clips")
     if not existing_clips:
         # Source didn't probe at upload time (generator nodes — Veo, Kling,
         # Sora, etc. — don't yet write sourceDuration back to their params).
@@ -365,8 +412,9 @@ async def handle_video_edit(
             # If the source clamped the range, recompute duration from the new
             # range and the original speed so the frontend's start/duration
             # invariants stay consistent post-roundtrip.
-            orig_speed = c.get("speed", 1.0) or 1.0
-            new_duration = (s_out - s_in) / orig_speed if orig_speed > 0 else (s_out - s_in)
+            if s_out <= s_in:
+                raise as_person_line(ValueError("A clip is shorter than one video frame. Extend it and try again."))
+            new_duration = (s_out - s_in) / c["speed"]
             # Reflow start happens on the frontend after graphSync; here we just
             # preserve whatever start was stored, or 0 for legacy clips that
             # lacked it (they're about to be reflowed anyway).

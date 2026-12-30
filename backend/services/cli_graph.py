@@ -16,7 +16,7 @@ from services.cinema_scene_spec import (
     rekeyed_outputs,
     shot_port_ids,
 )
-from services.file_access import require_allowed_path, validate_file_references
+from services.file_access import require_graph_storage, validate_file_references
 from services.retired_nodes import migrate_graph, migrate_node
 from services.saved_graph_upgrades import PARAMS_VERSION, stored_version, upgrade_flat_nodes
 
@@ -435,12 +435,17 @@ class CLIGraph:
     # ------------------------------------------------------------------
     # Persistence
 
-    def save(self, path: Path) -> None:
-        """Atomically persist the graph (including counter) to a JSON file."""
-        self._save_state(path, self.nodes, self.edges, self._counter, self.owner, self.copy_note)
+    def save(self, path: Path, *, snapshot: CLIGraph | None = None) -> None:
+        """Atomically save this graph or a staged project without adopting it.
 
-    @staticmethod
+        The configured graph owns its state file through a project switch and
+        rollback. Staged graphs never gain access to storage on their own.
+        """
+        source = self if snapshot is None else snapshot
+        self._save_state(path, source.nodes, source.edges, source._counter, source.owner, source.copy_note)
+
     def _save_state(
+        self,
         path: Path,
         nodes: dict[str, dict[str, Any]],
         edges: list[dict[str, str]],
@@ -449,7 +454,7 @@ class CLIGraph:
         copy_note: dict[str, Any] | None = None,
     ) -> None:
         require_backend_ids(_graph_ids(nodes))
-        target = require_allowed_path(path)
+        target = require_graph_storage(path, self._persist_path)
         data: dict[str, Any] = {
             "nodes": list(nodes.values()),
             "edges": list(edges),
@@ -496,7 +501,7 @@ class CLIGraph:
 
     def load(self, path: Path) -> None:
         """Replace current graph state with contents of a JSON file."""
-        source = require_allowed_path(path)
+        source = require_graph_storage(path, self._persist_path)
         data = json.loads(source.read_text())
         validate_file_references(data)
         counter = data.get("counter", len(data["nodes"]))

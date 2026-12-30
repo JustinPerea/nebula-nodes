@@ -29,8 +29,8 @@ PNG_B64 = base64.b64encode(PNG_BYTES).decode()
 STREAM_URL = "https://queue.fal.run/openai/gpt-image-2/stream"
 STATUS_URL = "https://queue.fal.run/openai/gpt-image-2/requests/req-123/status"
 RESULT_URL = "https://queue.fal.run/openai/gpt-image-2/requests/req-123"
-CDN_URL = "https://v3.fal.media/files/x/final.png"
-CDN_URL_WEBP = "https://v3.fal.media/files/z/final.webp"
+CDN_URL = "https://93.184.216.34/files/x/final.png"
+CDN_URL_WEBP = "https://93.184.216.34/files/z/final.webp"
 
 
 def _sse(*events: object) -> bytes:

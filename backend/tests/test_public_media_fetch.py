@@ -28,6 +28,7 @@ def dns(monkeypatch):
     "http://media.example.test/a.png", "https://localhost/a.png", "https://127.0.0.1/a.png",
     "https://169.254.169.254/latest/meta-data", "https://[::1]/a.png", "https://user:pw@media.example.test/a.png",
     "https://media.example.test:8443/a.png", "https://internal.example.test/a.png", "https://api.localhost/a.png",
+    "https://224.0.0.1/a.png", "https://[ff02::1]/a.png", "https://media.example.test/a\nb",
 ])
 async def test_non_public_or_non_https_media_urls_are_refused(dns, url):
     with pytest.raises(RuntimeError, match="will not fetch"):
@@ -62,12 +63,15 @@ def test_svg_and_html_outputs_are_served_sandboxed(monkeypatch, tmp_path):
     (tmp_path / "page.html").write_text("<script>alert(1)</script>")
     (tmp_path / "ok.png").write_bytes(b"\x89PNG\r\n\x1a\n")
     client = TestClient(main.app)
-    for name in ("evil.svg", "page.html"):
+    for name in ("evil.svg", "page.html", "a.XHT", "a.xsl", "a.xslt", "a.mhtml", "a.unknown", "a.pdf"):
+        (tmp_path / name).touch()
         response = client.get(f"/api/outputs/{name}")
         assert response.status_code == 200
         assert "sandbox" in response.headers["content-security-policy"]
-        assert "script-src" not in response.headers["content-security-policy"]
+        assert "default-src 'none'" in response.headers["content-security-policy"]
+        assert response.headers["content-disposition"] == "attachment"
         assert response.headers["x-content-type-options"] == "nosniff"
     image = client.get("/api/outputs/ok.png")
-    assert "content-security-policy" not in image.headers
+    assert "sandbox" in image.headers["content-security-policy"]
+    assert "content-disposition" not in image.headers
     assert image.headers["x-content-type-options"] == "nosniff"

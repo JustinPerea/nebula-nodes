@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import errno
+import hashlib
 import ipaddress
 import json
 import logging
@@ -22,6 +23,7 @@ from services.ffmpeg import ffprobe_video
 from services.settings import load_settings
 from services.file_access import require_allowed_path
 from services.media_types import MEDIA_EXTENSIONS
+from services.public_url import download_public_media
 
 logger = logging.getLogger(__name__)
 
@@ -336,10 +338,29 @@ async def _validate_and_correct_extension(path: Path) -> Path:
     return path
 
 
+def output_node_stem(node_id: str) -> str:
+    """Keep ordinary IDs readable, disambiguate sanitized or shortened ones."""
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,120}", node_id):
+        return node_id
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "-", node_id).strip("-")[:96] or "node"
+    return f"{stem}-{hashlib.sha256(node_id.encode()).hexdigest()[:16]}"
+
+
+def run_output_path(run_dir: Path, name: str, extension: str) -> Path:
+    """Output names are single filenames, with no aliases to other targets."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,220}", name) or not re.fullmatch(r"[A-Za-z0-9]{1,16}", extension):
+        raise ValueError("Invalid output filename")
+    path = run_dir / f"{name}.{extension}"
+    if path.is_symlink():
+        raise ValueError("Output filenames cannot be symbolic links")
+    candidate = require_allowed_path(path)
+    candidate.resolve().relative_to(run_dir.resolve())
+    return candidate
+
+
 def save_base64_image(b64_data: str, run_dir: Path, extension: str = "png") -> Path:
     image_bytes = base64.b64decode(b64_data)
-    filename = f"{uuid4().hex[:12]}.{extension}"
-    file_path = require_allowed_path(run_dir / filename)
+    file_path = run_output_path(run_dir, uuid4().hex[:12], extension)
     file_path.write_bytes(image_bytes)
     # Sync write path: magic-byte validation only (ffprobe is async and image
     # bytes never need it).
@@ -349,43 +370,51 @@ def save_base64_image(b64_data: str, run_dir: Path, extension: str = "png") -> P
 def save_base64_image_named(
     b64_data: str, run_dir: Path, name: str, extension: str = "png"
 ) -> Path:
+    file_path = run_output_path(run_dir, name, extension)
     image_bytes = base64.b64decode(b64_data)
-    file_path = require_allowed_path(run_dir / f"{name}.{extension}")
     file_path.write_bytes(image_bytes)
     return _validate_magic_bytes(file_path)
 
 
-async def save_video_from_url(url: str, run_dir: Path, extension: str = "mp4") -> Path:
-    """Download a provider's video result to the run dir.
+# Download budgets in bytes. Large clips and meshes stream to disk.
+MAX_DOWNLOAD_BYTES = {
+    "Image": 100_000_000, "Video": 2_000_000_000, "Audio": 500_000_000,
+    "Mesh": 500_000_000, "SVG": 20_000_000,
+}
 
-    The body streams to disk in chunks, so a large clip (Runway Ruby's 4K
-    ProRes, for one) is never held in memory whole. A failed download leaves
-    no partial file behind."""
-    import httpx
-    filename = f"{uuid4().hex[:12]}.{extension}"
-    file_path = require_allowed_path(run_dir / filename)
+
+async def download_run_media(
+    url: str, media_type: str, run_dir: Path, *, name: str | None = None, extension: str | None = None,
+) -> Path:
+    """Publish a complete provider asset only after the bounded stream closes."""
+    temp = run_output_path(run_dir, uuid4().hex, "part")
     try:
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            async with client.stream("GET", url) as response:
-                response.raise_for_status()
-                with file_path.open("wb") as handle:
-                    async for chunk in response.aiter_bytes():
-                        handle.write(chunk)
-    except BaseException:
-        file_path.unlink(missing_ok=True)
-        raise
-    return await _validate_and_correct_extension(file_path)
+        with temp.open("xb") as stream:
+            mime = await download_public_media(url, stream, max_bytes=MAX_DOWNLOAD_BYTES[media_type])
+            if not stream.tell():
+                raise RuntimeError("provider returned an empty media artifact")
+        suffix = extension or _media_extension(media_type, mime, url)
+        if suffix not in MEDIA_EXTENSIONS[media_type]:
+            raise ValueError("Invalid output media extension")
+        target = run_output_path(run_dir, name or uuid4().hex[:12], suffix)
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+    if media_type in {"Image", "Video", "Mesh"}:
+        try:
+            return await _validate_and_correct_extension(target)
+        except BaseException:
+            target.unlink(missing_ok=True)
+            raise
+    return target
+
+
+async def save_video_from_url(url: str, run_dir: Path, extension: str = "mp4") -> Path:
+    return await download_run_media(url, "Video", run_dir, extension=extension)
 
 
 async def save_mesh_from_url(url: str, run_dir: Path, extension: str = "glb") -> Path:
-    import httpx
-    filename = f"{uuid4().hex[:12]}.{extension}"
-    file_path = require_allowed_path(run_dir / filename)
-    async with httpx.AsyncClient(timeout=120.0) as client:
-        response = await client.get(url)
-        response.raise_for_status()
-        file_path.write_bytes(response.content)
-    return await _validate_and_correct_extension(file_path)
+    return await download_run_media(url, "Mesh", run_dir, extension=extension)
 
 
 # The one extension table (services/media_types.py): a Replicate port is typed
@@ -447,13 +476,7 @@ async def materialize_media_value(value: str, media_type: str, run_dir: Path) ->
 
     content_type = ""
     if value.startswith(("http://", "https://")):
-        import httpx
-
-        async with httpx.AsyncClient(timeout=180.0) as client:
-            response = await client.get(value, follow_redirects=True)
-            response.raise_for_status()
-        payload = response.content
-        content_type = response.headers.get("content-type", "")
+        return await download_run_media(value, media_type, run_dir)
     elif value.startswith("data:"):
         header, separator, body = value.partition(",")
         if not separator:

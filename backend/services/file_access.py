@@ -25,6 +25,22 @@ class ProtectedPathError(ValueError):
     """A general file operation attempted to bypass protected storage."""
 
 
+# Check path components, including names that do not exist yet. Do not probe
+# each browser's private directory whenever a canvas value is checked.
+_PRIVATE_HOME_PATHS = tuple(Path(name) for name in (
+    ".ssh", ".aws", ".gnupg", ".kube", ".hermes", ".codex", ".claude",
+    ".config", ".netrc", ".npmrc", ".git-credentials", ".mozilla",
+    ".var/app/org.mozilla.firefox", "snap/firefox", "snap/chromium",
+    "library/safari", "library/containers/com.apple.safari",
+    "library/application support/google/chrome", "library/application support/chromium",
+    "library/application support/firefox", "library/application support/bravesoftware",
+    "library/application support/microsoft edge", "library/application support/arc",
+    "library/application support/com.operasoftware.opera", "library/application support/vivaldi",
+    "appdata/local/google/chrome", "appdata/local/chromium", "appdata/local/microsoft/edge",
+    "appdata/local/bravesoftware", "appdata/roaming/mozilla",
+))
+
+
 def _comparison_path(path: Path) -> Path:
     # macOS volumes commonly alias case and Unicode normalization. Conservatively
     # reserve those spellings on every volume, including not-yet-created paths.
@@ -72,6 +88,15 @@ def require_allowed_path(value: str | Path) -> Path:
     or file contents are read to make this decision. Copy a normal reference to
     a standalone file before importing it if it has multiple hard links.
     """
+    return _require_allowed_path(value, graph_store=False)
+
+
+def require_graph_storage(path: Path, configured: Path | None) -> Path:
+    """Only the graph's own configured state file may cross the state boundary."""
+    return _require_allowed_path(path, graph_store=path == configured)
+
+
+def _require_allowed_path(value: str | Path, *, graph_store: bool) -> Path:
     from services.agent_profiles import (
         default_secret_paths, is_secret_temp_name, protected_agent_dirs, secret_dirs,
     )
@@ -86,7 +111,14 @@ def require_allowed_path(value: str | Path) -> Path:
     path = Path(raw).expanduser()
     lexical = Path(os.path.abspath(path))
     resolved = path.resolve()
+    home = Path.home()
+    homes = {_comparison_path(home), _comparison_path(home.resolve())}
     for candidate in map(_comparison_path, (lexical, resolved)):
+        for root in homes:
+            if candidate.is_relative_to(root):
+                relative = candidate.relative_to(root)
+                if any(relative.is_relative_to(folder) for folder in _PRIVATE_HOME_PATHS):
+                    raise ProtectedPathError("Protected account files cannot be used in graph or media operations")
         if any(candidate == root or candidate.is_relative_to(root)
                for root in (Path("/dev"), Path("/proc"), Path("/sys"), Path("/.vol"))):
             raise ProtectedPathError("Protected file aliases and device paths cannot be used through graph or media operations")
@@ -101,7 +133,14 @@ def require_allowed_path(value: str | Path) -> Path:
         if _identity_contains(resolved, protected.expanduser().resolve()):
             raise ProtectedPathError("Protected file identity cannot be used through graph or media operations")
     current = active_workspace()
-    for root in workspace_deny_roots(current):
+    # Only an authenticated chat may use its own managed workspace under
+    # state. Nothing else in the state tree is a general-purpose media file.
+    state = Path(os.environ.get("NEBULA_STATE_DIR", home / ".nebula")).expanduser()
+    own_state = (graph_store and path == state / "state.json" and not path.is_symlink()
+                 and resolved == state.resolve() / "state.json")
+    for root in dict.fromkeys([*workspace_deny_roots(current), state, home / ".nebula"]):
+        if own_state and root in (state, home / ".nebula"):
+            continue
         roots = (Path(os.path.abspath(root)), root.resolve())
         lexical_inside = any(_comparison_path(lexical).is_relative_to(_comparison_path(item)) for item in roots)
         resolved_inside = any(_comparison_path(resolved).is_relative_to(_comparison_path(item)) for item in roots)
@@ -113,6 +152,8 @@ def require_allowed_path(value: str | Path) -> Path:
             if lexical_inside and current is not None:
                 permitted = permitted and _comparison_path(lexical).is_relative_to(_comparison_path(current))
             if not permitted:
+                if root in (state, home / ".nebula"):
+                    raise ProtectedPathError("Protected application state cannot be used in graph or media operations")
                 raise ProtectedPathError("Private agent workspace belongs to a different chat or has no authenticated session")
     try:
         info = resolved.stat()

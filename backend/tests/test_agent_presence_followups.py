@@ -136,11 +136,11 @@ def test_every_before_route_write_checks_again_as_its_body_starts():
     graph_write wraps each one in the check (and refuses to mark a sync route,
     which would run on another thread after an unknown wait)."""
     import main
-    from fastapi.routing import APIRoute
+    from fastapi.routing import APIRoute, iter_route_contexts
 
     checked = []
-    for route in main.app.routes:
-        if not isinstance(route, APIRoute):
+    for route in iter_route_contexts(main.app.routes):
+        if not isinstance(route.original_route, APIRoute):
             continue
         fence = getattr(route.endpoint, main.GRAPH_FENCE_ATTR, None)
         if fence != main.FENCE_BEFORE_ROUTE:

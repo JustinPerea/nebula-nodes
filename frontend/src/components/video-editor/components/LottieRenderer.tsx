@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
-import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { useState, useLayoutEffect, useRef } from 'react';
+import { AbsoluteFill, getRemotionEnvironment, useCurrentFrame, useDelayRender } from 'remotion';
 import { Lottie, type LottieAnimationData } from '@remotion/lottie';
 import type { TrackItem } from '../../../types/video';
 import { interpolateScalar, interpolateVec3 } from '../../../lib/video/keyframeInterp';
+import { writtenLine } from '../../../lib/errorCopy';
 import { transformOriginFromAnchor } from '../../../lib/video/spatialCss';
 
 interface LottieRendererProps {
@@ -10,7 +11,13 @@ interface LottieRendererProps {
 }
 
 export function LottieRenderer({ item }: LottieRendererProps) {
+  const src = typeof item.props.src === 'string' ? item.props.src : null;
+  return <LottieLayer key={src} item={item} src={src} />;
+}
+
+function LottieLayer({ item, src }: LottieRendererProps & { src: string | null }) {
   const localFrame = useCurrentFrame();
+  const { delayRender, continueRender, cancelRender } = useDelayRender();
 
   const opacity = interpolateScalar(localFrame, item.keyframes.opacity ?? [], 1);
   const position = interpolateVec3(localFrame, item.keyframes.position ?? [], [
@@ -22,28 +29,51 @@ export function LottieRenderer({ item }: LottieRendererProps) {
   const scale = interpolateVec3(localFrame, item.keyframes.scale ?? [], item.spatial.scale);
   const transformOrigin = transformOriginFromAnchor(item.spatial.anchor);
 
-  const src = typeof item.props.src === 'string' ? item.props.src : null;
   const [animationData, setAnimationData] = useState<LottieAnimationData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const pending = useRef<(() => void) | null>(null);
+  const failure = 'Couldn’t load the Lottie animation. Check the link or choose a different JSON file.';
 
-  useEffect(() => {
-    if (!src) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- early-exit guard: clears stale data when src is removed; not derived render state, no cascade
-      setAnimationData(null);
-      return;
-    }
-    let cancelled = false;
-    fetch(src)
-      .then((r) => r.json())
-      .then((data) => {
-        if (!cancelled) setAnimationData(data as LottieAnimationData);
+  useLayoutEffect(() => {
+    if (!src) return;
+    const controller = new AbortController();
+    const handle = delayRender('Loading Lottie animation');
+    let finished = false;
+    const release = () => {
+      if (!finished) continueRender(handle);
+      finished = true;
+    };
+    pending.current = release;
+    void fetch(src, { signal: controller.signal, credentials: 'omit' })
+      .then(async (response) => {
+        if (!response.ok) throw writtenLine(failure);
+        const data = await response.json();
+        if (!Array.isArray(data?.layers)) throw writtenLine(failure);
+        return data as LottieAnimationData;
       })
-      .catch(() => {
-        if (!cancelled) setAnimationData(null);
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setAnimationData(data);
+      }, () => {
+        if (controller.signal.aborted) return;
+        setFailed(true);
       });
     return () => {
-      cancelled = true;
+      controller.abort();
+      release();
+      pending.current = null;
     };
-  }, [src]);
+  }, [src, delayRender, continueRender]);
+
+  // Release only after React has mounted Lottie and it owns its own render
+  // handle. A state update alone can leave the loading text on the frame.
+  useLayoutEffect(() => {
+    if (failed && getRemotionEnvironment().isRendering) {
+      cancelRender(writtenLine(failure));
+      return;
+    }
+    if (animationData || failed) pending.current?.();
+  }, [animationData, failed, cancelRender]);
 
   if (!src) {
     return (
@@ -73,7 +103,7 @@ export function LottieRenderer({ item }: LottieRendererProps) {
             transform: `translate3d(${position[0]}px, ${position[1]}px, ${position[2]}px) rotateX(${rotation[0]}deg) rotateY(${rotation[1]}deg) rotateZ(${rotation[2]}deg) scale3d(${scale[0]}, ${scale[1]}, ${scale[2]})`,
           }}
         >
-          [loading lottie…]
+          {failed ? failure : 'Loading animation…'}
         </span>
       </AbsoluteFill>
     );

@@ -7,12 +7,15 @@ import { ImageRenderer } from '../../src/components/video-editor/components/Imag
 import { VideoRenderer } from '../../src/components/video-editor/components/VideoRenderer';
 import { LottieRenderer } from '../../src/components/video-editor/components/LottieRenderer';
 
+const delayHandles = vi.hoisted(() => ({ delayRender: vi.fn(), continueRender: vi.fn() }));
+
 // Mock Remotion's useCurrentFrame and Img so renderers don't require a Composition context.
 vi.mock('remotion', async () => {
   const actual = await vi.importActual<typeof import('remotion')>('remotion');
   return {
     ...actual,
     useCurrentFrame: () => 0,
+    useDelayRender: () => delayHandles,
     Img: ({ src, alt, style, ...rest }: { src: string; alt?: string; style?: React.CSSProperties; [key: string]: unknown }) => (
       <img src={src} alt={alt} style={style} {...rest} />
     ),
@@ -117,6 +120,7 @@ describe('CSS-driven renderers — data-track-item-content-id', () => {
 
   it('LottieRenderer happy path puts data-track-item-content-id on the transformed wrapper', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
       json: () => Promise.resolve({ v: '5.7.1', layers: [] }),
     }));
 

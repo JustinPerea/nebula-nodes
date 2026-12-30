@@ -11901,8 +11901,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'integer',
         required: false,
         default: 1024,
-        min: 64,
-        max: 4096,
+        min: 1,
+        max: 8192,
       },
       {
         key: 'height',
@@ -11910,8 +11910,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'integer',
         required: false,
         default: 1024,
-        min: 64,
-        max: 4096,
+        min: 1,
+        max: 8192,
       },
       {
         key: 'background',

@@ -1,12 +1,13 @@
-fastapi==0.115.12
-starlette==0.46.2
+fastapi==0.170.6
+starlette==1.11.2
 uvicorn[standard]==0.34.2
 httpx==0.28.1
 idna==3.11
 pydantic==2.11.3
 pydantic-settings==2.14.0
 python-dotenv==1.1.0
-python-multipart==0.0.20
+python-multipart==0.0.37
+PyYAML==6.0.5
 trimesh==4.6.8
 cairosvg==2.9.0
 respx==0.23.1
@@ -16,7 +17,7 @@ numpy==2.4.4
 opencv-python-headless==4.13.0.92
 scikit-image==0.26.0
 pypdf==6.13.0
-mcp==1.27.0
+mcp==1.30.0
 jsonschema==4.26.0
 cryptography==50.0.0
 sse-starlette==2.4.1

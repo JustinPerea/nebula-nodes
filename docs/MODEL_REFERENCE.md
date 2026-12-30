@@ -6709,8 +6709,8 @@ No settings.
 
 | Parameter | Type | Default | Options/Range |
 |-----------|------|---------|---------------|
-| Width | int | 1024 | 64–4096 |
-| Height | int | 1024 | 64–4096 |
+| Width | int | 1024 | 1–8192 |
+| Height | int | 1024 | 1–8192 |
 | Background | enum | transparent | Transparent, White |
 
 ---

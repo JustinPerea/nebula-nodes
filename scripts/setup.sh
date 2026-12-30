@@ -145,6 +145,9 @@ if [ ! -x "$venv/bin/python" ]; then
 fi
 say "installing backend/requirements.txt"
 "$venv/bin/python" -m pip install --quiet --disable-pip-version-check --requirement backend/requirements.txt
+if ! (cd backend && .venv/bin/python -c 'from services.cairo_loader import load_cairosvg; load_cairosvg()') >/dev/null 2>&1; then
+  say "warning: Python could not load CairoSVG. Install Cairo (macOS: brew install cairo, Ubuntu: apt-get install libcairo2), then run setup again to enable SVG rendering."
+fi
 
 # --- Frontend ----------------------------------------------------------------
 

@@ -28,7 +28,7 @@ import zlib
 from pathlib import Path
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import main as main_module  # noqa: E402
@@ -209,8 +209,8 @@ def test_every_graph_write_route_goes_through_the_guard(app, monkeypatch):
     _waiting(client, store, graph, state, monkeypatch)
     before = _live_values(graph)
     seen = 0
-    for route in main_module.app.router.routes:
-        if not isinstance(route, APIRoute):
+    for route in iter_route_contexts(main_module.app.router.routes):
+        if not isinstance(route.original_route, APIRoute):
             continue
         fence = getattr(route.endpoint, main_module.GRAPH_FENCE_ATTR, None)
         if fence is None:

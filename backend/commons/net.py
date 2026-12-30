@@ -6,6 +6,7 @@ import ipaddress
 import re
 import socket
 from dataclasses import dataclass
+from typing import BinaryIO
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
@@ -93,18 +94,30 @@ def resolve_pinned(host: str, port: int) -> ipaddress.IPv4Address | ipaddress.IP
 
 
 async def safe_fetch(url: str, *, max_bytes: int, accept: str = "*/*", range_bytes: int | None = None,
-                     resolver=resolve_pinned, transport: httpx.AsyncBaseTransport | None = None) -> Fetched:
+                     resolver=None, transport: httpx.AsyncBaseTransport | None = None,
+                     https_only: bool = False, sink: BinaryIO | None = None, timeout: float = 20.0) -> Fetched:
+    """Pin each connection to the checked address. A sink receives bounded
+    chunks instead of accumulating a second copy of a large result in memory."""
+    resolver = resolver or resolve_pinned
     current = url
     for _hop in range(MAX_REDIRECTS + 1):
-        parts = urlsplit(current)
+        if len(current) > 8192 or "\\" in current or any(ord(c) < 33 for c in current):
+            raise FetchBlocked("invalid URL")
+        try:
+            parts = urlsplit(current)
+            explicit_port = parts.port
+        except ValueError as exc:
+            raise FetchBlocked("invalid URL") from exc
+        if https_only and (parts.scheme != "https" or explicit_port not in (None, 443)):
+            raise FetchBlocked("public media requires HTTPS on port 443")
         if parts.scheme not in ("http", "https"):
             raise FetchBlocked(f"scheme not allowed: {parts.scheme!r}")
-        if parts.username or parts.password:
+        if parts.username is not None or parts.password is not None:
             raise FetchBlocked("credentials in URL are not allowed")
         host = parts.hostname
-        if not host:
-            raise FetchBlocked("URL has no host")
-        port = parts.port or (443 if parts.scheme == "https" else 80)
+        if not host or "%" in host or host.rstrip(".") == "localhost" or host.rstrip(".").endswith(".localhost"):
+            raise FetchBlocked("invalid host")
+        port = explicit_port if explicit_port is not None else (443 if parts.scheme == "https" else 80)
         if port not in ALLOWED_PORTS:
             raise FetchBlocked(f"port not allowed: {port}")
         parse_literal_host(host)  # rejects octal/decimal forms before any DNS
@@ -117,13 +130,18 @@ async def safe_fetch(url: str, *, max_bytes: int, accept: str = "*/*", range_byt
             raise BlockedAddress(f"blocked address {ip}")
         ip_host = f"[{ip}]" if ip.version == 6 else str(ip)
         target = urlunsplit((parts.scheme, f"{ip_host}:{port}", parts.path or "/", parts.query, ""))
-        host_header = host if parts.port is None else f"{host}:{parts.port}"
+        host = host.encode("idna").decode("ascii")
+        host_header = f"[{host}]" if ":" in host else host
+        if explicit_port is not None:
+            host_header += f":{explicit_port}"
         headers = {"Host": host_header, "User-Agent": USER_AGENT, "Accept": accept}
+        if sink is not None:
+            headers["Accept-Encoding"] = "identity"
         if range_bytes:
             headers["Range"] = f"bytes=0-{range_bytes - 1}"
         extensions = {"sni_hostname": host} if parts.scheme == "https" else {}
         async with httpx.AsyncClient(transport=transport, trust_env=False, follow_redirects=False,
-                                     timeout=httpx.Timeout(20.0)) as client:
+                                     timeout=httpx.Timeout(timeout)) as client:
             request = client.build_request("GET", target, headers=headers, extensions=extensions)
             response = await client.send(request, stream=True)
             try:
@@ -133,18 +151,29 @@ async def safe_fetch(url: str, *, max_bytes: int, accept: str = "*/*", range_byt
                         raise FetchError("redirect without Location")
                     current = urljoin(current, location)
                     continue
-                if response.status_code >= 400:
+                if not 200 <= response.status_code < 300:
                     raise FetchStatus(response.status_code)
-                declared = int(response.headers.get("content-length") or 0)
+                if sink is not None and response.headers.get("content-encoding", "identity").lower() != "identity":
+                    raise FetchError("unexpected encoding for a media download")
+                try:
+                    declared = int(response.headers.get("content-length") or 0)
+                except ValueError as exc:
+                    raise FetchError("invalid content length") from exc
                 if declared > max_bytes and not range_bytes:
                     raise FetchTooLarge(f"response exceeds the {max_bytes}-byte cap")
                 buf = bytearray()
+                size = 0
                 async for chunk in response.aiter_bytes():
-                    buf.extend(chunk)
-                    if len(buf) > max_bytes:
+                    size += len(chunk)
+                    if size > max_bytes:
                         if range_bytes:
+                            buf.extend(chunk[:max_bytes - len(buf)])
                             break
                         raise FetchTooLarge(f"response exceeds the {max_bytes}-byte cap")
+                    if sink is not None:
+                        sink.write(chunk)
+                    else:
+                        buf.extend(chunk)
                 return Fetched(url, current, response.headers.get("content-type", ""), bytes(buf),
                                response.status_code)
             finally:

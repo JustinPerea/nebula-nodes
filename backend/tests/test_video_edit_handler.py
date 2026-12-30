@@ -454,3 +454,37 @@ async def test_times_snapped_to_frame_grid(tmp_path, monkeypatch) -> None:
         await handle_video_edit(node, {"video_in": PortValueDict(type="Video", value=str(src))}, {})
     assert abs(node.params["clips"][0]["sourceIn"] - (31 / 30)) < 0.001
     assert abs(node.params["clips"][0]["sourceOut"] - (92 / 30)) < 0.001
+
+
+@pytest.mark.parametrize("key,value", [
+    ("sourceIn", -1), ("sourceIn", "nan"), ("sourceOut", 0), ("sourceOut", "inf"),
+    ("speed", True), ("speed", 0), ("speed", "-1"), ("speed", "nan"), ("speed", "inf"),
+    ("speed", 0.0624), ("speed", 16.01), ("volume", -1), ("volume", 4.1), ("volume", None),
+    ("mute", "false"),
+])
+def test_invalid_clips_rejected_before_filter_construction(key, value):
+    from handlers.video_edit import _build_filter_complex
+
+    with pytest.raises(ValueError, match="clip"):
+        _build_filter_complex([{"sourceIn": 0, "sourceOut": 1, "mute": True, key: value}], include_audio=False)
+
+
+def test_speed_guard_also_applies_to_the_audio_helper():
+    from handlers.video_edit import _atempo_chain
+
+    for speed in (0, -1, float("inf"), float("nan")):
+        with pytest.raises(ValueError, match="speed"):
+            _atempo_chain(speed)
+    for speed in (1 / 16, 16):
+        assert len(_atempo_chain(speed).split(",")) == 4
+
+
+def test_clips_are_bounded_and_numbers_normalized():
+    from handlers.video_edit import MAX_EDIT_CLIPS, validated_clips
+
+    clip = {"sourceIn": "0", "sourceOut": "2", "speed": "0.0625", "volume": 4}
+    assert validated_clips([clip])[0]["speed"] == 1 / 16
+    assert len(validated_clips([clip] * MAX_EDIT_CLIPS)) == MAX_EDIT_CLIPS
+    for value in ([], [None], [clip] * (MAX_EDIT_CLIPS + 1), {"clip": clip}):
+        with pytest.raises(ValueError):
+            validated_clips(value)

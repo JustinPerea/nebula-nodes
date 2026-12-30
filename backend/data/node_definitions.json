@@ -18597,8 +18597,8 @@
         "type": "integer",
         "required": false,
         "default": 1024,
-        "min": 64,
-        "max": 4096
+        "min": 1,
+        "max": 8192
       },
       {
         "key": "height",
@@ -18606,8 +18606,8 @@
         "type": "integer",
         "required": false,
         "default": 1024,
-        "min": 64,
-        "max": 4096
+        "min": 1,
+        "max": 8192
       },
       {
         "key": "background",

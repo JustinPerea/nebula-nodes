@@ -446,3 +446,32 @@ def test_an_agent_reads_the_zips_own_words(api, tmp_path):
     with pytest.raises(graph_file_client.GraphFileError) as caught:
         graph_file_client.load(api.http, str(path), headers={"X-Nebula-Agent": "Claude Code"})
     assert str(caught.value).endswith(": Zip bundle is missing graph.json")
+
+
+@pytest.mark.parametrize("extension", ["xht", "XSL", "xslt", "mhtml", "html", "js", "unknown"])
+def test_unrecognized_bundle_assets_refused_before_extraction(api, extension):
+    archive = _bundle_raw(GRAPH, extra=[("assets/photo.png", PNG_BYTES), (f"assets/file.{extension}", b"test")])
+    response = _post(api, archive)
+    assert response.status_code == 400
+    assert response.json()["code"] == "bundle_unsafe_path"
+    assert "sandbox" in response.headers["content-security-policy"]
+    assert not list(api.output_root.iterdir())
+
+
+def test_bundle_restores_artwork_and_documents_as_downloads(api):
+    archive = _bundle_raw(GRAPH, extra=[("assets/art.svg", b"<svg/>"), ("assets/note.txt", b"text")])
+    response = _post(api, archive)
+    assert response.status_code == 200
+    for url in response.json()["urlMapping"].values():
+        asset = api.client.get(url)
+        assert asset.status_code == 200
+        assert asset.headers["content-disposition"] == "attachment"
+        assert "sandbox" in asset.headers["content-security-policy"]
+
+
+def test_bundle_rejects_invalid_node_id(api):
+    graph = _graph()
+    graph["nodes"][0]["id"] = "a/b"
+    response = _post(api, _bundle_bytes(json.dumps(graph)))
+    assert response.status_code == 400
+    assert response.json()["code"] == "graph_invalid"

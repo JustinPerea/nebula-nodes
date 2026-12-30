@@ -9,6 +9,7 @@ from typing import Any, Awaitable, Callable
 
 from models.events import ExecutionEvent, ProgressEvent
 from models.graph import GraphNode, PortValueDict
+from services.remotion_media import validate_render_sources
 from services.remotion_render import render_remotion_manifest
 
 REQUIRED_TOP_LEVEL_KEYS = {"graph", "timeline"}
@@ -46,6 +47,8 @@ async def handle_remotion_node(
     if manifest is None:
         manifest = _empty_manifest()
     _validate_manifest(manifest)
+    await validate_render_sources(manifest)
+
     def _on_progress(value: float) -> None:
         if emit is None:
             return
