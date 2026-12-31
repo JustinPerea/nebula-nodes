@@ -518,6 +518,12 @@ class CLIGraph:
             taken.add(f"n{counter}")
             return f"n{counter}"
 
+        # A file written before an upgrade existed gets it once; the next save
+        # records the current version, so a value set afterwards is kept. First,
+        # so a node that never stored its model is moved, and named, by the
+        # model it ran on (services/saved_graph_upgrades.py).
+        version = stored_version(data.get("paramsVersion"))
+        upgraded = upgrade_flat_nodes(data["nodes"], version)
         # Retired nodes move onto their replacement, then folded Krea nodes onto
         # their new node (with any typed prompt or media on an input node).
         migrated, edges, warnings = migrate_graph(data["nodes"], data["edges"], new_id=next_id)
@@ -568,10 +574,6 @@ class CLIGraph:
             for edge in edges:
                 if isinstance(edge, dict) and edge.get("source") == node_id and edge.get("sourceHandle") in claimed:
                     edge["sourceHandle"] = claimed[edge["sourceHandle"]]
-        # A file written before an upgrade existed gets it once; the next save
-        # records the current version, so a value set afterwards is kept.
-        version = stored_version(data.get("paramsVersion"))
-        upgraded = upgrade_flat_nodes(nodes.values(), version)
         self.nodes, self.edges, self._counter = nodes, edges, counter
         self.owner = stored_owner(data.get("projectId"), "projectId" in data)
         found = data.get("projectCopy")

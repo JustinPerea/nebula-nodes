@@ -16,9 +16,11 @@ both Marble nodes a week ahead of that date.
 
 In a saved graph, each Marble node opens as a sticky note. The note lists the
 World ID and file links the node had saved, and tells the person to save the
-files before January 8, 2027, because World Labs hosts them.
+files, because World Labs hosts them and says the links work through February
+28, 2027.
 
-The nodes are no longer registered to run. The handler module and the code that
-recovers a paid run already in progress stay in the backend.
+The nodes are no longer registered to run, so a run that was in progress when
+Nebula was updated can't be picked up again. The handler module stays in the
+backend but nothing calls it.
 
 Atlas has a different API, and v0.2.1 doesn't support it.

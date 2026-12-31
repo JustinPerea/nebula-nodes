@@ -37,21 +37,34 @@
     },
     "elevenlabs-sfx": {
       "currency": "usd",
-      "per": "second",
+      "per": "request",
       "priceParams": [
         "duration_seconds"
       ],
       "rows": [
         {
+          "match": {
+            "duration_seconds": ""
+          },
+          "price": [
+            0.001,
+            0.06
+          ]
+        },
+        {
           "match": {},
           "price": 0.002
         }
       ],
-      "notes": "$0.12 per minute, so $0.002 per second of duration_seconds, for either model (the page lists one Sound Effects price). With no duration set, the model picks the length, so the run is unpriced.",
+      "notes": "$0.12 per minute, so $0.002 per second of duration_seconds, for either model (the page lists one Sound Effects price). With no duration set the model picks the length, so the price is the 0.5-30 second range the API takes.",
       "sources": [
         {
           "url": "https://elevenlabs.io/pricing/api",
           "quote": "Sound Effects | Audio Generation | $0.12 | Price per minute"
+        },
+        {
+          "url": "https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert",
+          "quote": "Must be at least 0.5 and at most 30. If set to None we will guess the optimal duration using the prompt."
         }
       ],
       "checked": "2026-12-31",
@@ -1073,7 +1086,7 @@
             "(output megapixels)",
             "(source seconds)"
           ],
-          "notes": "Per megapixel-second of output (1 MP = 1,048,576 px), $0.035 precise and $0.05 creative (BFL's cards mpSecondPrice 3.5 and 5 credits). Output frame size is the source's size times upscale_factor on each side and the duration is the source's: priced from the source clip when the run is checked, unpriced while the clip doesn't exist yet. Nebula rounds a clip's length up to the next whole second (the page doesn't say how a part second bills, so Nebula prices the side that costs more).",
+          "notes": "Per megapixel-second of output (1 MP = 1,048,576 px), $0.035 precise and $0.05 creative (BFL's cards mpSecondPrice 3.5 and 5 credits). Output frame size is the source's size times upscale_factor on each side and the duration is the source's: priced from the source clip when the run is checked, unpriced while the clip doesn't exist yet. Nebula rounds a clip's length up to the next whole second (the page doesn't say how a part second bills, so Nebula prices the side that costs more). The rate is for 24 frames a second and BFL says charges scale with a higher frame rate; it keeps the source's rate up to 30 (a faster clip keeps every nth frame) and doesn't say whether keeping it counts as asking for it, so a clip above 24 shows a range.",
           "sources": [
             {
               "url": "https://docs.bfl.ai/quick_start/pricing",
@@ -1086,6 +1099,14 @@
             {
               "url": "https://docs.bfl.ai/quick_start/pricing",
               "quote": "1 credit equals $0.01 USD."
+            },
+            {
+              "url": "https://docs.bfl.ai/quick_start/pricing",
+              "quote": "Rates apply to output at the standard frame rate of 24 frames per second. Where output at a higher frame rate is requested and supported, charges scale proportionally with frame rate"
+            },
+            {
+              "url": "https://docs.bfl.ai/flux_tools/flux_video_upscale",
+              "quote": "Keeps the source frame rate up to 30 fps (faster clips keep every nth frame: 50 → 25 fps, 60 → 30 fps)"
             }
           ],
           "checked": "2026-12-31",
@@ -1093,10 +1114,14 @@
             "port": "video",
             "output": "upscale",
             "megapixel": 1048576,
+            "frameRate": {
+              "included": 24,
+              "max": 30
+            },
             "roundUp": [
               "(source seconds)"
             ],
-            "say": "$0.035 (precise) or $0.05 (creative) per megapixel-second of output (1 MP = 1,048,576 px; output = the clip's size times upscale_factor), seconds rounded up"
+            "say": "$0.035 (precise) or $0.05 (creative) per megapixel-second of output (1 MP = 1,048,576 px; output = the clip's size times upscale_factor), seconds rounded up; up to 25% more for a clip above 24 frames a second"
           }
         },
         "fal": {
@@ -1748,7 +1773,7 @@
           ]
         }
       ],
-      "notes": "Output image tokens at $30/1M, per OpenAI's image-cost calculator on its docs (sizes OpenAI doesn't tabulate are computed with the same formula). GPT Image 2.6 rows span the sizes the node offers; GPT Image 2.5 rows are exact for a chosen size. 'auto' quality or size is left to the API, which picks per image, so those settings show a range. Text input is negligible; edits also bill their input images, which this doesn't count.",
+      "notes": "Output image tokens at $30/1M, per OpenAI's image-cost calculator on its docs (sizes OpenAI doesn't tabulate are computed with the same formula). GPT Image 2.6 rows span the sizes the node offers; GPT Image 2.5 rows are exact for a chosen size. 'auto' quality or size is left to the API, which picks per image, so those settings show a range. Text input is negligible; edits also bill their input images, which this doesn't count. A run makes n images (default 1), each at this price.",
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/pricing",
@@ -1764,7 +1789,10 @@
         }
       ],
       "checked": "2026-12-31",
-      "plus": "input images"
+      "plus": "input images",
+      "multiplyBy": [
+        "n"
+      ]
     },
     "gpt-image-1-generate": {
       "currency": "usd",
@@ -14573,6 +14601,12 @@
         },
         {
           "match": {
+            "model": "nano_banana_3"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
             "model": "gpt_image_2_6_flare",
             "ratio": "1920:1920"
           },
@@ -14957,6 +14991,15 @@
           "price": [
             0.04,
             0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5"
+          },
+          "price": [
+            0.02,
+            0.1
           ]
         },
         {

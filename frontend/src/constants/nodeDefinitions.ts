@@ -3662,6 +3662,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'enum',
         required: false,
         default: 'SEMANTIC_SIMILARITY',
+        visibleWhen: { model: ['gemini-embedding-001'] },
         options: [
           { label: 'Semantic similarity', value: 'SEMANTIC_SIMILARITY' },
           { label: 'Retrieval query', value: 'RETRIEVAL_QUERY' },
@@ -4549,7 +4550,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: true,
       },
     ],
-    capabilityNote: 'Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
+    capabilityNote: 'Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. On fal, a textured model then costs $1.20 instead of $0.80. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-image-to-3d': {
@@ -4715,7 +4716,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         placeholder: 'Random',
       },
     ],
-    capabilityNote: 'Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
+    capabilityNote: 'Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. On fal, a textured model then costs $1.20 instead of $0.80. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-multi-image-to-3d': {

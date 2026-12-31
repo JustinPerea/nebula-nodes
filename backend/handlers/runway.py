@@ -76,6 +76,7 @@ def _video_spec(
     }
 
 
+# i2v_ratios and resolution both None: no image_to_video for this model.
 # i2v_ratios None with resolution set: the model takes `resolution`, not
 # `ratio`, on image_to_video (the output follows the image's aspect).
 # t2v_ratios None: no text_to_video for this model.
@@ -352,6 +353,22 @@ def _prompt_for(spec: dict[str, Any], text: str) -> str:
     return text
 
 
+def _ratio_or_nearest(saved: Any, default: str, allowed: tuple[str, ...] | None) -> str:
+    """The node's ratio. A node made with only its model set (the CLI and agents
+    save what they set) has none, and the node's default isn't a size every model
+    takes, so it gets the model's size nearest to that default in shape, then area."""
+    if saved not in (None, ""):
+        return str(saved)
+    if not allowed or default in allowed:
+        return default
+
+    def distance(ratio: str) -> tuple[float, float]:
+        (width, height), (want_width, want_height) = (map(int, value.split(":")) for value in (ratio, default))
+        return (round(abs(math.log((width / height) / (want_width / want_height))), 1),
+                abs(math.log((width * height) / (want_width * want_height))))
+    return min((ratio for ratio in allowed if ":" in ratio), key=distance, default=default)
+
+
 async def handle_runway_video(
     node: GraphNode,
     inputs: dict[str, PortValueDict],
@@ -369,16 +386,18 @@ async def handle_runway_video(
     if spec is None:
         raise with_person_line(ValueError(f"Unknown Runway video model '{model}'. Choose one of: {_choices(RUNWAY_VIDEO_MODELS)}."), "This node's model isn't one Runway offers. Pick one in “Model”, then run the node again.")
     duration = _video_duration(spec, node.params.get("duration", 5))
-    ratio = str(node.params.get("ratio") or "1280:720")
+    image_input = inputs.get("image")
+    has_image = image_input and image_input.value
+    ratio = _ratio_or_nearest(node.params.get("ratio"), "1280:720", spec["i2v_ratios" if has_image else "t2v_ratios"])
 
     prompt_input = inputs.get("prompt")
     prompt_text = _prompt_for(spec, str(prompt_input.value) if prompt_input and prompt_input.value else "")
 
-    image_input = inputs.get("image")
-    has_image = image_input and image_input.value
-
     submit_body: dict[str, Any] = {"model": model}
     if has_image:
+        if spec["i2v_ratios"] is None and spec["resolution"] is None:
+            raise as_person_line(ValueError(
+                f"{spec['label']} makes video from text only. Disconnect the image, or pick another model."))
         if spec["i2v_prompt_required"] and not prompt_text:
             raise as_person_line(ValueError(f"{spec['label']} image-to-video needs a text prompt too."))
         if spec["i2v_ratios"] is None:
@@ -541,7 +560,7 @@ async def handle_runway_image(
     spec = RUNWAY_IMAGE_MODELS.get(model)
     if spec is None:
         raise with_person_line(ValueError(f"Unknown Runway image model '{model}'. Choose one of: {_choices(RUNWAY_IMAGE_MODELS)}."), "This node's model isn't one Runway offers. Pick one in “Model”, then run the node again.")
-    ratio = str(node.params.get("ratio") or "1360:768")
+    ratio = _ratio_or_nearest(node.params.get("ratio"), "1360:768", spec["ratios"])
     if ratio not in spec["ratios"]:
         raise as_person_line(ValueError(f"Ratio '{ratio}' isn't available for {spec['label']}. Pick one of: {_choices(spec['ratios'])}."))
 

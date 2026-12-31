@@ -29,7 +29,7 @@ describe that attempt.
 | Frontend | `frontend/` | React 19 + Vite single-page app. The canvas is React Flow (`@xyflow/react`); state lives in Zustand stores (`src/store/`). |
 | `nebula` CLI | `nebula/` → `backend/cli/` | `python -m nebula` from the repo root. A client of the backend's HTTP API, for agents and scripts. |
 | MCP servers | `backend/mcp_server.py`, `backend/krea_mcp_server.py` | Expose the same canvas operations to MCP clients (Claude Desktop, Cursor, Claude Code, Codex). |
-| Node catalog | `frontend/src/constants/nodeDefinitions.ts`, `backend/data/node_definitions.json` | 312 node definitions: ports, params, routes, prices. Kept in step by `scripts/check-node-contracts.mjs`. |
+| Node catalog | `frontend/src/constants/nodeDefinitions.ts`, `backend/data/node_definitions.json` | 292 node definitions: ports, params, routes, prices. Kept in step by `scripts/check-node-contracts.mjs`. |
 | Contracts | `docs/contracts/`, `contracts/fixtures/` | Platform-neutral specs of the node shape, handler patterns and studio APIs, plus golden request and response bytes that backend tests compare against. |
 | Agent skills | `.agents/skills/`, `skills/nebula/` | Provider skills for Nebula's in-app chats, and the `nebula` CLI skill for agents outside Nebula. |
 

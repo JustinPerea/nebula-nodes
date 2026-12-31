@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../src/lib/graphFile', async () => ({ saveToFile: mocks.saveToFile, loadFromFile: mocks.loadFromFile,
   saveStepToFit: (await vi.importActual<typeof import('../src/lib/saveFixStep')>('../src/lib/saveFixStep')).saveStepToFit,
   bundleRefusalLine: (await vi.importActual<typeof import('../src/lib/graphFile')>('../src/lib/graphFile')).bundleRefusalLine,
+  importNote: (await vi.importActual<typeof import('../src/lib/importNote')>('../src/lib/importNote')).importNote,
   loadRefusalLine: (await vi.importActual<typeof import('../src/lib/graphFile')>('../src/lib/graphFile')).loadRefusalLine }));
 // Save hands saveToFile the step its shape line offers as a function, worked out only on a refusal.
 const stepSaveGot = () => (mocks.saveToFile.mock.lastCall?.[4] as (() => unknown) | undefined)?.();
@@ -264,11 +265,14 @@ describe('workspace-independent graph file actions', () => {
   it('says what the backend changed while loading (a folded Krea node lost a connection)', async () => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     const warning = "'Flux 3 Video (Krea)' no longer has its Krea 'Job' output, so its connection to 'Preview' was removed.";
-    mocks.apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({ nodes: [node('n8')], edges: [], warnings: [warning] }), { status: 200 }));
+    mocks.apiFetch.mockResolvedValueOnce(new Response(JSON.stringify({ nodes: [node('n8')], edges: [], warnings: [warning],
+      updateNotice: { id: 'u1', lines: [warning] } }), { status: 200 }));
     render(<GraphFileActions />);
     await act(async () => { requestGraphLoad(); });
     expect(useGraphStore.getState().nodes[0].id).toBe('n8');
-    expect(useGraphStore.getState().undoNotice).toMatchObject({ text: `Imported.\n• ${warning}`, tone: 'info' });
+    // It stays up until the person closes it (components/projects/UpdateNotice.tsx).
+    expect(useProjectStore.getState().updateNotice).toEqual({ id: 'u1', lines: [warning] });
+    expect(useGraphStore.getState().undoNotice).toBeNull();
     expect(alert).not.toHaveBeenCalled();
   });
 

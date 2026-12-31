@@ -55,8 +55,9 @@ describe('the real backend', () => {
     // 71 with PR #205: POST /api/canvas/proposals, whose shape check (_refuse_agent_shape_past_save_limit) refuses an agent's proposal past Save's limits.
     // +2 with PR #203: GET /api/settings/notice and POST /api/settings/notice/dismiss, the restored-settings line (the person's only).
     // +2 with PR #199: POST /api/projects/catalog-restore/dismiss and /api/projects/canvas-held-unreadable/dismiss (the person's × on two notices).
-    expect(routes.length).toBe(75);
-    expect(snapshot.length).toBe(75);
+    // +1 in v0.2.1: POST /api/projects/{project_id}/update-notice/dismiss (the person's × on what an update changed).
+    expect(routes.length).toBe(76);
+    expect(snapshot.length).toBe(76);
     expect(sortKeys(routes)).toEqual(sortKeys(snapshot));
   });
 

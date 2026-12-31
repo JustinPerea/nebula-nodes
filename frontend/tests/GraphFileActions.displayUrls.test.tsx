@@ -10,7 +10,7 @@ import { worldV2Fixture } from './fixtures/spatialValues';
 // page) can draw them. A World keeps its relative links (its strict contract).
 
 const mocks = vi.hoisted(() => ({ saveToFile: vi.fn(), loadFromFile: vi.fn(), apiFetch: vi.fn() }));
-vi.mock('../src/lib/graphFile', () => ({ saveToFile: mocks.saveToFile, loadFromFile: mocks.loadFromFile }));
+vi.mock('../src/lib/graphFile', () => ({ saveToFile: mocks.saveToFile, loadFromFile: mocks.loadFromFile, importNote: () => null }));
 vi.mock('../src/lib/backend', async (importOriginal) => ({
   ...await importOriginal<typeof import('../src/lib/backend')>(), apiFetch: mocks.apiFetch,
 }));

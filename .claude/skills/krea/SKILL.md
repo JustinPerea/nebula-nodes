@@ -206,8 +206,7 @@ OpenAI's Images API with the person's `OPENAI_API_KEY` (same precedence).
 1:1 or 1K. GPT Image 2's explicit `width`/`height` keep the run on Krea.
 Reference images go to `/v1/images/edits` (public https URLs are fetched
 first). The OpenAI route is unpriced: OpenAI publishes no per-image price for
-these models' default sizes. `krea-image-openai-gpt-image` (ChatGPT Image)
-stays Krea-only, since its upstream OpenAI model isn't confirmed.
+these models' default sizes.
 
 ### Capability boundaries — what Krea's API can do that Nebula does NOT expose
 

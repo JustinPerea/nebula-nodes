@@ -644,8 +644,9 @@ async def handle_gemini_embeddings(
         },
     }
 
+    # Gemini Embedding 2 takes no task type: Google puts the task in the text instead.
     task_type = node.params.get("taskType")
-    if task_type:
+    if task_type and not str(model).startswith("gemini-embedding-2"):
         body["taskType"] = task_type
 
     output_dim = node.params.get("outputDimensionality")

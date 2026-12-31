@@ -88,6 +88,14 @@ def test_sora_2_pro_becomes_veo_3_1_and_a_renamed_node_keeps_its_title():
     assert label == "Opening shot"
 
 
+@pytest.mark.parametrize("definition_id", ["sora-2", "sora-2-i2v"])
+def test_sora_2_pro_is_told_it_became_veo_3_1_not_fast(definition_id):
+    nodes, _, notes = retired_nodes.migrate_graph(
+        [{"id": "n1", "definitionId": definition_id, "params": {"model": "pro"}}], [])
+    assert nodes[0]["label"].startswith("Veo 3.1 (was Sora 2")
+    assert "It is now Veo 3.1 (was Sora 2" in notes[0]
+
+
 def test_saved_sora_2_i2v_keeps_only_what_veo_accepts():
     definition_id, params, label = migrate_node(
         "sora-2-i2v", {"resolution": "auto", "aspect_ratio": "auto", "duration": 8},
@@ -121,10 +129,10 @@ def test_sora_retirement_message_names_the_alternatives(definition_id):
 @pytest.mark.parametrize("definition_id", [
     "meshy-text-to-3d", "meshy-image-to-3d", "meshy-multi-image-to-3d", "meshy-retexture",
 ])
-def test_saved_meshy_5_moves_to_meshy_6_now(definition_id):
+def test_saved_meshy_5_moves_to_meshy_6_lite_now(definition_id):
     with _on(date(2026, 10, 14)):
         assert migrate_node(definition_id, {"ai_model": "meshy-5", "enable_pbr": True})[1] == {
-            "ai_model": "meshy-6", "enable_pbr": True,
+            "ai_model": "meshy-6-lite", "enable_pbr": True,
         }
 
 

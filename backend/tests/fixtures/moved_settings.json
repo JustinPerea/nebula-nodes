@@ -1,0 +1,18 @@
+{
+  "about": "Settings that change with a retired model. test_v021_model_refresh.py checks services/retired_nodes.py against these and savedParamsUpgrades.v021.test.ts checks the browser's copy of the rule.",
+  "cases": [
+    {"node": "gemini-chat", "before": {"model": "gemini-2.5-pro"}, "after": {"model": "gemini-3.8-flash", "thinkingLevel": "low"}},
+    {"node": "gemini-chat", "before": {"model": "gemini-2.5-flash"}, "after": {"model": "gemini-3.5-flash-lite", "thinkingLevel": "minimal"}},
+    {"node": "gemini-chat", "before": {"model": "gemini-2.5-flash", "thinkingLevel": "medium"}, "after": {"model": "gemini-3.5-flash-lite", "thinkingLevel": "minimal"}},
+    {"node": "gemini-chat", "before": {"model": "gemini-2.5-flash", "thinkingLevel": "medium", "thinkingBudget": 0}, "after": {"model": "gemini-3.5-flash-lite", "thinkingLevel": "minimal"}},
+    {"node": "gemini-chat", "before": {"model": "gemini-2.5-pro", "thinkingLevel": "medium", "thinkingBudget": "0"}, "after": {"model": "gemini-3.8-flash", "thinkingLevel": "low"}},
+    {"node": "gemini-chat", "before": {"model": "gemini-2.5-pro", "thinkingLevel": "minimal"}, "after": {"model": "gemini-3.8-flash", "thinkingLevel": "low"}},
+    {"node": "gemini-chat", "before": {"model": "gemini-2.5-pro", "thinkingLevel": "medium", "thinkingBudget": 4096}, "after": {"model": "gemini-3.8-flash", "thinkingLevel": "medium"}},
+    {"node": "gemini-chat", "before": {"model": "gemini-2.5-flash", "thinkingLevel": "high", "thinkingBudget": 4096}, "after": {"model": "gemini-3.5-flash-lite", "thinkingLevel": "high"}},
+    {"node": "gemini-chat", "before": {"model": "gemini-4-argon", "thinkingLevel": "high"}, "after": {"model": "gemini-4-carbon", "thinkingLevel": "high"}},
+    {"node": "gpt-4o-chat", "before": {"model": "gpt-4.1-nano", "reasoning_effort": "medium"}, "after": {"model": "gpt-6-luna", "reasoning_effort": "none"}},
+    {"node": "meshy-text-to-3d", "before": {"ai_model": "meshy-5", "hd_texture": true}, "after": {"ai_model": "meshy-6-lite", "hd_texture": false}},
+    {"node": "meshy-retexture", "before": {"ai_model": "meshy-5", "hd_texture": false}, "after": {"ai_model": "meshy-6-lite", "hd_texture": false}},
+    {"node": "minimax-t2v", "before": {"model": "MiniMax-Hailuo-2.3-Fast", "duration": "6"}, "after": {"model": "MiniMax-Hailuo-2.3", "duration": "6"}}
+  ]
+}

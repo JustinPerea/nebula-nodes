@@ -72,6 +72,8 @@ APPROVED_PARAM_FIELD_ADDITIONS = {
         "identity_strength": {"disabledReason": "Unavailable: this model uses reference images and traits without an identity-strength control. Your stored value is retained."},
     },
     "seedream-4-5": {"seed": {"visibleWhen": {"model": ["4.5"]}}},
+    # v0.2.1: Google says not to send a task type to Embedding 2.
+    "gemini-embeddings": {"taskType": {"visibleWhen": {"model": ["gemini-embedding-001"]}}},
 }
 APPROVED_PARAM_LABEL_CHANGES = {
     "reference-set": {

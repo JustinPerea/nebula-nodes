@@ -100,7 +100,7 @@ Nebula also has fal, Krea and Runway copies of ElevenLabs models. With an Eleven
 
 | Node | Copy (fallback) | On ElevenLabs |
 |---|---|---|
-| `elevenlabs-music` (ElevenLabs Music) | fal (`FAL_KEY`) | `POST /v1/music`; a direct-only `model_id` picks `music_v1` (default, ElevenLabs' own default), `music_v2` or `music_v2_5` |
+| `elevenlabs-music` (ElevenLabs Music) | fal (`FAL_KEY`) | `POST /v1/music`; a direct-only `model_id` picks `music_v2_5` (default), `music_v2` or `music_v1` (ElevenLabs shuts it down January 31, 2027; saved nodes then move to `music_v2_5`) |
 | `krea-audio-elevenlabs-music`, `-music-v2`, `-music-v2-5` | Krea (`KREA_API_TOKEN`) | `POST /v1/music` with `music_v1` / `music_v2` / `music_v2_5` |
 | `krea-audio-elevenlabs-tts` | Krea | `POST /v1/text-to-speech/{voice_id}` with the node's `voice_id` (Krea's default Bella, `hpp4J3VqNfWAUOO0d1Us`) and `model_id`; no voice settings are sent, so the voice's stored settings apply |
 | `runway-tts` | Runway (`RUNWAY_API_KEY`) | `POST /v1/text-to-speech/{voice_id}`, `eleven_multilingual_v2`, **only when the recipe sets an ElevenLabs `voice_id`** |

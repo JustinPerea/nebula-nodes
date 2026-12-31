@@ -48,7 +48,10 @@ export interface ProjectSnapshot {
   viewport: Viewport | null; createSessionId: string | null;
   createDraft?: CreateDraft | null;
 }
-export interface SavedProject extends ProjectSummary { snapshot: ProjectSnapshot }
+/** What an update changed in a project, until the person closes it (backend
+ * services/project_updates.py). `copy`: the path of the project from before. */
+export interface UpdateNotice { id: string; lines: string[]; copy?: string }
+export interface SavedProject extends ProjectSummary { snapshot: ProjectSnapshot; updateNotice?: UpdateNotice }
 export interface TrashedProject extends ProjectSummary {
   deletedAt: string; purgeAt: string; deletedBy?: { kind: string; name: string };
   /** What deleting it for good also deletes: its moodboards', characters' and styles' names (lib/projectPurgeCopy.ts). */
@@ -240,6 +243,10 @@ export const dismissCanvasHeldUnreadable = (at: string) =>
   request<{ dismissed: boolean }>("Nebula couldn’t close the notice.", '/api/projects/canvas-held-unreadable/dismiss', json('POST', { at }));
 export const dismissCatalogRestore = (id: string) =>
   request<{ dismissed: boolean }>("Nebula couldn’t close the notice.", '/api/projects/catalog-restore/dismiss', json('POST', { id }));
+/** The person closed the notice about what an update changed in this project. */
+export const dismissUpdateNotice = (projectId: string, id: string) =>
+  request<{ dismissed: boolean }>("Nebula couldn’t close the notice.",
+    `/api/projects/${encodeURIComponent(projectId)}/update-notice/dismiss`, json('POST', { id }));
 export const listCoverChoices = (id: string) =>
   request<CoverChoices>("Couldn’t load the cover choices.", `/api/projects/${encodeURIComponent(id)}/covers`);
 /** Pin one of the project's images as its cover, or `null` for automatic. */

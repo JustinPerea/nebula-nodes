@@ -16,8 +16,8 @@ Nebula-specific integration notes for Meshy nodes.
 
 | Node ID | Route | Key | Endpoint | Use |
 |---|---|---|---|---|
-| `meshy-text-to-3d` | FAL-backed Meshy | `FAL_KEY` | `fal-ai/meshy/v6/text-to-3d` | Text prompt to GLB-style model output |
-| `meshy-image-to-3d` | FAL-backed Meshy | `FAL_KEY` | `fal-ai/meshy/v6/image-to-3d` | One image to model output |
+| `meshy-text-to-3d` | FAL-backed Meshy | `FAL_KEY` | `fal-ai/meshy/v6/text-to-3d` (`meshy/v7.5/text-to-3d` from January 28, 2027) | Text prompt to GLB-style model output |
+| `meshy-image-to-3d` | FAL-backed Meshy | `FAL_KEY` | `fal-ai/meshy/v6/image-to-3d` (`meshy/v7.5/image-to-3d` from January 28, 2027) | One image to model output |
 | `meshy-multi-image-to-3d` | Meshy direct | `MESHY_API_KEY` | `/openapi/v1/multi-image-to-3d` | 1-4 same-object images to model |
 | `meshy-retexture` | Meshy direct | `MESHY_API_KEY` | `/openapi/v1/retexture` | New texture style for a model |
 | `meshy-rigging` | Meshy direct | `MESHY_API_KEY` | `/openapi/v1/rigging` | Rig textured humanoid GLB |

@@ -9,22 +9,52 @@ Vendor pages were read on December 31, 2026. The page behind each price is in
 - A saved choice moves to a new model only at the same maker and for the same job,
   at the same price or less where one exists. Where the maker has no such model,
   the node becomes a sticky note that says what happened and lists the files it had saved.
-- Five moves can cost more. The message shown when the project opens says so:
-  - GPT-4.1 nano ($0.10 / $0.40 per 1M tokens) to GPT-6 Luna ($0.10 / $0.50).
-    OpenAI names GPT-5.6 Luna, at $0.20 / $1.20.
-  - Gemini 2.5 Pro ($1.25 / $10) to Gemini 3.8 Flash, Google's named
-    replacement ($1.50 / $7.50 from January 1, 2027).
-  - GPT Image 1 Mini to GPT Image 2.5 Flare. OpenAI no longer publishes Mini's
-    price.
-  - Quiver Arrow 1.x to Arrow 2.5. Quiver moved from fixed credits to tokens.
-  - LTX Video 2 to LTX 2.3 ($0.08 a second at 1080p).
+- A move that can cost more says so in the message shown when the project opens.
+  `backend/data/move_prices.json` holds the old and new prices, and
+  `services/move_costs.py` compares them for the node's own settings.
+  `tests/test_move_costs.py` runs every move the code can make and fails on one
+  with no prices, or on a dearer one whose message doesn't say so. See
+  [Moves that can cost more](#moves-that-can-cost-more).
 - The GPT-4 models never reasoned, so a node moved to GPT-6 Luna has reasoning
   effort set to None.
 - A changed default applies to new nodes. A saved node with no model keeps the
-  model it ran on (`PINNED_DEFAULTS`, params version 2).
-- A model or option with no published price stays unpriced, so the existing
-  "no list price" confirmation applies.
+  model it ran on (`PINNED_DEFAULTS`, params version 2). If that model is gone too,
+  the node moves and the message says so. A test compares every default with
+  v0.2.0's, so a changed default with no pin fails.
+- A model or option with no published price stays unpriced. An agent has to ask
+  before running it. When a person clicks Run, the button shows "+ unpriced" and
+  the run starts, as in v0.2.0.
 - A row the vendor page didn't confirm was left alone.
+- A saved Gemini chat node with thinking off or unset gets the lowest level its
+  new model allows. Gemini 3.8 Flash and 3.5 Flash-Lite can't turn thinking off,
+  and the message says so.
+
+## Moves that can cost more
+
+Prices are from December 31, 2026. A price the vendor no longer publishes comes
+from an archived copy or a dated listing, named in `move_prices.json`.
+
+| From | To | Change |
+|---|---|---|
+| Seedance 1.5 Pro, sound off | Seedance 1.0 Pro | about double |
+| Seedance 1.5 Pro, sound on | Seedance 1.0 Pro | up to about 8% more, depending on size and provider |
+| Hailuo 2.3 Fast, text to video | Hailuo 2.3 | $0.28 a clip instead of $0.19 |
+| LTX Video 2 | LTX 2.3 | $0.08 a second at 1080p instead of $0.06 |
+| Runway Gen-4 Aleph | Aleph 2.0 | $0.28 a second instead of $0.15 |
+| Runway Veo 3 | Veo 3.1 | same rate; a 5-second clip becomes 6 seconds |
+| Veo 2 | Veo 3.1 | $0.40 a second instead of $0.35 to $0.50 |
+| Veo 3 at 4K | Veo 3.1 at 4K | $0.60 a second; no old price published |
+| Sora 2 | Veo 3.1 Fast or Veo 3.1 | depends on size and provider |
+| Imagen 4 | Nano Banana 2.1 | more for Imagen 4 Fast, and at 2K |
+| GPT Image 1 Mini | GPT Image 2.5 | more at most sizes |
+| GPT Image 1 and 1.5 | GPT Image 2.5 | may cost more when quality is Auto or above High |
+| GPT Image 2 on fal, from February 10, 2027 | GPT Image 2.5 | may cost more at small sizes |
+| GPT-4.1 nano | GPT-6 Luna | output $0.50 per 1M tokens instead of $0.40 |
+| Gemini 2.5 Pro | Gemini 3.8 Flash | input $1.50 per 1M tokens instead of $1.25; output is cheaper |
+| Gemini 4 Argon | Gemini 4 Carbon | can use more thinking tokens |
+| Gemini 2.5 Flash TTS, from January 30, 2027 | Gemini 3.8 Flash TTS | $1.00 in and $18 audio per 1M tokens instead of $0.50 and $10 |
+| Quiver Arrow 1, 1.1 and 1.1 Max | Arrow 2.5 | billed by tokens instead of fixed credits |
+| Meshy 6 on a fal key, from January 28, 2027 | Meshy 7.5 | $1.20 textured instead of $0.80; the node's own text says so, since the saved node doesn't change |
 
 ## Retired nodes
 
@@ -36,9 +66,36 @@ Vendor pages were read on December 31, 2026. The page behind each price is in
   World Labs Environment and Export, Luma Ray 2 (three nodes), Pika 2.2,
   HunyuanVideo, and eleven Krea nodes.
 - Seedance 1.5 Pro is off, and its node stays as "Seedance I2V". A saved 1.5 or
-  unset node moves to Seedance 1.0 Pro, the only choice that costs no more. 1.0
-  Pro makes no sound; the notice says so and names 2.0 Mini, which has sound and
-  costs more. New nodes start on 2.0 Mini.
+  unset node moves to Seedance 1.0 Pro. That costs about double what 1.5 cost with
+  sound off, and slightly more than 1.5 with sound on. 1.0 Pro makes no sound; the
+  message says so, gives both prices and names 2.0 Mini, which has sound. fal
+  marks 1.0 Pro as deprecated, with no date. Which model this move should land on
+  is still open. New nodes start on 2.0 Mini.
+- Meshy 5 moves to Meshy 6 Lite, as Meshy advises. Both take the same settings and
+  cost the same credits. 6 Lite makes 2K textures only, so HD Texture is turned off.
+
+## Update message, notes and copies
+
+- The message about changed nodes stays with the project until the person closes
+  it, across restarts and whichever way the project loads: open at startup,
+  picked from the list, opened by an agent, or loaded from a graph file
+  (`services/project_updates.py`, `updateNotice` on the project responses). It
+  used to be a timed toast, and nothing showed it at startup. The page sends the
+  person's token only on writes, so the server gives the notice on any read that
+  isn't marked as an agent's; closing it still needs the token.
+- A note lists what its node held: settings, typed links, text and file results,
+  and each connection with the port and the other node's name. It lists up to 200
+  results and says how many it left out.
+- Before a project's first change, Nebula saves an untouched copy in
+  `projects/before-update/<id>.nebula` in its state folder. The message gives the
+  path. Load graph opens the copy, but this version makes the same changes to it,
+  so the full original is only readable in the file or in v0.2.0. The copy is
+  written once per project, and deleted when the project is deleted for good.
+- An old World Labs run that Nebula was still protecting (an unfinished run, or an
+  existing World ID on the node) keeps blocking a switch to another project, as in
+  v0.2.0, until the person chooses Forget ID in Run history. The note keeps the ID.
+- Run history from v0.2.0 that used a retired node says which node it was and
+  what to use, instead of failing with a code error.
 
 ## Dated changes
 
@@ -50,7 +107,7 @@ Vendor pages were read on December 31, 2026. The page behind each price is in
 | January 8 | World Labs Marble | Retired now |
 | January 14 | GPT-4o and GPT-4.1 chat | Date in the model list, then moves to GPT-6 Luna |
 | January 16 | Topaz on fal | Notice |
-| January 28 | Meshy 6 | Notice, then moves to `latest` |
+| January 28 | Meshy 6 | Notice, then moves to `latest`. On a fal key, both Meshy nodes switch to `meshy/v7.5` that day |
 | January 30 | Gemini TTS previews | Moves to Gemini 3.8 TTS |
 | January 31 | ElevenLabs `music_v1` | Notice, then moves to Music v2.5 |
 | January 31 | Krea's Meshy 7 | Notice |
@@ -80,18 +137,25 @@ Seedance 2.0 text-to-video.
 - fal's Kling V3 text-to-video endpoint ignores a start image. With an image
   connected, Nebula now calls the image-to-video endpoint.
 - Veo 3.1 Lite on fal ran and billed as Fast. It now uses the Lite endpoint.
-- Hailuo 2.3 Fast has no text-to-video mode and left that node.
+- Hailuo 2.3 Fast has no text-to-video mode and left that node. A saved node moves
+  to Hailuo 2.3.
+- A Runway node saved with only a model uses that model's nearest size, since the
+  new models don't all have the node's default size. Muse Video 2 with an image
+  connected says that it takes text only.
+- Gemini Embedding 2 is no longer sent `taskType`, which Google says not to use
+  with it.
 - Quiver Arrow Telos takes no sampling settings, and both new Arrow models cap
   output at 65,536 tokens. Requests now follow both rules.
 - New fal model choices go through `execution/fal_model_routes.py`, which plans
-  the endpoint and body for each model. 887 bodies were checked against fal's
-  published schemas. Three fields remain that fal doesn't list, and all three
+  the endpoint and body for each model. They were checked against fal's published
+  schemas with a one-off script that isn't in the repository. Three fields remain that fal doesn't list, and all three
   were sent before this release: `style_id` on Recraft V4, and `aspect_ratio`
   and `generate_audio` on Wan 2.6 image-to-video.
 - The new choices put the frontend's startup set 628 bytes (gzip) over its
   budget. Runway Image's sizes are now built by a helper, which saved about 830
   bytes, so the limit didn't change.
-- The app version comes from one constant (`backend/services/app_version.py`).
+- The app version comes from one constant (`backend/services/app_version.py`),
+  including the version sent to agents.
 
 ## Price file
 
@@ -118,5 +182,6 @@ Upscale row is unchanged because Replicate's page gives two different prices.
   prompt enhance.
 - Replacements for WAN Animate, Topaz on fal, and OpenAI speech-to-text and
   translate. Those nodes carry a notice only.
-- The World Labs handler and its recovery code stay, so a paid run already in
-  progress can still be recovered.
+- World Labs runs in progress. Neither node is registered to run, so a run that was
+  under way when Nebula was updated can't be picked up again. The handler file
+  stays, unused.

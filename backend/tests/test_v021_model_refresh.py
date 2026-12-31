@@ -91,6 +91,35 @@ def test_a_node_with_no_replacement_becomes_a_note_with_its_prompt_and_results(n
     _assert_valid(note)
 
 
+def test_a_note_lists_everything_the_node_held() -> None:
+    """The canvas shows none of this once the node is a note."""
+    nodes = [
+        {"id": "text", "definitionId": "text-input", "label": "Script", "params": {}},
+        {"id": "old", "definitionId": "openai-tts", "label": "Narrator",
+         "params": {"text": "Good evening.", "voice": "coral", "speed": 1.25, "instructions": "Slow and warm.", "_seen": 1},
+         "outputs": {"audio": {"type": "Audio", "value": "/files/voice.mp3"},
+                     "transcript": {"type": "Text", "value": "Good evening, everyone."}}},
+        {"id": "cut", "definitionId": "video-edit", "label": "Final cut", "params": {}},
+    ]
+    edges = [{"source": "text", "sourceHandle": "text", "target": "old", "targetHandle": "text"},
+             {"source": "old", "sourceHandle": "audio", "target": "cut", "targetHandle": "audio"}]
+    note = retired_nodes.migrate_graph(nodes, edges)[0][1]["params"]["content"]
+    for held in ("Good evening.", "Voice: coral", "Speed: 1.25", "Voice instructions: Slow and warm.",
+                 "Text: from “Script” (Text)", "Audio: to “Final cut” (Audio)",
+                 "Good evening, everyone.", "/files/voice.mp3"):
+        assert held in note, held
+    assert "_seen" not in note
+
+
+def test_a_note_says_how_many_results_it_leaves_out() -> None:
+    files = [f"/files/{index}.mp3" for index in range(203)]
+    note = retired_nodes.migrate_graph([
+        {"id": "old", "definitionId": "openai-tts", "params": {}, "outputs": {"audio": {"type": "Audio", "value": files}}},
+    ], [])[0][0]["params"]["content"]
+    assert files[199] in note and files[200] not in note
+    assert "and 3 more, which are not listed here" in note
+
+
 @pytest.mark.parametrize(("node_id", "replacement"), sorted({**REPLACED, **FROM_FEBRUARY}.items()))
 def test_a_replaced_node_keeps_its_connections_and_only_valid_settings(
     monkeypatch: pytest.MonkeyPatch, node_id: str, replacement: str,
@@ -136,13 +165,15 @@ ALREADY_OFF = [
     ("gpt-image-1-edit", {"model": "gpt-image-1.5"}, {"model": "gpt-image-2.5-sunburst"}),
     ("gpt-4o-chat", {"model": "gpt-4.1-nano"}, {"model": "gpt-6-luna", "reasoning_effort": "none"}),
     ("gemini-chat", {"model": "gemini-4-argon"}, {"model": "gemini-4-carbon"}),
-    ("gemini-chat", {"model": "gemini-2.5-pro"}, {"model": "gemini-3.8-flash"}),
-    ("gemini-chat", {"model": "gemini-2.5-flash"}, {"model": "gemini-3.5-flash-lite"}),
+    ("gemini-chat", {"model": "gemini-2.5-pro"}, {"model": "gemini-3.8-flash", "thinkingLevel": "low"}),
+    ("gemini-chat", {"model": "gemini-2.5-flash"}, {"model": "gemini-3.5-flash-lite", "thinkingLevel": "minimal"}),
     ("gemini-chat", {"model": "gemini-3.5-flash"}, {"model": "gemini-3.6-flash"}),
     ("gemini-embeddings", {"model": "gemini-embedding-2-preview"}, {"model": "gemini-embedding-2"}),
     ("elevenlabs-stt", {"model_id": "scribe_v1"}, {"model_id": "scribe_v3"}),
     ("seedance-v1-5", {"model": "1.5"}, {"model": "1.0"}),
     ("meshy-text-to-3d", {"ai_model": "meshy-7"}, {"ai_model": "meshy-7.1"}),
+    ("meshy-retexture", {"ai_model": "meshy-5"}, {"ai_model": "meshy-6-lite"}),
+    ("minimax-t2v", {"model": "MiniMax-Hailuo-2.3-Fast"}, {"model": "MiniMax-Hailuo-2.3"}),
 ]
 DATED = [
     (date(2027, 1, 7), "quiver-arrow-generate", {"model": "arrow-2"}, {"model": "arrow-2.5"}),
@@ -169,6 +200,10 @@ def test_a_world_labs_note_keeps_the_ids_that_find_the_world_in_marble() -> None
     first, second = (node["params"]["content"] for node in retired_nodes.migrate_graph(nodes, [])[0])
     assert first.count("world-1") == 1 and "Operation ID: op-1" in first
     assert "World ID: world-2" in second and "https://marble.test/w2" in second
+
+
+MOVED_SETTINGS = json.loads((ROOT / "backend/tests/fixtures/moved_settings.json").read_text())["cases"]
+V020_MODELS = json.loads((ROOT / "backend/tests/fixtures/v020_models.json").read_text())["nodes"]
 
 
 def _assert_moves_and_says_so(node_id: str, params: dict, expected: dict) -> None:
@@ -201,10 +236,47 @@ def test_a_saved_seedance_15_node_is_told_that_10_has_no_sound() -> None:
     saved = [{"id": "n1", "definitionId": "seedance-v1-5", "params": {"model": "1.5"}}]
     line = retired_nodes.migrate_graph(saved, [])[2][0]
     assert "Seedance 1.0 Pro makes video without sound" in line
-    assert "it costs more" in line
+    assert "It may cost more" in line
+    saved[0]["params"]["generate_audio"] = False
+    assert "It costs more" in retired_nodes.migrate_graph(saved, [])[2][0]
+
+
+@pytest.mark.parametrize("case", MOVED_SETTINGS, ids=lambda case: f"{case['node']}-{'-'.join(map(str, case['before'].values()))}")
+def test_the_settings_a_moved_model_gets(case: dict) -> None:
+    """The browser's copy of the rule reads the same file (savedParamsUpgrades.v021.test.ts)."""
+    assert retired_nodes.migrate_params(case["node"], case["before"]) == case["after"]
+
+
+def test_a_gemini_node_with_thinking_off_gets_the_lowest_level_and_is_told() -> None:
+    """Thinking is billed, and Gemini 3 can't turn it off."""
+    from handlers.google_gemini import GEMINI_CHAT_THINKING_LEVELS
+
+    for model, lowest in retired_nodes._GEMINI_LOWEST_THINKING.items():
+        levels = GEMINI_CHAT_THINKING_LEVELS[model]
+        assert lowest == min(levels, key=["minimal", "low", "medium", "high", "max"].index)
+        assert retired_nodes._GEMINI_DEFAULT_THINKING in levels
+    for old in ("gemini-2.5-pro", "gemini-2.5-flash"):
+        for params in ({"model": old}, {"model": old, "thinkingBudget": 0, "thinkingLevel": "medium"}):
+            line = retired_nodes.migrate_graph(
+                [{"id": "n1", "definitionId": "gemini-chat", "params": params}], [])[2][0]
+            assert "can’t turn thinking off" in line and "Thinking is billed as output" in line
 
 
 # -- defaults that moved: a node that never saved its model keeps the old one -----
+
+
+def test_every_default_model_that_moved_is_pinned() -> None:
+    """Against v0.2.0's own defaults (fixtures/v020_models.json), so a move can't be missed."""
+    moved = {}
+    for node_id, keys in V020_MODELS.items():
+        if node_id not in CATALOG:
+            continue
+        now = {p["key"]: p for p in all_param_definitions(CATALOG[node_id])}
+        for key, old in keys.items():
+            if old["default"] is not None and key in now and now[key].get("default") != old["default"]:
+                moved[node_id] = (key, old["default"])
+    assert moved and {node_id: pin for node_id, pin in saved_graph_upgrades.PINNED_DEFAULTS.items()
+                      if node_id in V020_MODELS and pin[0] in V020_MODELS[node_id]} == moved
 
 
 @pytest.mark.parametrize(("node_id", "pin"), sorted(saved_graph_upgrades.PINNED_DEFAULTS.items()))
@@ -213,7 +285,8 @@ def test_a_node_that_never_saved_its_model_keeps_the_one_it_ran_on(node_id: str,
     assert saved_graph_upgrades.upgrade_params(node_id, {}, 1) == {key: old}
     assert saved_graph_upgrades.upgrade_params(node_id, {key: "chosen"}, 1) is None
     assert saved_graph_upgrades.upgrade_params(node_id, {}, 2) is None
-    _assert_valid({"definitionId": node_id, "params": {key: old}})
+    # An old default that is shut down moves to its replacement right after.
+    _assert_valid({"definitionId": node_id, "params": retired_nodes.migrate_params(node_id, {key: old})})
     param = next(p for p in all_param_definitions(CATALOG[node_id]) if p["key"] == key)
     assert param["default"] != old, "a pin is only needed where the default moved"
 
@@ -236,16 +309,18 @@ def test_the_canvas_pins_the_same_defaults() -> None:
 
 def test_the_canvas_moves_the_same_retired_models() -> None:
     """Create drafts and run recipes in the browser never pass through migrate_params."""
+    source = (ROOT / "frontend/src/lib/savedParamsUpgrades.ts").read_text()
+    shared = dict(re.findall(r"^const ([A-Z0-9_]+) = \{(.*?)\};$", source, re.M))
     moved = {
-        node_id: dict(re.findall(r"'([^']+)':\s*'([^']+)'", body))
-        for node_id, body in re.findall(r"^  '([^']+)':\s*\{(.*?)\},$", _ts_object("RETIRED_MODELS"), re.M | re.S)
+        node_id: dict(re.findall(r"'([^']+)':\s*'([^']+)'", body or shared[name]))
+        for node_id, body, name in re.findall(
+            r"^  '([^']+)':\s*(?:\{(.*?)\}|([A-Z0-9_]+)),$", _ts_object("RETIRED_MODELS"), re.M | re.S)
     }
     for node_id, models in moved.items():
         key = next(k for k in ("model", "model_id", "ai_model")
                    if any(p["key"] == k for p in all_param_definitions(CATALOG[node_id])))
         for old, new in models.items():
-            extra = {"reasoning_effort": "none"} if node_id == "gpt-4o-chat" else {}
-            assert retired_nodes.migrate_params(node_id, {key: old}) == {key: new, **extra}
+            assert retired_nodes.migrate_params(node_id, {key: old})[key] == new
     for node_id, params, expected in ALREADY_OFF:
         assert moved[node_id][next(iter(params.values()))] == next(iter(expected.values()))
 
@@ -330,16 +405,42 @@ def test_pricing_file_names_only_nodes_in_the_catalog() -> None:
 
 @pytest.mark.parametrize("node_id,model,expected", [
     ("gpt-4o-chat", "gpt-4.1-nano",
-     "now uses GPT-6 Luna, because GPT-4.1 nano is no longer available. Its output costs slightly more."),
+     "now uses GPT-6 Luna, because GPT-4.1 nano is no longer available. "
+     "Its output costs more ($0.50 instead of $0.40 per million tokens)."),
     ("gemini-chat", "gemini-2.5-pro",
      "now uses Gemini 3.8 Flash, because Gemini 2.5 Pro is no longer available. "
-     "Its input costs slightly more and its output costs less."),
+     "Its input costs more ($1.50 instead of $1.25 per million tokens) and its output costs less ($7.50 instead of $10.00). "
+     "Gemini 3.8 Flash can’t turn thinking off, so “Thinking Level” is on Low, its lowest. Thinking is billed as output."),
     ("gpt-image-1-generate", "gpt-image-1-mini",
-     "now uses GPT Image 2.5 Flare, because GPT Image 1 Mini is no longer available. It may cost more per image."),
+     "now uses GPT Image 2.5 Flare, because GPT Image 1 Mini is no longer available. "
+     "It may cost more: $0.0047 to $0.21 an image instead of $0.005 to $0.052."),
     ("quiver-arrow-vectorize", "arrow-1.1",
      "now uses Arrow 2.5, because Arrow 1.1 is no longer available. "
-     "Quiver bills it by tokens instead of fixed credits, so a run may cost more or less."),
+     "It may cost more, because Quiver bills it by tokens instead of fixed credits."),
 ])
 def test_a_saved_node_is_told_when_its_replacement_may_cost_more(node_id: str, model: str, expected: str) -> None:
     saved = [{"id": "n1", "definitionId": node_id, "params": {"model": model}}]
     assert retired_nodes.migrate_graph(saved, [])[2][0].endswith(expected)
+
+
+def test_running_old_history_with_a_removed_node_says_it_cant_run_again() -> None:
+    from execution.engine import validate_graph
+    from models.graph import GraphEdge
+
+    nodes = [GraphNode(id="t", definitionId="text-input", params={"value": "hi"}),
+             GraphNode(id="v", definitionId="openai-tts", params={"voice": "coral"}),
+             GraphNode(id="i", definitionId="gpt-image-1-5", params={})]
+    edges = [GraphEdge(id="e", source="t", sourceHandle="text", target="v", targetHandle="text")]
+    errors = {error.node_id: error for error in validate_graph(nodes, edges, {})}
+    assert set(errors) == {"v", "i"}
+    assert errors["v"].person == ("This run used OpenAI TTS, which is no longer available, so it can’t be run again. "
+                                  "Use ElevenLabs TTS or Gemini TTS instead.")
+    assert "openai-tts was retired" in errors["v"].message
+    assert errors["i"].person.endswith("Run the node on the canvas instead.")
+
+
+def test_a_line_about_two_nodes_is_plural():
+    nodes = [{"id": f"n{i}", "definitionId": "pika-i2v", "label": f"Shot {i}", "params": {}, "outputs": {}} for i in (1, 2)]
+    _, _, warnings = retired_nodes.migrate_graph(nodes, [])[:3]
+    assert warnings == ["“Shot 1” and “Shot 2”: fal removed Pika 2.2. Each is now a note that lists what it held, "
+                        "and its connections were removed."]

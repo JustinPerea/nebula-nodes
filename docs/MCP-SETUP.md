@@ -4940,6 +4940,15 @@ Only the person closes the notice (`POST /api/projects/catalog-restore/dismiss
 {id}`; an agent gets 403). The backend log prints each step, and
 `projects/catalog-restore.json` keeps the last 10 restores for support.
 
+### Projects an update changed
+
+When a newer Nebula moves a node to another model, or turns a retired node into
+a note, the person sees a notice in that project until they close it.
+`get_project` returns the same lines as `updateNotice.lines`, and `open_project`
+and `load_graph_file` return them as `warnings`. Reading them doesn't close the
+notice. Only the person closes it (`POST /api/projects/{id}/update-notice/dismiss
+{id}`; an agent gets 403).
+
 ### Recently deleted
 
 Deleting a moodboard, a character, a Style or a project doesn't remove it. It

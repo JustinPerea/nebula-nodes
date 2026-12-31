@@ -107,33 +107,6 @@ def test_a_graph_file_with_retired_nodes_imports_and_says_what_changed(app):
     assert "openai-tts" not in by_type
 
 
-def test_the_canvas_nebula_starts_on_says_what_changed_at_the_next_open(app, monkeypatch, tmp_path):
-    """The live canvas is migrated when Nebula starts, before anyone can be told."""
-    path = tmp_path / "old-state.json"
-    path.write_text(json.dumps({"nodes": [
-        {"id": node["id"], **{key: node["data"][key] for key in ("definitionId", "label", "params", "outputs")}}
-        for node in NODES], "edges": [{key: value for key, value in edge.items() if key != "data"} for edge in EDGES],
-        "counter": 5}))
-    graph = CLIGraph()
-    graph.load(path)
-    _check_nodes(graph.nodes)
-    _check_words(graph.migration_notes_on_load)
-
-    client, *_ = app
-    project = _create(client, "Harbor")
-    monkeypatch.setattr(main_module, "_boot_canvas_notes", {project: list(graph.migration_notes_on_load)})
-
-    def reopen(headers: dict) -> list[str]:
-        opened = client.post(f"/api/projects/{project}/open", headers=headers, json={"workspaceRevision": _rev(client)})
-        assert opened.status_code == 200, opened.text
-        return opened.json()["warnings"]
-
-    # An agent that opens it first doesn't use the message up.
-    assert reopen({"X-Nebula-Agent": "Codex"}) == []
-    _check_words(reopen(PERSON))
-    assert reopen(PERSON) == []
-
-
 @pytest.mark.parametrize("definition_id", ["openai-tts", "worldlabs-environment", "luma-ray2-t2v"])
 def test_a_retired_node_cant_be_added(app, definition_id):
     client, _store, graph, _path = app

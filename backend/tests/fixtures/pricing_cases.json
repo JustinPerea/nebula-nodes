@@ -756,6 +756,35 @@
         }
       ],
       "params": []
+    },
+    "rated": {
+      "id": "rated",
+      "apiProvider": "bfl",
+      "params": [
+        {
+          "key": "creativity",
+          "default": 1,
+          "options": [
+            {
+              "value": 0
+            },
+            {
+              "value": 1
+            }
+          ]
+        },
+        {
+          "key": "upscale_factor",
+          "default": 2
+        }
+      ],
+      "inputPorts": [
+        {
+          "id": "video",
+          "dataType": "Video",
+          "required": true
+        }
+      ]
     }
   },
   "pricing": {
@@ -1401,6 +1430,45 @@
         ],
         "checked": "2026-10-30",
         "plus": "input images"
+      },
+      "rated": {
+        "currency": "usd",
+        "per": "megapixel-second",
+        "multiplyBy": [
+          "(output megapixels)",
+          "(source seconds)"
+        ],
+        "rows": [
+          {
+            "match": {
+              "creativity": 0
+            },
+            "price": 0.07
+          },
+          {
+            "match": {
+              "creativity": 1
+            },
+            "price": 0.1
+          }
+        ],
+        "sources": [
+          {
+            "url": "https://example.com/pricing",
+            "quote": "fixture"
+          }
+        ],
+        "checked": "2026-10-15",
+        "sizing": {
+          "port": "video",
+          "output": "upscale",
+          "megapixel": 1048576,
+          "say": "$0.07-0.10 per megapixel-second of output",
+          "frameRate": {
+            "included": 24,
+            "max": 30
+          }
+        }
       }
     }
   },
@@ -2277,6 +2345,93 @@
         "height": 720
       },
       "expected": null
+    },
+    {
+      "name": "frame rate: a 24 fps clip costs the listed rate",
+      "nodeId": "rated",
+      "params": {
+        "creativity": 0,
+        "upscale_factor": 1
+      },
+      "wired": [
+        "video"
+      ],
+      "size": {
+        "width": 1024,
+        "height": 1024,
+        "seconds": 10,
+        "frames": 240
+      },
+      "expected": {
+        "currency": "usd",
+        "low": 0.7,
+        "high": 0.7
+      }
+    },
+    {
+      "name": "frame rate: a 30 fps clip may cost a quarter more",
+      "nodeId": "rated",
+      "params": {
+        "creativity": 0,
+        "upscale_factor": 1
+      },
+      "wired": [
+        "video"
+      ],
+      "size": {
+        "width": 1024,
+        "height": 1024,
+        "seconds": 10,
+        "frames": 300
+      },
+      "expected": {
+        "currency": "usd",
+        "low": 0.7,
+        "high": 0.875
+      }
+    },
+    {
+      "name": "frame rate: a 50 fps clip keeps every second frame, 25 fps",
+      "nodeId": "rated",
+      "params": {
+        "creativity": 0,
+        "upscale_factor": 1
+      },
+      "wired": [
+        "video"
+      ],
+      "size": {
+        "width": 1024,
+        "height": 1024,
+        "seconds": 10,
+        "frames": 500
+      },
+      "expected": {
+        "currency": "usd",
+        "low": 0.7,
+        "high": 0.7291666666666666
+      }
+    },
+    {
+      "name": "frame rate: a clip with no frame count is taken at the highest rate",
+      "nodeId": "rated",
+      "params": {
+        "creativity": 0,
+        "upscale_factor": 1
+      },
+      "wired": [
+        "video"
+      ],
+      "size": {
+        "width": 1024,
+        "height": 1024,
+        "seconds": 10
+      },
+      "expected": {
+        "currency": "usd",
+        "low": 0.7,
+        "high": 0.875
+      }
     }
   ],
   "runCases": [
@@ -3452,7 +3607,7 @@
       "name": "Krea 2 Turbo (Krea) doesn't count U+FEFF as whitespace (Python's strip() keeps it)",
       "nodeId": "krea-image-krea-krea-2-medium-turbo",
       "params": {
-        "image_style_references": "\ufeff"
+        "image_style_references": "﻿"
       },
       "apiKeys": {
         "KREA_API_TOKEN": "set"
@@ -3607,7 +3762,7 @@
       }
     },
     {
-      "name": "FLUX Video Upscale on BFL, precise: 1280x720 x2 for 4.2 s (rounded up to 5) at $0.035 per MP-second of 1,048,576 px",
+      "name": "FLUX Video Upscale on BFL, precise: 1280x720 x2 for 4.2 s (rounded up to 5) at $0.035 per MP-second of 1,048,576 px, up to 25% more at 30 fps",
       "nodeId": "flux-video-upscale",
       "params": {
         "creativity": 0
@@ -3624,7 +3779,7 @@
       },
       "expected": {
         "low": 0.615234375,
-        "high": 0.615234375,
+        "high": 0.76904296875,
         "awaitingInput": false,
         "reason": null
       }

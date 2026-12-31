@@ -502,3 +502,61 @@ def test_a_wired_port_variable_prices_a_wire_into_a_param_it_reads():
     problems = model_pricing.validate_pricing({"nodes": {"tiered": bad}}, {"tiered": definition})
     assert any("must be one of ('yes', 'no')" in p for p in problems)
     assert any("unknown param '(wired nope)'" in p for p in problems)
+
+
+def _shipped(node_id: str, params: dict, **kwargs) -> dict | None:
+    return model_pricing.estimate_node(
+        model_pricing.load_pricing()["nodes"][node_id], NodeRegistry().get_all()[node_id], params, **kwargs)
+
+
+def test_gpt_image_1_edit_counts_every_image_it_asks_for():
+    settings = {"model": "gpt-image-2.5-flare", "quality": "high", "size": "1024x1024"}
+    one = _shipped("gpt-image-1-edit", settings)
+    ten = _shipped("gpt-image-1-edit", {**settings, "n": 10})
+    assert ten["low"] == pytest.approx(one["low"] * 10)
+    assert ten["high"] == pytest.approx(one["high"] * 10)
+
+
+def test_sound_effects_with_no_duration_show_the_range_the_model_can_pick():
+    # duration_seconds: "at least 0.5 and at most 30. If set to None we will guess the optimal duration".
+    unset = _shipped("elevenlabs-sfx", {})
+    assert (unset["low"], unset["high"]) == (pytest.approx(0.001), pytest.approx(0.06))
+    assert _shipped("elevenlabs-sfx", {"duration_seconds": 10})["high"] == pytest.approx(0.02)
+
+
+def _priced_definition(params: list[dict], **entry) -> list[str]:
+    base = {"currency": "usd", "per": "second", "rows": [{"match": {}, "price": 0.002}],
+            "sources": [{"url": "https://example.com", "quote": "x"}], "checked": "2026-12-31"}
+    return model_pricing.validate_pricing(
+        {"nodes": {"node": {**base, **entry}}}, {"node": {"id": "node", "apiProvider": "fal", "params": params}})
+
+
+def test_validation_catches_a_multiplier_that_can_be_unset():
+    seconds = {"key": "seconds", "type": "float"}
+    problem = "multiplyBy 'seconds' has no default"
+    assert any(problem in line for line in _priced_definition([seconds], multiplyBy=["seconds"]))
+    assert not _priced_definition([{**seconds, "default": 5}], multiplyBy=["seconds"])
+    assert not _priced_definition([seconds], multiplyBy=["seconds"], defaults={"seconds": 5})
+    assert not _priced_definition([seconds], multiplyBy=["seconds"], rows=[
+        {"match": {"seconds": ""}, "price": [0.001, 0.06]}, {"match": {}, "price": 0.002}])
+
+
+def test_validation_catches_an_output_count_the_price_ignores():
+    count = {"key": "num_images", "type": "integer", "default": 1}
+    assert any("doesn't count 'num_images'" in line for line in _priced_definition([count]))
+    assert not _priced_definition([count], multiplyBy=["num_images"])
+
+
+@pytest.mark.parametrize("fps, surcharge", [(24, 1), (12, 1), (30, 1.25), (25, 25 / 24), (60, 1.25), (50, 25 / 24)])
+def test_bfl_upscale_range_covers_a_frame_rate_above_24(fps, surcharge):
+    # BFL: "charges scale proportionally with frame rate"; clips over 30 fps keep every nth frame.
+    size = {"width": 1024, "height": 1024, "seconds": 10, "frames": fps * 10}
+    result = _shipped("flux-video-upscale", {"creativity": 0, "upscale_factor": 1}, route_provider="bfl", size=size)
+    assert result["low"] == pytest.approx(0.35)
+    assert result["high"] == pytest.approx(0.35 * surcharge)
+
+
+def test_bfl_upscale_assumes_the_highest_rate_when_the_clip_has_no_frame_count():
+    size = {"width": 1024, "height": 1024, "seconds": 10}
+    result = _shipped("flux-video-upscale", {"creativity": 0, "upscale_factor": 1}, route_provider="bfl", size=size)
+    assert result["high"] == pytest.approx(0.35 * 1.25)

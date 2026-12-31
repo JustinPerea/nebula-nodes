@@ -526,36 +526,6 @@ export function applyProviderPick(
   return snapForRoute(definition, picked, target);
 }
 
-/** The .nebula import summary's provider lines: each route-table node set
- * to a provider none of whose keys is set here, or on Auto with no key for
- * any of its providers. The values and the choice are kept as saved (a
- * shared graph never resets them); the card's chip shows the stop. */
-export function providerKeyWarnings(
-  nodes: readonly { id: string; data: { definitionId: string; label?: string; params?: Params } }[],
-  definitions: Readonly<Record<string, ModelNodeDefinition>>,
-  apiKeys: SwitchContext['apiKeys'],
-): string[] {
-  const warnings: string[] = [];
-  for (const node of nodes) {
-    const definition = definitions[node.data.definitionId];
-    if (!definition || !routeSwitch(definition)) continue;
-    const params = node.data.params ?? {};
-    const name = `"${node.data.label || definition.displayName}" (${node.id})`;
-    const choice = providerChoice(params);
-    const route = choice === AUTO ? undefined : routeById(definition, choice);
-    if (route) {
-      const planRow = route.plan === 'only' || (route.plan === 'optional' && params._kreaAuth === 'mcp');
-      if (!planRow && !isKeylessRoute(route) && !route.keys.some((key) => isSet(apiKeys, key))) {
-        warnings.push(`${name} is set to ${providerLabel(route.provider)}, which you have no key for.`);
-      }
-    } else if (choice === AUTO && !routesOf(definition).some((spec) => isKeylessRoute(spec)
-      || spec.keys.some((key) => isSet(apiKeys, key)))) {
-      warnings.push(`${name} is on Auto, and none of its providers has a key here.`);
-    }
-  }
-  return warnings;
-}
-
 /** The words of a switcher row's setup button (design, PR #203).
  * `label` is what it shows, the provider's button noun from the one source
  * Settings' buttons use (lib/credentialNoun: "Add token" for

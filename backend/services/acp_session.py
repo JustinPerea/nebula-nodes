@@ -45,6 +45,7 @@ from typing import Any, AsyncIterator
 from uuid import uuid4
 
 from services import agent_binaries, agent_spend, agent_token_file, personal_agents
+from services.app_version import APP_VERSION
 from services.acp_client import (
     AUTH_REQUIRED, METHOD_NOT_FOUND, STREAM_LIMIT_BYTES, AcpConnection, AcpConnectionClosed, AcpError,
 )
@@ -56,7 +57,6 @@ from services.krea_agent_mcp import NEBULA_SERVER_NAME, nebula_acp_mcp_server
 logger = logging.getLogger(__name__)
 
 ACP_PROTOCOL_VERSION = 1
-APP_VERSION = "0.1.0"
 CLIENT_INFO = {"name": "nebula-nodes", "title": "Nebula Nodes", "version": APP_VERSION}
 CLIENT_CAPABILITIES = {"fs": {"readTextFile": False, "writeTextFile": False}, "terminal": False}
 INIT_TIMEOUT_S = 30.0

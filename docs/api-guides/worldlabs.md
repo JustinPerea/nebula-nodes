@@ -6,5 +6,5 @@ v0.2.1 doesn't support.
 
 Saved projects still open. Each old World Labs node becomes a sticky note that
 explains the retirement and lists the World ID and file links the node had
-saved. Save those files before January 8, 2027: World Labs hosts them, and the
-links may stop working with the API.
+saved. Save those files soon: World Labs hosts them, and it says the links work
+through February 28, 2027.

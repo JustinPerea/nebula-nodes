@@ -27,7 +27,7 @@ from handlers.jev_decide import handle_jev_decide
 from handlers.jev_pick_best import handle_jev_pick_best
 from handlers.moodboard import handle_moodboard_node
 from handlers.paper_source import handle_paper_source
-from execution.person_line import count_field, with_call_facts, with_person_line
+from execution.person_line import as_person_line, count_field, with_call_facts, with_person_line
 
 
 SYNC_HANDLERS: dict[
@@ -148,6 +148,24 @@ def _fal_wrapper_node(
         params.pop(key, None)
     params["endpoint_id"] = endpoint_id
     return node.model_copy(update={"params": params})
+
+
+def _meshy_fal_node(node: GraphNode, kind: str) -> GraphNode:
+    """A Meshy node on fal. fal retires its Meshy 6 endpoints with Meshy, on
+    January 28, 2027; from then the node runs Meshy 7.5 (fal.ai/models/meshy/v7.5/…,
+    read 2026-12-31), without the settings that endpoint doesn't list."""
+    from handlers.meshy import check_smart_topology
+    from services import retired_nodes
+
+    # fal's Meshy 6 takes smart topology too, with Meshy's limits; refuse before it bills.
+    check_smart_topology(node.params)
+    if retired_nodes._today() < retired_nodes.MESHY_6_SHUTDOWN:
+        return _fal_wrapper_node(node, f"fal-ai/meshy/v6/{kind}")
+    if node.params.get("model_type") == "smart-topology":
+        raise as_person_line(ValueError(
+            "fal no longer offers Smart Topology for this node. Set “Mesh type” to Standard, or add a Meshy key in Settings."))
+    unsupported = ("model_type", "seed", "symmetry_mode") if kind == "text-to-3d" else ("seed",)
+    return _fal_wrapper_node(node, f"meshy/v7.5/{kind}", internal_params=unsupported)
 
 
 def _ideogram_fal_node(node: GraphNode, endpoint_id: str) -> GraphNode:
@@ -649,19 +667,11 @@ def get_handler_registry(
             routed_node = _fal_wrapper_node(node, endpoint_id, internal_params=internal_params)
             return await handle_fal_universal(routed_node, inputs, api_keys, emit=emit)
 
-        def _fal_endpoint(endpoint_id: str):
-            """A fallback that sends the route-filtered copy to one fal endpoint."""
-            async def _run(node, inputs, api_keys):
-                return await handle_fal_universal(
-                    _fal_wrapper_node(node, endpoint_id), inputs, api_keys, emit=emit)
-            return _run
-
         async def _meshy_text_to_3d_fal(node, inputs, api_keys):
-            # fal takes smart-topology too, with Meshy's limits; refuse before it bills.
-            from handlers.meshy import check_smart_topology
-            check_smart_topology(node.params)
-            return await handle_fal_universal(
-                _fal_wrapper_node(node, "fal-ai/meshy/v6/text-to-3d"), inputs, api_keys, emit=emit)
+            return await handle_fal_universal(_meshy_fal_node(node, "text-to-3d"), inputs, api_keys, emit=emit)
+
+        async def _meshy_image_to_3d_fal(node, inputs, api_keys):
+            return await handle_fal_universal(_meshy_fal_node(node, "image-to-3d"), inputs, api_keys, emit=emit)
 
         # Prefer the direct Meshy API, fall back to fal. The router drops each
         # route's foreign params (fal used to receive ai_model, hd_texture,
@@ -678,7 +688,7 @@ def get_handler_registry(
             direct=_meshy_text_to_3d_direct, fallback=_meshy_text_to_3d_fal,
         )
         _meshy_image_to_3d_handler = maker_routes.dual_route(
-            direct=_meshy_image_to_3d_direct, fallback=_fal_endpoint("fal-ai/meshy/v6/image-to-3d"),
+            direct=_meshy_image_to_3d_direct, fallback=_meshy_image_to_3d_fal,
         )
 
         async def _meshy_multi_image_to_3d_handler(

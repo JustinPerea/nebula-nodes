@@ -123,6 +123,7 @@ from services import output_thumbnail
 from services import refusal_copy
 from services import cinema_scene_spec
 from services.node_errors import NodeErrors
+from services.project_updates import ProjectUpdates, with_live_canvas
 from services import project_asset_purge, project_cover
 from services.node_result_runs import NodeResultRuns
 from services import graph_file_links, project_size
@@ -803,14 +804,8 @@ if _STATE_PATH is not None and _STATE_PATH.exists():
     try:
         cli_graph.load(_STATE_PATH)
         print(f"[main] restored graph from {_STATE_PATH} — {len(cli_graph.nodes)} nodes, {len(cli_graph.edges)} edges", flush=True)
-        if cli_graph.params_advanced_on_load:
-            # Write the upgraded params and the version marker now, so the
-            # file matches what the canvas, agents and runs read, and the
-            # next boot doesn't count it as advanced again
-            # (services/saved_graph_upgrades.py).
-            cli_graph._maybe_persist()
-            if cli_graph.upgraded_on_load:
-                print(f"[main] upgraded saved params on {cli_graph.upgraded_on_load} node(s)", flush=True)
+        if cli_graph.upgraded_on_load:
+            print(f"[main] upgraded saved params on {cli_graph.upgraded_on_load} node(s)", flush=True)
     except Exception as exc:
         _live_graph_load_failed = True
         print(f"[main] failed to restore graph from {_STATE_PATH}: {exc} — starting fresh", flush=True)
@@ -873,20 +868,50 @@ def _resolve_canvas_owner_at_boot(graph: CLIGraph, store: ProjectStore, *, state
 
 _resolve_canvas_owner_at_boot(cli_graph, project_store,
                               state_loaded=_STATE_PATH is not None and _STATE_PATH.exists() and not _live_graph_load_failed)
-if cli_graph.owner is not OWNER_UNKNOWN and _STATE_PATH is not None and not _live_graph_load_failed:
-    cli_graph._maybe_persist()
+
+# What loading a saved project changed that the person should know (a retired
+# node, a model that moved), until they close the notice, and a copy of each such
+# project from before (services/project_updates.py).
+project_updates = ProjectUpdates(_STATE_DIR if _STATE_PATH is not None else None)
+
+
+def _keep_what_the_update_changes() -> None:
+    """At boot, before the migrated canvas or the upgraded catalog is written:
+    keep the live canvas's lines, and a copy of every stored project a load would
+    change, read from the files as the last version left them. The canvas is
+    already migrated when the browser asks for it, so nothing later could tell
+    the person. Best effort: a project still opens without its copy."""
+    owner = cli_graph.owner if isinstance(cli_graph.owner, str) else None
+    project_updates.note(owner, cli_graph.migration_notes_on_load)
+    if _STATE_PATH is None:
+        return
+    try:
+        catalog = project_store._read(upgrade=False) if project_store.path.exists() else {}
+        stored = {**(catalog.get("trash") or {}), **(catalog.get("projects") or {})}
+        live = stored.get(owner) if owner is not None else None
+        if _STATE_PATH.exists() and (live is not None or cli_graph.migration_notes_on_load):
+            # With no line too: a node only the browser had made is in the project alone.
+            state = json.loads(_STATE_PATH.read_text(encoding="utf-8"))
+            project_updates.keep_copy(owner, (live or {}).get("name"), with_live_canvas(live, state), state.get("paramsVersion"))
+        for project_id, project in stored.items():
+            if project_id != owner:
+                project_updates.keep_copy(project_id, project.get("name"), project.get("snapshot"), project.get("_paramsVersion"))
+    except Exception as exc:  # noqa: BLE001 - a copy that can't be made never stops the start
+        print(f"[projects] could not keep copies from before the update: {exc}", flush=True)
+
+
+if not _live_graph_load_failed:
+    _keep_what_the_update_changes()
+    # The upgraded params, the version marker and the owner, now, so the file
+    # matches what the canvas, agents and runs read, and the next boot doesn't
+    # count it as advanced again (services/saved_graph_upgrades.py).
+    if _STATE_PATH is not None and (cli_graph.owner is not OWNER_UNKNOWN or cli_graph.params_advanced_on_load):
+        cli_graph._maybe_persist()
 try:
     project_store.sweep_orphans()  # temporary files a crash left behind
 except Exception as exc:  # noqa: BLE001 - housekeeping at boot never stops it
     print(f"[projects] could not sweep temporary files: {exc}", flush=True)
 
-
-# What loading the live canvas changed that the person should know (a retired
-# node, a model that moved), by the project it belongs to. The canvas is already
-# migrated when they open that project, so the open says these, once.
-_boot_canvas_notes: dict[str, list[str]] = {}
-if isinstance(cli_graph.owner, str) and cli_graph.migration_notes_on_load:
-    _boot_canvas_notes[cli_graph.owner] = list(cli_graph.migration_notes_on_load)
 
 # Not after a failed state.json load: that boot already started from an empty
 # live graph, and nothing here should build on it.
@@ -2146,6 +2171,7 @@ def _adopt_run_canvases(new_project_id: str) -> None:
     execution_runs.adopt_canvas((None, canvas_undo_book.epoch(None)),
                                 (new_project_id, canvas_undo_book.epoch(new_project_id)))
     node_errors.adopt(None, new_project_id)
+    project_updates.adopt(None, new_project_id)
 
 
 _runs_told_moved: OrderedDict[str, None] = OrderedDict()
@@ -21256,16 +21282,16 @@ async def import_graph(body: dict[str, Any]) -> dict:
     raw_edges = _graph_ingress_items(body, "edges")
     # The canvas forwards the .nebula file's paramsVersion (0 for a file saved
     # before the marker existed), and an older file gets the one-time upgrades
-    # (services/saved_graph_upgrades.py) once its folded and retired nodes are
-    # on the nodes they became. A body without the key is a graph written now
+    # (services/saved_graph_upgrades.py) before its folded and retired nodes
+    # move to the nodes they became. A body without the key is a graph written now
     # (an agent or script), so its values are taken as set.
     try:
         version = request_version(body, None)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    raw_nodes, raw_edges, warnings, folded = _migrate_ingress(raw_nodes, raw_edges, reference_key="id")
     if version is not None:
         upgrade_flat_nodes(raw_nodes, version)
+    raw_nodes, raw_edges, warnings, folded = _migrate_ingress(raw_nodes, raw_edges, reference_key="id")
     # A graph file is saved data: its scenes are converted, never refused
     # (PR #198).
     port_reports: dict[str, dict[str, Any]] = {}
@@ -21349,6 +21375,7 @@ async def import_graph(body: dict[str, Any]) -> dict:
         # brought back. Here, with the commit, not after the sync's awaits: a
         # delete landing during the sync would name the old node's removal.
         node_removals.forget_project(_workspace_context()["activeProjectId"])
+        project_updates.note(importing_into, warnings)
     exported = await _broadcast_graph_sync(graph_replaced=True, edit=True, renumbered=renumbered,
                                           **({"dropped_ports": stray_ports} if stray_ports else {}))
     await _say_stray_ports(_stray_log_lines(port_reports))
@@ -21368,8 +21395,10 @@ async def import_graph(body: dict[str, Any]) -> dict:
         "edges": exported["edges"],
         # What loading changed that the person should know (a folded Krea
         # node's dropped job-output connections, a scene's shot output no
-        # shot owns and its connections).
+        # shot owns and its connections). `updateNotice`: the same for the
+        # person's canvas, kept until they close it.
         "warnings": warnings,
+        **_update_notice(importing_into),
     }
 
 
@@ -24027,6 +24056,7 @@ def _note_canvas_settled(settled: tuple[str, Any] | None) -> None:
         notice = project_store.restore_notice()
         if settled[0] == "filed":
             project, owner = settled[1]
+            project_updates.adopt(owner if isinstance(owner, str) else None, project["id"])
             copied = _copy_filings.get(project["id"])
             copy = copied is not None
             if copy and cli_graph.owner == project["id"]:
@@ -24657,8 +24687,35 @@ async def get_saved_project(project_id: str, view: str | None = None) -> dict[st
                                  secrets=_agent_key_secrets())
             if (source := _recovered_source(project, catalog)) is not None:
                 read.update(source)  # a recovered copy's source, as list_projects reads it
+            if (waiting := project_updates.waiting(project_id)) is not None:
+                # What the person's notice says, so an agent knows too. Reading it doesn't close it.
+                read["updateNotice"] = {"lines": waiting["lines"]}
             return read
-        return public_project(project)
+        return {**public_project(project), **_update_notice(project_id)}
+
+
+def _update_notice(project_id: str | None) -> dict[str, Any]:
+    """``updateNotice`` for an answer that loads a project on the person's
+    canvas: {id, lines, copy?} until they close it, or nothing. Not for an
+    agent (it reads ``warnings`` and view=agent). The person's token isn't asked
+    for: the page sends it on writes only (lib/backend.ts wantsPersonHeader),
+    and the load at start is a read."""
+    waiting = None if has_agent_marker(current_request_headers()) else project_updates.waiting(project_id)
+    return {"updateNotice": waiting} if waiting is not None else {}
+
+
+@app.post("/api/projects/{project_id}/update-notice/dismiss")
+async def dismiss_update_notice(project_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """The person closed the notice that says what an update changed in this
+    project (×): it isn't shown again. The person's only: an agent closing it
+    would keep them from reading that a node costs more now. ``dismissed`` is
+    false when ``id`` isn't the notice waiting (closed already, or a newer one)."""
+    if not _is_person_request():
+        raise _person_only_refusal("Only the person closes the notice about what an update changed.")
+    notice_id = body.get("id") if isinstance(body, dict) else None
+    if not isinstance(notice_id, str) or not notice_id:
+        raise HTTPException(status_code=400, detail="id must be the notice's id (GET /api/projects/{id} updateNotice.id)")
+    return {"dismissed": project_updates.dismiss(project_id, notice_id)}
 
 
 @app.get("/api/projects/{project_id}/size")
@@ -24786,8 +24843,9 @@ async def recover_project_copy(body: dict[str, Any]) -> dict[str, Any]:
         # A kept tab's wires arrive only here (design, PR #199): one the
         # server's rules refuse is left out and reported, never the whole save.
         dropped_wires: list[dict[str, Any]] = []
+        moved: list[str] = []
         snapshot, candidate = _stage_project_snapshot(snapshot_in, historical=historical, ingress=verdict,
-                                                      dropped_wires=dropped_wires)
+                                                      warnings=moved, dropped_wires=dropped_wires)
         # A recovered copy keeps only the placeholders the live graph has (never a tab's own).
         _live_pending_flags(snapshot["nodes"], cli_graph.nodes if catalog["activeProjectId"] == source["id"] else {})
         _refuse_agent_billing_in_project(
@@ -24843,6 +24901,7 @@ async def recover_project_copy(body: dict[str, Any]) -> dict[str, Any]:
                 exc.project_count = len(catalog["projects"]) - 1
                 exc.deletes = len(catalog["projects"]) - project_store_module.MAX_PROJECTS
             raise
+        project_updates.note(recovery_id, moved)
         result = {"project": public_project(project), "workspaceRevision": catalog["workspaceRevision"],
                   "renumbered": copy.deepcopy(renumbered), "droppedWires": copy.deepcopy(project["_recoveryDroppedWires"]),
                   "sourceName": _recovered_source_name(project)}
@@ -25410,6 +25469,7 @@ async def open_saved_project(project_id: str, body: dict[str, Any] | None = None
             warnings: list[str] = []
             dropped_ports: list[dict[str, Any]] = []
             stray_log: list[str] = []
+            project_updates.keep_copy(project_id, project["name"], project["snapshot"], project.get("_paramsVersion"))
             project["snapshot"], candidate = _stage_project_snapshot(project["snapshot"], historical=historical,
                                                                      warnings=warnings, ingress=verdict,
                                                                      size_checked=False, dropped_ports=dropped_ports,
@@ -25460,6 +25520,11 @@ async def open_saved_project(project_id: str, body: dict[str, Any] | None = None
         _note_canvas_settled(settled)
         _held_settled(hold)
         _note_project_switch(project_id, actor)
+        # What opening changed (a retired node, a folded Krea node's dropped
+        # job-output connections, a scene's shot output no shot owns): the
+        # snapshot is saved migrated, so nothing says it again. Whoever opened
+        # it, the person reads it (_update_notice).
+        project_updates.note(project_id, warnings)
     _renumber_node_records(project_id, renumbered)
     # The person's own reopen in place says nothing in the agents' activity
     # line (_say_project_switch is for a switch they didn't make).
@@ -25473,14 +25538,10 @@ async def open_saved_project(project_id: str, body: dict[str, Any] | None = None
     await _say_project_switch(start, project, created=False)
     await _say_stray_ports(stray_log)
     await _broadcast_projects_changed("opened", project_id)
-    # What opening changed that the person should know (a folded Krea node's
-    # dropped job-output connections, a scene's shot output no shot owns and
-    # its connections); the snapshot is saved migrated, so this is said once.
+    # `warnings`: what this open changed. `project.updateNotice` (the person's
+    # only): that and anything they haven't closed yet, from an earlier open or start.
     # `renumbered`: the nodes that got Nebula's ids at this open ({old: new}).
-    if actor is None:
-        # Said to the person, not to an agent that opens it first.
-        warnings = [*_boot_canvas_notes.pop(project_id, []), *warnings]
-    return {"project": public_project(project), "workspaceRevision": revision, "canvasRevision": _canvas_revision(),
+    return {"project": {**public_project(project), **_update_notice(project_id)}, "workspaceRevision": revision, "canvasRevision": _canvas_revision(),
             "warnings": warnings, "renumbered": copy.deepcopy(renumbered),
             "paramsVersion": PARAMS_VERSION}
 
@@ -25576,7 +25637,9 @@ def _save_project(project_id: str, body: dict[str, Any], *, ingress: _IngressVer
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
         refresh_metadata(project)
         project_store.commit(catalog)
-        result = {"project": public_project(project), "workspaceRevision": catalog["workspaceRevision"]}
+        # With the notice too: a tab that saves while it loads keeps this answer as the project.
+        result = {"project": {**public_project(project), **_update_notice(project_id)},
+                  "workspaceRevision": catalog["workspaceRevision"]}
         if "name" in body:
             # The name it had, so a rename can be undone (MCP rename_project).
             result["previousName"] = previous_name
@@ -26387,6 +26450,7 @@ def _purge_noted_assets(catalog: dict[str, Any]) -> dict[str, list[dict[str, Any
         if done:
             project_asset_purge.clear(catalog, done)
             project_store.commit(catalog)
+            project_updates.forget(set(done) - project_asset_purge.known_projects(catalog))
     except Exception as exc:  # noqa: BLE001 - retried by the next purge, listing or start
         logging.getLogger(__name__).warning("Files of projects deleted for good not removed yet: %s",
                                             type(exc).__name__)

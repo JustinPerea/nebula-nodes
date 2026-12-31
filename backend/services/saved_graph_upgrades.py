@@ -25,14 +25,12 @@ once per saved graph, and the graph records that it ran (``PARAMS_VERSION``):
   Create posts without it), ``PUT`` the same (missing = current: no bundle
   sends PUT).
 
-Order with ``services/retired_nodes.py``: the live graph's load, an import and
-a preset read move retired and folded nodes onto the node they became first,
-and these upgrades see the result. A stored project is upgraded when the
-catalog is read and migrated when it opens, so the other way round. Version 1
-and the Krea FLUX fold touch different nodes, so the order changes nothing
-today; a later rule for a node that is retired or folded must match it under
-both ids. Version 2 only fills in a model a node never stored, on nodes that
-are neither, so the order changes nothing there either.
+Order with ``services/retired_nodes.py``: these upgrades run first on every path
+(the live graph's load, an import, a preset read, and a stored project, which is
+upgraded when the catalog is read and migrated when it opens). Version 2 writes
+down the model a node ran on; when that model is shut down, the migration then
+moves it and tells the person. A migrated node never gets an old default: the
+one it had is gone.
 
 Run records are never rewritten: each one is what that run sent. The canvas
 stamps each new record with the version it was sent at (``paramsVersion`` on
@@ -78,9 +76,10 @@ the card shows what runs, and a 4,096 typed afterwards is kept.
 Version 2 (v0.2.1, 2026-12-31): the default model of several nodes moved to a
 newer one. A node that never stored its model ran on the old default (the CLI and
 agents save only what they set), so it gets that model written down
-(``PINNED_DEFAULTS``) and keeps making what it made. Only old defaults that still
-run are here. One that is shut down moves in retired_nodes.py instead, which also
-tells the person; moving it here would hide the change from that notice.
+(``PINNED_DEFAULTS``) and keeps making what it made. Old defaults that are shut
+down are here too: written down as they were, so retired_nodes.py moves the node to
+the maker's replacement and tells the person, instead of the node changing to the
+new default without a word.
 """
 from __future__ import annotations
 
@@ -99,15 +98,19 @@ OLD_MAX_TOKENS = 4096
 UPGRADED_MAX_TOKENS = 64_000
 
 # Version 2: definition id -> (param, the default it had before v0.2.1). Frozen, as
-# above. Seedance 1.5 Pro is off, so its node is written down as Seedance 1.0
-# Pro, where a saved 1.5 moves too.
+# above. Every node whose default model changed is here (a test compares them with
+# v0.2.0's defaults), including the ones whose old default is off.
 PINNED_DEFAULTS: dict[str, tuple[str, str]] = {
     "claude-chat": ("model", "claude-opus-5-5"),
     "gpt-4o-chat": ("model", "gpt-6.1-sol"),
     "nano-banana": ("model", "gemini-3.1-flash-image"),
     "recraft-v4-raster": ("model", "v4"),
     "wan-2-6-i2v": ("model", "2.6"),
-    "seedance-v1-5": ("model", "1.0"),
+    "seedance-v1-5": ("model", "1.5"),
+    "gemini-chat": ("model", "gemini-4-argon"),
+    "quiver-arrow-generate": ("model", "arrow-1.1"),
+    "quiver-arrow-vectorize": ("model", "arrow-1.1"),
+    "elevenlabs-stt": ("model_id", "scribe_v1"),
     "elevenlabs-tts": ("model_id", "eleven_multilingual_v2"),
     "elevenlabs-sfx": ("model_id", "eleven_text_to_sound_v2"),
     "elevenlabs-sts": ("model_id", "eleven_english_sts_v2"),
@@ -150,6 +153,11 @@ def upgrade_params(definition_id: Any, params: Any, version: int) -> dict[str, A
     return upgraded if upgraded != params else None
 
 
+def _params_of(node: dict[str, Any]) -> Any:
+    """A saved node's params. One saved with none ran on its defaults."""
+    return {} if node.get("params") is None else node["params"]
+
+
 def upgrade_flat_nodes(nodes: Iterable[Any], version: int) -> int:
     """Upgrade ``{definitionId, params}`` nodes in place (live graph, import
     bodies). Returns how many changed."""
@@ -157,7 +165,7 @@ def upgrade_flat_nodes(nodes: Iterable[Any], version: int) -> int:
     for node in nodes:
         if not isinstance(node, dict):
             continue
-        upgraded = upgrade_params(node.get("definitionId"), node.get("params"), version)
+        upgraded = upgrade_params(node.get("definitionId"), _params_of(node), version)
         if upgraded is not None:
             node["params"] = upgraded
             changed += 1
@@ -184,7 +192,7 @@ def upgrade_snapshot(snapshot: Any, version: int) -> int:
         data = node.get("data") if isinstance(node, dict) else None
         if not isinstance(data, dict):
             continue
-        upgraded = upgrade_params(data.get("definitionId"), data.get("params"), version)
+        upgraded = upgrade_params(data.get("definitionId"), _params_of(data), version)
         if upgraded is not None:
             data["params"] = upgraded
             changed += 1

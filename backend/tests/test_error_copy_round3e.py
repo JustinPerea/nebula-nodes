@@ -176,7 +176,8 @@ def test_two_batches_into_one_node_read_without_internal_words():
 def test_a_world_labs_node_after_a_batch_has_a_line():
     nodes = [_node("b1", "batch", {"items_text": "a\nb"}), _node("n1", "worldlabs-environment")]
     edges = [_edge("b1", "set", "n1", "prompt")]
-    [error] = [e for e in validate_graph(nodes, edges, {"WORLDLABS_API_KEY": "set"}) if "recovery-aware" in e.message]
+    # The nodes are retired, so a run is refused for that first; the guard's own words are read directly.
+    [error] = [e for e in engine._iterator_validation_errors(nodes, edges) if "recovery-aware" in e.message]
     assert error.message.startswith("World Labs recovery-aware operations cannot run inside an iterator.")
     assert _clean(error.person) == (
         "A World Labs node can’t run once for each item of a Batch or iterator. Give each World Labs run "

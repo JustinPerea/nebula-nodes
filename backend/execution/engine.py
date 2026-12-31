@@ -46,7 +46,7 @@ from services.port_contracts import (
 )
 from services.provider_capabilities import GEMINI_OMNI_EXTENSION_LINE, gemini_omni_capability_error
 from services.provider_operation_policy import bypasses_output_cache, operation_policy
-from services.retired_nodes import migrate_params
+from services.retired_nodes import migrate_params, retired_message, retired_run_line
 from services.worldlabs_capabilities import worldlabs_capability_gate
 from execution.error_classifier import classify_error
 from models.events import (
@@ -875,6 +875,16 @@ def validate_graph(
 ) -> list[ValidationErrorDetail]:
     """Every pre-call refusal of a run. ``name_of``: a node's name for the
     lines that name it (the canvas's label), else its type's name."""
+    # An old run started again from the history can hold a node Nebula no longer
+    # has: the canvas moved on, the record didn't. Nothing else about that run
+    # can be fixed, so this is all it says.
+    gone = [
+        ValidationErrorDetail(node_id=node.id, port_id="", message=message, person=retired_run_line(node.definition_id))
+        for node in nodes
+        if not _node_def_for(node.definition_id) and (message := retired_message(node.definition_id))
+    ]
+    if gone:
+        return gone
     errors: list[ValidationErrorDetail] = []
     # Each node's missing key (key names), for its one combined card line
     # (_combine_needs; design, PR #203).

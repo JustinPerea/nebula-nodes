@@ -35,9 +35,11 @@ Some nodes stay but lose a model option (``RETIRED_PARAMS``):
   Sunburst ("for workflows where editing precision matters most") on the edit
   node. Its sizes and qualities all exist on 2.5. ``gpt-image-1.5`` and
   ``gpt-image-1-mini`` followed on 2026-12-01 and move the same way.
-- Meshy no longer lists ``meshy-5`` (``ai_model`` enums in
-  https://docs.meshy.ai/openapi.yaml, checked 2026-10-14), so a saved Meshy
-  node on it moves to ``meshy-6``, "the previous generation".
+- Meshy retired ``meshy-5`` on 2026-10-10: "Switch to ``meshy-6-lite``, which
+  takes the same parameters at the same credit cost"
+  (https://docs.meshy.ai/en/api/changelog, read 2026-12-31). A saved Meshy node on
+  it moves there. ``meshy-6``, where it moved before v0.2.1, costs 20 credits a
+  mesh against 5.
 - Meshy retires ``model_type: lowpoly`` on 2026-10-30 ("after that date it
   returns an error. Use ``smart-topology`` (Meshy T2) instead"). From that date
   a saved lowpoly node moves to smart-topology. Smart topology makes triangles
@@ -94,13 +96,16 @@ itself, so a saved node's id moves to the public param (a value already there
 wins) and the copies are dropped.
 
 v0.2.1 (2026-12-31) added the shutdowns through March 15, 2027. A saved node
-keeps its maker and never moves to a dearer model without a new choice:
+keeps its maker. Some of the makers' own replacements cost more; the message the
+person reads says so, worked out from both prices for the node's settings
+(services/move_costs.py):
 
 - A node with a like-for-like replacement moves to it: LTX Video 2 to LTX 2.3,
   GPT Image 1.5 to GPT Image 2.5, and GPT Image 2 to GPT Image 2.5 from
   2027-02-10. Its connections move to the new port ids.
 - A node with none becomes a sticky note (``_note``) that says what happened
-  and what to use, with the prompt and the saved results it held: OpenAI TTS,
+  and what to use, with the prompt, settings, text, results and connections it
+  held (``_kept_in_note``): OpenAI TTS,
   World Labs, Luma Ray 2, Pika 2.2, HunyuanVideo and eleven Krea nodes.
 - A node that stays but loses a model moves in ``RETIRED_PARAMS``. The person
   is told when the project opens (``_param_notice``), since the title doesn't
@@ -108,9 +113,12 @@ keeps its maker and never moves to a dearer model without a new choice:
 """
 from __future__ import annotations
 
+import json
 import math
 from datetime import date
 from typing import Any, Callable, Iterable
+
+from services.move_costs import cost_sentence
 
 
 def _today() -> date:
@@ -159,22 +167,49 @@ def _from_sora_2(params: dict[str, Any]) -> dict[str, Any]:
     return migrated
 
 
+# Settings a note names in its own words; the rest use their saved key.
+_NOTE_NAMES = {
+    "instructions": "Voice instructions", "negative_prompt": "Negative prompt", "display_name": "World name",
+    "existing_world_id": "World ID", "resume_operation_id": "Operation ID",
+}
+
+
+def _key_name(key: str) -> str:
+    """A param key or port id as words: ``start_image`` and ``startImage`` are "Start image"."""
+    words = "".join(f" {char.lower()}" if char.isupper() else char for char in key).replace("_", " ").replace("-", " ")
+    words = " ".join(words.split())
+    return words[:1].upper() + words[1:]
+
+
+def _setting_text(value: Any) -> str:
+    """A saved setting as the note writes it; "" for one that was never set."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "On" if value else "Off"
+    text = value.strip() if isinstance(value, str) else (
+        json.dumps(value, ensure_ascii=False, default=str) if isinstance(value, (dict, list)) else str(value))
+    if text in ("[]", "{}"):
+        return ""
+    # A file saved inside the project as data would fill the note with its bytes.
+    return "a file saved inside the project" if "data:" in text and ";base64," in text else text
+
+
 def _retirement_note(message: str):
     """Params for the note a retired node becomes when nothing replaces it: what
-    happened, and the prompt typed on the node. ``migrate_graph`` adds the
-    node's saved results."""
+    happened, then every setting the node held. ``migrate_graph`` adds what the
+    node made and what it was connected to (``_kept_in_note``)."""
     def params(old: dict[str, Any]) -> dict[str, Any]:
         content = message
-        prompt = old.get("prompt")
-        if isinstance(prompt, str) and prompt.strip():
-            content += f"\n\nIts prompt was:\n{prompt.strip()}"
-        # Other words the person wrote, and the World Labs name and ids that find
-        # a world they paid for in Marble.
-        for key, name in (("instructions", "Voice instructions"), ("negative_prompt", "Negative prompt"),
-                          ("display_name", "World name"), ("existing_world_id", "World ID"),
-                          ("resume_operation_id", "Operation ID")):
-            if isinstance(old.get(key), str) and old[key].strip():
-                content += f"\n\n{name}: {old[key].strip()}"
+        if prompt := _setting_text(old.get("prompt")):
+            content += f"\n\nIts prompt was:\n{prompt}"
+        settings = [
+            f"{_NOTE_NAMES.get(key) or _key_name(key)}: {text}"
+            for key, value in old.items()
+            if isinstance(key, str) and key != "prompt" and not key.startswith("_") and (text := _setting_text(value))
+        ]
+        if settings:
+            content += "\n\nIts settings were:\n" + "\n".join(settings)
         return {"content": content, "color": "yellow"}
     return params
 
@@ -316,7 +351,7 @@ RETIRED: dict[str, dict[str, Any]] = {
             {"duration": "duration", "resolution": "resolution", "fps": "fps", "generate_audio": "generate_audio"},
             defaults={"duration": "6", "resolution": "1080p", "fps": "25", "generate_audio": True}),
         "reason": "fal removed LTX Video 2",
-        "notice": "It now runs LTX 2.3, which costs $0.08 a second at 1080p.",
+        "notice": "It now runs LTX 2.3.",
         "inputs": {"image": "image", "prompt": "prompt"},
         "outputs": {"video": "video"},
     },
@@ -496,7 +531,10 @@ MESHY_SMART_TOPOLOGY_MAX_POLYCOUNT = 15000
 def _meshy_params(params: dict[str, Any], *, geometry: bool = True) -> dict[str, Any]:
     migrated = dict(params)
     if migrated.get("ai_model") == "meshy-5":
-        migrated["ai_model"] = "meshy-6"
+        migrated["ai_model"] = "meshy-6-lite"
+        # Its textures are 2K only (handlers/meshy.py), and the run would stop on this.
+        if migrated.get("hd_texture"):
+            migrated["hd_texture"] = False
     if geometry and migrated.get("ai_model") == "meshy-7":
         migrated["ai_model"] = "meshy-7.1"
     if migrated.get("ai_model") == "meshy-6" and _today() >= MESHY_6_SHUTDOWN:
@@ -568,6 +606,31 @@ _GEMINI_CHAT_MODELS = {
 }
 
 
+# The lowest and the middle Thinking Level of the models a Gemini 2.5 node moves
+# to (handlers/google_gemini.py GEMINI_CHAT_THINKING_LEVELS; a test compares them).
+_GEMINI_LOWEST_THINKING = {"gemini-3.8-flash": "low", "gemini-3.5-flash-lite": "minimal"}
+_GEMINI_DEFAULT_THINKING = "medium"
+
+
+def _gemini_chat_params(params: dict[str, Any]) -> dict[str, Any]:
+    """Gemini 2.5 takes a thinking budget in tokens, where 0 is off. Its
+    replacements take a level and can't turn thinking off, and thinking is billed
+    as output. So a node with no thinking set gets the lowest level: a budget of 0,
+    or none, with Thinking Level empty or at its default, which the handler never
+    sent to a 2.5 model. A node with a budget keeps thinking, at the middle level."""
+    migrated = _model_now(_GEMINI_CHAT_MODELS)(params)
+    lowest = _GEMINI_LOWEST_THINKING.get(migrated["model"]) if migrated is not params else None
+    if lowest is None:
+        return migrated
+    budget, level = migrated.pop("thinkingBudget", None), migrated.get("thinkingLevel")
+    off = budget in (None, "") or str(budget).strip() in ("0", "0.0")
+    if level in (None, "", _GEMINI_DEFAULT_THINKING):
+        migrated["thinkingLevel"] = lowest if off else _GEMINI_DEFAULT_THINKING
+    elif level == "minimal":
+        migrated["thinkingLevel"] = lowest
+    return migrated
+
+
 def _model_now(models: dict[str, str], key: str = "model"):
     """Move a saved value whose model is already off to its replacement."""
     def fix(params: dict[str, Any]) -> dict[str, Any]:
@@ -597,7 +660,9 @@ RETIRED_PARAMS: dict[str, Any] = {
     "seedance-v1-5": _seedance_1_params,
     "quiver-arrow-generate": _quiver_params,
     "quiver-arrow-vectorize": _quiver_params,
-    "gemini-chat": _model_now(_GEMINI_CHAT_MODELS),
+    "gemini-chat": _gemini_chat_params,
+    # MiniMax's 2.3 Fast makes video from an image only, so this text node never ran on it.
+    "minimax-t2v": _model_now({"MiniMax-Hailuo-2.3-Fast": "MiniMax-Hailuo-2.3"}),
     "gemini-embeddings": _model_now({"gemini-embedding-2-preview": "gemini-embedding-2"}),
     "elevenlabs-stt": _model_now({"scribe_v1": "scribe_v3"}, "model_id"),
     "elevenlabs-music": _param_after(date(2027, 1, 31), "model_id", {"music_v1": "music_v2_5"}),
@@ -654,7 +719,7 @@ def default_until(shutdown: date, old: str, new: str) -> str:
 
 # -- folded nodes (MERGED) ------------------------------------------------------
 
-# node_route.PROVIDER_PARAM; spelled out so this module imports nothing.
+# node_route.PROVIDER_PARAM; spelled out so this module imports only move_costs.
 PROVIDER_PARAM = "_provider"
 MERGED_ROUTE = "krea"
 # The old Krea handler's billing mode when a node saved none
@@ -772,7 +837,15 @@ def migrate_node(
     if retired is None:
         return definition_id, migrate_params(definition_id, params), label
     custom = label if isinstance(label, str) and label.strip() and label.strip() != retired["displayName"] else None
-    return retired["replacement"], retired["params"](dict(params or {})), custom or retired["label"]
+    moved = retired["params"](dict(params or {}))
+    return retired["replacement"], moved, custom or _retired_label(retired, moved)
+
+
+def _retired_label(retired: dict[str, Any], moved: dict[str, Any]) -> str:
+    """The title a replaced node takes. Sora 2 Pro lands on Veo 3.1, not Fast."""
+    if moved.get("model") == "veo-3.1-generate-001":
+        return retired["label"].replace("Veo 3.1 Fast", "Veo 3.1")
+    return retired["label"]
 
 
 # Names for the values a param fix moves, for the line the person reads when a
@@ -798,25 +871,37 @@ _MODEL_NAMES = {
     "meshy-5": "Meshy 5", "meshy-6": "Meshy 6", "meshy-7": "Meshy 7", "meshy-7.1": "Meshy 7.1",
     "latest": "Meshy’s latest model",
     "gemini-2.5-flash-image": "Nano Banana (2.5 Flash)", "gemini-3.1-flash-lite-image": "Nano Banana 2 Lite",
+    "meshy-6-lite": "Meshy 6 Lite", "lowpoly": "Low Poly", "smart-topology": "Smart Topology",
     "1.5": "Seedance 1.5 Pro", "1.0": "Seedance 1.0 Pro",
+    "veo-3.0-generate-001": "Veo 3", "veo-3.0-fast-generate-001": "Veo 3 Fast", "veo-2.0-generate-001": "Veo 2",
+    "veo-3.1-generate-001": "Veo 3.1", "veo-3.1-fast-generate-001": "Veo 3.1 Fast",
+    "gen3a_turbo": "Gen-3 Alpha Turbo", "gen4_turbo": "Gen-4 Turbo", "veo3": "Veo 3", "veo3.1": "Veo 3.1",
+    "gen4_aleph": "Gen-4 Aleph", "aleph2": "Aleph 2.0",
+    "MiniMax-Hailuo-2.3-Fast": "Hailuo 2.3 Fast", "MiniMax-Hailuo-2.3": "Hailuo 2.3",
 }
-_MODEL_KEYS = ("model", "model_id", "ai_model")
-# What else the person should know about a move, by node id and old model.
+_MODEL_KEYS = ("model", "model_id", "ai_model", "model_type")
+# What else changes in a move, by node id and old model. Cost never goes here:
+# services/move_costs.py works it out.
 _MOVE_DETAILS = {
-    ("gpt-4o-chat", "gpt-4.1-nano"): "Its output costs slightly more.",
-    # $1.50 / $7.50 per 1M tokens from January 1, 2027 (Gemini API pricing) against
-    # $1.25 / $10 (Google Cloud's Gemini pricing), both read 2026-12-31.
-    ("gemini-chat", "gemini-2.5-pro"): "Its input costs slightly more and its output costs less.",
-    # OpenAI no longer publishes a Mini price, and has no current image model below Flare.
-    **{(node_id, "gpt-image-1-mini"): "It may cost more per image."
-       for node_id in ("gpt-image-1-generate", "gpt-image-1-edit")},
-    # Arrow 1.x billed fixed credits; "Arrow 2 uses measured token pricing" (quiver.ai
-    # changelog, read 2026-12-31), and 2.5 keeps Arrow 2's rates.
-    **{(node_id, model): "Quiver bills it by tokens instead of fixed credits, so a run may cost more or less."
-       for node_id in ("quiver-arrow-generate", "quiver-arrow-vectorize") for model in _QUIVER_MODELS},
-    ("seedance-v1-5", "1.5"): ("Seedance 1.0 Pro makes video without sound. "
-                      "Pick Seedance 2.0 Mini in “Model” for sound; it costs more."),
+    ("seedance-v1-5", "1.5"): "Seedance 1.0 Pro makes video without sound. For sound, pick Seedance 2.0 Mini in “Model”.",
 }
+# Why a node moved, where its old model is still on sale but can't run on it.
+_MOVE_REASONS = {
+    ("minimax-t2v", "MiniMax-Hailuo-2.3-Fast"): "Hailuo 2.3 Fast only makes video from an image",
+}
+
+
+def _thinking_detail(before: dict[str, Any], after: dict[str, Any]) -> str | None:
+    """What a moved Gemini 2.5 node's thinking became (``_gemini_chat_params``)."""
+    model, level = after.get("model"), after.get("thinkingLevel")
+    if before.get("model") not in ("gemini-2.5-pro", "gemini-2.5-flash") or model not in _MODEL_NAMES:
+        return None
+    if level == _GEMINI_LOWEST_THINKING.get(model):
+        return (f"{_MODEL_NAMES[model]} can’t turn thinking off, so “Thinking Level” is on {str(level).title()}, "
+                "its lowest. Thinking is billed as output.")
+    if "thinkingBudget" in before and "thinkingBudget" not in after and before["thinkingBudget"] not in (None, ""):
+        return f"Its thinking budget became “Thinking Level”: {str(level).title()}."
+    return None
 
 
 def _param_notice(definition_id: Any, params: Any) -> str | None:
@@ -829,10 +914,27 @@ def _param_notice(definition_id: Any, params: Any) -> str | None:
         before, after = params.get(key), migrated.get(key)
         if not isinstance(before, str) or before == after or before not in _MODEL_NAMES or after not in _MODEL_NAMES:
             continue
-        line = f"now uses {_MODEL_NAMES[after]}, because {_MODEL_NAMES[before]} is no longer available."
-        detail = _MOVE_DETAILS.get((definition_id, before))
-        return f"{line} {detail}" if detail else line
+        return " ".join(filter(None, (
+            f"now uses {_MODEL_NAMES[after]}, because "
+            + _MOVE_REASONS.get((definition_id, before), f"{_MODEL_NAMES[before]} is no longer available") + ".",
+            _MOVE_DETAILS.get((definition_id, before)),
+            "Its textures are now 2K." if params.get("hd_texture") and migrated.get("hd_texture") is False else None,
+            cost_sentence(definition_id, before, params, migrated),
+            _thinking_detail(params, migrated),
+        )))
     return None
+
+
+def _retired_notice(definition_id: str, retired: dict[str, Any], params: Any) -> str:
+    """What happened to a node retired whole, and what it costs now."""
+    if retired["replacement"] == "sticky-note":
+        return (f"{retired['reason']}. This node is now a note that lists what it held, "
+                "and its connections were removed.")
+    before = params if isinstance(params, dict) else {}
+    moved = retired["params"](dict(before))
+    cost = cost_sentence(definition_id, None, before, moved)
+    return " ".join(filter(None, (
+        f"{retired['reason']}.", retired.get("notice") or f"It is now {_retired_label(retired, moved)}.", cost)))
 
 
 def _notice_lines(notices: list[tuple[str, str]]) -> list[str]:
@@ -844,27 +946,34 @@ def _notice_lines(notices: list[tuple[str, str]]) -> list[str]:
     lines = []
     for what, names in grouped.items():
         shown = names if len(names) <= 3 else [*names[:3], f"{len(names) - 3} more"]
+        if len(names) > 1:
+            what = what.replace("This node is now a note", "Each is now a note")
         who = shown[0] if len(shown) == 1 else f"{', '.join(shown[:-1])} and {shown[-1]}"
         lines.append(f"{who}: {what}" if not what.startswith("now ") or len(names) == 1 else f"{who}: each {what}")
     return lines
 
 
-# How many saved results a retired node's note lists.
-_NOTE_RESULTS = 20
+# How many saved files and links a retired node's note lists before it counts the rest.
+_NOTE_RESULTS = 200
 
 
-def _saved_results(outputs: Any) -> list[str]:
-    """The files and links a retired node had made, for its note: every string
-    in its saved outputs that is a web address or a file path."""
-    found: list[str] = []
+def _saved_output(outputs: Any) -> tuple[list[str], list[str]]:
+    """What a retired node had made, for its note: (files and links, texts). A
+    string that is a web address or a file path is a result; any other string in
+    a port's ``value`` is text it wrote."""
+    results: list[str] = []
+    texts: list[str] = []
 
     def walk(value: Any, depth: int = 0) -> None:
-        if len(found) >= _NOTE_RESULTS or depth > 6:
+        if depth > 12:
             return
         if isinstance(value, str):
             text = value.strip()
-            if text.startswith(("http://", "https://", "/")) and "\n" not in text and len(text) <= 2048 and text not in found:
-                found.append(text)
+            if text.startswith(("http://", "https://", "/")) and "\n" not in text and " " not in text[:8]:
+                if text not in results:
+                    results.append(text)
+            elif text and depth <= 2 and not text.startswith("data:") and text not in texts:
+                texts.append(text)
         elif isinstance(value, dict):
             for item in value.values():
                 walk(item, depth + 1)
@@ -872,8 +981,43 @@ def _saved_results(outputs: Any) -> list[str]:
             for item in value:
                 walk(item, depth + 1)
 
-    walk(outputs)
-    return found
+    for port in outputs.values() if isinstance(outputs, dict) else []:
+        walk(port.get("value") if isinstance(port, dict) and "value" in port else port)
+    return results, texts
+
+
+def _connections(ref: str, edges: list[Any], names: dict[str, str]) -> list[str]:
+    """Each connection a node had, as its own port and the other node's name and
+    port, inputs first."""
+    into, out = [], []
+    for edge in edges:
+        if not isinstance(edge, dict):
+            continue
+        source, target = str(edge.get("source")), str(edge.get("target"))
+        source_port, target_port = (_key_name(str(edge.get(handle) or "")) for handle in ("sourceHandle", "targetHandle"))
+        if target == ref:
+            into.append(f"{target_port or 'Input'}: from “{names.get(source, source)}” ({source_port or 'Output'})")
+        if source == ref:
+            out.append(f"{source_port or 'Output'}: to “{names.get(target, target)}” ({target_port or 'Input'})")
+    return into + out
+
+
+def _kept_in_note(content: str, node: dict[str, Any], ref: str, edges: list[Any], names: dict[str, str]) -> str:
+    """A retired node's note with what the node made and was connected to added.
+    The canvas shows neither once it is a note."""
+    world_id = _saved_world_id(node.get("outputs"))
+    if world_id and world_id not in content:
+        content += f"\n\nWorld ID: {world_id}"
+    if connections := _connections(ref, edges, names):
+        content += "\n\nIt was connected to:\n" + "\n".join(connections)
+    results, texts = _saved_output(node.get("outputs"))
+    if texts := [text for text in texts if text != world_id]:  # the note names the world's id
+        content += "\n\nText it made:\n" + "\n\n".join(texts)
+    if results:
+        content += "\n\nSaved results:\n" + "\n".join(results[:_NOTE_RESULTS])
+        if len(results) > _NOTE_RESULTS:
+            content += f"\nand {len(results) - _NOTE_RESULTS} more, which are not listed here"
+    return content
 
 
 def _saved_world_id(outputs: Any) -> str | None:
@@ -909,23 +1053,23 @@ def _migrate_retired_graph(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
     """``migrate_graph``'s retired nodes (``RETIRED``): each becomes its
     replacement with its connections on the new port ids. One with no
-    replacement becomes a sticky note that keeps its prompt and lists its saved
-    results; a note has no ports, so its connections go. Every retired node and
+    replacement becomes a sticky note that lists what it held (``_kept_in_note``);
+    a note has no ports, so its connections go. Every retired node and
     every node on a retired model gets a line."""
     retiring: dict[str, dict[str, Any]] = {}
+    names: dict[str, str] = {}
     notices: list[tuple[str, str]] = []
     for node in nodes:
         if not isinstance(node, dict):
             continue
         ref, label = str(node.get(key)), node.get("label")
         retired = _retired_entry(node.get("definitionId"))
-        name = label.strip() if isinstance(label, str) and label.strip() else (retired or {}).get("displayName") or ref
+        name = label.strip() if isinstance(label, str) and label.strip() else (
+            (retired or {}).get("displayName") or _key_name(str(node.get("definitionId") or "")) or ref)
+        names[ref] = name
         if retired is not None:
             retiring[ref] = retired
-            notices.append((name, f"{retired['reason']}. " + (
-                "This node is now a note, and its connections were removed."
-                if retired["replacement"] == "sticky-note"
-                else retired.get("notice") or f"It is now {retired['label']}.")))
+            notices.append((name, _retired_notice(node["definitionId"], retired, node.get("params"))))
         elif what := _param_notice(node.get("definitionId"), node.get("params")):
             notices.append((name, what))
     if not retiring:
@@ -959,11 +1103,7 @@ def _migrate_retired_graph(
         definition_id, params, label = migrate_node(str(node["definitionId"]), params, node.get("label"))
         migrated = {**node, "definitionId": definition_id, "params": params, "label": label}
         if retired["replacement"] == "sticky-note":
-            world_id = _saved_world_id(node.get("outputs"))
-            if world_id and world_id not in params["content"]:
-                params["content"] += f"\n\nWorld ID: {world_id}"
-            if results := _saved_results(node.get("outputs")):
-                params["content"] += "\n\nSaved results:\n" + "\n".join(results)
+            params["content"] = _kept_in_note(params["content"], node, str(node.get(key)), edges, names)
             if "outputs" in node:
                 migrated["outputs"] = {}
         elif isinstance(node.get("outputs"), dict) and "outputs" in retired:
@@ -1122,6 +1262,19 @@ def _free_spot(x: float, y: float, occupied: list[tuple[float, float]]) -> tuple
         if abs(y - oy) < _NODE_H:
             y = start + math.ceil((oy + _NODE_H - start) / _STEP) * _STEP
     return x, y
+
+
+def retired_run_line(definition_id: str) -> str | None:
+    """What a person reads when they start an old run again and it used a node
+    that is gone. The run's record is never rewritten, so it can't run."""
+    entry = folded_entry(definition_id) or _retired_entry(definition_id)
+    if entry is None:
+        return None
+    name = entry["displayName"].split(" (sunsets")[0]
+    line = f"This run used {name}, which is no longer available, so it can’t be run again."
+    if retired_to_note(definition_id):
+        return f"{line} Use {entry['use']} instead."
+    return f"{line} Run the node on the canvas instead."
 
 
 def retired_message(definition_id: str) -> str | None:
