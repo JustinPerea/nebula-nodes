@@ -4018,8 +4018,9 @@ def _normalize_cli_graph_output_refs() -> None:
         cli_graph._maybe_persist()
 
 
-def _normalize_execute_nodes(nodes: list[GraphNode], edges: list[GraphEdge]) -> list[GraphNode]:
-    """Normalize request-scoped nodes before validation/execution."""
+def _normalize_execute_nodes(nodes: list[GraphNode], edges: Sequence[GraphEdge] = ()) -> list[GraphNode]:
+    """Normalize request-scoped nodes before validation/execution. Pass the
+    request's edges: where a retired model moves can depend on what is connected."""
     normalized: list[GraphNode] = []
     ports = wired_ports((edge.target, edge.target_handle) for edge in edges)
     for node in nodes:

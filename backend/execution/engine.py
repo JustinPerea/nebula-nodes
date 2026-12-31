@@ -1090,7 +1090,7 @@ NodeHandler = Callable[
 ]
 
 
-def _with_current_params(node: GraphNode, wired: Iterable[str]) -> GraphNode:
+def _with_current_params(node: GraphNode, wired: Iterable[str] = ()) -> GraphNode:
     params = migrate_params(node.definition_id, node.params, wired)
     return node if params == node.params else node.model_copy(update={"params": params})
 

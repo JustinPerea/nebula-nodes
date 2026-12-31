@@ -95,8 +95,8 @@ def route_calls(monkeypatch):
         calls.append(("run", None))
         return capture()
 
-    def normalized(nodes):
-        result = normalize(nodes)
+    def normalized(*args):
+        result = normalize(*args)
         calls.append(("params", [copy.deepcopy(node.params) for node in result]))
         return result
 
@@ -470,3 +470,26 @@ def test_boot_without_a_catalog_writes_none(tmp_path):
     root = _write_state(tmp_path, None, _state(marked=False))
     _boot(tmp_path)
     assert not (root / "projects" / "catalog.json").exists()
+
+
+# --------------------------------------------------------------------------
+# A run's connections reach the upgrade of its nodes
+# --------------------------------------------------------------------------
+
+@pytest.mark.parametrize(("end_image", "model"), [(False, "1.0-fast"), (True, "1.0")])
+@pytest.mark.parametrize("path", ["/api/execute", "/api/execute-node", "/api/cinema/generate-shot"])
+def test_a_run_counts_a_silent_seedance_nodes_end_image(
+        workspace, route_calls, no_provider_calls, path, end_image, model):
+    """Seedance 1.0 Pro Fast takes no end image, so the node's connections decide where 1.5 Pro goes."""
+    client, *_ = workspace
+    nodes = [{"id": "n1", "definitionId": "image-input", "params": {}, "outputs": {}},
+             {"id": "n2", "definitionId": "seedance-v1-5", "params": {"model": "1.5", "generate_audio": False},
+              "outputs": {}}]
+    edges = [{"id": f"e-{port}", "source": "n1", "sourceHandle": "image", "target": "n2", "targetHandle": port}
+             for port in (["image", "end_image"] if end_image else ["image"])]
+    target = {"/api/execute": {}, "/api/execute-node": {"targetNodeId": "n2"},
+              "/api/cinema/generate-shot": {"nodeId": "n2", "shotId": "s1", "seed": 1, "variations": 1}}[path]
+    client.post(path, json={"nodes": nodes, "edges": edges, "runId": "run-seedance", **target})
+    [sent] = [params for kind, params in route_calls if kind == "params"]
+    assert sent[1]["model"] == model
+    assert no_provider_calls == []
