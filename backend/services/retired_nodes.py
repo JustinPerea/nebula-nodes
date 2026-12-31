@@ -182,12 +182,23 @@ def _key_name(key: str) -> str:
     return words[:1].upper() + words[1:]
 
 
+def _without_secrets(value: Any) -> Any:
+    """A setting without the entries inside it that are named like a key, or private."""
+    if isinstance(value, dict):
+        return {key: _without_secrets(item) for key, item in value.items()
+                if not is_secret_key(str(key)) and not str(key).startswith("_")}
+    if isinstance(value, list):
+        return [_without_secrets(item) for item in value]
+    return value
+
+
 def _setting_text(value: Any) -> str:
     """A saved setting as the note writes it; "" for one that was never set."""
     if value is None:
         return ""
     if isinstance(value, bool):
         return "On" if value else "Off"
+    value = _without_secrets(value)
     text = value.strip() if isinstance(value, str) else (
         json.dumps(value, ensure_ascii=False, default=str) if isinstance(value, (dict, list)) else str(value))
     if text in ("[]", "{}"):

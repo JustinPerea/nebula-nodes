@@ -462,3 +462,32 @@ def test_agents_dont_read_a_notes_results_or_the_signed_part_of_its_links() -> N
     agent = _safe_value(note["params"], key="params")["content"]
     assert "https://a.example/in.png" in agent and "sig=" not in agent
     assert "a caption" not in agent and "v.mp4" not in agent
+
+
+@pytest.mark.parametrize("link", [
+    "https://a.example/it's.png?sig=S1", "https://a.example/in.png?name='x'&sig=S1", 'https://a.example/in.png?q="x"&sig=S1',
+    "HTTPS://a.example/in.png?sig=S1", "https://a.example/<b>.png?sig=S1", "https://a.example/in.png#sig=S1",
+])
+def test_every_way_an_agent_reads_a_note_trims_its_links(link: str) -> None:
+    from services import canvas_events
+    from services.selection_context import _safe_value, safe_param
+
+    [note], _, _ = retired_nodes.migrate_graph([{
+        "id": "n1", "definitionId": "luma-ray2-i2v", "params": {"image_url": link, "extra": [link, link]},
+        "outputs": {"video": {"type": "Video", "value": "https://a.example/v.mp4"}}}], [])
+    params = note["params"]
+    assert link in params["content"]
+    moved = {**params, "content": params["content"] + " edited"}
+    for text in (_safe_value(params, key="params")["content"], safe_param(params, "content"),
+                 canvas_events.param_changes(params, moved)["values"]["content"],
+                 canvas_events.param_changes({}, params)["values"]["content"]):
+        assert "a.example/" in text and "S1" not in text and "v.mp4" not in text
+
+
+def test_a_note_leaves_out_a_key_inside_a_setting() -> None:
+    [note], _, _ = retired_nodes.migrate_graph([{"id": "n1", "definitionId": "luma-ray2-i2v", "params": {
+        "request": {"size": "wide", "headers": {"Authorization": "S1"}, "parts": [{"api_key": "S2", "name": "kept"}], "_x": "S3"},
+        "only": {"token": "S4"}}}], [])
+    content = note["params"]["content"]
+    assert "wide" in content and "kept" in content
+    assert not any(secret in content for secret in ("S1", "S2", "S3", "S4"))

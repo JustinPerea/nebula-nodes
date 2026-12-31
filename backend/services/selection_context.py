@@ -27,9 +27,12 @@ _SECRET_KEY_RE = re.compile(
 # the node held as text for the person. Agents read outputs as available or not and
 # links without their query (it can be a signature), so the same goes for the note.
 RETIRED_NOTE = "_retiredNote"
+_UNSET: Any = object()
 NOTE_TEXTS = "\n\nText it made:\n"
 NOTE_RESULTS = "\n\nSaved results:\n"
-_LINK_QUERY = re.compile(r"(https?://[^\s?#\"'<>]+)[?#][^\s\"'<>]*")
+# To the next space, so a quote inside a link can't end it early. The end of a word
+# that touches the link can go with it.
+_LINK_QUERY = re.compile(r"(https?://[^\s?#]*)[?#]\S*", re.IGNORECASE)
 
 
 def _retired_note_text(content: str) -> str:
@@ -46,6 +49,16 @@ def is_secret_key(key: str) -> bool:
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def safe_param(params: Any, key: str, value: Any = _UNSET) -> Any:
+    """``_safe_value`` for one param shown apart from the rest: ``params`` is the
+    node it is on (or was, for a new ``value``), which says whether it is a note."""
+    params = params if isinstance(params, dict) else {}
+    value = params.get(key) if value is _UNSET else value
+    if key == "content" and params.get(RETIRED_NOTE) and isinstance(value, str):
+        value = _retired_note_text(value)
+    return _safe_value(value, key=key)
 
 
 def _safe_value(value: Any, *, key: str = "", depth: int = 0) -> Any:
