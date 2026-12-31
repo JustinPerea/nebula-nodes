@@ -30,9 +30,10 @@ RETIRED_NOTE = "_retiredNote"
 _UNSET: Any = object()
 NOTE_TEXTS = "\n\nText it made:\n"
 NOTE_RESULTS = "\n\nSaved results:\n"
-# To the next space, so a quote inside a link can't end it early. The end of a word
-# that touches the link can go with it.
-_LINK_QUERY = re.compile(r"(https?://[^\s?#]*)[?#]\S*", re.IGNORECASE)
+# To the end of the line, so a space or quote inside a link can't end it early
+# (retired_nodes._setting_text keeps each link on one line). Words after a link on
+# the same line can go with it.
+_LINK_QUERY = re.compile(r"(https?://[^?#\n]*)[?#].*", re.IGNORECASE)
 
 
 def _retired_note_text(content: str) -> str:

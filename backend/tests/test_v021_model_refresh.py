@@ -467,6 +467,7 @@ def test_agents_dont_read_a_notes_results_or_the_signed_part_of_its_links() -> N
 @pytest.mark.parametrize("link", [
     "https://a.example/it's.png?sig=S1", "https://a.example/in.png?name='x'&sig=S1", 'https://a.example/in.png?q="x"&sig=S1',
     "HTTPS://a.example/in.png?sig=S1", "https://a.example/<b>.png?sig=S1", "https://a.example/in.png#sig=S1",
+    "https://a.example/my photo.png?sig=S1", "https://a.example/in.png?name=my photo&sig=S1", "https://a.example/in.png?a=b\n&sig=S1",
 ])
 def test_every_way_an_agent_reads_a_note_trims_its_links(link: str) -> None:
     from services import canvas_events
@@ -476,7 +477,7 @@ def test_every_way_an_agent_reads_a_note_trims_its_links(link: str) -> None:
         "id": "n1", "definitionId": "luma-ray2-i2v", "params": {"image_url": link, "extra": [link, link]},
         "outputs": {"video": {"type": "Video", "value": "https://a.example/v.mp4"}}}], [])
     params = note["params"]
-    assert link in params["content"]
+    assert link.replace("\n", "%0A") in params["content"]
     moved = {**params, "content": params["content"] + " edited"}
     for text in (_safe_value(params, key="params")["content"], safe_param(params, "content"),
                  canvas_events.param_changes(params, moved)["values"]["content"],

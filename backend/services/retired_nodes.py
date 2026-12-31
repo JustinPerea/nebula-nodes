@@ -201,6 +201,8 @@ def _setting_text(value: Any) -> str:
     value = _without_secrets(value)
     text = value.strip() if isinstance(value, str) else (
         json.dumps(value, ensure_ascii=False, default=str) if isinstance(value, (dict, list)) else str(value))
+    if text.lower().startswith(("http://", "https://")):
+        text = text.replace("\n", "%0A")  # one line, so an agent's copy can drop its query whole
     if text in ("[]", "{}"):
         return ""
     # A file saved inside the project as data would fill the note with its bytes.
