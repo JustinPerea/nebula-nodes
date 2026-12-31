@@ -8,11 +8,14 @@ answer. They are written here, per project, before the changed canvas is, and
 every way the person's tab loads a project carries them (main._update_notice)
 until the person closes the notice. A restart keeps them.
 
-Beside the lines is the path of a copy of the project from before its first such
-change. It is a graph file (``.nebula``) that Load graph opens, written once per
-project and never again, holding the snapshot exactly as it was stored. Loading
-it in this version makes the same moves again; it keeps what a note can't,
-such as the connections. It is deleted when the project is deleted for good.
+Beside the lines is the path of a copy of the project from just before that
+change. It is a graph file (``.nebula``) that Load canvas opens, holding the
+snapshot exactly as it was stored, and nothing writes over it. A later change
+(another model's shutdown date) gets a copy of its own, unless the project is
+still the one the last copy holds. Loading a copy in this version makes the same
+moves again; it keeps what a note can't, such as the connections. A project keeps
+its first copy and the newest ones (``COPIES_PER_PROJECT``), and any an open notice
+names. They are all deleted when the project is deleted for good.
 
 One small JSON file in the state dir, and the copies in
 ``projects/before-update/``. Both are private like the other state files. With no
@@ -36,7 +39,20 @@ from services.saved_graph_upgrades import stored_version, upgrade_flat_nodes
 FILE_VERSION = 1
 GRAPH_FILE_VERSION = 3  # frontend/src/lib/graphFile.ts
 COPIES_FOLDER = Path("projects") / "before-update"
+COPIES_PER_PROJECT = 5  # each can be as large as a project (16 MB)
 _SAFE_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
+# "<project>.nebula", then "<project>.2.nebula" and so on: an id has no dot.
+_COPY_NAME = re.compile(r"([A-Za-z0-9_-]{1,128})(?:\.([1-9][0-9]*))?\.nebula")
+
+# What the notice says about the copies, before their paths. Loading a file replaces
+# the canvas it is loaded on, so it says to use a new project (unsavedEditsCopy.ts).
+_HOW_TO_OPEN = ("To look at it, make a new project first. Then open {what} there with “Load canvas” under “Canvas actions”. "
+                "Loading it here would replace this project’s canvas. Nebula makes the same changes to the copy you open.")
+ONE_COPY = "Nebula kept a copy of this project from just before the change. " + _HOW_TO_OPEN.format(what="this file")
+MORE_COPIES = ("Nebula kept a copy of this project from just before each change, oldest first. "
+               + _HOW_TO_OPEN.format(what="one of these files"))
+NO_COPY = "Nebula couldn’t save a copy of this project from before the change. Check that your disk has free space."
+A_COPY_MISSING = "Nebula couldn’t save a copy from before one of the changes. Check that your disk has free space."
 
 
 def _key(project_id: str | None) -> str:
@@ -81,7 +97,11 @@ class ProjectUpdates:
             return {}
         projects = raw.get("projects") if isinstance(raw, dict) else None
         return {
-            str(project_id): {"id": entry["id"], "lines": [line for line in entry["lines"] if isinstance(line, str)]}
+            str(project_id): {
+                "id": entry["id"], "lines": [line for line in entry["lines"] if isinstance(line, str)],
+                "copies": [name for name in entry.get("copies") or [] if isinstance(name, str) and _COPY_NAME.fullmatch(name)],
+                "copyFailed": entry.get("copyFailed") is True,
+            }
             for project_id, entry in (projects.items() if isinstance(projects, dict) else ())
             if isinstance(entry, dict) and isinstance(entry.get("id"), str) and isinstance(entry.get("lines"), list)
         }
@@ -95,23 +115,39 @@ class ProjectUpdates:
             # The person still reads them until the backend stops.
             print(f"[project_updates] could not save {self._path}: {exc}", flush=True)
 
-    def note(self, project_id: str | None, lines: Iterable[str]) -> None:
-        """Add what changed to what the person hasn't read yet. New lines give
-        the notice a new id, so closing an older one can't hide them."""
-        held = self._entries.get(_key(project_id), {"lines": []})["lines"]
-        added = [line for line in dict.fromkeys(lines) if line not in held]
-        if added:
-            self._entries[_key(project_id)] = {"id": uuid4().hex, "lines": [*held, *added]}
-            self._save()
+    def note(self, project_id: str | None, lines: Iterable[str], copy: str | bool | None = None) -> None:
+        """Add what changed to what the person hasn't read yet, with ``keep_copy``'s
+        answer for this change. New lines give the notice a new id, so closing an
+        older one can't hide them."""
+        self._add(project_id, lines, [copy] if isinstance(copy, str) else [], failed=copy is False)
+
+    def _add(self, project_id: str | None, lines: Iterable[str], copies: list[str], *, failed: bool) -> None:
+        lines = list(dict.fromkeys(lines))
+        held = self._entries.get(_key(project_id), {"lines": [], "copies": [], "copyFailed": False})
+        added = [line for line in lines if line not in held["lines"]]
+        new_copies = [name for name in copies if name not in held["copies"]]
+        if not lines or not (added or new_copies):
+            return
+        self._entries[_key(project_id)] = {
+            "id": uuid4().hex, "lines": [*held["lines"], *added], "copies": [*held["copies"], *new_copies],
+            "copyFailed": held["copyFailed"] or failed,
+        }
+        self._save()
 
     def waiting(self, project_id: str | None) -> dict[str, Any] | None:
-        """{id, lines, copy?}: what the person hasn't closed yet, or None.
-        ``copy`` is the path of the project from before the change."""
+        """{id, lines, copies?, copyNote?}: what the person hasn't closed yet, or
+        None. ``copies`` are the paths of the project from before each change, and
+        ``copyNote`` is how to open them, or that one couldn't be saved."""
         entry = self._entries.get(_key(project_id))
         if entry is None:
             return None
-        path = self.copy_of(project_id)
-        return {**copy.deepcopy(entry), **({"copy": str(path)} if path else {})}
+        paths = [str(path) for name in entry["copies"]
+                 if self._copies is not None and (path := self._copies / name).is_file()]
+        words = [MORE_COPIES if len(paths) > 1 else ONE_COPY] if paths else []
+        if entry["copyFailed"]:
+            words.append(A_COPY_MISSING if paths else NO_COPY)
+        return {"id": entry["id"], "lines": list(entry["lines"]), **({"copies": paths} if paths else {}),
+                **({"copyNote": " ".join(words)} if words else {})}
 
     def dismiss(self, project_id: str | None, notice_id: str) -> bool:
         """The person closed notice ``notice_id``. False when it isn't the one waiting."""
@@ -123,32 +159,67 @@ class ProjectUpdates:
 
     # -- the copies --------------------------------------------------------------
 
-    def _copy_path(self, project_id: str | None) -> Path | None:
-        name = _key(project_id) or "canvas"
-        return self._copies / f"{name}.nebula" if self._copies is not None and _SAFE_ID.fullmatch(name) else None
+    def sweep(self) -> None:
+        """At start, before any copy is written: delete the temporary files a crash left."""
+        for path in self._copies.glob(".*.tmp") if self._copies is not None else ():
+            try:
+                path.unlink()
+            except OSError as exc:
+                print(f"[project_updates] could not delete {path}: {exc}", flush=True)
 
-    def copy_of(self, project_id: str | None) -> Path | None:
-        path = self._copy_path(project_id)
-        return path if path is not None and path.is_file() else None
+    def copies_of(self, project_id: str | None) -> list[Path]:
+        """This project's copies, oldest first."""
+        key = _key(project_id) or "canvas"
+        if self._copies is None or not self._copies.is_dir():
+            return []
+        found = [(int(match[2] or 1), path) for path in self._copies.iterdir()
+                 if (match := _COPY_NAME.fullmatch(path.name)) and match[1] == key and path.is_file()]
+        return [path for _, path in sorted(found)]
 
-    def keep_copy(self, project_id: str | None, name: Any, snapshot: Any, params_version: Any) -> None:
-        """Keep ``snapshot`` as it is, if loading it would move or retire a node
-        and no copy of this project exists yet. Best effort: a full disk is
-        printed, and the project still opens."""
-        path = self._copy_path(project_id)
-        if path is None or path.exists() or not changes_on_load(snapshot, stored_version(params_version)):
-            return
-        document = {
-            **snapshot,
-            "version": GRAPH_FILE_VERSION,
-            "paramsVersion": stored_version(params_version),
-            "name": name.strip() if isinstance(name, str) and name.strip() else "Canvas",
-            "createdAt": datetime.now(timezone.utc).isoformat(),
-        }
+    def _next_copy(self, project_id: str | None) -> Path | None:
+        key = _key(project_id) or "canvas"
+        if self._copies is None or not _SAFE_ID.fullmatch(key):
+            return None
+        held = self.copies_of(project_id)
+        number = int(_COPY_NAME.fullmatch(held[-1].name)[2] or 1) + 1 if held else 1
+        return self._copies / (f"{key}.{number}.nebula" if number > 1 else f"{key}.nebula")
+
+    def keep_copy(self, project_id: str | None, name: Any, snapshot: Any, params_version: Any) -> str | bool | None:
+        """Keep ``snapshot`` as it is, if loading it would move or retire a node.
+        Returns the copy's file name (the last one's, when the project hasn't
+        changed since it was made), None when there is nothing to keep, or False
+        when it couldn't be saved. The project still opens."""
+        version = stored_version(params_version)
+        path = self._next_copy(project_id)
+        if path is None or not changes_on_load(snapshot, version):
+            return None
         try:
-            _write_private(path, json.dumps(document, ensure_ascii=False))
+            held = self.copies_of(project_id)
+            if held and _holds(held[-1], snapshot, version):
+                return held[-1].name
+            _write_private(path, json.dumps({
+                **snapshot,
+                "version": GRAPH_FILE_VERSION,
+                "paramsVersion": version,
+                "name": name.strip() if isinstance(name, str) and name.strip() else "Canvas",
+                "createdAt": datetime.now(timezone.utc).isoformat(),
+            }, ensure_ascii=False))
         except (OSError, TypeError, ValueError) as exc:
             print(f"[project_updates] could not keep a copy of project {_key(project_id) or '(unfiled)'}: {exc}", flush=True)
+            return False
+        self._trim([*held, path])
+        return path.name
+
+    def _trim(self, copies: list[Path]) -> None:
+        """Past the limit, the oldest go: never the first (from before Nebula
+        changed anything), the one just made, or one an open notice names."""
+        named = {name for entry in self._entries.values() for name in entry["copies"]}
+        spare = [path for path in copies[1:-1] if path.name not in named]
+        for path in spare[:max(0, len(copies) - COPIES_PER_PROJECT)]:
+            try:
+                path.unlink()
+            except OSError as exc:
+                print(f"[project_updates] could not delete {path}: {exc}", flush=True)
 
     # -- projects coming and going -------------------------------------------------
 
@@ -157,30 +228,59 @@ class ProjectUpdates:
         if _key(old) == new:
             return
         entry = self._entries.pop(_key(old), None)
-        path, target = self.copy_of(old), self._copy_path(new)
-        if path is not None and target is not None and not target.exists():
+        moved: dict[str, str] = {}
+        for path in self.copies_of(old):
+            target = self._next_copy(new)
+            if target is None:
+                break
             try:
                 os.replace(path, target)
+                moved[path.name] = target.name
             except OSError as exc:
                 print(f"[project_updates] could not move {path}: {exc}", flush=True)
         if entry is not None:
+            self._add(new, entry["lines"], [moved.get(name, name) for name in entry["copies"]], failed=entry["copyFailed"])
             self._save()
-            self.note(new, entry["lines"])
 
     def forget(self, project_ids: Iterable[str]) -> set[str]:
-        """These projects were deleted for good. Returns the ones whose copy
-        couldn't be deleted, to try again."""
+        """These projects were deleted for good. Returns the ones with a copy
+        that couldn't be deleted, to try again."""
         left: set[str] = set()
-        for project_id in project_ids:
+        for project_id in filter(None, project_ids):
             if self._entries.pop(_key(project_id), None) is not None:
                 self._save()
-            if project_id and (path := self.copy_of(project_id)) is not None:
+            for path in self.copies_of(project_id):
                 try:
                     path.unlink()
                 except OSError as exc:
                     print(f"[project_updates] could not delete {path}: {exc}", flush=True)
                     left.add(project_id)
         return left
+
+
+def _content(snapshot: Any, version: int) -> tuple[list[Any], list[Any]]:
+    """A snapshot's nodes and connections with their settings brought to this
+    version, so a stored project compares equal before and after that upgrade."""
+    snapshot = snapshot if isinstance(snapshot, dict) else {}
+    nodes = []
+    for node in snapshot.get("nodes") or []:
+        data = node.get("data") if isinstance(node, dict) and isinstance(node.get("data"), dict) else {}
+        flat = {"definitionId": data.get("definitionId"), "params": copy.deepcopy(data.get("params"))}
+        upgrade_flat_nodes([flat], version)
+        nodes.append([node.get("id"), node.get("position"), data.get("label"), data.get("outputs"), flat]
+                     if isinstance(node, dict) else node)
+    edges = [[edge.get(key) for key in ("source", "sourceHandle", "target", "targetHandle")] if isinstance(edge, dict) else edge
+             for edge in snapshot.get("edges") or []]
+    return nodes, edges
+
+
+def _holds(path: Path, snapshot: Any, version: int) -> bool:
+    """Whether the copy at ``path`` is this same project, not one from before later edits."""
+    try:
+        kept = json.loads(path.read_text(encoding="utf-8"))
+        return _content(kept, stored_version(kept.get("paramsVersion"))) == _content(snapshot, version)
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def changes_on_load(snapshot: Any, version: int) -> bool:

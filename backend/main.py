@@ -882,9 +882,11 @@ def _keep_what_the_update_changes() -> None:
     already migrated when the browser asks for it, so nothing later could tell
     the person. Best effort: a project still opens without its copy."""
     owner = cli_graph.owner if isinstance(cli_graph.owner, str) else None
-    project_updates.note(owner, cli_graph.migration_notes_on_load)
     if _STATE_PATH is None:
+        project_updates.note(owner, cli_graph.migration_notes_on_load)
         return
+    project_updates.sweep()
+    own_copy: str | bool | None = False  # until the canvas's own copy is settled
     try:
         catalog = project_store._read(upgrade=False) if project_store.path.exists() else {}
         stored = {**(catalog.get("trash") or {}), **(catalog.get("projects") or {})}
@@ -892,12 +894,13 @@ def _keep_what_the_update_changes() -> None:
         if _STATE_PATH.exists() and (live is not None or cli_graph.migration_notes_on_load):
             # With no line too: a node only the browser had made is in the project alone.
             state = json.loads(_STATE_PATH.read_text(encoding="utf-8"))
-            project_updates.keep_copy(owner, (live or {}).get("name"), with_live_canvas(live, state), state.get("paramsVersion"))
+            own_copy = project_updates.keep_copy(owner, (live or {}).get("name"), with_live_canvas(live, state), state.get("paramsVersion"))
         for project_id, project in stored.items():
             if project_id != owner:
                 project_updates.keep_copy(project_id, project.get("name"), project.get("snapshot"), project.get("_paramsVersion"))
     except Exception as exc:  # noqa: BLE001 - a copy that can't be made never stops the start
         print(f"[projects] could not keep copies from before the update: {exc}", flush=True)
+    project_updates.note(owner, cli_graph.migration_notes_on_load, own_copy)
 
 
 if not _live_graph_load_failed:
@@ -24696,7 +24699,7 @@ async def get_saved_project(project_id: str, view: str | None = None) -> dict[st
 
 def _update_notice(project_id: str | None) -> dict[str, Any]:
     """``updateNotice`` for an answer that loads a project on the person's
-    canvas: {id, lines, copy?} until they close it, or nothing. Not for an
+    canvas: {id, lines, copies?, copyNote?} until they close it, or nothing. Not for an
     agent (it reads ``warnings`` and view=agent). The person's token isn't asked
     for: the page sends it on writes only (lib/backend.ts wantsPersonHeader),
     and the load at start is a read."""
@@ -25469,7 +25472,7 @@ async def open_saved_project(project_id: str, body: dict[str, Any] | None = None
             warnings: list[str] = []
             dropped_ports: list[dict[str, Any]] = []
             stray_log: list[str] = []
-            project_updates.keep_copy(project_id, project["name"], project["snapshot"], project.get("_paramsVersion"))
+            kept_copy = project_updates.keep_copy(project_id, project["name"], project["snapshot"], project.get("_paramsVersion"))
             project["snapshot"], candidate = _stage_project_snapshot(project["snapshot"], historical=historical,
                                                                      warnings=warnings, ingress=verdict,
                                                                      size_checked=False, dropped_ports=dropped_ports,
@@ -25524,7 +25527,7 @@ async def open_saved_project(project_id: str, body: dict[str, Any] | None = None
         # job-output connections, a scene's shot output no shot owns): the
         # snapshot is saved migrated, so nothing says it again. Whoever opened
         # it, the person reads it (_update_notice).
-        project_updates.note(project_id, warnings)
+        project_updates.note(project_id, warnings, kept_copy)
     _renumber_node_records(project_id, renumbered)
     # The person's own reopen in place says nothing in the agents' activity
     # line (_say_project_switch is for a switch they didn't make).

@@ -109,6 +109,16 @@ def _seconds(value: Any) -> float | None:
         return None
 
 
+def fal_sentence(move: Mapping[str, Any], before: Mapping[str, Any]) -> str | None:
+    """What the move costs on a fal key, where fal charges differently from the
+    maker. The saved node doesn't say which key it runs on, so the line names it."""
+    fal = move.get("onFal")
+    if fal is None or any(before.get(key) == value for key, value in fal["unless"].items()):
+        return None
+    now, was = _pair((fal["after"],) * 2, (fal["before"],) * 2)
+    return f"With a fal key, a {fal['of']} costs more: {now} instead of {was}."
+
+
 def cost_sentence(
     definition_id: str, old: str | None, before: Mapping[str, Any], after: Mapping[str, Any],
 ) -> str | None:
@@ -123,7 +133,7 @@ def cost_sentence(
         changed = {meter: _verdict((price, price), (move["after"][meter],) * 2)
                    for meter, price in move["before"].items()}
         if "more" not in changed.values():
-            return f"It may cost more, because {why}." if why else None
+            return f"It may cost more, because {why}." if why else fal_sentence(move, before)
         parts = []
         for meter, price in move["before"].items():
             now = move["after"][meter]

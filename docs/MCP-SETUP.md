@@ -4945,8 +4945,10 @@ Only the person closes the notice (`POST /api/projects/catalog-restore/dismiss
 When a newer Nebula moves a node to another model, or turns a retired node into
 a note, the person sees a notice in that project until they close it.
 `get_project` returns the same lines as `updateNotice.lines`, and `open_project`
-and `load_graph_file` return them as `warnings`. Reading them doesn't close the
-notice. Only the person closes it (`POST /api/projects/{id}/update-notice/dismiss
+and `load_graph_file` return them as `warnings`. The person's notice also gives
+the paths of the copies Nebula kept from just before each change, or says that one
+couldn't be saved; an agent's read leaves that out. Reading the lines doesn't close
+the notice. Only the person closes it (`POST /api/projects/{id}/update-notice/dismiss
 {id}`; an agent gets 403).
 
 ### Recently deleted

@@ -832,7 +832,17 @@
    "sources": ["https://docs.meshy.ai/api/pricing.md", "https://docs.meshy.ai/api/deprecations.md", "https://docs.meshy.ai/en/api/changelog"]
   },
   {
-   "nodes": ["meshy-text-to-3d", "meshy-image-to-3d", "meshy-multi-image-to-3d"],
+   "nodes": ["meshy-text-to-3d", "meshy-image-to-3d"],
+   "from": "meshy-6",
+   "to": "latest",
+   "unit": "credits",
+   "before": {"untextured": 20, "textured": 30},
+   "after": {"untextured": 20, "textured": 30},
+   "onFal": {"before": 0.8, "after": 1.2, "of": "textured model", "unless": {"should_texture": false, "mode": "preview"}},
+   "sources": ["https://docs.meshy.ai/api/pricing.md", "https://docs.meshy.ai/api/deprecations.md", "https://docs.meshy.ai/en/api/changelog", "https://fal.ai/models/fal-ai/meshy/v6/text-to-3d", "https://fal.ai/models/meshy/v7.5/text-to-3d"]
+  },
+  {
+   "nodes": ["meshy-multi-image-to-3d"],
    "from": "meshy-6",
    "to": "latest",
    "unit": "credits",

@@ -348,7 +348,7 @@ def test_the_copy_from_before_an_update_goes_even_while_other_files_wait(ws, per
     monkeypatch.setattr(main_module, "project_updates", updates)
     catalog = {"projects": {}, "trash": {}, PENDING: [pid]}
     monkeypatch.setattr(main_module.project_store, "commit", lambda _catalog: None)
-    copy = updates._copy_path(pid)
+    copy = updates._next_copy(pid)
     copy.parent.mkdir(parents=True)
     copy.write_text("{}")
     # Another store can't finish: the project stays listed, the copy goes now.

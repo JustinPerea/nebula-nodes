@@ -88,6 +88,8 @@ def test_a_dearer_move_says_so():
             line = retired_nodes._param_notice(node, before)
             if isinstance(move["before"], dict):
                 more = any(move["after"][meter] > price for meter, price in move["before"].items()) or "why" in move
+                fal = move.get("onFal")
+                more = more or bool(fal) and not any(before.get(k) == v for k, v in fal["unless"].items())
             else:
                 was = _rate(move["before"], {**move.get("defaults", {}), **before})
                 now = _rate(move["after"], {**move.get("defaults", {}), **retired_nodes.migrate_params(node, before)})
@@ -154,6 +156,8 @@ def test_the_new_prices_match_the_price_table():
 
 @pytest.mark.parametrize("node, params, words", [
     ("seedance-v1-5", {"model": "1.5", "generate_audio": False}, "It costs more: $0.051 to $0.056 a second instead of $0.026."),
+    ("meshy-image-to-3d", {"ai_model": "meshy-6"}, "With a fal key, a textured model costs more: $1.20 instead of $0.80."),
+    ("meshy-text-to-3d", {"ai_model": "meshy-6", "mode": "full"}, "With a fal key, a textured model costs more: $1.20 instead of $0.80."),
     ("seedance-v1-5", {"model": "1.5"}, "It may cost more: $0.051 to $0.056 a second instead of $0.052."),
     ("runway-video", {"model": "veo3"}, "It costs more: each clip is now 6 seconds instead of 5."),
     ("gemini-chat", {"model": "gemini-4-argon"}, "It may cost more, because it can use more thinking tokens, which are billed as output."),
@@ -161,3 +165,17 @@ def test_the_new_prices_match_the_price_table():
 ])
 def test_the_words(node, params, words):
     assert words in retired_nodes._param_notice(node, params)
+
+
+@pytest.mark.parametrize("node, params", [
+    ("meshy-image-to-3d", {"should_texture": False}), ("meshy-text-to-3d", {"mode": "preview"}), ("meshy-multi-image-to-3d", {}),
+])
+def test_a_meshy_6_node_that_costs_the_same_on_fal_has_no_price_line(node, params):
+    assert "$" not in retired_nodes._param_notice(node, {"ai_model": "meshy-6", **params})
+
+
+def test_a_meshy_6_node_says_the_price_from_the_day_it_moves(monkeypatch):
+    monkeypatch.setattr(retired_nodes, "_today", lambda: date(2027, 1, 27))
+    assert retired_nodes._param_notice("meshy-text-to-3d", {"ai_model": "meshy-6"}) is None
+    monkeypatch.setattr(retired_nodes, "_today", lambda: date(2027, 1, 28))
+    assert "$1.20 instead of $0.80" in retired_nodes._param_notice("meshy-text-to-3d", {"ai_model": "meshy-6"})

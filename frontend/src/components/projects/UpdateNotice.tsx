@@ -18,6 +18,9 @@ function dismiss(): void {
  * been made while nobody was looking (at startup, or when an agent opened the
  * project), so it stays until the person closes it.
  *
+ * Where the copies from before the change are, and how to open one, comes from
+ * the backend with their paths (project_updates.py).
+ *
  * The list scrolls inside the notice, so a project with many old nodes doesn't
  * cover the canvas.
  */
@@ -25,18 +28,13 @@ export function UpdateNotice() {
   const notice = useProjectStore((state) => (state.activeProject ? state.updateNotice : null)) ?? null;
   const leave = useLeave(notice);
   if (!leave.shown) return null;
-  const { id, lines, copy } = leave.shown;
+  const { id, lines, copies, copyNote } = leave.shown;
   return (
     <div key={id} className="canvas-undo-notice update-notice" role="status" aria-live="polite" {...leave.props}>
       <div className="update-notice__body">
         <strong>Nebula changed this project</strong>
         <ul tabIndex={0} aria-label="What changed">{lines.map((line) => <li key={line}>{line}</li>)}</ul>
-        {copy && (
-          <p>
-            A copy from before the change is at <code>{copy}</code>. To see it, use Load graph. Opening it in this
-            version of Nebula makes the same changes to the opened copy.
-          </p>
-        )}
+        {copyNote && <p>{copyNote}{copies?.map((path) => <code key={path}>{path}</code>)}</p>}
       </div>
       <button type="button" className="canvas-undo-notice__close" aria-label="Dismiss" onClick={dismiss}>×</button>
     </div>

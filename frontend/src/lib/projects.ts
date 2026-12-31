@@ -50,7 +50,7 @@ export interface ProjectSnapshot {
 }
 /** What an update changed in a project, until the person closes it (backend
  * services/project_updates.py). `copy`: the path of the project from before. */
-export interface UpdateNotice { id: string; lines: string[]; copy?: string }
+export interface UpdateNotice { id: string; lines: string[]; copies?: string[]; copyNote?: string }
 export interface SavedProject extends ProjectSummary { snapshot: ProjectSnapshot; updateNotice?: UpdateNotice }
 export interface TrashedProject extends ProjectSummary {
   deletedAt: string; purgeAt: string; deletedBy?: { kind: string; name: string };

@@ -115,7 +115,7 @@ function moveGeminiThinking(params: Record<string, unknown>, lowest: string): vo
   const off = Number(params.thinkingBudget ?? 0) === 0;
   delete params.thinkingBudget;
   const level = params.thinkingLevel || 'medium';
-  params.thinkingLevel = level === 'minimal' || (off && level === 'medium') ? lowest : level;
+  params.thinkingLevel = off || level === 'minimal' ? lowest : level;
 }
 
 function isOldMaxTokens(value: unknown): boolean {

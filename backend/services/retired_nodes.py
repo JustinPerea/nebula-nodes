@@ -627,22 +627,29 @@ _GEMINI_LOWEST_THINKING = {"gemini-3.8-flash": "low", "gemini-3.5-flash-lite": "
 _GEMINI_DEFAULT_THINKING = "medium"
 
 
+def _no_thinking_budget(budget: Any) -> bool:
+    try:
+        return budget is None or float(str(budget).strip() or 0) == 0
+    except ValueError:
+        return False
+
+
 def _gemini_chat_params(params: dict[str, Any]) -> dict[str, Any]:
     """Gemini 2.5 takes a thinking budget in tokens, where 0 is off. Its
     replacements take a level and can't turn thinking off, and thinking is billed
-    as output. So a node with no thinking set gets the lowest level: a budget of 0,
-    or none, with Thinking Level empty or at its default, which the handler never
-    sent to a 2.5 model. A node with a budget keeps thinking, at the middle level."""
+    as output. So a node with a budget of 0, or none, gets the lowest level,
+    whatever Thinking Level it holds: that setting is hidden on a 2.5 model and was
+    never sent to one, so a level there is left over from another model. A node with
+    a budget keeps thinking, at its own level or the middle one."""
     migrated = _model_now(_GEMINI_CHAT_MODELS)(params)
     lowest = _GEMINI_LOWEST_THINKING.get(migrated["model"]) if migrated is not params else None
     if lowest is None:
         return migrated
     budget, level = migrated.pop("thinkingBudget", None), migrated.get("thinkingLevel")
-    off = budget in (None, "") or str(budget).strip() in ("0", "0.0")
-    if level in (None, "", _GEMINI_DEFAULT_THINKING):
-        migrated["thinkingLevel"] = lowest if off else _GEMINI_DEFAULT_THINKING
-    elif level == "minimal":
+    if _no_thinking_budget(budget) or level == "minimal":
         migrated["thinkingLevel"] = lowest
+    elif level in (None, ""):
+        migrated["thinkingLevel"] = _GEMINI_DEFAULT_THINKING
     return migrated
 
 

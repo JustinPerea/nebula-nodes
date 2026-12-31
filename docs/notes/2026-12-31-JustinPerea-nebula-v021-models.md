@@ -26,7 +26,8 @@ Vendor pages were read on December 31, 2026. The page behind each price is in
   the run starts, as in v0.2.0.
 - A row the vendor page didn't confirm was left alone.
 - A saved Gemini chat node with thinking off or unset gets the lowest level its
-  new model allows. Gemini 3.8 Flash and 3.5 Flash-Lite can't turn thinking off,
+  new model allows, even if another model's level is still stored on the node.
+  Gemini 3.8 Flash and 3.5 Flash-Lite can't turn thinking off,
   and the message says so.
 
 ## Moves that can cost more
@@ -54,7 +55,7 @@ from an archived copy or a dated listing, named in `move_prices.json`.
 | Gemini 4 Argon | Gemini 4 Carbon | can use more thinking tokens |
 | Gemini 2.5 Flash TTS, from January 30, 2027 | Gemini 3.8 Flash TTS | $1.00 in and $18 audio per 1M tokens instead of $0.50 and $10 |
 | Quiver Arrow 1, 1.1 and 1.1 Max | Arrow 2.5 | billed by tokens instead of fixed credits |
-| Meshy 6 on a fal key, from January 28, 2027 | Meshy 7.5 | $1.20 textured instead of $0.80; the node's own text says so, since the saved node doesn't change |
+| Meshy 6 on a fal key, from January 28, 2027 | Meshy 7.5 | $1.20 textured instead of $0.80 |
 
 ## Retired nodes
 
@@ -89,12 +90,24 @@ from an archived copy or a dated listing, named in `move_prices.json`.
 - Agents read such a note without its text and file results, and its links without
   their query, as they read any other node. A setting named like a key or
   password isn't written to the note.
-- Before a project's first change, Nebula saves an untouched copy in
-  `projects/before-update/<id>.nebula` in its state folder. The message gives the
-  path. Load graph opens the copy, but this version makes the same changes to it,
-  so the full original is only readable in the file or in v0.2.0. The copy is
-  written once per project, and deleted when the project is deleted for good. If
-  the file can't be deleted then, Nebula tries again later.
+- Before Nebula changes a project, it saves an untouched copy in
+  `projects/before-update/` in its state folder: `<id>.nebula`, then
+  `<id>.2.nebula` and so on for later changes, such as a model that shuts down in
+  January. A project that hasn't changed since its last copy isn't copied again.
+- The message gives each copy's path. Load canvas replaces the open canvas, so the
+  message says to make a new project first and load the copy there. This version
+  makes the same changes to the copy it loads, so the full original is only
+  readable in the file or in v0.2.0.
+- Nebula keeps up to five copies per project: the first one and the newest. It
+  never removes one that an open message names, so there can be more for a while.
+  They are all deleted when the project is deleted for good. If a file can't be
+  deleted then, Nebula tries again later.
+- If a copy can't be saved, for example on a full disk, the project still opens
+  and the message says there is no copy. A temporary file left by a crash is
+  deleted at the next start.
+- From January 28, 2027, a node saved with Meshy 6 gets a message with fal's new
+  price for a textured model. A Meshy node saved with another choice, such as
+  Latest, gets no message; its own text gives the price.
 - An old World Labs run that Nebula was still protecting (an unfinished run, or an
   existing World ID on the node) keeps blocking a switch to another project, as in
   v0.2.0, until the person chooses Forget ID in Run history. The note keeps the ID.

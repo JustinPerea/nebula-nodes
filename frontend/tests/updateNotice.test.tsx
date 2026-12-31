@@ -32,7 +32,8 @@ import { useGraphStore } from '../src/store/graphStore';
 import { UpdateNotice } from '../src/components/projects/UpdateNotice';
 
 const NOTICE: Notice = {
-  id: 'notice-1', copy: '/state/projects/before-update/p1.nebula',
+  id: 'notice-1', copies: ['/state/projects/before-update/p1.nebula', '/state/projects/before-update/p1.2.nebula'],
+  copyNote: 'Make a new project first, then open the copy there.',
   lines: ['“Harbor”: now uses Seedance 1.0 Pro, because Seedance 1.5 Pro is no longer available. It may cost more.',
     '“OpenAI TTS”: is now a note.'],
 };
@@ -116,10 +117,24 @@ describe('the notice', () => {
     render(<UpdateNotice />);
   };
 
-  it('lists each change and says where the copy from before is', () => {
+  it('lists each change, and says how to open the copies from before and where each is', () => {
     show();
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(NOTICE.lines);
-    expect(screen.getByRole('status').textContent).toContain(NOTICE.copy);
+    const text = screen.getByRole('status').textContent!;
+    for (const part of [NOTICE.copyNote!, ...NOTICE.copies!]) expect(text).toContain(part);
+  });
+
+  it('says so when no copy could be saved', () => {
+    useProjectStore.setState({ activeProject: project('p1'),
+      updateNotice: { id: 'n', lines: ['one'], copyNote: 'Nebula couldn’t save a copy.' } });
+    render(<UpdateNotice />);
+    expect(screen.getByRole('status').textContent).toContain('Nebula couldn’t save a copy.');
+  });
+
+  it('says nothing about a copy when there is none to name', () => {
+    useProjectStore.setState({ activeProject: project('p1'), updateNotice: { id: 'n', lines: ['one'] } });
+    const { container } = render(<UpdateNotice />);
+    expect(container.querySelector('p')).toBeNull();
   });
 
   it('stays up until the person closes it, then tells the backend', () => {
