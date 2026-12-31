@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import ipaddress
 
+import httpx
 import pytest
-import respx
 from fastapi.testclient import TestClient
 
 from services import public_url
@@ -37,22 +37,76 @@ async def test_non_public_or_non_https_media_urls_are_refused(dns, url):
 
 @pytest.mark.asyncio
 async def test_redirects_are_checked_hop_by_hop(dns):
-    with respx.mock(assert_all_called=False) as router:
-        router.get("https://media.example.test/a.png").respond(302, headers={"location": "https://internal.example.test/secret"})
-        internal = router.get("https://internal.example.test/secret").respond(200, content=b"secret")
-        with pytest.raises(RuntimeError, match="will not fetch"):
-            await public_url.fetch_public_media("https://media.example.test/a.png", label="Krea", max_bytes=1000)
-        assert not internal.called
+    requests = []
+
+    def resolver(host, _port):
+        return next(iter(dns[host]))
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(
+            302, headers={"location": "https://internal.example.test/secret"})
+
+    with pytest.raises(RuntimeError, match="will not fetch"):
+        await public_url.fetch_public_media(
+            "https://media.example.test/a.png",
+            label="Krea",
+            max_bytes=1000,
+            _resolver=resolver,
+            _transport=httpx.MockTransport(handler),
+        )
+    assert len(requests) == 1
+    assert requests[0].url.host == "93.184.216.34"
 
 
 @pytest.mark.asyncio
 async def test_public_media_is_fetched_without_credentials_and_size_capped(dns):
-    with respx.mock as router:
-        route = router.get("https://media.example.test/a.png").respond(200, content=b"x" * 10, headers={"content-type": "image/png"})
-        assert await public_url.fetch_public_media("https://media.example.test/a.png", label="Krea", max_bytes=100) == (b"x" * 10, "image/png")
-        assert "authorization" not in route.calls[0].request.headers
-        with pytest.raises(RuntimeError, match="larger than"):
-            await public_url.fetch_public_media("https://media.example.test/a.png", label="Krea", max_bytes=5)
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(200, content=b"x" * 10, headers={"content-type": "image/png"})
+
+    kwargs = {
+        "_resolver": lambda host, port: next(iter(dns[host])),
+        "_transport": httpx.MockTransport(handler),
+    }
+    assert await public_url.fetch_public_media(
+        "https://media.example.test/a.png", label="Krea", max_bytes=100, **kwargs,
+    ) == (b"x" * 10, "image/png")
+    assert requests[0].url.host == "93.184.216.34"
+    assert requests[0].headers["host"] == "media.example.test"
+    assert requests[0].extensions["sni_hostname"] == "media.example.test"
+    assert "authorization" not in requests[0].headers
+    with pytest.raises(RuntimeError, match="larger than"):
+        await public_url.fetch_public_media(
+            "https://media.example.test/a.png", label="Krea", max_bytes=5, **kwargs)
+
+
+@pytest.mark.asyncio
+async def test_fetch_uses_one_validated_ip_even_if_dns_would_rebind():
+    resolutions = iter([
+        ipaddress.ip_address("93.184.216.34"),
+        ipaddress.ip_address("127.0.0.1"),
+    ])
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        return httpx.Response(200, content=b"safe")
+
+    result = await public_url.fetch_public_media(
+        "https://rebind.example.test/a.png",
+        label="Krea",
+        max_bytes=100,
+        _resolver=lambda _host, _port: next(resolutions),
+        _transport=httpx.MockTransport(handler),
+    )
+
+    assert result == (b"safe", "")
+    assert [request.url.host for request in requests] == ["93.184.216.34"]
+    assert requests[0].headers["host"] == "rebind.example.test"
+    assert next(resolutions) == ipaddress.ip_address("127.0.0.1")
 
 
 def test_svg_and_html_outputs_are_served_sandboxed(monkeypatch, tmp_path):

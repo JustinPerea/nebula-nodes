@@ -37,6 +37,22 @@ def dns(monkeypatch):
         return table[hostname]
 
     monkeypatch.setattr(public_url, "resolve_host", resolve)
+    monkeypatch.setattr(
+        public_url.net,
+        "resolve_pinned",
+        lambda hostname, _port: (
+            public_url.net.parse_literal_host(hostname) or next(iter(table[hostname]))
+        ),
+    )
+    original_build = httpx.AsyncClient.build_request
+
+    def build(client, *args, **kwargs):
+        request = original_build(client, *args, **kwargs)
+        if request.url.host == "93.184.216.34" and "sni_hostname" in request.extensions:
+            request.url = request.url.copy_with(host=request.extensions["sni_hostname"])
+        return request
+
+    monkeypatch.setattr(httpx.AsyncClient, "build_request", build)
     return table
 
 

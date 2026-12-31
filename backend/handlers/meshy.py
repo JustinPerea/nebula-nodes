@@ -9,7 +9,7 @@ import httpx
 from models.graph import GraphNode, PortValueDict
 from models.events import ExecutionEvent, ProgressEvent
 from services.cancellation import schedule_detached_cancel
-from services.output import image_to_data_uri
+from services.output import download_run_media, get_run_dir, image_to_data_uri
 from pathlib import Path
 
 import sys
@@ -724,18 +724,9 @@ async def handle_meshy_text_to_image(
         if not image_urls:
             raise RuntimeError(f"Meshy text-to-image returned no images: {result_data}")
 
-        # Download the first image
-        import base64 as _b64
-        from services.output import save_base64_image, get_run_dir
-        import httpx as _httpx
-
-        async with _httpx.AsyncClient(timeout=60.0) as dl:
-            img_resp = await dl.get(image_urls[0], follow_redirects=True)
-            img_resp.raise_for_status()
-
-        run_dir = get_run_dir()
-        b64_data = _b64.b64encode(img_resp.content).decode("ascii")
-        file_path = save_base64_image(b64_data, run_dir, extension="png")
+        file_path = await download_run_media(
+            image_urls[0], "Image", get_run_dir(), max_bytes=MAX_IMAGE_BYTES
+        )
         return {"image": {"type": "Image", "value": str(file_path)}}
 
 
@@ -813,17 +804,9 @@ async def handle_meshy_image_to_image(
         if not image_result_urls:
             raise RuntimeError(f"Meshy image-to-image returned no images: {result_data}")
 
-        import base64 as _b64
-        from services.output import save_base64_image, get_run_dir
-        import httpx as _httpx
-
-        async with _httpx.AsyncClient(timeout=60.0) as dl:
-            img_resp = await dl.get(image_result_urls[0], follow_redirects=True)
-            img_resp.raise_for_status()
-
-        run_dir = get_run_dir()
-        b64_data = _b64.b64encode(img_resp.content).decode("ascii")
-        file_path = save_base64_image(b64_data, run_dir, extension="png")
+        file_path = await download_run_media(
+            image_result_urls[0], "Image", get_run_dir(), max_bytes=MAX_IMAGE_BYTES
+        )
         return {"image": {"type": "Image", "value": str(file_path)}}
 
 

@@ -2,7 +2,7 @@
 
 Provider responses can carry URLs that a model, a shared workspace or an agent
 chose. Output downloads use Commons’ IP-pinned transport at each redirect.
-The legacy in-memory input helper checks DNS before each hop.
+In-memory input fetches use the same pinned transport.
 """
 from __future__ import annotations
 
@@ -10,14 +10,13 @@ import asyncio
 import ipaddress
 import socket
 from typing import BinaryIO, Literal
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlsplit
 
 import httpx
 
 from commons import net
 from execution.person_line import as_person_line, with_person_line
 
-MAX_REDIRECTS = 5
 DeliveryAuth = tuple[Literal["replicate", "openrouter", "google-files", "gcs", "elevenlabs"], str]
 
 
@@ -111,24 +110,31 @@ async def require_public_https(url: str, label: str) -> str:
     return url
 
 
-async def fetch_public_media(url: str, *, label: str, max_bytes: int, timeout: float = 300.0) -> tuple[bytes, str]:
-    """GET a public https URL without credentials; return (bytes, content type)."""
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
-        for _hop in range(MAX_REDIRECTS + 1):
-            await require_public_https(url, label)
-            async with client.stream("GET", url) as response:
-                if response.is_redirect:
-                    location = response.headers.get("location")
-                    if not location:
-                        raise RuntimeError(f"{label} media redirect had no target")
-                    url = urljoin(url, location)
-                    continue
-                response.raise_for_status()
-                chunks, size = [], 0
-                async for chunk in response.aiter_bytes():
-                    size += len(chunk)
-                    if size > max_bytes:
-                        raise RuntimeError(f"{label} media is larger than {max_bytes // 1_000_000} MB")
-                    chunks.append(chunk)
-                return b"".join(chunks), response.headers.get("content-type", "")
-    raise RuntimeError(f"{label} media redirected too many times")
+async def fetch_public_media(
+    url: str,
+    *,
+    label: str,
+    max_bytes: int,
+    timeout: float = 300.0,
+    _resolver=None,
+    _transport: httpx.AsyncBaseTransport | None = None,
+) -> tuple[bytes, str]:
+    """GET public HTTPS bytes through Commons' IP-pinned per-hop transport."""
+    try:
+        result = await net.safe_fetch(
+            url,
+            https_only=True,
+            max_bytes=max_bytes,
+            timeout=timeout,
+            resolver=_resolver,
+            transport=_transport,
+        )
+    except net.FetchTooLarge:
+        raise RuntimeError(f"{label} media is larger than {max_bytes // 1_000_000} MB") from None
+    except (net.FetchBlocked, ValueError, httpx.InvalidURL):
+        raise RuntimeError(f"{label} returned a media URL Nebula will not fetch") from None
+    except net.FetchStatus as exc:
+        raise RuntimeError(f"{label} media request failed (HTTP {exc.status})") from None
+    except (net.FetchError, httpx.HTTPError, TimeoutError):
+        raise RuntimeError(f"{label} media request failed") from None
+    return result.data, result.content_type

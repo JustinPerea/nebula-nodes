@@ -19,6 +19,7 @@ from urllib.parse import quote, unquote, unquote_to_bytes, urljoin, urlsplit
 
 import httpx
 
+from commons import net
 from models.events import (
     ExecutionEvent,
     ProgressEvent,
@@ -140,6 +141,16 @@ _MAX_VIDEO_BYTES = 100 * 1024 * 1024
 _MAX_UPLOAD_BYTES = 1024 * 1024 * 1024
 _MAX_ASSET_DOWNLOAD_BYTES = 2 * 1024 * 1024 * 1024
 _MAX_WORLD_ASSET_BYTES = 4 * 1024 * 1024 * 1024
+_ASSET_DOWNLOAD_LIMITS = {
+    ".png": 100_000_000,
+    ".jpg": 100_000_000,
+    ".jpeg": 100_000_000,
+    ".gif": 100_000_000,
+    ".webp": 100_000_000,
+    ".glb": 500_000_000,
+    ".ply": _MAX_ASSET_DOWNLOAD_BYTES,
+    ".spz": _MAX_ASSET_DOWNLOAD_BYTES,
+}
 _MAX_SPZ_VARIANTS = 16
 _MAX_SPZ_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
 _MAX_PROVIDER_ID_CHARS = 256
@@ -1147,7 +1158,11 @@ async def _download_asset(
     *,
     max_bytes: int | None = None,
 ) -> Path:
-    byte_limit = _MAX_ASSET_DOWNLOAD_BYTES
+    del client  # API clients must never connect to provider-returned asset URLs.
+    byte_limit = min(
+        _MAX_ASSET_DOWNLOAD_BYTES,
+        _ASSET_DOWNLOAD_LIMITS.get(destination.suffix.lower(), 0),
+    )
     if max_bytes is not None:
         byte_limit = min(byte_limit, max(0, max_bytes))
     if byte_limit <= 0:
@@ -1155,68 +1170,43 @@ async def _download_asset(
 
     partial = destination.with_name(f".{destination.name}.part")
     try:
-        current_url = url
-        for redirect_count in range(_MAX_EXTERNAL_REDIRECTS + 1):
-            current_url = await _validated_public_https_url(
-                current_url, label="asset"
+        with partial.open("wb") as output:
+            await net.safe_fetch(
+                url,
+                https_only=True,
+                max_bytes=byte_limit,
+                sink=output,
+                timeout=300,
             )
-            async with client.stream(
-                "GET", current_url, follow_redirects=False
-            ) as response:
-                if response.status_code in {301, 302, 303, 307, 308}:
-                    if redirect_count == _MAX_EXTERNAL_REDIRECTS:
-                        raise RuntimeError(
-                            "World Labs asset download exceeded the redirect limit"
-                        )
-                    location = response.headers.get("location")
-                    if not location:
-                        raise RuntimeError(
-                            "World Labs asset redirect had no Location"
-                        )
-                    current_url = urljoin(current_url, location)
-                    continue
-
-                await _raise_streamed_api_error(
-                    f"asset download ({destination.name})", response
-                )
-                declared_size = response.headers.get("content-length")
-                if declared_size is not None:
-                    try:
-                        declared_bytes = int(declared_size)
-                    except ValueError as exc:
-                        raise RuntimeError(
-                            f"World Labs returned an invalid Content-Length for {destination.name}"
-                        ) from exc
-                    if declared_bytes < 0:
-                        raise RuntimeError(
-                            f"World Labs returned an invalid Content-Length for {destination.name}"
-                        )
-                    if declared_bytes > byte_limit:
-                        raise RuntimeError(
-                            f"World Labs asset exceeds Nebula's download limit: "
-                            f"{destination.name}"
-                        )
-                size = 0
-                with partial.open("wb") as output:
-                    async for chunk in response.aiter_bytes():
-                        if chunk:
-                            size += len(chunk)
-                            if size > byte_limit:
-                                raise RuntimeError(
-                                    f"World Labs asset exceeds Nebula's download limit: "
-                                    f"{destination.name}"
-                                )
-                            output.write(chunk)
-                if size == 0:
-                    raise RuntimeError(
-                        f"World Labs returned an empty asset: {destination.name}"
-                    )
-                break
-        else:
-            raise RuntimeError("World Labs asset download exceeded the redirect limit")
+        if partial.stat().st_size == 0:
+            raise RuntimeError(
+                f"World Labs returned an empty asset: {destination.name}"
+            )
         final_destination = _validated_asset_destination(partial, destination)
         partial.replace(final_destination)
         return final_destination
+    except net.FetchTooLarge:
+        partial.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"World Labs asset exceeds Nebula's download limit: {destination.name}"
+        ) from None
+    except net.FetchBlocked:
+        partial.unlink(missing_ok=True)
+        raise RuntimeError("World Labs asset URL is unsafe or non-public") from None
+    except net.FetchStatus as exc:
+        partial.unlink(missing_ok=True)
+        detail = f": {exc.detail}" if exc.detail else ""
+        raise with_call_facts(
+            RuntimeError(
+                f"World Labs asset download failed ({exc.status}): {destination.name}{detail}"
+            ),
+            exc,
+        ) from None
+    except net.FetchError:
+        partial.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"World Labs asset download failed: {destination.name}"
+        ) from None
     except BaseException:
         partial.unlink(missing_ok=True)
         raise

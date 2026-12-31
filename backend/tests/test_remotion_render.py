@@ -3,7 +3,7 @@ import asyncio
 import json
 import shutil
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 import respx
@@ -20,6 +20,22 @@ def _manifest(src, component="ImageAssetNode"):
     ]}
 
 
+def _gltf_manifest(src):
+    return {"graph": {"nodes": [], "edges": []}, "timeline": [
+        {"componentType": "IsometricBlock", "props": {"geometry": "gltf", "gltfUrl": src}},
+    ]}
+
+
+def _glb(document, binary=None):
+    payload = json.dumps(document, separators=(",", ":")).encode()
+    payload += b" " * (-len(payload) % 4)
+    chunks = len(payload).to_bytes(4, "little") + b"JSON" + payload
+    if binary is not None:
+        binary += b"\0" * (-len(binary) % 4)
+        chunks += len(binary).to_bytes(4, "little") + b"BIN\0" + binary
+    return b"glTF" + (2).to_bytes(4, "little") + (12 + len(chunks)).to_bytes(4, "little") + chunks
+
+
 @pytest.mark.parametrize("src", ["http://example.test/i", "https://127.0.0.1/i", "file:///tmp/image.png",
                                   "https://[::1]/i", "data:text/html,hello", "relative.png",
                                   "data:image/png;base64,", "data:image/png,", 7])
@@ -33,6 +49,104 @@ def test_route_rejects_bad_media_before_job(monkeypatch, src):
         assert response.status_code == 400
         assert "HTTPS" in response.json()["detail"]
         start.assert_not_called()
+
+
+@pytest.mark.parametrize("src", [
+    "http://example.test/model.glb",
+    "https://127.0.0.1/model.glb",
+    "https://example.test/model.gltf",
+    "data:model/gltf-binary;base64,Z2xURg==",
+    "/tmp/model.glb",
+])
+def test_route_rejects_unsafe_or_non_glb_models_before_job(monkeypatch, src):
+    app = FastAPI()
+    app.include_router(render_exports.router)
+    start = Mock()
+    monkeypatch.setattr(render_exports.render_job_manager, "start", start)
+    with TestClient(app) as client:
+        response = client.post("/api/remotion-render", json={"manifest": _gltf_manifest(src)})
+    assert response.status_code == 400
+    assert ".glb" in response.json()["detail"]
+    start.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_local_glb_is_verified_staged_and_rewritten(tmp_path, monkeypatch):
+    root = tmp_path / "outputs"
+    root.mkdir()
+    monkeypatch.setattr(output, "OUTPUT_ROOT", root)
+    glb = _glb({
+        "asset": {"version": "2.0"},
+        "buffers": [{"byteLength": 4}],
+        "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 4}],
+        "images": [{"bufferView": 0, "mimeType": "image/png"}],
+    }, b"\x89PNG")
+    (root / "model.glb").write_bytes(glb)
+    manifest = _gltf_manifest("/api/outputs/model.glb")
+    media_dir = tmp_path / "media"
+    media_dir.mkdir()
+
+    await remotion_media.validate_render_sources(manifest)
+    staged = await remotion_media.stage_render_media(manifest, media_dir)
+
+    assert manifest["timeline"][0]["props"]["gltfUrl"] == "/api/outputs/model.glb"
+    assert staged["timeline"][0]["props"]["gltfUrl"] == "media-0.glb"
+    assert (media_dir / "media-0.glb").read_bytes() == glb
+
+
+def _invalid_glbs():
+    valid = _glb({"asset": {"version": "2.0"}})
+    wrong_version = bytearray(valid)
+    wrong_version[4:8] = (1).to_bytes(4, "little")
+    wrong_length = bytearray(valid)
+    wrong_length[8:12] = (len(valid) + 4).to_bytes(4, "little")
+    bad_bounds = bytearray(valid)
+    bad_bounds[12:16] = (len(valid)).to_bytes(4, "little")
+    return [
+        b"glTF",
+        bytes(wrong_version),
+        bytes(wrong_length),
+        bytes(bad_bounds),
+        _glb({
+            "asset": {"version": "2.0"},
+            "buffers": [{"byteLength": 4, "uri": "https://private.example/buffer.bin"}],
+        }),
+        _glb({
+            "asset": {"version": "2.0"},
+            "images": [{"uri": "https://private.example/texture.png"}],
+        }),
+        _glb({
+            "asset": {"version": "2.0"},
+            "extensionsUsed": ["KHR_draco_mesh_compression"],
+        }),
+        _glb({
+            "asset": {"version": "2.0"},
+            "materials": [{
+                "extensions": {"EXT_example": {"uri": "https://private.example/data.bin"}},
+            }],
+        }),
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("glb", _invalid_glbs())
+async def test_invalid_remote_glb_is_rejected_before_chromium_starts(tmp_path, monkeypatch, glb):
+    async def invalid_glb(_url, stream, *, max_bytes):
+        assert max_bytes <= remotion_media.MAX_GLB_BYTES
+        stream.write(glb)
+        return "model/gltf-binary"
+
+    spawn = AsyncMock(side_effect=AssertionError("Chromium worker must not start"))
+    monkeypatch.setattr(remotion_media, "download_public_media", invalid_glb)
+    monkeypatch.setattr(remotion_render, "_spawn_subprocess", spawn)
+
+    with pytest.raises(ValueError) as caught:
+        await remotion_render.render_remotion_manifest(
+            _gltf_manifest("https://assets.example.test/model.glb"),
+            output_dir=tmp_path / "out",
+        )
+    assert "glb" in str(caught.value).lower()
+    spawn.assert_not_awaited()
 
 
 @pytest.mark.asyncio

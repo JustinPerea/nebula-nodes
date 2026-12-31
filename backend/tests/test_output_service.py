@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from models.graph import GraphNode
+from services import output
 from services.output import output_node_stem, save_base64_image_named
 
 
@@ -19,6 +20,20 @@ def test_save_base64_image_named_accepts_extension(tmp_path: Path) -> None:
     b64 = base64.b64encode(b"x").decode()
     out = save_base64_image_named(b64, tmp_path, name="n", extension="jpg")
     assert out == tmp_path / "n.jpg"
+
+
+def test_save_base64_image_named_rejects_encoded_oversize_before_decode(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    monkeypatch.setitem(output.MAX_DOWNLOAD_BYTES, "Image", 3)
+
+    def decode(*_args, **_kwargs):
+        raise AssertionError("oversized base64 must not be decoded")
+
+    monkeypatch.setattr(output.base64, "b64decode", decode)
+    with pytest.raises(ValueError, match="3-byte limit"):
+        save_base64_image_named("AAAAA", tmp_path, name="oversize")
+    assert not list(tmp_path.iterdir())
 
 
 @pytest.mark.parametrize("name", ["a/b", r"a\b", "n..2", ".", "/absolute"])

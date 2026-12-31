@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import codecs
+import io
 import json
 import logging
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Literal
+from typing import Any, AsyncIterator, Awaitable, Callable, Literal, NoReturn
 
 import httpx
 
@@ -22,6 +24,11 @@ logger = logging.getLogger(__name__)
 
 ReplicateStreamOutputMode = Literal["pending", "text", "buffer"]
 ReplicateStreamOutputClassifier = Callable[[str], ReplicateStreamOutputMode]
+MAX_REPLICATE_STREAM_OUTPUT_BYTES = 128 * 1024**2
+MAX_REPLICATE_CLASSIFICATION_PREFIX_BYTES = 1024
+MAX_REPLICATE_SSE_LINE_BYTES = 1024**2
+MAX_REPLICATE_SSE_EVENT_BYTES = 1024**2
+MAX_REPLICATE_ERROR_EXCERPT_BYTES = 16 * 1024
 
 
 @dataclass
@@ -52,6 +59,89 @@ def _get_nested(data: dict[str, Any], path: str) -> Any:
         else:
             return None
     return current
+
+
+def _utf8_size(value: str) -> int:
+    """Return UTF-8 size without allocating a second copy of a large SSE line."""
+    size = 0
+    for character in value:
+        codepoint = ord(character)
+        size += 1 if codepoint < 0x80 else 2 if codepoint < 0x800 else 3 if codepoint < 0x10000 else 4
+    return size
+
+
+def _raise_replicate_stream_limit(kind: str, limit: int) -> NoReturn:
+    raise with_person_line(
+        RuntimeError(f"Replicate stream {kind} exceeded the {limit}-byte limit"),
+        "Replicate sent too much live output. Use a model with a smaller result.",
+    )
+
+
+async def _bounded_utf8_lines(
+    response: httpx.Response,
+    *,
+    max_line_bytes: int,
+) -> AsyncIterator[str]:
+    """Yield UTF-8 lines without ever retaining more than one bounded line."""
+    decoder_factory = codecs.getincrementaldecoder("utf-8")
+    decoder = decoder_factory(errors="replace")
+    line = io.StringIO()
+    line_bytes = 0
+    skip_lf = False
+
+    async for chunk in response.aiter_bytes():
+        offset = 0
+        if skip_lf:
+            if not chunk:
+                continue
+            if chunk.startswith(b"\n"):
+                offset = 1
+            skip_lf = False
+
+        while offset < len(chunk):
+            lf = chunk.find(b"\n", offset)
+            cr = chunk.find(b"\r", offset)
+            endings = [position for position in (lf, cr) if position >= 0]
+            end = min(endings) if endings else len(chunk)
+            piece_len = end - offset
+            if line_bytes + piece_len > max_line_bytes:
+                _raise_replicate_stream_limit("line", max_line_bytes)
+            segment = chunk[offset:end]
+            line_bytes += piece_len
+            line.write(decoder.decode(segment, final=False))
+
+            if end == len(chunk):
+                break
+
+            line.write(decoder.decode(b"", final=True))
+            yield line.getvalue()
+            decoder = decoder_factory(errors="replace")
+            line = io.StringIO()
+            line_bytes = 0
+
+            delimiter = chunk[end]
+            offset = end + 1
+            if delimiter == 13:
+                if offset < len(chunk) and chunk[offset] == 10:
+                    offset += 1
+                elif offset == len(chunk):
+                    skip_lf = True
+
+    if line_bytes:
+        line.write(decoder.decode(b"", final=True))
+        yield line.getvalue()
+
+
+async def _bounded_error_excerpt(response: httpx.Response, *, max_bytes: int) -> str:
+    excerpt = bytearray()
+    async for chunk in response.aiter_bytes():
+        remaining = max_bytes - len(excerpt)
+        if remaining <= 0:
+            break
+        excerpt.extend(chunk[:remaining])
+        if len(excerpt) >= max_bytes:
+            break
+    return excerpt.decode("utf-8", errors="replace")
 
 
 async def stream_execute(
@@ -155,9 +245,11 @@ async def stream_execute_replicate(
         "pending" if classify_output_prefix is not None else "text"
     )
     classification_prefix = ""
+    output_bytes = 0
     saw_done = False
     current_event_type: str | None = None
     data_lines: list[str] = []
+    event_data_bytes = 0
 
     if not is_stream_url(stream_url):
         raise with_person_line(RuntimeError("Replicate returned an unsupported streaming address."),
@@ -181,20 +273,40 @@ async def stream_execute_replicate(
 
     async def _dispatch() -> None:
         """Flush the buffered SSE event: output -> emit a delta; error -> raise; done -> mark."""
-        nonlocal classification_prefix, output_mode, saw_done
+        nonlocal classification_prefix, output_bytes, output_mode, saw_done
         if current_event_type == "output":
             delta = "\n".join(data_lines)
             if delta:
                 output_chunks.append(delta)
+                output_bytes += event_data_bytes
                 if output_mode == "text":
                     await _emit_unreported_text_chunks()
                 elif output_mode == "pending":
                     # Only the undecided prefix is copied. A media classifier should decide
                     # as soon as the data-URI header reaches its comma; subsequent base64
                     # chunks then remain solely in ``output_chunks`` for the final result.
-                    classification_prefix += delta
                     assert classify_output_prefix is not None
+                    available = MAX_REPLICATE_CLASSIFICATION_PREFIX_BYTES - _utf8_size(classification_prefix)
+                    copied = []
+                    copied_bytes = 0
+                    truncated = False
+                    for character in delta:
+                        character_bytes = _utf8_size(character)
+                        if copied_bytes + character_bytes > available:
+                            truncated = True
+                            break
+                        copied.append(character)
+                        copied_bytes += character_bytes
+                    classification_prefix += "".join(copied)
                     output_mode = classify_output_prefix(classification_prefix)
+                    if output_mode == "pending" and truncated:
+                        raise with_person_line(
+                            RuntimeError(
+                                "Replicate stream output header exceeded the "
+                                f"{MAX_REPLICATE_CLASSIFICATION_PREFIX_BYTES}-byte classification limit"
+                            ),
+                            "Replicate sent an invalid inline media header. Try another model or turn off streaming.",
+                        )
                     if output_mode == "text":
                         await _emit_unreported_text_chunks()
         elif current_event_type == "error":
@@ -215,27 +327,31 @@ async def stream_execute_replicate(
                                  follow_redirects=False, trust_env=False) as client:
         async with client.stream("GET", stream_url, headers=req_headers) as response:
             if response.status_code != 200:
-                error_body = ""
-                async for chunk in response.aiter_text():
-                    error_body += chunk
+                error_body = await _bounded_error_excerpt(
+                    response,
+                    max_bytes=MAX_REPLICATE_ERROR_EXCERPT_BYTES,
+                )
                 raise with_api_status(
                     RuntimeError(f"Replicate stream failed ({response.status_code}): {error_body}"),
                     response.status_code)
 
-            async for line in response.aiter_lines():
+            async for line in _bounded_utf8_lines(
+                response,
+                max_line_bytes=MAX_REPLICATE_SSE_LINE_BYTES,
+            ):
                 # A blank line OR a new `event:` line ends the previous event — flush first.
                 if not line:
                     await _dispatch()
                     if saw_done:
                         break
-                    current_event_type, data_lines = None, []
+                    current_event_type, data_lines, event_data_bytes = None, [], 0
                     continue
 
                 if line.startswith("event:"):
                     await _dispatch()
                     if saw_done:
                         break
-                    current_event_type, data_lines = line[len("event:"):].strip(), []
+                    current_event_type, data_lines, event_data_bytes = line[len("event:"):].strip(), [], 0
                     continue
 
                 if line.startswith("data:"):
@@ -243,6 +359,23 @@ async def stream_execute_replicate(
                     value = line[len("data:"):]
                     if value.startswith(" "):
                         value = value[1:]
+                    added = _utf8_size(value) + (1 if data_lines else 0)
+                    if event_data_bytes + added > MAX_REPLICATE_SSE_EVENT_BYTES:
+                        _raise_replicate_stream_limit(
+                            "event",
+                            MAX_REPLICATE_SSE_EVENT_BYTES,
+                        )
+                    if current_event_type == "output":
+                        output_after_append = output_bytes + event_data_bytes + added
+                        if output_after_append > MAX_REPLICATE_STREAM_OUTPUT_BYTES:
+                            raise with_person_line(
+                                RuntimeError(
+                                    "Replicate stream output exceeded the "
+                                    f"{MAX_REPLICATE_STREAM_OUTPUT_BYTES}-byte limit"
+                                ),
+                                "Replicate sent too much live output. Use a model with a smaller result.",
+                            )
+                    event_data_bytes += added
                     data_lines.append(value)
                     continue
 

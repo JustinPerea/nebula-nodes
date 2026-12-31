@@ -18,6 +18,7 @@ import httpx
 import pytest
 import respx
 
+from commons import net
 from execution.engine import _collect_manifest_records
 from handlers.worldlabs import (
     WORLDLABS_API_BASE,
@@ -41,6 +42,7 @@ from models.graph import GraphNode, PortValueDict
 
 
 API_KEYS = {"WORLDLABS_API_KEY": "worldlabs-test-key"}
+_PINNED_REQUESTS: list[tuple[str, str]] = []
 
 
 def _png_header(width: int, height: int) -> bytes:
@@ -112,12 +114,30 @@ PLY = (
 
 @pytest.fixture(autouse=True)
 def _resolve_mock_provider_hosts_to_public_test_address(monkeypatch) -> None:
+    _PINNED_REQUESTS.clear()
     async def public_addresses(_hostname: str, _port: int):
         return {ipaddress.ip_address("8.8.8.8")}
+
+    def public_pinned(hostname: str, _port: int):
+        literal = net.parse_literal_host(hostname)
+        return literal if literal is not None else ipaddress.ip_address("8.8.8.8")
+
+    original_build_request = httpx.AsyncClient.build_request
+
+    def build_request(client, method, url, *args, **kwargs):
+        parsed = httpx.URL(url)
+        headers = httpx.Headers(kwargs.get("headers") or {})
+        logical_host = headers.get("host", "").removesuffix(":443")
+        if parsed.host == "8.8.8.8" and logical_host:
+            _PINNED_REQUESTS.append((parsed.host, logical_host))
+            url = parsed.copy_with(host=logical_host, port=None)
+        return original_build_request(client, method, url, *args, **kwargs)
 
     monkeypatch.setattr(
         "handlers.worldlabs._resolve_host_addresses", public_addresses
     )
+    monkeypatch.setattr(net, "resolve_pinned", public_pinned)
+    monkeypatch.setattr(httpx.AsyncClient, "build_request", build_request)
 
 
 def _node(
@@ -945,7 +965,7 @@ async def test_export_filenames_bound_long_components_and_resist_sanitized_colli
                 _node(
                     "worldlabs-world-export",
                     {"format": "ply"},
-                    node_id="node/" + "n" * 1000,
+                        node_id="node!" + "n" * 1000,
                 ),
                 world_input,
                 API_KEYS,
@@ -1108,14 +1128,11 @@ async def test_asset_download_validates_redirect_target_before_following(
 async def test_asset_download_rejects_dns_name_with_private_resolution(
     tmp_path: Path,
 ) -> None:
-    async def private_addresses(_hostname: str, _port: int):
-        return {ipaddress.ip_address("10.0.0.7")}
-
     async with httpx.AsyncClient() as client:
         with (
             patch(
-                "handlers.worldlabs._resolve_host_addresses",
-                side_effect=private_addresses,
+                "handlers.worldlabs.net.resolve_pinned",
+                return_value=ipaddress.ip_address("10.0.0.7"),
             ),
             pytest.raises(RuntimeError, match="non-public"),
         ):
@@ -1245,6 +1262,7 @@ async def test_asset_download_accepts_vp8l_alpha_bit_without_inflating_height(
 
     assert installed == destination
     assert installed.read_bytes() == payload
+    assert ("8.8.8.8", "assets.worldlabs.test") in _PINNED_REQUESTS
 
 
 @pytest.mark.asyncio

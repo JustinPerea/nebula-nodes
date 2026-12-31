@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import errno
 import hashlib
 import ipaddress
@@ -347,8 +348,71 @@ def run_output_path(run_dir: Path, name: str, extension: str) -> Path:
     return candidate
 
 
+MAX_DATA_URI_HEADER_BYTES = 1024
+
+
+def _inline_too_large(media_type: str, max_bytes: int) -> ValueError:
+    return ValueError(f"{media_type} inline media exceeds the {max_bytes}-byte limit")
+
+
+def _base64_encoded_limit(max_bytes: int) -> int:
+    return 4 * ((max_bytes + 2) // 3)
+
+
+def _decode_base64_bounded(
+    value: str, *, media_type: str, max_bytes: int, validate: bool = False,
+) -> bytes:
+    """Decode only after the encoded representation is known to fit."""
+    if len(value) > _base64_encoded_limit(max_bytes):
+        raise _inline_too_large(media_type, max_bytes)
+    try:
+        payload = base64.b64decode(value, validate=validate)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("malformed base64 media data") from exc
+    if len(payload) > max_bytes:
+        raise _inline_too_large(media_type, max_bytes)
+    return payload
+
+
+def _utf8_size_over(value: str, limit: int, *, start: int = 0) -> bool:
+    """Check a percent-encoded payload's byte size without copying it."""
+    size = 0
+    for index in range(start, len(value)):
+        character = value[index]
+        codepoint = ord(character)
+        size += 1 if codepoint < 0x80 else 2 if codepoint < 0x800 else 3 if codepoint < 0x10000 else 4
+        if size > limit:
+            return True
+    return False
+
+
+def _percent_decoded_size_over(value: str, limit: int, *, start: int) -> bool:
+    """Bound unquote_to_bytes' result before it allocates decoded storage."""
+    hexdigits = frozenset("0123456789abcdefABCDEF")
+    size = 0
+    index = start
+    while index < len(value):
+        character = value[index]
+        if (
+            character == "%"
+            and index + 2 < len(value)
+            and value[index + 1] in hexdigits
+            and value[index + 2] in hexdigits
+        ):
+            size += 1
+            index += 3
+        else:
+            codepoint = ord(character)
+            size += 1 if codepoint < 0x80 else 2 if codepoint < 0x800 else 3 if codepoint < 0x10000 else 4
+            index += 1
+        if size > limit:
+            return True
+    return False
+
+
 def save_base64_image(b64_data: str, run_dir: Path, extension: str = "png") -> Path:
-    image_bytes = base64.b64decode(b64_data)
+    image_bytes = _decode_base64_bounded(
+        b64_data, media_type="Image", max_bytes=MAX_DOWNLOAD_BYTES["Image"])
     file_path = run_output_path(run_dir, uuid4().hex[:12], extension)
     file_path.write_bytes(image_bytes)
     # Sync write path: magic-byte validation only (ffprobe is async and image
@@ -360,7 +424,8 @@ def save_base64_image_named(
     b64_data: str, run_dir: Path, name: str, extension: str = "png"
 ) -> Path:
     file_path = run_output_path(run_dir, name, extension)
-    image_bytes = base64.b64decode(b64_data)
+    image_bytes = _decode_base64_bounded(
+        b64_data, media_type="Image", max_bytes=MAX_DOWNLOAD_BYTES["Image"])
     file_path.write_bytes(image_bytes)
     return _validate_magic_bytes(file_path)
 
@@ -471,14 +536,28 @@ async def materialize_media_value(value: str, media_type: str, run_dir: Path) ->
     if value.startswith(("http://", "https://")):
         return await download_run_media(value, media_type, run_dir)
     elif value.startswith("data:"):
-        header, separator, body = value.partition(",")
-        if not separator:
+        comma = value.find(",", 0, MAX_DATA_URI_HEADER_BYTES + 1)
+        if comma < 0:
             raise ValueError("malformed media data URI")
+        header = value[:comma]
         content_type = header[5:].split(";", 1)[0]
+        limit = MAX_DOWNLOAD_BYTES[media_type]
         if ";base64" in header.lower():
-            payload = base64.b64decode(body, validate=True)
+            if len(value) - comma - 1 > _base64_encoded_limit(limit):
+                raise _inline_too_large(media_type, limit)
+            body = value[comma + 1:]
+            payload = _decode_base64_bounded(
+                body, media_type=media_type, max_bytes=limit, validate=True)
         else:
+            if (
+                _utf8_size_over(value, 3 * limit, start=comma + 1)
+                or _percent_decoded_size_over(value, limit, start=comma + 1)
+            ):
+                raise _inline_too_large(media_type, limit)
+            body = value[comma + 1:]
             payload = unquote_to_bytes(body)
+            if len(payload) > limit:
+                raise _inline_too_large(media_type, limit)
     else:
         return require_allowed_path(value)
 
@@ -492,6 +571,8 @@ async def write_media_bytes(payload: bytes, content_type: str, media_type: str, 
         raise ValueError(f"unsupported media output type: {media_type}")
     if not payload:
         raise RuntimeError("provider returned an empty media artifact")
+    if len(payload) > MAX_DOWNLOAD_BYTES[media_type]:
+        raise _inline_too_large(media_type, MAX_DOWNLOAD_BYTES[media_type])
 
     extension = _media_extension(media_type, content_type, source)
     path = require_allowed_path(Path(run_dir) / f"{uuid4().hex[:12]}.{extension}")

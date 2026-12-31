@@ -3,6 +3,10 @@ import { render } from '@testing-library/react';
 import { IsometricBlockRenderer } from '../../src/components/video-editor/components/IsometricBlockRenderer';
 import type { TrackItem } from '../../src/types/video';
 
+const { mockUseGLTF } = vi.hoisted(() => ({
+  mockUseGLTF: vi.fn((url: string) => ({ scene: { name: `mock-scene-${url}` } })),
+}));
+
 // JSDOM has no WebGL; stub @remotion/three's canvas as a passthrough div.
 vi.mock('@remotion/three', () => ({
   ThreeCanvas: ({ children }: { children: React.ReactNode }) => (
@@ -15,7 +19,7 @@ vi.mock('@react-three/drei', () => ({
   OrthographicCamera: ({ position }: { position: [number, number, number] }) => (
     <div data-testid="ortho-camera" data-pos={position.join(',')} />
   ),
-  useGLTF: (url: string) => ({ scene: { name: `mock-scene-${url}` } }),
+  useGLTF: mockUseGLTF,
 }));
 
 // Stub remotion hooks so the component can run outside a composition.
@@ -23,6 +27,7 @@ vi.mock('remotion', async () => {
   const actual = await vi.importActual<typeof import('remotion')>('remotion');
   return {
     ...actual,
+    getRemotionEnvironment: () => ({ ...actual.getRemotionEnvironment(), isRendering: true }),
     useCurrentFrame: () => 0,
     useVideoConfig: () => ({ width: 1920, height: 1080, fps: 30, durationInFrames: 300 }),
   };
@@ -96,10 +101,12 @@ describe('IsometricBlockRenderer', () => {
   });
 
   it('routes geometry=gltf through the GLTF primitive case', () => {
+    mockUseGLTF.mockClear();
     const { container } = render(
       <IsometricBlockRenderer item={makeItem({ props: { geometry: 'gltf', gltfUrl: 'https://example.com/cube.glb' } })} />,
     );
     expect(container.querySelector('[data-iso-geometry="gltf"]')).not.toBeNull();
+    expect(mockUseGLTF).toHaveBeenCalledWith('https://example.com/cube.glb', false);
   });
 
   it('routes geometry=voxel through the Voxel primitive case', () => {

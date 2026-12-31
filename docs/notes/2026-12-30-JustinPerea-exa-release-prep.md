@@ -153,3 +153,52 @@ keep the HTTP status. A delivery failure alone cannot establish that an
 account key was rejected. Remove the obsolete exceptions and tighten the
 counts for errors without recovery copy. Keep both the Python and browser
 key prompts covered by the same Exa row.
+
+## Release security follow-up
+
+The in-memory public media reader now uses the Commons fetcher, so the
+validated address is also the address each redirect hop connects to. The
+logical hostname remains the HTTP Host and TLS SNI name. This closes the
+gap where a second resolver call in the HTTP client could see a rebound
+private address.
+
+Remotion export keeps GLTF support by accepting only self-contained binary
+`.glb` files. A model must be an owned output or a public HTTPS `.glb`, is
+limited to 256 MiB, and must have a complete GLB v2 header and aligned JSON
+and optional BIN chunks whose lengths exactly fill the file. The JSON chunk
+is limited to 16 MiB. Buffer URLs, external image and extension URLs, malformed
+containers and Draco compression stop before Chromium starts; small passive
+PNG, JPEG and WebP data images can remain embedded. It is staged into the
+bundle and its `gltfUrl` becomes a `staticFile` URL. JSON `.gltf`, inline model
+data, private destinations and other file types are rejected.
+
+Drei receives `false` for its Draco path, so it does not configure the Google
+decoder CDN. Remotion 4.0.479 exposes no supported browser request interception
+or custom Chromium-argument option, so the render worker does not patch its
+private launcher internals; the self-contained asset boundary is the supported
+network defense.
+
+Replicate live output has a 128 MiB cumulative encoded ceiling and a 1 KiB
+classification-prefix ceiling. Inline output media applies its type's
+existing download limit to both the encoded representation and decoded
+bytes before decoding or writing. The image base64 write helpers use the
+same image limit.
+
+Meshy image results, World Labs assets and Idol PLY results now use the same
+per-hop IP-pinned fetcher. Limits apply before writing, every redirect is
+resolved and checked again, and Idol's Hugging Face header is sent only on
+the first hop. A sweep of `backend/handlers` and `backend/services` found no
+other unpinned provider-returned or user-supplied media download. The remaining
+redirecting download in `antigravity_agent.py` is an internally pinned release
+archive with a fixed URL, exact size and SHA-256, not provider-returned or
+user-supplied media. Download wrappers retain the caught call facts, and the
+World Labs unlined-error ratchet drops by three with the removed manual
+download branches.
+
+Replicate SSE parsing now consumes raw response bytes with an incremental UTF-8
+decoder. A line or event can retain at most 1 MiB, total retained output stays
+within 128 MiB, and all limits are checked before appending or joining. A
+non-success response keeps at most a 16 KiB diagnostic excerpt and stops
+reading once that boundary is reached. The line limit is checked from byte
+indexes before slicing a chunk, and non-output events use only their separate
+per-event limit so completion and error details do not consume output capacity.

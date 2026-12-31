@@ -6,7 +6,7 @@ import ipaddress
 import re
 import socket
 from dataclasses import dataclass
-from typing import BinaryIO
+from typing import BinaryIO, Callable
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
@@ -15,6 +15,9 @@ MAX_REDIRECTS = 3
 DNS_TIMEOUT = 10.0
 ALLOWED_PORTS = {80, 443}
 USER_AGENT = "NebulaCommons/1 (+local reference intake)"
+_DELIVERY_HEADERS = {
+    "authorization", "x-goog-api-key", "xi-api-key", "x-hf-authorization",
+}
 
 _BLOCKED_V4 = [ipaddress.ip_network(n) for n in (
     "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
@@ -39,13 +42,16 @@ class FetchError(Exception):
 
 
 class FetchStatus(FetchError):
-    def __init__(self, status: int):
+    def __init__(self, status: int, detail: str = ""):
         super().__init__(f"HTTP {status}")
         self.status = status
+        self.detail = detail
 
 
 class FetchTooLarge(FetchError):
-    pass
+    def __init__(self, message: str, *, declared: int | None = None):
+        super().__init__(message)
+        self.declared = declared
 
 
 @dataclass
@@ -55,6 +61,8 @@ class Fetched:
     content_type: str
     data: bytes
     status: int = 200
+    content_length: int | None = None
+    content_encoding: str = ""
 
 
 def ip_blocked(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
@@ -96,11 +104,16 @@ def resolve_pinned(host: str, port: int) -> ipaddress.IPv4Address | ipaddress.IP
 async def safe_fetch(url: str, *, max_bytes: int, accept: str = "*/*", range_bytes: int | None = None,
                      resolver=None, transport: httpx.AsyncBaseTransport | None = None,
                      https_only: bool = False, sink: BinaryIO | None = None, timeout: float = 20.0,
-                     first_headers: dict[str, str] | None = None) -> Fetched:
+                     first_headers: dict[str, str] | None = None,
+                     allow_decoded_sink: bool = False,
+                     chunk_validator: Callable[[bytes], None] | None = None) -> Fetched:
     """Pin each connection to the checked address. A sink receives bounded
     chunks instead of accumulating a second copy of a large result in memory."""
     resolver = resolver or resolve_pinned
-    if first_headers and (not https_only or set(first_headers) - {"Authorization", "x-goog-api-key", "xi-api-key"}):
+    if first_headers and (
+        not https_only
+        or {name.lower() for name in first_headers} - _DELIVERY_HEADERS
+    ):
         raise FetchBlocked("invalid delivery credentials")
     current = url
     for _hop in range(MAX_REDIRECTS + 1):
@@ -159,19 +172,42 @@ async def safe_fetch(url: str, *, max_bytes: int, accept: str = "*/*", range_byt
                     current = urljoin(current, location)
                     continue
                 if not 200 <= response.status_code < 300:
-                    raise FetchStatus(response.status_code)
-                if sink is not None and response.headers.get("content-encoding", "identity").lower() != "identity":
+                    excerpt = bytearray()
+                    if response.is_stream_consumed:
+                        excerpt.extend(response.content[:1024])
+                    else:
+                        async for chunk in response.aiter_raw():
+                            excerpt.extend(chunk[:1024 - len(excerpt)])
+                            if len(excerpt) >= 1024:
+                                break
+                    raise FetchStatus(
+                        response.status_code,
+                        excerpt.decode("utf-8", errors="replace"),
+                    )
+                if (
+                    sink is not None
+                    and not allow_decoded_sink
+                    and response.headers.get("content-encoding", "identity").lower() != "identity"
+                ):
                     raise FetchError("unexpected encoding for a media download")
+                raw_declared = response.headers.get("content-length")
                 try:
-                    declared = int(response.headers.get("content-length") or 0)
+                    declared = int(raw_declared) if raw_declared is not None else None
                 except ValueError as exc:
                     raise FetchError("invalid content length") from exc
-                if declared > max_bytes and not range_bytes:
-                    raise FetchTooLarge(f"response exceeds the {max_bytes}-byte cap")
+                if declared is not None and declared < 0:
+                    raise FetchError("invalid content length")
+                if declared is not None and declared > max_bytes and not range_bytes:
+                    raise FetchTooLarge(
+                        f"response exceeds the {max_bytes}-byte cap",
+                        declared=declared,
+                    )
                 buf = bytearray()
                 size = 0
                 async for chunk in response.aiter_bytes():
                     size += len(chunk)
+                    if chunk_validator is not None:
+                        chunk_validator(chunk)
                     if size > max_bytes:
                         if range_bytes:
                             buf.extend(chunk[:max_bytes - len(buf)])
@@ -181,8 +217,15 @@ async def safe_fetch(url: str, *, max_bytes: int, accept: str = "*/*", range_byt
                         sink.write(chunk)
                     else:
                         buf.extend(chunk)
-                return Fetched(url, current, response.headers.get("content-type", ""), bytes(buf),
-                               response.status_code)
+                return Fetched(
+                    url,
+                    current,
+                    response.headers.get("content-type", ""),
+                    bytes(buf),
+                    response.status_code,
+                    declared,
+                    response.headers.get("content-encoding", "").strip().lower(),
+                )
             finally:
                 await response.aclose()
     raise FetchBlocked("too many redirects")

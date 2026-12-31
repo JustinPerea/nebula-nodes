@@ -209,6 +209,39 @@ async def test_materialize_media_value_decodes_data_uri(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_materialize_rejects_encoded_data_uri_before_decode_or_write(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    monkeypatch.setitem(output_mod.MAX_DOWNLOAD_BYTES, "Image", 3)
+    decode = AsyncMock(side_effect=AssertionError("oversized base64 must not be decoded"))
+    monkeypatch.setattr(output_mod.base64, "b64decode", decode)
+
+    with pytest.raises(ValueError, match="3-byte limit"):
+        await materialize_media_value("data:image/png;base64,AAAAA", "Image", tmp_path)
+
+    decode.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.asyncio
+async def test_materialize_rejects_decoded_data_uri_before_write(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    monkeypatch.setitem(output_mod.MAX_DOWNLOAD_BYTES, "SVG", 3)
+
+    with patch.object(
+        output_mod,
+        "unquote_to_bytes",
+        side_effect=AssertionError("oversized percent data must not be decoded"),
+    ) as decode:
+        with pytest.raises(ValueError, match="3-byte limit"):
+            await materialize_media_value("data:image/svg+xml,abcd", "SVG", tmp_path)
+
+    decode.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.asyncio
 @respx.mock
 async def test_materialize_video_validates_downloaded_bytes(tmp_path: Path) -> None:
     url = "https://93.184.216.34/clip"
