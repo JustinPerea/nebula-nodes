@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- dedicated Remotion bundle entry */
 import { Composition, registerRoot } from 'remotion';
 import { RemotionComposition } from '../components/video-editor/RemotionComposition';
+import { resolveStagedMedia } from './stagedMedia';
 import {
   compositionDurationInFrames,
   createEmptyManifest,
@@ -17,7 +18,8 @@ interface NebulaCompositionProps {
 const defaultProps: Record<string, unknown> = { manifest: createEmptyManifest() };
 
 function RenderableComposition(props: Record<string, unknown>) {
-  return <RemotionComposition manifest={(props as unknown as NebulaCompositionProps).manifest} />;
+  const { manifest } = props as unknown as NebulaCompositionProps;
+  return <RemotionComposition manifest={resolveStagedMedia(manifest)} />;
 }
 
 function RemotionRoot() {

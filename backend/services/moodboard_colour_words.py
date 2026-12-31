@@ -8,8 +8,7 @@ model for style words this lexicon can't resolve) can add findings of its
 own: every finding records ``foundBy``, and services/moodboard_brief.py
 merges findings from any check.
 
-How it works (research note: Obsidian vault,
-Research/topics/colour-text-contradiction-detection-2026-10.md):
+See docs/brief-precedence-plan.md for the rules.
 
 1. **Parse first.** Each Direction sentence and each Avoid item is split
    into clauses (``. ; ! ?`` and line breaks); a colon splits a clause into

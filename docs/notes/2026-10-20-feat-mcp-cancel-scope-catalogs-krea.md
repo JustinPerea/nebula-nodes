@@ -1,6 +1,6 @@
 # 2026-10-20 — MCP parity: who may stop a run (Q61 a), universal-node catalogs (U10), Krea discovery for outside agents (U14)
 
-Justin's answers on reviews.justinperea.com/nebula/mcp-parity/ (Q61 a: "Agents stop only runs an agent started. If you ask an agent to stop yours, it tells you to press Stop."), plus the audit's U10 and U14. Branch feat/mcp-cancel-scope-catalogs-krea from origin/main 0e6e645d. No paid provider call; no package installed; frontend untouched.
+The MCP parity review (Q61 a: "Agents stop only runs an agent started. If you ask an agent to stop yours, it tells you to press Stop."), plus the audit's U10 and U14. Branch feat/mcp-cancel-scope-catalogs-krea from origin/main 0e6e645d. No paid provider call; no package installed; frontend untouched.
 
 - **Q61, who may stop a run.**
   - *Recorded where runs are tracked.* `ExecutionRunRecord` has `started_by` and `stopped_by` (services/execution_runs.py). `register()` takes `started_by=`, or asks a starter source main.py installs (`execution_runs.set_starter_source(_run_party)`), which reads the request's headers as the journal does (`actor_for_headers`, an unnamed request with an agent marker counted as an agent). So the four register sites (`/api/execute`, `/api/execute-node`, the cinema shot route, `/api/graph/run`) are unchanged: the route bodies other lanes are editing for run billing don't move.

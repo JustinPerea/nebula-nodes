@@ -21,6 +21,8 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
+
+from tests.media_delivery import mock_delivery_routes
 from jsonschema import Draft202012Validator
 
 from execution import maker_routes, poll_retry, route_clients
@@ -54,6 +56,7 @@ class FakeHosts:
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch, routes: list[tuple[str, str, Any]]):
         self.routes = routes
+        mock_delivery_routes(monkeypatch)
         self.requests: list[httpx.Request] = []
 
         answer = self._answer

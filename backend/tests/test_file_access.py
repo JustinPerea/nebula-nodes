@@ -288,3 +288,113 @@ def test_kept_upload_name_is_not_a_file_reference(protected):
     validate_file_references({"_fileName": {"file": "abc.json", "name": str(secret)}})
     with pytest.raises(ProtectedPathError):
         validate_file_references({"filePath": str(secret), "_fileName": {"file": "abc.json", "name": "notes.json"}})
+
+
+@pytest.mark.parametrize("folder", [
+    ".ssh", ".aws", ".gnupg", ".kube", ".hermes", ".codex", ".claude", ".config",
+    ".netrc", ".npmrc", ".git-credentials", ".mozilla/firefox", "Library/Safari",
+    "Library/Application Support/Google/Chrome", "Library/Application Support/Firefox",
+    "Library/Application Support/Microsoft Edge", "AppData/Local/BraveSoftware",
+])
+def test_private_home_names_and_aliases(tmp_path, monkeypatch, folder):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    destination = tmp_path / folder
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.touch()
+    alias = tmp_path / "alias"
+    alias.symlink_to(destination)
+    for name in [destination, alias, destination.as_uri(), tmp_path / folder.upper() / "future"]:
+        with pytest.raises(ProtectedPathError):
+            require_allowed_path(name)
+    assert require_allowed_path(tmp_path / "public") == (tmp_path / "public").resolve()
+
+
+def test_state_root_reserved_even_when_relocated(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("NEBULA_STATE_DIR", str(tmp_path / "state"))
+    for folder in ["state", ".nebula"]:
+        with pytest.raises(ProtectedPathError):
+            require_allowed_path(tmp_path / folder / "project.json")
+
+
+def test_mesh_resources_stay_in_each_namespace(tmp_path):
+    from services.mesh_input import ProtectedFileResolver
+
+    source = tmp_path / "input.gltf"
+    source.touch()
+    folder = tmp_path / "textures"
+    folder.mkdir()
+    (folder / "albedo.bin").write_bytes(b"colour")
+    (folder / "alias").symlink_to(folder / "albedo.bin")
+    (tmp_path / "link").symlink_to(folder, target_is_directory=True)
+    resolver = ProtectedFileResolver(source)
+    assert "textures/albedo.bin" in resolver
+    child = resolver.namespaced("textures")
+    assert child.get("albedo.bin") == b"colour"
+    for owner, ref in [(resolver, "textures/../input.gltf"), (resolver, str(folder)),
+                       (resolver, "link/albedo.bin"), (resolver, "link"), (child, "alias"),
+                       (child, "../input.gltf"), (child, r"C:\example\texture.png")]:
+        assert ref not in owner
+        with pytest.raises(ProtectedPathError):
+            owner.get(ref)
+        with pytest.raises(ProtectedPathError):
+            owner.namespaced(ref)
+    with pytest.raises(FileNotFoundError):
+        resolver.get("missing/input.gltf")
+
+
+@pytest.mark.parametrize("location", ["state", "~/.config/nebula", "relative", "", "  "])
+def test_only_the_configured_graph_can_persist_its_own_state(tmp_path, monkeypatch, location):
+    from services.agent_workspaces import create_workspace, workspace_root, workspace_scope
+    from services.cli_graph import CLIGraph
+    from services.state_paths import configured_state_dir
+
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("NEBULA_STATE_DIR", str(tmp_path / location) if location == "state" else location)
+    state = configured_state_dir()
+    assert state == (Path(location).expanduser().absolute() if location.strip() else home / ".nebula")
+    assert workspace_root() == state / "agent-workspaces"
+    state.mkdir(parents=True)
+    workspace = create_workspace(state)
+    with workspace_scope(workspace):
+        assert require_allowed_path(workspace / "mine") == workspace / "mine"
+        with pytest.raises(ProtectedPathError):
+            require_allowed_path(home / ".config" / "other")
+    with pytest.raises(ProtectedPathError):
+        require_allowed_path(workspace / "mine")
+    file = state / "state.json"
+    graph = CLIGraph(persist_path=file)
+    graph.save(file)
+    graph.load(file)
+    candidate = graph.clone()
+    candidate.add_node("text-input", {"value": "next project"})
+    graph.save(file, snapshot=candidate)
+    assert graph.nodes == {}
+    disk = CLIGraph(persist_path=file)
+    disk.load(file)
+    assert disk.nodes == candidate.nodes
+    with pytest.raises(ProtectedPathError):
+        candidate.save(file)
+    graph.save(file)
+    disk.load(file)
+    assert disk.nodes == {}
+    for operation in (require_allowed_path, CLIGraph().load, CLIGraph().save):
+        with pytest.raises(ProtectedPathError):
+            operation(file)
+    other = state / "other.json"
+    with pytest.raises(ProtectedPathError):
+        graph.save(other)
+    with pytest.raises(ProtectedPathError):
+        CLIGraph(persist_path=other).save(other)
+    original = file.rename(other)
+    file.symlink_to(original)
+    with pytest.raises(ProtectedPathError):
+        graph.load(file)
+    with pytest.raises(ProtectedPathError):
+        graph.save(file)
+    file.unlink()
+    file.hardlink_to(original)
+    with pytest.raises(ProtectedPathError):
+        graph.load(file)

@@ -2,7 +2,11 @@
   "name": "paper-linked-source",
   "private": true,
   "type": "module",
+  "devDependencies": {
+    "gsap": "3.14.2"
+  },
   "scripts": {
+    "prepare": "node -e \"require('node:fs').copyFileSync('node_modules/gsap/dist/gsap.min.js', 'assets/gsap.min.js')\"",
     "dev": "npx --yes hyperframes@0.8.41 preview",
     "check": "npx --yes hyperframes@0.8.41 check",
     "render": "npx --yes hyperframes@0.8.41 render",

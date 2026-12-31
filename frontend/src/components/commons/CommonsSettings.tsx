@@ -228,7 +228,7 @@ export function CommonsSettings({ status, onOpenAsset, onChanged }: Props) {
         >
           <label className="commons-field commons-field--grow">
             Folder path
-            <input value={linkPath} placeholder="/Users/you/Pictures/refs" onChange={(e) => setLinkPath(e.target.value)} />
+            <input value={linkPath} placeholder="Absolute path to the folder" onChange={(e) => setLinkPath(e.target.value)} />
           </label>
           <button type="submit" className="commons-button" disabled={linking || !linkPath.trim()}>Link folder</button>
         </form>

@@ -23,7 +23,7 @@ from __future__ import annotations
 import base64
 import shutil
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -427,22 +427,12 @@ async def test_image_submits_correct_fields():
     """Must send model, promptText, ratio to /text_to_image."""
     with patch("handlers.runway.async_poll_execute", new_callable=AsyncMock) as mock_poll:
         mock_poll.return_value = {"id": "t5", "status": "SUCCEEDED", "output": ["https://ex.com/img.png"]}
-        with patch("handlers.runway.httpx.AsyncClient") as mock_client_cls:
-            mock_resp = MagicMock()
-            mock_resp.content = base64.b64decode(RED_PIXEL_B64)
-            mock_resp.raise_for_status = MagicMock()
-            mock_ctx = AsyncMock()
-            mock_ctx.__aenter__ = AsyncMock(return_value=mock_ctx)
-            mock_ctx.__aexit__ = AsyncMock(return_value=False)
-            mock_ctx.get = AsyncMock(return_value=mock_resp)
-            mock_client_cls.return_value = mock_ctx
-            with patch("handlers.runway.save_base64_image") as mock_save_img:
-                mock_save_img.return_value = Path("/tmp/fake.png")
-                result = await handle_runway_image(
-                    _image_node(),
-                    {"prompt": PortValueDict(type="Text", value="A sunset")},
-                    {"RUNWAY_API_KEY": "rw-test"},
-                )
+        with patch("handlers.runway.download_run_media", return_value=Path("/tmp/fake.png")):
+            result = await handle_runway_image(
+                _image_node(),
+                {"prompt": PortValueDict(type="Text", value="A sunset")},
+                {"RUNWAY_API_KEY": "rw-test"},
+            )
 
     assert result["image"]["type"] == "Image"
     body = mock_poll.call_args.kwargs.get("submit_body") or mock_poll.call_args[1]["submit_body"]
@@ -465,24 +455,15 @@ async def test_image_reference_images_structure(tmp_path):
     img_path = _create_test_image(tmp_path)
     with patch("handlers.runway.async_poll_execute", new_callable=AsyncMock) as mock_poll:
         mock_poll.return_value = {"id": "t6", "status": "SUCCEEDED", "output": ["https://ex.com/img.png"]}
-        with patch("handlers.runway.httpx.AsyncClient") as mock_client_cls:
-            mock_resp = MagicMock()
-            mock_resp.content = base64.b64decode(RED_PIXEL_B64)
-            mock_resp.raise_for_status = MagicMock()
-            mock_ctx = AsyncMock()
-            mock_ctx.__aenter__ = AsyncMock(return_value=mock_ctx)
-            mock_ctx.__aexit__ = AsyncMock(return_value=False)
-            mock_ctx.get = AsyncMock(return_value=mock_resp)
-            mock_client_cls.return_value = mock_ctx
-            with patch("handlers.runway.save_base64_image", return_value=Path("/tmp/fake.png")):
-                await handle_runway_image(
-                    _image_node(),
-                    {
-                        "prompt": PortValueDict(type="Text", value="Style transfer"),
-                        "images": PortValueDict(type="Image", value=str(img_path)),
-                    },
-                    {"RUNWAY_API_KEY": "rw-test"},
-                )
+        with patch("handlers.runway.download_run_media", return_value=Path("/tmp/fake.png")):
+            await handle_runway_image(
+                _image_node(),
+                {
+                    "prompt": PortValueDict(type="Text", value="Style transfer"),
+                    "images": PortValueDict(type="Image", value=str(img_path)),
+                },
+                {"RUNWAY_API_KEY": "rw-test"},
+            )
     body = mock_poll.call_args.kwargs.get("submit_body") or mock_poll.call_args[1]["submit_body"]
     assert "referenceImages" in body
     assert isinstance(body["referenceImages"], list)
@@ -510,33 +491,18 @@ def _upscale_node(params=None):
     return _make_node("runway-upscale", params or {})
 
 
-def _mock_image_download():
-    """Patch context for the post-poll image download."""
-    mock_resp = MagicMock()
-    mock_resp.content = base64.b64decode(RED_PIXEL_B64)
-    mock_resp.raise_for_status = MagicMock()
-    mock_ctx = AsyncMock()
-    mock_ctx.__aenter__ = AsyncMock(return_value=mock_ctx)
-    mock_ctx.__aexit__ = AsyncMock(return_value=False)
-    mock_ctx.get = AsyncMock(return_value=mock_resp)
-    return mock_ctx
-
-
 @pytest.mark.asyncio
 async def test_upscale_submits_model_image_and_scale(tmp_path):
     """Body must pin magnific_precision_upscaler_v2 with imageUri (data URI) + scaleFactor."""
     img_path = _create_test_image(tmp_path)
     with patch("handlers.runway.async_poll_execute", new_callable=AsyncMock) as mock_poll:
         mock_poll.return_value = {"id": "t8", "status": "SUCCEEDED", "output": ["https://ex.com/up.png"]}
-        with patch("handlers.runway.httpx.AsyncClient") as mock_client_cls:
-            mock_client_cls.return_value = _mock_image_download()
-            with patch("handlers.runway.save_base64_image") as mock_save_img:
-                mock_save_img.return_value = Path("/tmp/fake.png")
-                result = await handle_runway_image_upscale(
-                    _upscale_node({"scaleFactor": 4, "flavor": "photo"}),
-                    {"image": PortValueDict(type="Image", value=str(img_path))},
-                    {"RUNWAY_API_KEY": "rw-test"},
-                )
+        with patch("handlers.runway.download_run_media", return_value=Path("/tmp/fake.png")):
+            result = await handle_runway_image_upscale(
+                _upscale_node({"scaleFactor": 4, "flavor": "photo"}),
+                {"image": PortValueDict(type="Image", value=str(img_path))},
+                {"RUNWAY_API_KEY": "rw-test"},
+            )
 
     assert result["image"]["type"] == "Image"
     body = mock_poll.call_args.kwargs.get("submit_body") or mock_poll.call_args[1]["submit_body"]
@@ -554,15 +520,12 @@ async def test_upscale_optional_enhancers_forwarded(tmp_path):
     img_path = _create_test_image(tmp_path)
     with patch("handlers.runway.async_poll_execute", new_callable=AsyncMock) as mock_poll:
         mock_poll.return_value = {"id": "t9", "status": "SUCCEEDED", "output": ["https://ex.com/up.png"]}
-        with patch("handlers.runway.httpx.AsyncClient") as mock_client_cls:
-            mock_client_cls.return_value = _mock_image_download()
-            with patch("handlers.runway.save_base64_image") as mock_save_img:
-                mock_save_img.return_value = Path("/tmp/fake.png")
-                await handle_runway_image_upscale(
-                    _upscale_node({"sharpen": 40, "ultraDetail": 60}),
-                    {"image": PortValueDict(type="Image", value=str(img_path))},
-                    {"RUNWAY_API_KEY": "rw-test"},
-                )
+        with patch("handlers.runway.download_run_media", return_value=Path("/tmp/fake.png")):
+            await handle_runway_image_upscale(
+                _upscale_node({"sharpen": 40, "ultraDetail": 60}),
+                {"image": PortValueDict(type="Image", value=str(img_path))},
+                {"RUNWAY_API_KEY": "rw-test"},
+            )
 
     body = mock_poll.call_args.kwargs.get("submit_body") or mock_poll.call_args[1]["submit_body"]
     assert body["sharpen"] == 40

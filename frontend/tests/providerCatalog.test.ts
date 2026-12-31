@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import backendCatalog from '../../backend/data/node_definitions.json';
 import { NODE_DEFINITIONS } from '../src/constants/nodeDefinitions';
 import { PROVIDER_KEY_LABELS } from '../src/lib/providerReadiness';
 import { PROVIDER_KEYS, nodesForKey, providerMatches, summarizeUnlocked, unlockCount, unlockNames, unlockSummary } from '../src/lib/providerCatalog';
@@ -22,6 +23,16 @@ describe('provider catalog', () => {
       .filter((key): key is string => !!key));
     for (const key of asked) expect(keys, `${key} is used by a node but missing from Settings`).toContain(key);
     for (const key of keys) expect(PROVIDER_KEY_LABELS[key], key).toBeTruthy();
+  });
+
+  it('offers the two Exa nodes with exactly the ports and limits the backend accepts', () => {
+    const spec = PROVIDER_KEYS.find((entry) => entry.key === 'EXA_API_KEY');
+    expect(spec).toMatchObject({ label: 'Exa', url: 'https://dashboard.exa.ai/api-keys' });
+    expect(PROVIDER_KEY_LABELS.EXA_API_KEY).toBe('Exa');
+    expect(nodesForKey('EXA_API_KEY').map((node) => node.id).sort()).toEqual(['exa-contents', 'exa-search']);
+    for (const id of ['exa-search', 'exa-contents'] as const) {
+      expect(NODE_DEFINITIONS[id]).toEqual(backendCatalog[id]);
+    }
   });
 
   it('says plainly where BytePlus is sold and what it needs before a run', () => {

@@ -21,6 +21,7 @@ export const BACKEND_WALK_PATTERN = /rglob\(|os\.walk\(|\.glob\(["']\*\.py["']\)
 export const BACKEND_DOCS_PATTERN = /SKILL\.md|MCP-SETUP\.md|docs\/[A-Za-z_-]+\.md/;
 // Ratchets whose subject is the test suite itself, so no pattern finds them.
 export const BACKEND_FIXED = [
+  'tests/test_public_paths.py',
   'tests/test_unprivileged_marker.py',
   'tests/test_ci_shard.py',
   'tests/test_connected_copy_sweep.py',

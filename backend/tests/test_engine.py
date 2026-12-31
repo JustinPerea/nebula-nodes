@@ -94,7 +94,7 @@ async def test_execute_graph_scopes_run_id_across_child_tasks_and_resets() -> No
 @respx.mock
 async def test_execute_graph_materializes_remote_media_before_emit_and_manifest() -> None:
     png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + b"\x00" * 32
-    respx.get("https://cdn.fal.test/temporary.png?Expires=1").mock(
+    respx.get("https://93.184.216.34/temporary.png?Expires=1").mock(
         return_value=Response(200, content=png, headers={"content-type": "image/png"})
     )
     emitted = []
@@ -103,7 +103,7 @@ async def test_execute_graph_materializes_remote_media_before_emit_and_manifest(
         return {
             "image": {
                 "type": "Image",
-                "value": "https://cdn.fal.test/temporary.png?Expires=1",
+                "value": "https://93.184.216.34/temporary.png?Expires=1",
             }
         }
 

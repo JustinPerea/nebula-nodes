@@ -103,7 +103,8 @@ async def test_run_ffmpeg_invokes_progress_callback_per_block(tmp_path: Path) ->
 
     fake_proc = AsyncMock()
     fake_proc.stdout = _FakeStream(progress_lines)
-    fake_proc.stderr = _FakeStream(b"")
+    fake_proc.stderr = asyncio.StreamReader()
+    fake_proc.stderr.feed_eof()
     fake_proc.wait = AsyncMock(return_value=0)
 
     with patch("services.ffmpeg._spawn_subprocess", AsyncMock(return_value=fake_proc)):
@@ -127,26 +128,14 @@ async def test_run_ffmpeg_raises_on_nonzero_exit(tmp_path: Path) -> None:
         async def __anext__(self) -> bytes:
             raise StopAsyncIteration
 
-    class _StderrStream:
-        def __init__(self) -> None:
-            self._chunks = [b"Encoder error: invalid codec\n"]
-            self._idx = 0
-
-        def __aiter__(self):
-            return self
-
-        async def __anext__(self) -> bytes:
-            if self._idx >= len(self._chunks):
-                raise StopAsyncIteration
-            v = self._chunks[self._idx]
-            self._idx += 1
-            return v
-
     fake_proc = AsyncMock()
     fake_proc.stdout = _EmptyStream()
-    fake_proc.stderr = _StderrStream()
+    fake_proc.stderr = asyncio.StreamReader()
+    fake_proc.stderr.feed_data(b"x" * 200_000 + b"Encoder error: invalid codec\n")
+    fake_proc.stderr.feed_eof()
     fake_proc.wait = AsyncMock(return_value=1)
 
     with patch("services.ffmpeg._spawn_subprocess", AsyncMock(return_value=fake_proc)):
-        with pytest.raises(RuntimeError, match="ffmpeg failed.*Encoder error"):
+        with pytest.raises(RuntimeError, match="ffmpeg failed.*Encoder error") as exc:
             await run_ffmpeg(["-i", "in.mp4", "out.mp4"])
+    assert len(str(exc.value).encode()) < 1100

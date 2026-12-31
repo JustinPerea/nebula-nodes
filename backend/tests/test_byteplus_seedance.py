@@ -28,6 +28,7 @@ from models.events import execution_notes
 from models.graph import GraphNode, PortValueDict
 from services import model_pricing, node_route
 from services.node_registry import NodeRegistry
+from tests.media_delivery import mock_delivery_routes
 
 DEFINITIONS = NodeRegistry().get_all()
 PRICING = model_pricing.load_pricing()["nodes"]
@@ -56,8 +57,10 @@ class ModelArk:
     def __init__(self, monkeypatch: pytest.MonkeyPatch, *statuses: dict[str, Any] | str):
         self.requests: list[httpx.Request] = []
         self.statuses = list(statuses) or ["queued", "running", "succeeded"]
+        mock_delivery_routes(monkeypatch)
 
         def factory(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+            kwargs.pop("transport", None)
             return _REAL_CLIENT(*args, transport=httpx.MockTransport(self._answer), **kwargs)
 
         monkeypatch.setattr(byteplus.httpx, "AsyncClient", factory)

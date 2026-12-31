@@ -4,14 +4,20 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from execution import stream_runner
 from execution.stream_runner import stream_execute_replicate
 from handlers.replicate_universal import _classify_stream_output_prefix
 from models.events import StreamDeltaEvent
 
 
 class _FakeStreamResponse:
-    def __init__(self, lines, status_code=200):
-        self._lines = lines
+    def __init__(self, lines=None, status_code=200, *, byte_chunks=None):
+        self._byte_chunks = (
+            byte_chunks
+            if byte_chunks is not None
+            else [(line + "\n").encode() for line in (lines or [])]
+        )
+        self.yielded_chunks = []
         self.status_code = status_code
 
     async def __aenter__(self):
@@ -20,12 +26,10 @@ class _FakeStreamResponse:
     async def __aexit__(self, *exc):
         return False
 
-    async def aiter_lines(self):
-        for ln in self._lines:
-            yield ln
-
-    async def aiter_text(self):
-        yield ""
+    async def aiter_bytes(self):
+        for chunk in self._byte_chunks:
+            self.yielded_chunks.append(chunk)
+            yield chunk
 
 
 class _FakeClient:
@@ -44,8 +48,12 @@ class _FakeClient:
         return self._response
 
 
-def _patch_client(lines, status_code=200):
-    resp = _FakeStreamResponse(lines, status_code=status_code)
+def _patch_client(lines=None, status_code=200, *, byte_chunks=None):
+    resp = _FakeStreamResponse(
+        lines,
+        status_code=status_code,
+        byte_chunks=byte_chunks,
+    )
     client = _FakeClient(resp)
     return patch("execution.stream_runner.httpx.AsyncClient", return_value=client), client
 
@@ -273,6 +281,25 @@ async def test_multiline_data_joined_with_newline():
 
 
 @pytest.mark.asyncio
+async def test_utf8_character_split_across_byte_chunks_is_preserved():
+    byte_chunks = [
+        b"event: output\ndata: caf\xc3",
+        b"\xa9\n\nevent: done\ndata: {}\n\n",
+    ]
+    cm, _client = _patch_client(byte_chunks=byte_chunks)
+    emit = AsyncMock()
+    with cm:
+        result = await stream_execute_replicate(
+            stream_url="https://stream.replicate.com/v1/files/utf8",
+            headers={"Authorization": "Bearer r8_test"},
+            node_id="n",
+            emit=emit,
+        )
+    assert result == "café"
+    assert [call.args[0].delta for call in emit.call_args_list] == ["café"]
+
+
+@pytest.mark.asyncio
 async def test_id_and_comment_lines_ignored():
     """`id:` reconnection cursors and `:` keepalive comments carry no payload."""
     lines = ["event: output", "id: 1690:0", "data: hi", ": 408 keepalive", "",
@@ -286,6 +313,137 @@ async def test_id_and_comment_lines_ignored():
         )
     assert result == "hi"
     assert [c.args[0].delta for c in emit.call_args_list] == ["hi"]
+
+
+@pytest.mark.asyncio
+async def test_cumulative_output_limit_stops_stream_before_append(monkeypatch):
+    monkeypatch.setattr(stream_runner, "MAX_REPLICATE_STREAM_OUTPUT_BYTES", 5)
+    lines = [
+        "event: output", "data: abc", "",
+        "event: output", "data: def", "",
+        "event: done", "data: {}", "",
+    ]
+    cm, _client = _patch_client(lines)
+    emit = AsyncMock()
+    with cm:
+        with pytest.raises(RuntimeError, match="5-byte limit"):
+            await stream_execute_replicate(
+                stream_url="https://stream.replicate.com/v1/files/oversize",
+                headers={"Authorization": "Bearer r8_test"},
+                node_id="n",
+                emit=emit,
+            )
+    assert [call.args[0].delta for call in emit.call_args_list] == ["abc"]
+
+
+@pytest.mark.asyncio
+async def test_newline_free_line_limit_stops_stream_before_append(monkeypatch):
+    monkeypatch.setattr(stream_runner, "MAX_REPLICATE_SSE_LINE_BYTES", 16)
+    cm, _client = _patch_client(byte_chunks=[b"data: " + (b"x" * 17)])
+    emit = AsyncMock()
+    with cm:
+        with pytest.raises(RuntimeError, match="line exceeded the 16-byte limit"):
+            await stream_execute_replicate(
+                stream_url="https://stream.replicate.com/v1/files/oversized-line",
+                headers={"Authorization": "Bearer r8_test"},
+                node_id="n",
+                emit=emit,
+            )
+    emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_non_200_error_body_excerpt_is_bounded(monkeypatch):
+    monkeypatch.setattr(stream_runner, "MAX_REPLICATE_ERROR_EXCERPT_BYTES", 8)
+    cm, client = _patch_client(
+        status_code=500,
+        byte_chunks=[b"1234", b"5678", b"must-not-be-read"],
+    )
+    with cm:
+        with pytest.raises(RuntimeError) as exc_info:
+            await stream_execute_replicate(
+                stream_url="https://stream.replicate.com/v1/files/error-body",
+                headers={"Authorization": "Bearer r8_test"},
+                node_id="n",
+                emit=AsyncMock(),
+            )
+
+    assert "12345678" in str(exc_info.value)
+    assert "must-not-be-read" not in str(exc_info.value)
+    assert client._response.yielded_chunks == [b"1234", b"5678"]
+
+
+@pytest.mark.asyncio
+async def test_non_output_event_limit_stops_before_append(monkeypatch):
+    monkeypatch.setattr(stream_runner, "MAX_REPLICATE_SSE_EVENT_BYTES", 8)
+    lines = ["event: error", "data: 12345", "data: 6789", ""]
+    cm, _client = _patch_client(lines)
+    emit = AsyncMock()
+    with cm:
+        with pytest.raises(RuntimeError, match="event exceeded the 8-byte limit"):
+            await stream_execute_replicate(
+                stream_url="https://stream.replicate.com/v1/files/oversized-error",
+                headers={"Authorization": "Bearer r8_test"},
+                node_id="n",
+                emit=emit,
+            )
+    emit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_exact_output_limit_allows_done_trailer(monkeypatch):
+    monkeypatch.setattr(stream_runner, "MAX_REPLICATE_STREAM_OUTPUT_BYTES", 3)
+    lines = [
+        "event: output", "data: abc", "",
+        "event: done", "data: {}", "",
+    ]
+    cm, _client = _patch_client(lines)
+    emit = AsyncMock()
+    with cm:
+        result = await stream_execute_replicate(
+            stream_url="https://stream.replicate.com/v1/files/exact-limit",
+            headers={"Authorization": "Bearer r8_test"},
+            node_id="n",
+            emit=emit,
+        )
+    assert result == "abc"
+    assert [call.args[0].delta for call in emit.call_args_list] == ["abc"]
+
+
+@pytest.mark.asyncio
+async def test_near_limit_error_event_preserves_provider_detail(monkeypatch):
+    monkeypatch.setattr(stream_runner, "MAX_REPLICATE_STREAM_OUTPUT_BYTES", 5)
+    lines = [
+        "event: output", "data: abcd", "",
+        "event: error", "data: boom", "",
+    ]
+    cm, _client = _patch_client(lines)
+    emit = AsyncMock()
+    with cm:
+        with pytest.raises(RuntimeError, match="Replicate stream error: boom"):
+            await stream_execute_replicate(
+                stream_url="https://stream.replicate.com/v1/files/error-near-limit",
+                headers={"Authorization": "Bearer r8_test"},
+                node_id="n",
+                emit=emit,
+            )
+    assert [call.args[0].delta for call in emit.call_args_list] == ["abcd"]
+
+
+@pytest.mark.asyncio
+async def test_classification_prefix_has_independent_tight_limit(monkeypatch):
+    monkeypatch.setattr(stream_runner, "MAX_REPLICATE_CLASSIFICATION_PREFIX_BYTES", 8)
+    lines = ["event: output", "data: data:ima", "data: ge/png", ""]
+    cm, _client = _patch_client(lines)
+    with cm:
+        with pytest.raises(RuntimeError, match="8-byte classification limit"):
+            await stream_execute_replicate(
+                stream_url="https://stream.replicate.com/v1/files/header",
+                headers={},
+                node_id="n",
+                emit=AsyncMock(),
+                classify_output_prefix=_classify_stream_output_prefix,
+            )
 
 
 @pytest.mark.asyncio
@@ -332,3 +490,14 @@ async def test_bare_error_event_without_detail_raises():
                 stream_url="https://stream.replicate.com/v1/files/abc",
                 headers={"Authorization": "Bearer r8_test"}, node_id="n", emit=emit,
             )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("url", [
+    "https://example.test/v1/files/unit", "http://stream.replicate.com/v1/files/unit",
+    "https://stream.replicate.com/other/unit", "https://stream.replicate.com:9000/v1/files/unit",
+])
+async def test_stream_client_checks_destination_before_opening(url):
+    with patch("execution.stream_runner.httpx.AsyncClient") as client, pytest.raises(RuntimeError, match="unsupported"):
+        await stream_execute_replicate(stream_url=url, headers={}, node_id="node", emit=AsyncMock())
+    client.assert_not_called()

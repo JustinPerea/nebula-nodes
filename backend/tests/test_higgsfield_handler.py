@@ -8,6 +8,8 @@ import pytest
 from handlers.higgsfield import handle_higgsfield, HIGGSFIELD_BASE, _DEFAULT_MODEL
 from models.graph import GraphNode, PortValueDict
 
+pytestmark = pytest.mark.usefixtures("stub_result_delivery")
+
 
 def _make_node(params: dict | None = None) -> GraphNode:
     return GraphNode(
@@ -27,13 +29,9 @@ def _mock_client(submit_json: dict, poll_json: dict) -> AsyncMock:
     poll_resp.status_code = 200
     poll_resp.json.return_value = poll_json
 
-    dl_resp = MagicMock()
-    dl_resp.raise_for_status = MagicMock()
-    dl_resp.content = b"fake-video-bytes"
-
     mock_client = AsyncMock()
     mock_client.post.return_value = submit_resp
-    mock_client.get.side_effect = [poll_resp, dl_resp]
+    mock_client.get.return_value = poll_resp
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
     mock_client.__aexit__ = AsyncMock(return_value=False)
     return mock_client
@@ -166,7 +164,7 @@ async def test_poll_endpoint_uses_requests_status_path() -> None:
             _API_KEYS,
         )
 
-    # First GET call is the poll (second is the video download)
+    # First GET call is the poll
     poll_url = mock_client.get.call_args_list[0].args[0]
     assert poll_url == "https://platform.higgsfield.ai/requests/req-abc123/status", (
         f"Wrong poll URL: {poll_url}"

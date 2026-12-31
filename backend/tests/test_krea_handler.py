@@ -20,6 +20,8 @@ from handlers.krea import (
 )
 from models.graph import GraphNode, PortValueDict
 
+pytestmark = pytest.mark.usefixtures("pinned_media_routes")
+
 
 def _node(definition_id: str, params: dict | None = None) -> GraphNode:
     return GraphNode(id="krea-test", definitionId=definition_id, params=params or {})

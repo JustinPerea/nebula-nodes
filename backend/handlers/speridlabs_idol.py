@@ -44,7 +44,6 @@ so a random seed would replay one result. Change Seed for a new object.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import json
 import math
 import re
@@ -57,6 +56,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 
 import httpx
 
+from commons import net
 from execution import run_origin
 from execution.person_line import as_person_line, with_api_status, with_call_facts, with_person_line, with_provider_line
 from models.events import ExecutionEvent, ProgressEvent
@@ -752,75 +752,120 @@ def _checked_header(prefix: bytes) -> SplatPlyHeader:
 DOWNLOAD_LINE = "Nebula couldn’t download the object from Idol. Try again in a minute."
 
 
-async def _decoded_chunks(response: httpx.Response) -> AsyncIterator[bytes]:
-    """The body, decoded. A compressed body that won't decode (httpx's
-    DecodingError, an HTTPError the run would read as no connection) is a
-    download that failed, in the download line (design, PR #203)."""
-    try:
-        async for chunk in response.aiter_bytes():
-            yield chunk
-    except httpx.DecodingError as exc:
-        raise with_call_facts(with_provider_line(
-            IdolSpaceError(f"The Idol Space's .ply download couldn't be decoded "
-                           f"({response.headers.get('content-encoding', 'no encoding')}: {exc})"),
-            DOWNLOAD_LINE), exc) from None
+class _PlySink:
+    """Validate the bounded prefix before writing a streamed PLY chunk."""
+
+    def __init__(self, handle: Any):
+        self.handle = handle
+        self.received = 0
+        self.prefix = bytearray()
+        self.header: SplatPlyHeader | None = None
+
+    def validate_chunk(self, chunk: bytes) -> None:
+        self.received += len(chunk)
+        if self.header is None:
+            remaining = SPLAT_PLY_MAX_HEADER_BYTES - len(self.prefix)
+            if remaining > 0:
+                self.prefix.extend(chunk[:remaining])
+            if b"end_header\n" in self.prefix or len(self.prefix) >= SPLAT_PLY_MAX_HEADER_BYTES:
+                self.header = _checked_header(bytes(self.prefix))
+                self.prefix.clear()
+        limit = self.header.expected_bytes if self.header is not None else MAX_PLY_BYTES
+        if self.received > limit:
+            if self.header is None:
+                raise _too_large(
+                    what=f"passed Nebula's {MAX_PLY_BYTES:,}-byte limit"
+                )
+            raise _unreadable(
+                detail=f"it runs past the {self.header.expected_bytes:,} bytes its header declares"
+            )
+
+    def write(self, chunk: bytes) -> int:
+        return self.handle.write(chunk)
 
 
 async def _download_ply(client: httpx.AsyncClient, url: str, token: str | None,
                         destination: Path) -> SplatPlyHeader:
-    """Stream the result to ``.part``: the header is checked from the first
-    bytes (up to 64 KiB), and the stream is cut as soon as it is refused,
-    passes the size the header declares, or disagrees with Content-Length.
-
-    The download asks for the file as it is (``Accept-Encoding: identity``).
-    A server that compresses it anyway is still read: httpx hands over the
-    decoded bytes, and Content-Length then counts the compressed body, so it
-    is compared only when the body isn't encoded. The decoded bytes are held
-    to the header's size either way."""
+    """Stream through the shared IP-pinned fetcher and validate before install."""
+    del client  # API clients must never connect to the provider-returned file URL.
     partial = destination.with_name(destination.name + ".part")
-    received = 0
     try:
-        headers = {**_headers(url, token), "Accept-Encoding": "identity"}
-        async with client.stream("GET", url, headers=headers) as response:
-            if response.status_code != 200:
-                raise with_provider_line(
-                    # no API status: a download of a result file, not the Space's API
-                    IdolSpaceError(f"The Idol Space's .ply download answered {response.status_code}"),
-                    DOWNLOAD_LINE)
-            encoding = response.headers.get("content-encoding", "").strip().lower()
-            raw_declared = response.headers.get("content-length") if encoding in ("", "identity") else None
-            declared = int(raw_declared) if raw_declared and raw_declared.isdigit() else None
-            if declared is not None and declared > MAX_PLY_BYTES:
-                raise _too_large(what=f"is {declared:,} bytes, above Nebula's {MAX_PLY_BYTES:,}-byte limit")
-            header: SplatPlyHeader | None = None
-            prefix = bytearray()
-            with partial.open("wb") as handle:
-                async with contextlib.aclosing(_decoded_chunks(response)) as chunks:
-                    async for chunk in chunks:
-                        received += len(chunk)
-                        if header is None:
-                            prefix += chunk
-                            if b"end_header\n" in prefix or len(prefix) >= SPLAT_PLY_MAX_HEADER_BYTES:
-                                header = _checked_header(bytes(prefix))
-                                if declared is not None and declared != header.expected_bytes:
-                                    raise _unreadable(detail=f"Content-Length is {declared:,} bytes, but its header "
-                                                      f"declares {header.expected_bytes:,}")
-                                prefix = bytearray()
-                        limit = header.expected_bytes if header is not None else MAX_PLY_BYTES
-                        if received > limit:
-                            if header is None:
-                                raise _too_large(what=f"passed Nebula's {MAX_PLY_BYTES:,}-byte limit")
-                            raise _unreadable(detail=f"it runs past the {header.expected_bytes:,} bytes its header declares")
-                        handle.write(chunk)
-        if header is None:
+        with partial.open("wb") as handle:
+            sink = _PlySink(handle)
+            fetched = await net.safe_fetch(
+                url,
+                https_only=True,
+                max_bytes=MAX_PLY_BYTES,
+                sink=sink,
+                timeout=RUN_TIMEOUT,
+                first_headers=_headers(url, token),
+                allow_decoded_sink=True,
+                chunk_validator=sink.validate_chunk,
+            )
+        streamed_header = sink.header
+        if streamed_header is None:
             # The whole file came before a complete header did.
-            _checked_header(bytes(prefix))
+            streamed_header = _checked_header(bytes(sink.prefix))
+        if (
+            fetched.content_encoding in ("", "identity")
+            and fetched.content_length is not None
+            and fetched.content_length != streamed_header.expected_bytes
+        ):
+            raise _unreadable(
+                detail=f"Content-Length is {fetched.content_length:,} bytes, but its header "
+                f"declares {streamed_header.expected_bytes:,}"
+            )
         try:
             header = validate_splat_ply(partial)
         except SplatPlyError as exc:
             raise _unreadable(detail=str(exc)) from None
         partial.replace(destination)
         return header
+    except net.FetchTooLarge as exc:
+        if exc.declared is not None:
+            raise with_call_facts(
+                _too_large(
+                    what=f"is {exc.declared:,} bytes, above Nebula's "
+                    f"{MAX_PLY_BYTES:,}-byte limit"
+                ),
+                exc,
+            ) from None
+        raise with_call_facts(
+            _too_large(
+                what=f"passed Nebula's {MAX_PLY_BYTES:,}-byte limit"
+            ),
+            exc,
+        ) from None
+    except net.FetchStatus as exc:
+        raise with_call_facts(
+            with_provider_line(
+                IdolSpaceError(
+                    f"The Idol Space's .ply download answered {exc.status}"
+                ),
+                DOWNLOAD_LINE,
+            ),
+            exc,
+        ) from None
+    except httpx.DecodingError as exc:
+        raise with_call_facts(
+            with_provider_line(
+                IdolSpaceError(
+                    f"The Idol Space's .ply download couldn't be decoded ({exc})"
+                ),
+                DOWNLOAD_LINE,
+            ),
+            exc,
+        ) from None
+    except (net.FetchBlocked, net.FetchError, httpx.HTTPError, TimeoutError) as exc:
+        raise with_call_facts(
+            with_provider_line(
+                IdolSpaceError(
+                    f"The Idol Space's .ply download failed ({type(exc).__name__})"
+                ),
+                DOWNLOAD_LINE,
+            ),
+            exc,
+        ) from None
     finally:
         partial.unlink(missing_ok=True)
 

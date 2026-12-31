@@ -58,7 +58,7 @@ describe('inputFileName', () => {
   });
 
   it("uses the file's own name when it isn't a stored hash", () => {
-    expect(inputFileName({ filePath: '/Users/me/Music/interview.wav' })).toBe('interview.wav');
+    expect(inputFileName({ filePath: '/home/me/Music/interview.wav' })).toBe('interview.wav');
     expect(inputFileName({ filePath: 'C:\\Users\\me\\interview.wav' })).toBe('interview.wav');
   });
 

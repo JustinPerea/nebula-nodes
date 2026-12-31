@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import errno
+import hashlib
 import ipaddress
 import json
 import logging
@@ -22,6 +24,7 @@ from services.ffmpeg import ffprobe_video
 from services.settings import load_settings
 from services.file_access import require_allowed_path
 from services.media_types import MEDIA_EXTENSIONS
+from services.public_url import DeliveryAuth, download_public_media
 
 logger = logging.getLogger(__name__)
 
@@ -40,52 +43,41 @@ mimetypes.add_type("application/octet-stream", ".spz")
 DEFAULT_OUTPUT_ROOT = Path(__file__).resolve().parent.parent.parent / "output"
 
 
+def validate_output_root(value: str | None) -> Path:
+    """Check a setting without creating its folder. Relative paths use the repository root."""
+    if value is not None and not isinstance(value, str):
+        raise ValueError("Expected a folder name")
+    path = Path(value).expanduser() if value and value.strip() else DEFAULT_OUTPUT_ROOT
+    if not path.is_absolute():
+        path = DEFAULT_OUTPUT_ROOT.parent / path
+    path = require_allowed_path(path)
+    if path.exists() and not path.is_dir():
+        raise NotADirectoryError("The output folder must be a directory")
+    return path
+
+
 def _resolve_output_root() -> Path:
-    """Resolve the output root with precedence: env override > persisted setting > default.
-
-    Computed once at import time; applies after backend restart.
-
-    Guarantees:
-    - Relative paths are anchored to the repo root (sibling of DEFAULT_OUTPUT_ROOT),
-      not the process CWD, so the resolved path is deterministic regardless of where
-      uvicorn was started from.
-    - The chosen directory is always created before returning, so callers never
-      encounter a missing directory.
-    - If the candidate directory cannot be created (unwritable path, non-directory
-      component, etc.) we fall back to DEFAULT_OUTPUT_ROOT so startup never bricks.
+    """Try the environment or saved setting first. Recover from an obsolete setting
+    without writing to the disallowed folder or silently editing the person's settings.
     """
-    env = os.environ.get("NEBULA_OUTPUT_ROOT")
-    if env:
-        candidate: Path | None = Path(env).expanduser()
-    else:
-        candidate = None
+    chosen = os.environ.get("NEBULA_OUTPUT_ROOT", "")
+    if not chosen.strip():
         try:
-            sp = load_settings().get("outputPath")
-            if sp:
-                candidate = Path(str(sp)).expanduser()
+            chosen = load_settings().get("outputPath")
         except Exception:
-            candidate = None
-        if candidate is None:
-            candidate = DEFAULT_OUTPUT_ROOT
-
-    # Fix 3: anchor relative paths to the repo root for deterministic resolution.
-    if not candidate.is_absolute():
-        candidate = DEFAULT_OUTPUT_ROOT.parent / candidate
-
-    candidate = require_allowed_path(candidate)
-
-    # Fix 1: guarantee the directory exists; fall back if it can't be created.
+            chosen = None
     try:
+        candidate = validate_output_root(chosen)
         candidate.mkdir(parents=True, exist_ok=True)
         return candidate
-    except OSError as exc:
-        print(
-            f"[output] cannot use output root {candidate}: {exc}"
-            f" — falling back to {DEFAULT_OUTPUT_ROOT}",
-            flush=True,
-        )
-        require_allowed_path(DEFAULT_OUTPUT_ROOT).mkdir(parents=True, exist_ok=True)
-        return DEFAULT_OUTPUT_ROOT
+    except (OSError, ValueError, RuntimeError):
+        logger.warning("Cannot use the selected output folder. Trying the default folder. "
+                       "Choose a different output folder in Settings.")
+    # The fallback is subject to exactly the same restrictions, including
+    # when an installation places its default output directory under state.
+    fallback = validate_output_root(None)
+    fallback.mkdir(parents=True, exist_ok=True)
+    return fallback
 
 
 OUTPUT_ROOT = _resolve_output_root()
@@ -336,10 +328,92 @@ async def _validate_and_correct_extension(path: Path) -> Path:
     return path
 
 
+def output_node_stem(node_id: str) -> str:
+    """Keep ordinary IDs readable, disambiguate sanitized or shortened ones."""
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,120}", node_id):
+        return node_id
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "-", node_id).strip("-")[:96] or "node"
+    return f"{stem}-{hashlib.sha256(node_id.encode()).hexdigest()[:16]}"
+
+
+def run_output_path(run_dir: Path, name: str, extension: str) -> Path:
+    """Output names are single filenames, with no aliases to other targets."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,220}", name) or not re.fullmatch(r"[A-Za-z0-9]{1,16}", extension):
+        raise ValueError("Invalid output filename")
+    path = run_dir / f"{name}.{extension}"
+    if path.is_symlink():
+        raise ValueError("Output filenames cannot be symbolic links")
+    candidate = require_allowed_path(path)
+    candidate.resolve().relative_to(run_dir.resolve())
+    return candidate
+
+
+MAX_DATA_URI_HEADER_BYTES = 1024
+
+
+def _inline_too_large(media_type: str, max_bytes: int) -> ValueError:
+    return ValueError(f"{media_type} inline media exceeds the {max_bytes}-byte limit")
+
+
+def _base64_encoded_limit(max_bytes: int) -> int:
+    return 4 * ((max_bytes + 2) // 3)
+
+
+def _decode_base64_bounded(
+    value: str, *, media_type: str, max_bytes: int, validate: bool = False,
+) -> bytes:
+    """Decode only after the encoded representation is known to fit."""
+    if len(value) > _base64_encoded_limit(max_bytes):
+        raise _inline_too_large(media_type, max_bytes)
+    try:
+        payload = base64.b64decode(value, validate=validate)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("malformed base64 media data") from exc
+    if len(payload) > max_bytes:
+        raise _inline_too_large(media_type, max_bytes)
+    return payload
+
+
+def _utf8_size_over(value: str, limit: int, *, start: int = 0) -> bool:
+    """Check a percent-encoded payload's byte size without copying it."""
+    size = 0
+    for index in range(start, len(value)):
+        character = value[index]
+        codepoint = ord(character)
+        size += 1 if codepoint < 0x80 else 2 if codepoint < 0x800 else 3 if codepoint < 0x10000 else 4
+        if size > limit:
+            return True
+    return False
+
+
+def _percent_decoded_size_over(value: str, limit: int, *, start: int) -> bool:
+    """Bound unquote_to_bytes' result before it allocates decoded storage."""
+    hexdigits = frozenset("0123456789abcdefABCDEF")
+    size = 0
+    index = start
+    while index < len(value):
+        character = value[index]
+        if (
+            character == "%"
+            and index + 2 < len(value)
+            and value[index + 1] in hexdigits
+            and value[index + 2] in hexdigits
+        ):
+            size += 1
+            index += 3
+        else:
+            codepoint = ord(character)
+            size += 1 if codepoint < 0x80 else 2 if codepoint < 0x800 else 3 if codepoint < 0x10000 else 4
+            index += 1
+        if size > limit:
+            return True
+    return False
+
+
 def save_base64_image(b64_data: str, run_dir: Path, extension: str = "png") -> Path:
-    image_bytes = base64.b64decode(b64_data)
-    filename = f"{uuid4().hex[:12]}.{extension}"
-    file_path = require_allowed_path(run_dir / filename)
+    image_bytes = _decode_base64_bounded(
+        b64_data, media_type="Image", max_bytes=MAX_DOWNLOAD_BYTES["Image"])
+    file_path = run_output_path(run_dir, uuid4().hex[:12], extension)
     file_path.write_bytes(image_bytes)
     # Sync write path: magic-byte validation only (ffprobe is async and image
     # bytes never need it).
@@ -349,43 +423,56 @@ def save_base64_image(b64_data: str, run_dir: Path, extension: str = "png") -> P
 def save_base64_image_named(
     b64_data: str, run_dir: Path, name: str, extension: str = "png"
 ) -> Path:
-    image_bytes = base64.b64decode(b64_data)
-    file_path = require_allowed_path(run_dir / f"{name}.{extension}")
+    file_path = run_output_path(run_dir, name, extension)
+    image_bytes = _decode_base64_bounded(
+        b64_data, media_type="Image", max_bytes=MAX_DOWNLOAD_BYTES["Image"])
     file_path.write_bytes(image_bytes)
     return _validate_magic_bytes(file_path)
 
 
-async def save_video_from_url(url: str, run_dir: Path, extension: str = "mp4") -> Path:
-    """Download a provider's video result to the run dir.
+# Download budgets in bytes. Large clips and meshes stream to disk.
+MAX_DOWNLOAD_BYTES = {
+    "Image": 100_000_000, "Video": 2_000_000_000, "Audio": 500_000_000,
+    "Mesh": 500_000_000, "SVG": 20_000_000,
+}
 
-    The body streams to disk in chunks, so a large clip (Runway Ruby's 4K
-    ProRes, for one) is never held in memory whole. A failed download leaves
-    no partial file behind."""
-    import httpx
-    filename = f"{uuid4().hex[:12]}.{extension}"
-    file_path = require_allowed_path(run_dir / filename)
+
+async def download_run_media(
+    url: str, media_type: str, run_dir: Path, *, name: str | None = None, extension: str | None = None,
+    auth: DeliveryAuth | None = None, max_bytes: int | None = None,
+) -> Path:
+    """Publish a complete provider asset only after the bounded stream closes."""
+    limit = MAX_DOWNLOAD_BYTES[media_type]
+    if max_bytes is not None:
+        limit = min(limit, max_bytes)
+    temp = run_output_path(run_dir, uuid4().hex, "part")
     try:
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            async with client.stream("GET", url) as response:
-                response.raise_for_status()
-                with file_path.open("wb") as handle:
-                    async for chunk in response.aiter_bytes():
-                        handle.write(chunk)
-    except BaseException:
-        file_path.unlink(missing_ok=True)
-        raise
-    return await _validate_and_correct_extension(file_path)
+        with temp.open("xb") as stream:
+            mime = await download_public_media(url, stream, max_bytes=limit, auth=auth)
+            if not stream.tell():
+                raise RuntimeError("provider returned an empty media artifact")
+        suffix = extension or _media_extension(media_type, mime, url)
+        if suffix not in MEDIA_EXTENSIONS[media_type]:
+            raise ValueError("Invalid output media extension")
+        target = run_output_path(run_dir, name or uuid4().hex[:12], suffix)
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+    if media_type in {"Image", "Video", "Mesh"}:
+        try:
+            return await _validate_and_correct_extension(target)
+        except BaseException:
+            target.unlink(missing_ok=True)
+            raise
+    return target
+
+
+async def save_video_from_url(url: str, run_dir: Path, extension: str = "mp4") -> Path:
+    return await download_run_media(url, "Video", run_dir, extension=extension)
 
 
 async def save_mesh_from_url(url: str, run_dir: Path, extension: str = "glb") -> Path:
-    import httpx
-    filename = f"{uuid4().hex[:12]}.{extension}"
-    file_path = require_allowed_path(run_dir / filename)
-    async with httpx.AsyncClient(timeout=120.0) as client:
-        response = await client.get(url)
-        response.raise_for_status()
-        file_path.write_bytes(response.content)
-    return await _validate_and_correct_extension(file_path)
+    return await download_run_media(url, "Mesh", run_dir, extension=extension)
 
 
 # The one extension table (services/media_types.py): a Replicate port is typed
@@ -447,22 +534,30 @@ async def materialize_media_value(value: str, media_type: str, run_dir: Path) ->
 
     content_type = ""
     if value.startswith(("http://", "https://")):
-        import httpx
-
-        async with httpx.AsyncClient(timeout=180.0) as client:
-            response = await client.get(value, follow_redirects=True)
-            response.raise_for_status()
-        payload = response.content
-        content_type = response.headers.get("content-type", "")
+        return await download_run_media(value, media_type, run_dir)
     elif value.startswith("data:"):
-        header, separator, body = value.partition(",")
-        if not separator:
+        comma = value.find(",", 0, MAX_DATA_URI_HEADER_BYTES + 1)
+        if comma < 0:
             raise ValueError("malformed media data URI")
+        header = value[:comma]
         content_type = header[5:].split(";", 1)[0]
+        limit = MAX_DOWNLOAD_BYTES[media_type]
         if ";base64" in header.lower():
-            payload = base64.b64decode(body, validate=True)
+            if len(value) - comma - 1 > _base64_encoded_limit(limit):
+                raise _inline_too_large(media_type, limit)
+            body = value[comma + 1:]
+            payload = _decode_base64_bounded(
+                body, media_type=media_type, max_bytes=limit, validate=True)
         else:
+            if (
+                _utf8_size_over(value, 3 * limit, start=comma + 1)
+                or _percent_decoded_size_over(value, limit, start=comma + 1)
+            ):
+                raise _inline_too_large(media_type, limit)
+            body = value[comma + 1:]
             payload = unquote_to_bytes(body)
+            if len(payload) > limit:
+                raise _inline_too_large(media_type, limit)
     else:
         return require_allowed_path(value)
 
@@ -476,6 +571,8 @@ async def write_media_bytes(payload: bytes, content_type: str, media_type: str, 
         raise ValueError(f"unsupported media output type: {media_type}")
     if not payload:
         raise RuntimeError("provider returned an empty media artifact")
+    if len(payload) > MAX_DOWNLOAD_BYTES[media_type]:
+        raise _inline_too_large(media_type, MAX_DOWNLOAD_BYTES[media_type])
 
     extension = _media_extension(media_type, content_type, source)
     path = require_allowed_path(Path(run_dir) / f"{uuid4().hex[:12]}.{extension}")

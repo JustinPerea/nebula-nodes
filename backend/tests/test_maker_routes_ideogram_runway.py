@@ -215,7 +215,7 @@ async def test_ideogram_2_turbo_runs_as_2a_turbo():
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_ideogram_2a_request_reaches_the_documented_endpoint():
+async def test_ideogram_2a_request_reaches_the_documented_endpoint(pinned_media_routes):
     """The real post helper: JSON with the Api-Key header, then the ephemeral image is saved."""
     route = respx.post("https://api.ideogram.ai/v2/image/generate/ideogram-2a").mock(
         return_value=httpx.Response(200, json={"generation_id": "g", "seed": 1,

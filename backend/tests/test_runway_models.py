@@ -216,13 +216,8 @@ async def test_retired_aleph_model_is_refused():
 
 async def _image_body(node, inputs):
     with patch("handlers.runway.async_poll_execute", new_callable=AsyncMock) as poll, \
-            patch("handlers.runway.httpx.AsyncClient") as client_cls, \
-            patch("handlers.runway.save_base64_image", return_value=Path("/tmp/i.png")):
+            patch("handlers.runway.download_run_media", return_value=Path("/tmp/i.png")):
         poll.return_value = {"id": "t", "status": "SUCCEEDED", "output": ["https://ex.com/i.png"]}
-        client = AsyncMock()
-        client.__aenter__.return_value = client
-        client.get.return_value = httpx.Response(200, content=PNG, request=httpx.Request("GET", "https://ex.com"))
-        client_cls.return_value = client
         await handle_runway_image(node, inputs, KEY)
     return poll.call_args.kwargs["submit_body"]
 

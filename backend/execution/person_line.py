@@ -250,6 +250,7 @@ KEY_NAMES: dict[str, tuple[str, str]] = {
     "REPLICATE_API_TOKEN": ("Replicate", "token"),
     "RUNWAY_API_KEY": ("Runway", "API key"),
     "TYPESAFE_API_KEY": ("TypeSafe", "API key"),
+    "EXA_API_KEY": ("Exa", "API key"),
     "WORLDLABS_API_KEY": ("World Labs", "API key"),
     "XAI_API_KEY": ("xAI", "API key"),
 }

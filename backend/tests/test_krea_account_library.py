@@ -23,6 +23,8 @@ from handlers import krea_gateway as gateway
 from models.graph import GraphNode, PortValueDict
 from services import output
 
+pytestmark = pytest.mark.usefixtures("pinned_media_routes")
+
 TOOLS = Path(__file__).with_name("fixtures") / "krea_mcp_tools.json"
 UPLOAD = "https://api.krea.ai/assets/presigned?sig=fixture"
 ASSET = "https://assets.krea.ai/uploaded.png"

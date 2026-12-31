@@ -5,12 +5,12 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, HTTPException
 
+from services.replicate_urls import REPLICATE_API_BASE, valid_identifier
 from services.settings import load_settings
 from services.model_cache import model_cache
 
 router = APIRouter(prefix="/api/replicate", tags=["replicate"])
 
-REPLICATE_API_BASE = "https://api.replicate.com/v1"
 CACHE_TTL = 3600.0  # 1 hour — schemas don't change often
 # How much of the model's example output is kept with its schema: enough to
 # read a file's type (services/universal_ports.replicate_output), never a whole
@@ -45,6 +45,8 @@ def _example_output(value: Any, depth: int = 0) -> Any:
 @router.get("/schema/{owner}/{name}")
 async def get_model_schema(owner: str, name: str) -> dict[str, Any]:
     """Fetch a Replicate model's latest version schema. Caches for 1 hour."""
+    if not valid_identifier(owner) or not valid_identifier(name):
+        raise HTTPException(status_code=400, detail="Enter a Replicate model in the form owner/name.")
     cache_key = f"replicate:schema:{owner}/{name}"
     cached = model_cache.get(cache_key)
     if cached is not None:
@@ -57,21 +59,24 @@ async def get_model_schema(owner: str, name: str) -> dict[str, Any]:
 
     headers = {"Authorization": f"Token {api_key}"}
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(timeout=30.0, follow_redirects=False, trust_env=False) as client:
         # Step 1: Get model info to find latest_version
         model_resp = await client.get(
             f"{REPLICATE_API_BASE}/models/{owner}/{name}",
             headers=headers,
         )
         if model_resp.status_code != 200:
-            raise HTTPException(status_code=model_resp.status_code, detail=model_resp.text)
+            raise HTTPException(status_code=model_resp.status_code, detail="Replicate could not load this model.")
 
         model_data = model_resp.json()
-        latest_version = model_data.get("latest_version", {})
-        version_id = latest_version.get("id")
+        latest_version = model_data.get("latest_version")
+        version_id = latest_version.get("id") if isinstance(latest_version, dict) else None
 
         if not version_id:
             raise HTTPException(status_code=404, detail=f"No version found for {owner}/{name}")
+
+        if not valid_identifier(version_id):
+            raise HTTPException(status_code=502, detail="Replicate returned an invalid version ID.")
 
         # Step 2: Get version with full OpenAPI schema
         version_resp = await client.get(
@@ -79,7 +84,7 @@ async def get_model_schema(owner: str, name: str) -> dict[str, Any]:
             headers=headers,
         )
         if version_resp.status_code != 200:
-            raise HTTPException(status_code=version_resp.status_code, detail=version_resp.text)
+            raise HTTPException(status_code=version_resp.status_code, detail="Replicate could not load the model version.")
 
         version_data = version_resp.json()
         openapi_schema = version_data.get("openapi_schema", {})

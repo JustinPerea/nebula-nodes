@@ -15,7 +15,7 @@ from models.graph import GraphNode, PortValueDict
 from services.file_access import require_allowed_path
 from services.media_input import checked_local_file, read_local_media
 from services.cancellation import schedule_detached_cancel
-from services.output import get_run_dir
+from services.output import download_run_media, get_run_dir
 from execution.missing_credential import MissingCredentialError
 from execution.person_line import (and_list, as_job_failure, as_person_line, missing_file_line, slow_job_line,
                                    with_api_status, with_call_facts, with_person_line, with_provider_line)
@@ -42,8 +42,6 @@ _OUTPUT_FORMAT = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+){0,3}")
 # 2026-10-14); that file is streamed from disk, never read whole.
 MAX_STS_AUDIO_BYTES = 250_000_000
 MAX_DUBBING_FILE_BYTES = 3_000_000_000
-# The dubbed track Nebula downloads: its own bound (the public fetcher's 1 GB, as for Krea media).
-MAX_DUBBED_AUDIO_BYTES = 1_000_000_000
 
 
 def _voice_id(node: GraphNode) -> str:
@@ -579,32 +577,12 @@ async def _poll_dubbing(
         poll_errors = 0
         status_data = status_resp.json()
         if status_data.get("status") == "dubbed":
-            dl_resp = await client.get(
+            file_path = await download_run_media(
                 f"https://api.elevenlabs.io/v1/dubbing/{quote(str(dubbing_id), safe='')}"
                 f"/audio/{quote(str(target_lang), safe='')}",
-                headers={"xi-api-key": api_key},
+                "Audio", get_run_dir(), extension="mp3", auth=("elevenlabs", api_key),
             )
-            location = dl_resp.headers.get("location") if dl_resp.status_code in (301, 302, 303, 307, 308) else None
-            if location:
-                target = dl_resp.url.join(location)
-                if target.scheme == "https" and target.host == "api.elevenlabs.io":
-                    dl_resp = await client.get(target, headers={"xi-api-key": api_key})
-                else:
-                    # httpx keeps custom headers such as xi-api-key on a
-                    # redirect to another host, so a file elsewhere is fetched
-                    # without the key, and only from a public https host.
-                    from services.public_url import fetch_public_media
-
-                    content, _type = await fetch_public_media(
-                        str(target), label="ElevenLabs dubbing audio", max_bytes=MAX_DUBBED_AUDIO_BYTES)
-                    return {"audio": {"type": "Audio", "value": _save_audio(content, "mp3_44100_128")}}
-            if dl_resp.status_code == 200:
-                file_path = _save_audio(dl_resp.content, "mp3_44100_128")
-                return {"audio": {"type": "Audio", "value": file_path}}
-            # no API status: a download of the dubbed audio, after the job finished.
-            raise RuntimeError(
-                f"ElevenLabs Dubbing download failed: {dl_resp.status_code}"
-            )
+            return {"audio": {"type": "Audio", "value": str(file_path)}}
         if status_data.get("status") == "failed":
             raise as_job_failure(RuntimeError(
                 f"ElevenLabs Dubbing failed: {status_data.get('error', 'Unknown')}"

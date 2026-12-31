@@ -1,0 +1,5 @@
+{
+  "_comment": "Oracle: backend/tests/test_exa_contract_fixtures.py::test_exa_request_body_matches_fixture[contents]",
+  "urls": ["https://example.com/comets"],
+  "text": { "maxCharacters": 10000 }
+}

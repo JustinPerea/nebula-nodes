@@ -9,9 +9,7 @@ deployment are part of this change.
 
 Paper's [official MCP documentation](https://paper.design/docs/mcp) now documents
 the installed `paper mcp` CLI over stdio. The adapter uses that existing CLI and
-the repository's existing MCP SDK. The actual installed tool listing and seven
-relevant schemas are saved in [installed-tools.json](evidence/paper-source/installed-tools.json).
-It exposes explicit file/page/node reads, PNG export and `open_file`.
+the repository's existing MCP SDK. The installed tools exposed explicit file/page/node reads, PNG export and `open_file`.
 
 `open_file` supports file navigation. Its schema explicitly leaves the current
 page unchanged when the file is already open; the initial browser/native check
@@ -33,21 +31,23 @@ IDs are validated and imported `openUrl` strings are ignored; immutable snapshot
 records retain their original navigation metadata.
 
 The actual HTTPS fallback click opened the correct file/page/object URL with the
-logo visible: [web destination](evidence/paper-source/08-object-web-link.png).
+logo visible.
 This browser is a guest viewer, so editing and a `get_selection` check require
 an existing Paper login. No access setting was changed. Browser automation
 blocked the `paper://` navigation by security policy; no alternate launch was
 attempted. Desktop routing is verified from shipped code and bridge tests, but
 actual desktop activation/object selection still needs a manual click.
-[Navigation and preserved history](evidence/paper-source/07-object-links-canvas.png)
-and [checks](evidence/paper-source/object-link-check.json) document this boundary.
+Navigation and preserved history
+and checks document this boundary.
 
 PNG export preserves artwork transparency; the tool has no background-removal
 override. Settings record `background: artwork`, and the exported PNG is checked
 for actual alpha and transparent pixels. The real nested logo was transparent;
 its containing artboard exported with an opaque background.
 
-## Contract and acceptance evidence
+## Contract and acceptance checks
+
+Screenshots, receipts and fixture videos from these checks are archived separately.
 
 Editable Paper objects remain in Paper. Nebula stores a logical source identity,
 content-addressed immutable PNGs, SHA-256 hashes, capture times, names, bounds,
@@ -57,14 +57,14 @@ call or provider credential dependency.
 
 | Check | Evidence |
 | --- | --- |
-| Export actual A and connect downstream | [A canvas](evidence/paper-source/01-source-a.jpg), [original PNG](evidence/paper-source/source-a.png) |
-| Edit Paper, explicit Refresh to B, retain stale A video and edge | [B with stale A](evidence/paper-source/02-source-b-stale-a.jpg), [B PNG](evidence/paper-source/source-b.png), [live checks](evidence/paper-source/live-checks.json) |
-| Explicitly rerun saved recipe with latest artwork | Browser history retains original A and B, plus final exact-A and latest-source replays: [final history](evidence/paper-source/06-final-history.jpg), [checks/recipes](evidence/paper-source/final-replay-check.json) |
-| Inspect immutable earlier input and output | [Pinned A history](evidence/paper-source/03-history-a-pinned.jpg); per-run input hashes, settings, capture times and saved media are inspectable |
-| Source edit during a run | A 25-second fixture run admitted B; Paper refreshed to C while it was running; completion kept C current and B stale: [canvas](evidence/paper-source/04-inflight-c-stale-b.jpg), [receipt](evidence/paper-source/inflight-b-receipt.json), [video](evidence/paper-source/inflight-b-video.mp4), [checks](evidence/paper-source/inflight-check.json) |
+| Export actual A and connect downstream | A canvas, original PNG |
+| Edit Paper, explicit Refresh to B, retain stale A video and edge | B with stale A, B PNG, live checks |
+| Explicitly rerun saved recipe with latest artwork | Browser history retains original A and B, plus final exact-A and latest-source replays: final history, checks/recipes |
+| Inspect immutable earlier input and output | Pinned A history; per-run input hashes, settings, capture times and saved media are inspectable |
+| Source edit during a run | A 25-second fixture run admitted B; Paper refreshed to C while it was running; completion kept C current and B stale: canvas, receipt, video, checks |
 | Unchanged refresh, selection change and rename | Real unchanged export retained its snapshot; selecting the containing artboard did not retarget the nested logo; rename updated the readable name without changed artwork |
-| Unavailable transport / failed refresh | [Unavailable check](evidence/paper-source/unavailable-check.json): isolated runtime deliberately configured with a nonexistent CLI, retaining last good artwork, time, edge and history; the user's Paper app was kept open |
-| Deleted object and explicit reconnect | [Missing-state screenshot](evidence/paper-source/05-deleted-last-good.jpg), [deletion check](evidence/paper-source/deletion-check.json), [reconnect check](evidence/paper-source/reconnect-check.json): same logical source, edge and history; 2× export is 480 × 360 with alpha |
+| Unavailable transport / failed refresh | Unavailable check: isolated runtime deliberately configured with a nonexistent CLI, retaining last good artwork, time, edge and history; the user's Paper app was kept open |
+| Deleted object and explicit reconnect | Missing-state screenshot, deletion check, reconnect check: same logical source, edge and history; 2× export is 480 × 360 with alpha |
 | Late export/error, tampering, malformed pins | Portable tests cover superseded responses, failed reconnect retaining old identity, unchanged hashes, post-export deletion, mismatched pages, cycles, damaged bytes and missing hashes |
 | Open editable source | Exact HTTPS object URL opens with artwork visible; desktop protocol and guarded native dispatch verified statically/in tests, live desktop navigation blocked by browser automation policy; same 7 snapshots, edge and 4 earlier run records retained after reload |
 
@@ -137,17 +137,12 @@ actions.
   the catalog. Changed-file ESLint, CSS scope/inline guards and diff whitespace
   checks pass. No packages installed or upgraded.
 - Three saved MP4 artifacts pass ffprobe and full FFmpeg decode, each two
-  seconds / 60 frames / 30 fps: [media checks](evidence/paper-source/media-checks.json).
+  seconds / 60 frames / 30 fps: media checks.
 - Final browser replay used exact A, then explicitly reused that saved recipe
   with the current 2× source. Downstream params and connections in both backend
   receipts are equal. The current source stayed current; seven source snapshots,
   the edge, original A/B records and both new runs survived browser reload.
   The latest result is current and earlier results have their stale reason.
-
-Final receipts and videos: [A receipt](evidence/paper-source/final-replay-a-receipt.json),
-[A video](evidence/paper-source/final-replay-a-video.mp4),
-[latest receipt](evidence/paper-source/final-latest-source-receipt.json),
-[latest video](evidence/paper-source/final-latest-source-video.mp4).
 
 ## Scoped GitHub main integration
 
@@ -162,13 +157,12 @@ unrelated ancestor commits from the active development branch.
   generated model-reference check passed.
 - Fresh real Paper export through the main port's standalone path guard:
   **480 × 360 PNG**, alpha/transparency retained and exact expected SHA-256.
-  [Integration export evidence](evidence/paper-source/main-integration-export.json).
 - The user subsequently confirmed the real Open in Paper desktop launch works.
   The automated proof remains unit dispatch plus actual HTTPS navigation;
   browser protocol-launch restrictions were respected.
 - [40-second captioned demo](demo/paper-linked-source/README.md) uses real
   UI captures and a visibly labeled deterministic downstream fixture. Its
-  final H.264 movie is included with the source composition and verification.
+  final H.264 movie is included with the source composition.
 
 Main uses a narrow Paper-specific export-path guard and desktop IPC namespace,
 avoiding dependencies on unpublished file/dialog/workspace features. Refresh

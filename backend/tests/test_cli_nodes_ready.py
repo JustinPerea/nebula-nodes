@@ -191,3 +191,42 @@ def test_docs_send_cli_agents_to_nebula_nodes_for_a_node_that_runs_here():
     assert "`nebula context` lists them" not in skill
     assert "pick a node `nebula context` lists" not in skill
     assert "`find_nodes` for MCP, `nebula nodes` for the CLI" in setup
+
+
+def test_exa_search_and_contents_are_discoverable_and_editable_from_both_clients(keys, cli):  # noqa: F811
+    keys.clear()
+    ids = {"exa-search", "exa-contents"}
+    assert not ids.intersection(row["id"] for row in mcp_server.find_nodes(query="exa")["nodes"])
+    code, out, err = _run(["nodes", "exa", "--all", "--json"])
+    assert code == 0, err
+    unconfigured = {row["id"]: row for row in json.loads(out)["nodes"]}
+    for node_id in ids:
+        assert "EXA_API_KEY" in unconfigured[node_id]["missing"]
+
+    keys["EXA_API_KEY"] = "demo-only"
+    code, out, err = _run(["nodes", "exa", "--json"])
+    assert code == 0, err
+    listed = json.loads(out)
+    assert listed == mcp_server.find_nodes(query="exa", limit=100)
+    enabled = {row["id"]: row for row in listed["nodes"]}
+    for node_id, param, price in (("exa-search", "num_results", 0.007), ("exa-contents", "max_characters", 0.001)):
+        assert enabled[node_id]["runsWith"] == "key"
+        assert enabled[node_id]["price"]["usd"] == [price, price]
+        spec = mcp_server.describe_node(node_id)
+        assert param in {p["key"] for p in spec["params"]}
+        code, out, err = _run(["describe", node_id])
+        assert code == 0, err
+        assert node_id in out and "EXA_API_KEY" in out and param in out
+        assert "demo-only" not in out and "demo-only" not in str(spec)
+
+    built = mcp_server.edit_canvas(
+        note="Read the first source",
+        nodes=[{"ref": "+s", "definitionId": "exa-search", "params": {"query": "comets"}},
+               {"ref": "+c", "definitionId": "exa-contents"}],
+        edges=[{"source": "+s", "sourceHandle": "url", "target": "+c", "targetHandle": "url"}],
+    )
+    assert built["status"] == "applied"
+    code, out, err = _run(["apply", "--add", "+a=exa-search", "--param", "+a.query=comet spotting",
+                           "--add", "+b=exa-contents", "--wire", "+a:url", "+b:url", "--json"])
+    assert code == 0, err
+    assert json.loads(out)["status"] == "applied"

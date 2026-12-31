@@ -256,25 +256,13 @@ def _failure_message(task: dict[str, Any]) -> str:
     return f"Black Forest Labs reported an error for this task{said}. Run again; if it keeps failing, change the inputs."
 
 
-async def _download(url: Any, media_type: str, *, client: httpx.AsyncClient) -> str:
-    """Save ``result.sample`` to the run directory right away (the signed URL
-    expires). The key is never sent to the delivery host."""
-    from services.output import get_run_dir, write_media_bytes
+async def _download(url: Any, media_type: str) -> str:
+    """Save the short-lived signed result without provider credentials."""
+    from services.output import download_run_media, get_run_dir
 
-    if not isinstance(url, str) or not url.startswith(("https://", "http://")):
+    if not isinstance(url, str) or not url:
         raise RuntimeError("Black Forest Labs reported the task Ready but returned no result URL")
-    try:
-        response = await client.get(url, follow_redirects=True)
-    except httpx.TransportError as exc:
-        raise _transport_error("download the result", exc) from exc
-    if response.status_code >= 400:
-        # no API status: a download of the result from its signed URL, not BFL's API.
-        raise with_person_line(RuntimeError(f"Black Forest Labs' result download failed (HTTP {response.status_code}); "
-                           "the signed URL may have expired. Run again."),
-            "Couldn't download the result from Black Forest Labs. Its download link may have expired. Run the node again.")
-    path = await write_media_bytes(response.content, response.headers.get("content-type", ""),
-                                   media_type, get_run_dir(), url)
-    return str(path)
+    return str(await download_run_media(url, media_type, get_run_dir()))
 
 
 def _credits(value: Any) -> float | None:
@@ -328,7 +316,7 @@ async def run_task(
             status = str(task.get("status") or "")
             if status == STATUS_READY:
                 result = task.get("result") if isinstance(task.get("result"), dict) else {}
-                saved = await _download(result.get("sample"), media_type, client=client)
+                saved = await _download(result.get("sample"), media_type)
                 settled = _credits(task.get("cost"))
                 cost = settled if settled is not None else _credits(submitted.get("cost"))
                 logging.getLogger(__name__).info(

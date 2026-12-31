@@ -39,7 +39,7 @@ node scripts/contract-inventory.mjs --family google
 node scripts/contract-inventory.mjs --family fal --json
 ```
 
-Reports each registry node vs exemplar coverage vs golden fixtures.
+Reports Google, OpenAI, FAL and Exa node coverage by exemplar and request fixture.
 
 ### Manual checklist
 
@@ -71,6 +71,7 @@ Gap matrix:
 | Google / Gemini | https://ai.google.dev/gemini-api/docs/models | https://ai.google.dev/gemini-api/docs/pricing |
 | OpenAI | https://developers.openai.com/api/docs/models | https://developers.openai.com/api/docs/pricing |
 | FAL | https://fal.ai/models | https://fal.ai/pricing |
+| Exa | https://exa.ai/docs/reference/search and https://exa.ai/docs/reference/get-contents | https://exa.ai/docs/reference/pricing |
 
 **Process (from [00-meta.md](./00-meta.md) §9):**
 

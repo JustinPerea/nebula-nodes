@@ -6,7 +6,6 @@ old folders are preserved and denied, never silently adopted or deleted.
 from __future__ import annotations
 
 import hashlib
-import os
 import threading
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -14,12 +13,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
+from services.state_paths import configured_state_dir
+
 
 _workspace: ContextVar[Path | None] = ContextVar("agent_workspace", default=None)
 
 
 def workspace_root(state_dir: Path | None = None) -> Path:
-    state = state_dir if state_dir is not None else Path(os.environ.get("NEBULA_STATE_DIR", Path.home() / ".nebula"))
+    state = state_dir if state_dir is not None else configured_state_dir()
     return state / "agent-workspaces"
 
 

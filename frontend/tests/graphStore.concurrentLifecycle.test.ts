@@ -58,7 +58,7 @@ describe('shared concurrent run ownership', () => {
     await useGraphStore.getState().executeClusterConcurrent(['one']);
     const runId = useGraphStore.getState().activeRuns[0].id;
     await getBackendBaseUrl();
-    const first = { image: { type: 'Image' as const, value: '/Users/fixture/output/run/item1.png' } };
+    const first = { image: { type: 'Image' as const, value: '/home/fixture/output/run/item1.png' } };
     const second = { image: { type: 'Image' as const, value: '/api/outputs/run/item2.png' } };
     useGraphStore.getState().handleExecutionEvent({ type: 'executed', runId, nodeId: 'one', outputs: first, batchOutputs: [first] });
     useGraphStore.getState().handleExecutionEvent({ type: 'executed', runId, nodeId: 'one', outputs: second, batchOutputs: [first, second] });

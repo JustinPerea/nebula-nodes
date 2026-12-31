@@ -46,6 +46,20 @@ def settings_client(tmp_path, monkeypatch, person):
     return TestClient(main.app, headers=PERSON), path, initial, clear
 
 
+def test_refuse_private_output_folder_before_saving(settings_client, monkeypatch, tmp_path):
+    client, path, initial, clear = settings_client
+    state = tmp_path / "state"
+    monkeypatch.setenv("NEBULA_STATE_DIR", str(state))
+    old = path.read_bytes()
+    response = client.put("/api/settings", json={"outputPath": str(state / "generated")})
+    assert response.status_code == 400
+    assert "output folder" in response.json()["detail"]
+    assert path.read_bytes() == old
+    assert not (state / "generated").exists()
+    clear.assert_not_called()
+    assert client.put("/api/settings", json={"outputPath": ""}).status_code == 200
+
+
 @pytest.mark.parametrize("headers", [{}, FORGED_ORIGIN, {**PERSON, "X-Nebula-Agent": "Codex"},
                                      {"X-Nebula-Client": "nebula-cli"}])
 def test_only_the_person_writes_settings_or_removes_keys(settings_client, headers):

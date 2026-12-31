@@ -258,7 +258,7 @@ def test_a_missing_key_message_of_another_shape_keeps_its_own_way() -> None:
 RUN_TIME_DIRS = ("handlers", "execution")
 RUN_TIME_SERVICES = ("media_input", "qc_common", "qc_jev", "typesafe_client", "vision_llm",
                      "google_vertex", "quiver_client", "krea_mcp_generation", "edit_masks", "ffmpeg", "krea_account",
-                     "nous_auth")
+                     "nous_auth", "document_extract", "fal_urls", "cairo_loader", "remotion_media", "remotion_render")
 WRAPPERS = {"with_person_line", "as_person_line", "with_provider_line", "with_details_line"}
 # Facts a raise attaches beside its text: the guard reads
 # the exception inside them.
@@ -391,19 +391,19 @@ def _raises(path: Path) -> list[tuple[bool, str, ast.Call, ast.Call | None]]:
 # reach. The count may only go down. A new raise in Nebula's own words gets a
 # line instead.
 UNLINED_BASELINE: dict[str, int] = {
-    "handlers/bfl.py": 8, "handlers/byteplus.py": 4, "handlers/cinema_scene.py": 6,
-    "handlers/elevenlabs.py": 20, "handlers/fal_universal.py": 9, "handlers/gemini_omni.py": 8,
+    "handlers/bfl.py": 7, "handlers/byteplus.py": 4, "handlers/cinema_scene.py": 6,
+    "handlers/elevenlabs.py": 19, "handlers/fal_universal.py": 9, "handlers/gemini_omni.py": 8,
     "handlers/google_gemini.py": 9, "handlers/grok_video.py": 7, "handlers/higgsfield.py": 8,
     "handlers/ideogram.py": 12, "handlers/jev_box.py": 1, "handlers/jev_decide.py": 2, "handlers/krea.py": 18,
-    "handlers/krea_export.py": 9, "handlers/krea_gateway.py": 27, "handlers/krea_workspace.py": 19,
+    "handlers/krea_export.py": 8, "handlers/krea_gateway.py": 27, "handlers/krea_workspace.py": 19,
     "handlers/meshy.py": 26, "handlers/minimax.py": 7, "handlers/minimax_v2.py": 5,
     "handlers/openai_audio.py": 3, "handlers/openai_image.py": 1, "handlers/openai_image_edit.py": 2,
-    "handlers/openai_image_v2.py": 2, "handlers/openrouter.py": 1, "handlers/openrouter_media.py": 14,
+    "handlers/openai_image_v2.py": 2, "handlers/openrouter.py": 1, "handlers/openrouter_media.py": 13,
     "handlers/qc_base.py": 1, "handlers/quiver.py": 6, "handlers/remotion_node.py": 5,
-    "handlers/replicate_model.py": 12, "handlers/replicate_universal.py": 4, "handlers/runway.py": 11,
+    "handlers/replicate_model.py": 11, "handlers/replicate_universal.py": 4, "handlers/runway.py": 11,
     "handlers/spatial.py": 12, "handlers/style_reference.py": 3, "handlers/veo.py": 10,
-    "handlers/video_edit.py": 4, "handlers/worldlabs.py": 86, "handlers/xai_image.py": 2,
-    "execution/async_poll_runner.py": 6, "execution/engine.py": 6, "execution/gating.py": 3,
+    "handlers/video_edit.py": 3, "handlers/worldlabs.py": 83, "handlers/xai_image.py": 2,
+    "execution/async_poll_runner.py": 6, "execution/engine.py": 5, "execution/gating.py": 3,
     "execution/maker_routes.py": 5, "execution/maker_routes_byteplus.py": 4,
     "execution/maker_routes_byteplus_seedance.py": 3, "execution/maker_routes_elevenlabs.py": 1,
     "execution/maker_routes_google.py": 2, "execution/maker_routes_ideogram_runway.py": 3,
@@ -421,7 +421,7 @@ UNLINED_BASELINE: dict[str, int] = {
     # malformed job answers. nous_auth: its internal _CredentialRejected
     # checks and the public sign-in errors, which the handler
     # (handlers/nous_portal.py) re-raises with the card's line.
-    "services/ffmpeg.py": 6, "services/krea_account.py": 3, "services/nous_auth.py": 23,
+    "services/ffmpeg.py": 5, "services/krea_account.py": 3, "services/nous_auth.py": 23,
     # krea_mcp_generation: Krea's MCP server contract (a tool or schema it
     # doesn't expose), malformed answers and job states.
     "services/krea_mcp_generation.py": 17,

@@ -170,8 +170,7 @@ It talks to the same FastAPI graph, so CLI and Canvas edits converge. The option
 ## 2026-08-19 native-Chrome acceptance closure
 
 The prior browser ceilings above were closed in a normal Vite + FastAPI stack
-through native Chrome. The complete screenshot ledger is
-[`docs/evidence/ui-acceptance-2026-08-19/`](evidence/ui-acceptance-2026-08-19/README.md).
+through native Chrome. The screenshots are archived separately.
 
 - Pointer connection, click/keyboard node insertion, Inspector editing,
   auto-layout, reload persistence, native Save/Load, and malformed-load graph

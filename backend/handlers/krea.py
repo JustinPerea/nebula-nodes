@@ -6,8 +6,6 @@ import mimetypes
 import re
 from pathlib import Path
 from typing import Any, Awaitable, Callable
-from uuid import uuid4
-from urllib.parse import urlparse
 
 import httpx
 
@@ -18,7 +16,7 @@ from services.moodboard_analysis import rank_representative_images
 from services.moodboard_brief import BOARD_STRENGTH_ZERO_NOTE
 from services.moodboard_weights import native_strengths
 from services.cancellation import schedule_detached_cancel
-from services.output import OUTPUT_ROOT, get_run_dir
+from services.output import OUTPUT_ROOT, download_run_media, get_run_dir
 from execution.missing_credential import MissingCredentialError
 from execution.person_line import (as_job_failure, field_label, option_label, slow_job_line, with_api_status,
                                    with_person_line)
@@ -214,17 +212,6 @@ def _extension_for_mime(mime: str) -> str:
     return "bin"
 
 
-def _extension_for_url_or_type(url: str, content_type: str | None) -> str:
-    if content_type:
-        ext = _extension_for_mime(content_type.split(";")[0].strip())
-        if ext != "bin":
-            return ext
-    suffix = Path(urlparse(url).path).suffix.lstrip(".").lower()
-    if suffix in {"png", "jpg", "jpeg", "webp", "gif"}:
-        return "jpg" if suffix == "jpeg" else suffix
-    return "png"
-
-
 def _raise_for_krea_response(response: httpx.Response, action: str) -> None:
     if 200 <= response.status_code < 300:
         return
@@ -307,17 +294,6 @@ async def _image_value_to_url(
     if raw.startswith(("http://", "https://")):
         return raw
     return await _upload_asset(client, api_key, image_value, description=description)
-
-
-async def _download_image(client: httpx.AsyncClient, url: str) -> Path:
-    response = await client.get(url, timeout=120.0)
-    response.raise_for_status()
-    run_dir = get_run_dir()
-    content_type = response.headers.get("Content-Type")
-    ext = _extension_for_url_or_type(url, content_type)
-    file_path = run_dir / f"{uuid4().hex[:12]}.{ext}"
-    file_path.write_bytes(response.content)
-    return file_path
 
 
 def _result_urls(job: dict[str, Any]) -> list[str]:
@@ -698,7 +674,7 @@ async def handle_krea_generate(
         urls = _result_urls(job)
         if not urls:
             raise RuntimeError(f"Krea generate completed but returned no image URLs: {job}")
-        file_path = await _download_image(client, urls[0])
+        file_path = await download_run_media(urls[0], "Image", get_run_dir())
         return {
             "image": {"type": "Image", "value": str(file_path)},
             "job": {"type": "Any", "value": job},

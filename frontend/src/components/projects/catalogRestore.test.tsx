@@ -13,7 +13,7 @@ import type { CatalogRestore, TrashedProject } from '../../lib/projects';
 
 vi.mock('../../lib/backend', () => ({ backendAssetUrlSync: (url: string) => `http://127.0.0.1:8060${url}` }));
 
-const DAMAGED = '/Users/someone/.nebula/projects/catalog.json.damaged-20261027T101500Z-1a2b3c4d';
+const DAMAGED = '/home/someone/.nebula/projects/catalog.json.damaged-20261027T101500Z-1a2b3c4d';
 const NOW = Date.parse('2026-10-27T12:00:00Z');
 const TWO_DAYS_AGO = '2026-10-25T11:00:00+00:00';
 

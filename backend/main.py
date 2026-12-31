@@ -44,6 +44,7 @@ from uuid import uuid4
 from dotenv import load_dotenv
 from fastapi import Body, FastAPI, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import iter_route_contexts
 from starlette.routing import Match
 from fastapi.responses import FileResponse, Response, JSONResponse
 
@@ -52,6 +53,8 @@ from fastapi.responses import FileResponse, Response, JSONResponse
 # so .env is not a second credential store.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 
+from services.state_paths import configured_state_dir
+from models.graph import valid_node_id
 from models import (
     ExecuteRequest,
     ExecuteNodeRequest,
@@ -151,6 +154,8 @@ from services.media_types import MEDIA_PORT_IDS
 from services.file_access import ProtectedPathError, require_allowed_path, validate_file_references
 from services.qc_common import extract_frames
 from services.output import OUTPUT_ROOT, DEFAULT_OUTPUT_ROOT, resolve_output_ref, portable_output_ref, ManifestError, find_output_record, read_manifest, write_new_file, link_new, is_being_written
+from services.output import validate_output_root
+from services import document_extract
 from services.image_input import is_remote_or_data_uri
 from services.cache import ExecutionCache
 from services.execution_runs import (
@@ -167,6 +172,7 @@ from services.agent_profiles import (
     protected_agent_dirs,
 )
 from services.local_guard import LocalRequestGuard
+from services.output_policy import OutputHeaders, restorable_asset
 from services.json_number_guard import JsonNumberGuard, JsonNumberOutOfRange, loads_checked
 from services.agent_workspaces import AgentWorkspaceContext, WorkspaceSessions, WorkspaceSessionError, workspace_scope
 from services.chat_actions import publish_action
@@ -332,7 +338,7 @@ workspace_sessions = WorkspaceSessions()
 # it on boot. Survives uvicorn restart so a crash or `kill` no longer wipes
 # the canvas. Per-user state dir keeps different projects on the same machine
 # isolated; override with NEBULA_STATE_DIR if you need a project-scoped file.
-_STATE_DIR = Path(os.environ.get("NEBULA_STATE_DIR", Path.home() / ".nebula"))
+_STATE_DIR = configured_state_dir()
 try:
     _STATE_DIR.mkdir(parents=True, exist_ok=True)
 except Exception as exc:
@@ -2392,6 +2398,13 @@ def _graph_route_of(method: str, path: str) -> tuple[str | None, str]:
         match, _child = route.matches(scope)
         if match is Match.FULL:
             endpoint = getattr(route, "endpoint", None)
+            if endpoint is None:
+                # FastAPI groups included routers. Read the effective route
+                # with its full prefix and methods, in the router's order.
+                endpoint = next((
+                    context.endpoint for context in iter_route_contexts([route])
+                    if method in (context.methods or ()) and context.path_regex.match(path)
+                ), None)
             found = (getattr(endpoint, GRAPH_FENCE_ATTR, None), getattr(endpoint, CANVAS_ACTION_ATTR, "change"))
             break
     _GRAPH_FENCE_CACHE[key] = found
@@ -2637,6 +2650,7 @@ async def desktop_renderer_cors(request: Request, call_next):
     return response
 
 
+app.add_middleware(OutputHeaders)
 app.add_exception_handler(PersonGateError, person_gate_error)
 
 
@@ -2841,6 +2855,8 @@ def _validated_restore_members(
                                   maxRatio=RESTORE_MAX_COMPRESSION_RATIO)
     if graph_member is None:
         raise _graph_file_refusal(400, "Zip bundle is missing graph.json", "bundle_missing_graph")
+    if any(not restorable_asset(destination) for _, _, destination in restore_members):
+        raise _graph_file_refusal(400, "Zip bundle contains an unsupported asset extension", "bundle_unsafe_path")
     return graph_member, restore_members
 
 
@@ -2979,6 +2995,8 @@ def _validate_restore_graph(graph: Any) -> dict[str, Any]:
         if not isinstance(node_id, str) or not node_id or len(node_id) > 256:
             raise _graph_invalid(f"nodes[{index}].id must be a bounded non-empty string"
             )
+        if not valid_node_id(node_id):
+            raise _graph_invalid(f"nodes[{index}].id cannot contain path components")
         if node_id in seen_node_ids:
             raise _graph_invalid(f"duplicate node id {node_id}")
         seen_node_ids.add(node_id)
@@ -5210,7 +5228,22 @@ async def upload_file_consolidated(
         _refuse_tab_write_without_revision()
         _check_workspace_revision()
         fence = _graph_fence()
-    content = await file.read()
+    # UploadFile may be backed by a spooled file. Bound the read before
+    # bringing its contents into memory. Audio and video keep their larger
+    # budget, including an MP4 whose audio tracks require a full-file sniff.
+    header = await file.read(16)
+    is_text_name = Path(file.filename or "").suffix.lower() in _DOC_TEXT_EXTS
+    image_header = _sniff_image_type(header)
+    large_media = not image_header and (
+        _sniff_video_type(header) or (not is_text_name and _sniff_audio_type(header))
+    )
+    limit = MAX_VIDEO_UPLOAD_BYTES if large_media else MAX_CHAT_UPLOAD_BYTES
+    if not large_media and not image_header and _sniff_document_type(header, file.filename):
+        limit = min(limit, document_extract.MAX_DOCUMENT_BYTES)
+        if file.size is not None and file.size > limit:
+            raise HTTPException(status_code=413, detail="Document exceeds 20 MB limit")
+    await file.seek(0)
+    content = await file.read(limit + 1)
     # Reject anything that cannot possibly be an accepted file before sniffing.
     # Images are capped at MAX_CHAT_UPLOAD_BYTES; videos at MAX_VIDEO_UPLOAD_BYTES.
     # Check the tighter image cap first so oversized non-video uploads get 413
@@ -5225,7 +5258,6 @@ async def upload_file_consolidated(
     image_sniffed = _sniff_image_type(content[:16])
     # A text name wins over a bare audio guess: a .txt saved as UTF-16 starts
     # FF FE (an MPEG frame sync) and one can start "ID3"; both stay documents.
-    is_text_name = Path(file.filename or "").suffix.lower() in _DOC_TEXT_EXTS
     audio_sniffed = (_sniff_audio_type(content)
                      if image_sniffed is None and not is_text_name else None)
     video_sniffed = (_sniff_video_type(content[:16])
@@ -5246,7 +5278,7 @@ async def upload_file_consolidated(
         _, ext = video_sniffed
         node_type = "video-input"
     elif (doc_sniffed := _sniff_document_type(content[:8], file.filename)) is not None:
-        if len(content) > MAX_CHAT_UPLOAD_BYTES:
+        if len(content) > min(MAX_CHAT_UPLOAD_BYTES, document_extract.MAX_DOCUMENT_BYTES):
             raise HTTPException(status_code=413, detail="Document exceeds 20 MB limit")
         _, ext = doc_sniffed
         node_type = "document-input"
@@ -13785,6 +13817,11 @@ async def update_settings(body: dict[str, Any]) -> dict:
     # Settings are the person's: keys, output paths, routing and the limits
     # that hold agents back. Agents only ever read them (GET).
     require_person(current_request_headers())
+    if "outputPath" in body:
+        try:
+            validate_output_root(body["outputPath"])
+        except (OSError, ValueError, RuntimeError):
+            raise HTTPException(400, "Choose an output folder outside your account settings and Nebula’s private files.") from None
     if "kreaConnectionMode" in body and body["kreaConnectionMode"] not in ("api-token", "mcp"):
         raise HTTPException(400, "Krea connection mode must be api-token or mcp")
     if "zoomTelemetryEnabled" in body and not isinstance(body["zoomTelemetryEnabled"], bool):
@@ -22947,7 +22984,7 @@ def _disk_canvas_digest() -> str | None:
     if path is None:
         return _canvas_digest(cli_graph)
     try:
-        disk = CLIGraph()
+        disk = CLIGraph(persist_path=path)
         disk.load(path)
     except Exception:  # noqa: BLE001 - unknown: the held copy stays
         return None
@@ -24379,13 +24416,13 @@ def _commit_project_workspace(catalog: dict[str, Any], candidate: CLIGraph) -> N
         additions = _seed_shared_graph_recoveries_for_api(list(candidate.nodes.values()), source="project-open",
                                                           project_id=candidate.owner)
         if cli_graph._persist_path is not None:
-            candidate.save(cli_graph._persist_path)
+            cli_graph.save(cli_graph._persist_path, snapshot=candidate)
             graph_written = True
         project_store.commit_prepared(temporary)
     except Exception as exc:
         try:
             if graph_written and cli_graph._persist_path is not None:
-                previous.save(cli_graph._persist_path)
+                cli_graph.save(cli_graph._persist_path, snapshot=previous)
             provider_recovery_store.delete_many_exact(additions)
         except Exception as rollback_error:
             raise HTTPException(status_code=507, detail="Project switch failed and storage rollback could not finish. The live canvas was preserved; resolve storage before restarting.") from rollback_error
@@ -29606,14 +29643,6 @@ async def output_meta(rel: str):
 # Dynamic catch-all replaces the old StaticFiles mount so the serve root can
 # change without restarting. Also falls back to DEFAULT_OUTPUT_ROOT so outputs
 # created before a relocation remain accessible. MUST be last — it is a catch-all.
-# Outputs that a browser would run as a document. Provider SVGs (Quiver, fal,
-# Replicate, Krea Files) can carry script, and this origin is Nebula's API, so
-# they are served sandboxed: no script, no requests, inline styles and data
-# images only. <img> rendering is unaffected.
-_ACTIVE_OUTPUT_SUFFIXES = {".svg", ".svgz", ".html", ".htm", ".xhtml", ".xml"}
-_ACTIVE_OUTPUT_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; sandbox"
-
-
 # Thumbnails for the zoomed-out canvas (?thumb=1), made once and kept here.
 _THUMBNAIL_DIR = _STATE_DIR / "thumbnails"
 
@@ -29628,7 +29657,6 @@ async def serve_output(rel: str, thumb: bool = False):
         except (ValueError, OSError):
             continue
         if candidate.is_file():
-            headers = {"X-Content-Type-Options": "nosniff"}
             if thumb:
                 # A small still of an image or video; the canvas falls back to
                 # the file itself when there is none.
@@ -29636,10 +29664,8 @@ async def serve_output(rel: str, thumb: bool = False):
                     small = await output_thumbnail.thumbnail(candidate, _THUMBNAIL_DIR)
                 except output_thumbnail.ThumbnailUnavailable as exc:
                     raise HTTPException(status_code=415, detail=str(exc)) from exc
-                return FileResponse(small, headers=headers)
-            if candidate.suffix.lower() in _ACTIVE_OUTPUT_SUFFIXES:
-                headers["Content-Security-Policy"] = _ACTIVE_OUTPUT_CSP
-            return FileResponse(candidate, headers=headers)
+                return FileResponse(small)
+            return FileResponse(candidate)
     raise HTTPException(status_code=404, detail="output not found")
 
 # Seed starter presets on first boot. seed_presets_if_empty() is defined above

@@ -11,35 +11,31 @@ import httpx
 from models.graph import GraphNode, PortValueDict
 from models.events import ExecutionEvent, ProgressEvent
 from services.edit_masks import fit_mask, image_size
+from services.fal_urls import FAL_QUEUE_BASE, fal_endpoint, fal_queue_url, fal_request_base
 from services.file_access import require_allowed_path
 from services.cancellation import schedule_detached_cancel
 from services.output import get_run_dir, save_base64_image
 from execution.missing_credential import MissingCredentialError
 from execution.person_line import as_job_failure, field_label, slow_job_line, with_api_status, with_person_line
 
-FAL_QUEUE_BASE = "https://queue.fal.run"
 STREAMING_FAL_ENDPOINTS = {"openai/gpt-image-2", "openai/gpt-image-2/edit"}
 
 
-def _fal_cancel_url(submit_data: dict[str, Any], endpoint_id: str, request_id: str) -> str:
-    """The cancel URL for a queued request. FAL returns ``cancel_url`` in the submit
-    response — prefer it, because the canonical request URL uses the *app_id*, which for a
-    sub-pathed endpoint (e.g. ``fal-ai/stable-audio-25/text-to-audio``) is NOT the full
-    endpoint_id (rebuilding from endpoint_id yields a 405). Fall back to deriving from
-    response_url, then a last-resort construct."""
-    url = submit_data.get("cancel_url")
-    if url:
-        return str(url)
-    base = submit_data.get("response_url") or f"{FAL_QUEUE_BASE}/{endpoint_id}/requests/{request_id}"
-    return str(base).rstrip("/") + "/cancel"
+def _job_urls(submit_data: dict[str, Any], endpoint_id: str, request_id: str) -> tuple[str, str, str]:
+    """Prefer FAL's canonical app paths, which can differ from the submitted subpath."""
+    base = fal_request_base(f"{FAL_QUEUE_BASE}/{endpoint_id}", request_id)
+    status = fal_queue_url(submit_data.get("status_url") or f"{base}/status")
+    result = fal_queue_url(submit_data.get("response_url") or base)
+    cancel = fal_queue_url(submit_data.get("cancel_url") or f"{result}/cancel")
+    return status, result, cancel
 
 
 async def _cancel_fal_request(cancel_url: str, api_key: str) -> None:
     """Best-effort: PUT FAL's cancel endpoint so a queued/in-flight request stops on their
     side instead of running to completion (~10 min). Swallow all errors — fire-and-forget."""
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            await client.put(cancel_url, headers={"Authorization": f"Key {api_key}"})
+        async with httpx.AsyncClient(follow_redirects=False, trust_env=False, timeout=10.0) as client:
+            await client.put(fal_queue_url(cancel_url), headers={"Authorization": f"Key {api_key}"})
     except Exception:
         pass
 
@@ -157,7 +153,7 @@ async def handle_fal_universal(
         raise with_person_line(ValueError("FAL endpoint ID is required (e.g. fal-ai/flux-pro/v1.1-ultra)"), f"Enter a fal.ai endpoint in “{field_label(node.definition_id, 'endpoint_id', 'Endpoint')}”, "
             "then run the node again.")
 
-    endpoint_id = str(endpoint_id).strip("/")
+    endpoint_id = fal_endpoint(endpoint_id)
 
     # Route gpt-image-2 endpoints through the SSE streaming path
     if endpoint_id in STREAMING_FAL_ENDPOINTS and emit is not None:
@@ -208,7 +204,6 @@ async def handle_fal_universal(
             fal_input["image_urls"] = urls
 
     # Validate: gpt-image-1-5-edit requires at least one reference image
-    endpoint_id = node.params.get("endpoint_id", "")
     if endpoint_id.startswith("fal-ai/gpt-image-1.5/edit") and not fal_input.get("image_urls"):
         raise with_person_line(ValueError("gpt-image-1.5 edit requires at least one reference image"), "GPT Image 1.5 Edit needs at least one reference image. Connect one, then run the node again.")
 
@@ -289,7 +284,7 @@ async def handle_fal_universal(
 
     _emit = emit or noop_emit
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(follow_redirects=False, trust_env=False, timeout=30.0) as client:
         # Step 1: Submit to queue
         submit_resp = await client.post(
             f"{FAL_QUEUE_BASE}/{endpoint_id}",
@@ -309,8 +304,7 @@ async def handle_fal_universal(
 
         # Step 2: Poll for status
         # Use URLs from FAL response (canonical), fall back to constructed URLs
-        status_url = submit_data.get("status_url") or f"{FAL_QUEUE_BASE}/{endpoint_id}/requests/{request_id}/status"
-        result_url = submit_data.get("response_url") or f"{FAL_QUEUE_BASE}/{endpoint_id}/requests/{request_id}"
+        status_url, result_url, cancel_url = _job_urls(submit_data, endpoint_id, request_id)
 
         for poll_num in range(1, max_polls + 1):
             try:
@@ -318,7 +312,7 @@ async def handle_fal_universal(
                 status_resp = await client.get(status_url, headers=headers)
             except asyncio.CancelledError:
                 # User/engine cancelled — stop the FAL job upstream, then re-raise.
-                _schedule_fal_cancel(_fal_cancel_url(submit_data, endpoint_id, request_id), api_key)
+                _schedule_fal_cancel(cancel_url, api_key)
                 raise
 
             if status_resp.status_code not in (200, 202):
@@ -341,7 +335,7 @@ async def handle_fal_universal(
         else:
             # Out of polls: stop the job upstream so it doesn't finish and
             # bill a result Nebula has stopped waiting for.
-            _schedule_fal_cancel(_fal_cancel_url(submit_data, endpoint_id, request_id), api_key)
+            _schedule_fal_cancel(cancel_url, api_key)
             raise with_person_line(RuntimeError(f"FAL job timed out after {max_polls} polls"), slow_job_line("fal.ai"))
 
         # Step 3: Fetch result
@@ -471,6 +465,7 @@ async def _fal_queue_run(
     the two is a deliberate future cleanup, kept separate here to avoid touching the
     universal handler that 39 nodes depend on.
     """
+    endpoint_id = fal_endpoint(endpoint_id)
     headers = {"Authorization": f"Key {api_key}", "Content-Type": "application/json"}
 
     async def _noop(event: ExecutionEvent) -> None:
@@ -478,7 +473,7 @@ async def _fal_queue_run(
 
     _emit = emit or _noop
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(follow_redirects=False, trust_env=False, timeout=30.0) as client:
         submit_resp = await client.post(f"{FAL_QUEUE_BASE}/{endpoint_id}", headers=headers, json=fal_input)
         if submit_resp.status_code not in (200, 201):
             raise with_api_status(
@@ -490,8 +485,7 @@ async def _fal_queue_run(
         if not request_id:
             return submit_data
 
-        status_url = submit_data.get("status_url") or f"{FAL_QUEUE_BASE}/{endpoint_id}/requests/{request_id}/status"
-        result_url = submit_data.get("response_url") or f"{FAL_QUEUE_BASE}/{endpoint_id}/requests/{request_id}"
+        status_url, result_url, cancel_url = _job_urls(submit_data, endpoint_id, request_id)
 
         max_polls = 300
         for poll_num in range(1, max_polls + 1):
@@ -500,7 +494,7 @@ async def _fal_queue_run(
                 status_resp = await client.get(status_url, headers=headers)
             except asyncio.CancelledError:
                 # User/engine cancelled — stop the FAL job upstream, then re-raise.
-                _schedule_fal_cancel(_fal_cancel_url(submit_data, endpoint_id, request_id), api_key)
+                _schedule_fal_cancel(cancel_url, api_key)
                 raise
             if status_resp.status_code not in (200, 202):
                 raise with_api_status(
@@ -514,7 +508,7 @@ async def _fal_queue_run(
             if status in ("FAILED", "CANCELLED"):
                 raise as_job_failure(RuntimeError(f"FAL job failed: {status_data.get('error', status)}"))
         else:
-            _schedule_fal_cancel(_fal_cancel_url(submit_data, endpoint_id, request_id), api_key)
+            _schedule_fal_cancel(cancel_url, api_key)
             raise with_person_line(RuntimeError(f"FAL job timed out after {max_polls} polls"), slow_job_line("fal.ai"))
 
         result_resp = await client.get(result_url, headers=headers)

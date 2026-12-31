@@ -19,6 +19,7 @@ from handlers.krea_gateway import _JOB_ID, _http_url
 from models.events import ExecutionEvent
 from models.graph import GraphNode, PortValueDict
 from services.output import _MEDIA_EXTENSIONS, get_run_dir, portable_output_ref
+from services.public_url import download_public_media
 from execution.person_line import with_person_line
 
 EXPORT_FORMATS = {"obj", "fbx", "stl", "ply"}
@@ -41,17 +42,13 @@ async def _download(url: str, target: Path) -> None:
     parsed = _http_url(url)
     if parsed.scheme != "https" or parsed.username or parsed.password:
         raise RuntimeError("Krea returned an unexpected export URL")
-    size = 0
-    # No Krea credentials: the export URL is a signed download link.
-    async with httpx.AsyncClient(timeout=300.0, follow_redirects=True) as client:
-        async with client.stream("GET", url) as response:
-            response.raise_for_status()
-            with target.open("wb") as handle:
-                async for chunk in response.aiter_bytes():
-                    size += len(chunk)
-                    if size > MAX_ARCHIVE_BYTES:
-                        raise RuntimeError("Krea 3D export is larger than 500 MB")
-                    handle.write(chunk)
+    partial = target.with_suffix(".part")
+    try:
+        with partial.open("xb") as handle:
+            await download_public_media(url, handle, max_bytes=MAX_ARCHIVE_BYTES)
+        partial.replace(target)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def _extract(archive: Path, destination: Path) -> list[Path]:

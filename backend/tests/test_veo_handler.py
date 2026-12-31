@@ -7,6 +7,8 @@ import pytest
 from handlers.veo import handle_veo
 from models.graph import GraphNode, PortValueDict
 
+pytestmark = pytest.mark.usefixtures("stub_result_delivery")
+
 # 1x1 transparent PNG
 PNG_B64 = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
            "+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC")

@@ -255,7 +255,7 @@ def safe_image_to_base64(image_path: str, max_bytes: int = 18_000_000) -> str:
 ---
 
 ### 2.6 Broken File Paths on Graph Reload
-**Problem:** User saves a graph with local file references (e.g. an `image-input` node pointing to `/Users/justin/photo.jpg`), moves the file, and reopens the graph. The app crashes or silently produces wrong output.
+**Problem:** User saves a graph with local file references (e.g. an `image-input` node pointing to `/path/to/photo.jpg`), moves the file, and reopens the graph. The app crashes or silently produces wrong output.
 
 **Solution:** On `loadGraph()`, run a validation pass on all input nodes before rendering:
 

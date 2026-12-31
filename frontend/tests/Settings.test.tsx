@@ -369,6 +369,23 @@ describe('Settings — providers list and search', () => {
 });
 
 describe('Settings — adding, replacing and removing keys (browser)', () => {
+  it('finds Exa by either node and shows a saved key without claiming verification', async () => {
+    providerApiFetchMock.mockResolvedValue(healthResponse({ Exa: 'configured_unverified' }));
+    await renderSettings();
+    const search = screen.getByRole('searchbox', { name: 'Search providers and models' });
+    for (const value of ['Exa Search', 'Exa Contents']) {
+      fireEvent.change(search, { target: { value } });
+      expect(row('Exa')).toBeInTheDocument();
+    }
+    await addKey('Exa', 'fixture-exa-1234');
+    await waitFor(() => expect(rowNames(list(/^Connected/))).toContain('Exa'));
+    expect(updateSettingsMock.mock.calls).toEqual([[{ apiKeys: { EXA_API_KEY: 'fixture-exa-1234' } }]]);
+    await waitFor(() => expect(providerApiFetchMock).toHaveBeenCalledOnce());
+    expect(providerApiFetchMock.mock.calls).toEqual([['/api/health/providers?refresh=true']]);
+    expect(within(row('Exa')).getByText('Saved')).toBeInTheDocument();
+    expect(useUIStore.getState().settingsCache.apiKeys.EXA_API_KEY).toBe('***1234');
+  });
+
   it('saves one key on its own, moves it to Connected, focuses it and checks it once', async () => {
     providerApiFetchMock.mockResolvedValue(healthResponse({ Ideogram: 'invalid' }));
     await renderSettings({ apiKeys: { OPENAI_API_KEY: '***aaaa' } });
@@ -628,7 +645,7 @@ describe('Settings — adding, replacing and removing keys (browser)', () => {
 
   // Design: a 409 for a settings file Nebula can't read names the file
   // by its full path, in the row, as the backend said it.
-  const UNREADABLE = 'Nothing was saved because Nebula can’t read the keys saved in /Users/fixture/.nebula/settings.json. Fix “apiKeys” in that file, then try again.';
+  const UNREADABLE = 'Nothing was saved because Nebula can’t read the keys saved in /home/fixture/.nebula/settings.json. Fix “apiKeys” in that file, then try again.';
   const unreadable = () => new RequestFailedError('Couldn’t save your settings.', 409, { detail: UNREADABLE, code: 'keys_unreadable' });
 
   it('says the 409 line with the full path when a save can’t read the settings file', async () => {
@@ -1175,13 +1192,16 @@ describe('Settings — Vertex service-account key', () => {
 });
 
 describe('Settings — setup links from nodes', () => {
-  it('opens and focuses the requested key field without writing, checking or touching the graph', async () => {
+  it.each([
+    ['OpenAI', 'OPENAI_API_KEY'],
+    ['Exa', 'EXA_API_KEY'],
+  ] as const)('focuses the %s key field without writing, checking or touching the graph', async (provider, key) => {
     getSettingsMock.mockResolvedValue({ runCostConfirmUsd: 1, apiKeys: { OPENAI_API_KEY: '***aaaa' } });
     const graph = useGraphStore.getState();
     useSettingsDraftStore.setState({ tab: 'storage' });
-    act(() => useUIStore.getState().openProviderSetup({ kind: 'api-key', key: 'OPENAI_API_KEY' }));
+    act(() => useUIStore.getState().openProviderSetup({ kind: 'api-key', key }));
     render(<Settings />);
-    await waitFor(() => expect(screen.getByLabelText('OpenAI API key')).toHaveFocus());
+    await waitFor(() => expect(screen.getByLabelText(`${provider} API key`)).toHaveFocus());
     expect(screen.getByRole('tab', { name: /Providers/ })).toHaveAttribute('aria-selected', 'true');
     expect(providerApiFetchMock).not.toHaveBeenCalled();
     expect(updateSettingsMock).not.toHaveBeenCalled();
@@ -1201,12 +1221,12 @@ describe('Settings — setup links from nodes', () => {
     getSettingsMock.mockResolvedValue({ runCostConfirmUsd: 1, apiKeys: {} });
     act(() => useUIStore.getState().openProviderSetup(kind === 'krea-mcp' ? { kind } : { kind: 'external', provider: 'nous' }));
     render(<Settings />);
-    if (kind === 'krea-mcp') {
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Sign in to Krea' })).toHaveFocus());
-    } else {
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus());
-      expect(screen.getByText('hermes model')).toBeInTheDocument();
-    }
+    // Check the requested row. Looking up all buttons on every retry can
+    // occupy the event loop before the focus animation frame runs.
+    const label = kind === 'krea-mcp' ? 'Krea · sign-in' : 'Nous Portal · sign-in';
+    const name = kind === 'krea-mcp' ? 'Sign in to Krea' : 'Done';
+    await waitFor(() => expect(within(row(label)).getByRole('button', { name })).toHaveFocus());
+    if (kind === 'nous') expect(within(row(label)).getByText('hermes model')).toBeInTheDocument();
     expect(connectKreaMock).not.toHaveBeenCalled();
     expect(checkKreaConnectionMock).not.toHaveBeenCalled();
     expect(providerApiFetchMock).not.toHaveBeenCalled();
@@ -1506,20 +1526,22 @@ describe('Settings — Krea sign-in', () => {
 
   it('polls pending consent, then checks and disconnects from the row menu', async () => {
     await renderSettings();
-    await screen.findByRole('button', { name: 'Sign in to Krea' });
+    // Signing in moves the row into Connected. Resolve it again after each change.
+    const krea = () => within(row('Krea · sign-in'));
+    const signIn = await krea().findByRole('button', { name: 'Sign in to Krea' });
     vi.useFakeTimers();
     getKreaConnectionMock.mockResolvedValueOnce({ status: 'connected', tools: ['generate_image'] });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign in to Krea' })); });
+    await act(async () => { fireEvent.click(signIn); });
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
-    expect(within(row('Krea · sign-in')).getByText('Signed in')).toBeInTheDocument();
+    expect(krea().getByText('Signed in')).toBeInTheDocument();
     expect(rowNames(list(/^Connected/))).toContain('Krea · sign-in');
     expect(screen.queryByRole('link', { name: /Open Krea sign-in/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Krea sign-in' }));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Check connection' })); });
+    fireEvent.click(krea().getByRole('button', { name: 'Manage Krea sign-in' }));
+    await act(async () => { fireEvent.click(krea().getByRole('button', { name: 'Check connection' })); });
     expect(checkKreaConnectionMock).toHaveBeenCalledOnce();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Disconnect' })); });
+    await act(async () => { fireEvent.click(krea().getByRole('button', { name: 'Disconnect' })); });
     expect(disconnectKreaMock).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'Sign in to Krea' })).toBeInTheDocument();
+    expect(krea().getByRole('button', { name: 'Sign in to Krea' })).toBeInTheDocument();
     expect(updateSettingsMock).not.toHaveBeenCalled();
   });
 

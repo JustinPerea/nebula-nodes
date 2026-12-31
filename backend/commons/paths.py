@@ -10,13 +10,14 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from services.state_paths import configured_state_dir
+
 
 def commons_root() -> Path:
     raw = os.environ.get("NEBULA_COMMONS_ROOT", "")
     if raw:
         return Path(raw)
-    state = os.environ.get("NEBULA_STATE_DIR", "")
-    return (Path(state) if state else Path.home() / ".nebula") / "commons"
+    return configured_state_dir() / "commons"
 
 
 def blobs_dir() -> Path:

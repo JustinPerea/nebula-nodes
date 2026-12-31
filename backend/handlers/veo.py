@@ -16,7 +16,7 @@ from models.graph import GraphNode, PortValueDict
 from models.events import ExecutionEvent, ProgressEvent
 from services.cancellation import schedule_detached_cancel
 from services.google_vertex import VERTEX_REGION, access_token, model_url
-from services.output import get_run_dir
+from services.output import download_run_media, get_run_dir
 from services.media_input import read_local_media
 from services.public_url import fetch_public_media
 from execution.missing_credential import MissingCredentialError
@@ -322,19 +322,9 @@ async def _poll_veo_operation(
                 # Video might be a file reference or direct data
                 video_uri = video_info.get("video", {}).get("uri", "")
                 if video_uri:
-                    # Download the video
-                    _log(f"downloading video from {video_uri[:80]}...")
-                    run_dir = get_run_dir()
-                    filename = f"{uuid4().hex[:12]}.mp4"
-                    file_path = run_dir / filename
-                    dl_resp = await client.get(
-                        video_uri,
-                        headers={"x-goog-api-key": api_key},
-                        timeout=120.0,
-                        follow_redirects=True,
+                    file_path = await download_run_media(
+                        video_uri, "Video", get_run_dir(), extension="mp4", auth=("google-files", api_key),
                     )
-                    dl_resp.raise_for_status()
-                    file_path.write_bytes(dl_resp.content)
                     _log(f"saved to {file_path}")
                     # Expose the Veo source URI so a downstream Veo node can extend this
                     # clip (extension only accepts a Veo-generated files/... URI, not the
@@ -490,13 +480,10 @@ async def _poll_vertex_operation(
             file_path.write_bytes(base64.b64decode(video["bytesBase64Encoded"]))
         elif isinstance(gcs_uri, str) and gcs_uri.startswith("gs://"):
             bucket, _, obj = gcs_uri[len("gs://"):].partition("/")
-            dl = await client.get(
+            file_path = await download_run_media(
                 f"https://storage.googleapis.com/storage/v1/b/{quote(bucket, safe='')}/o/{quote(obj, safe='')}?alt=media",
-                headers={"Authorization": headers["Authorization"]},
-                timeout=180.0,
+                "Video", get_run_dir(), extension="mp4", auth=("gcs", headers["Authorization"]),
             )
-            dl.raise_for_status()
-            file_path.write_bytes(dl.content)
         else:
             raise RuntimeError("Veo (Vertex) returned a video with no data")
         _log(f"saved to {file_path}")

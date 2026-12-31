@@ -641,7 +641,7 @@ def test_the_normalizer_keeps_the_size_when_an_old_root_names_the_same_file(tmp_
     # a root the outputs were moved from: each is rewritten to the served URL
     # and names the same file, so the size stays.
     for preview in (f"/api/outputs/chat-uploads/{name}", str(root / "chat-uploads" / name),
-                    f"/Users/old/nebula/output/chat-uploads/{name}"):
+                    f"/home/old/nebula/output/chat-uploads/{name}"):
         kept = main_module._normalize_image_input_params({"_previewUrl": preview, "_previewSize": size})
         assert kept["_previewUrl"] == f"/api/outputs/chat-uploads/{name}", preview
         assert kept["_previewSize"] == size, preview
@@ -766,7 +766,7 @@ def test_the_same_file_spelled_another_way_keeps_its_preview_and_size(client, tm
 
 
 def test_an_old_root_that_no_longer_resolves_falls_back_to_the_name():
-    gone = "/Users/old/nebula/output/run1/n1_final.png"
+    gone = "/home/old/nebula/output/run1/n1_final.png"
     assert main_module._ref_identity(gone) is None
     assert main_module._same_ref_file(gone, "/elsewhere/output/run1/n1_final.png")
     assert not main_module._same_ref_file(gone, "/elsewhere/output/run1/other.png")
@@ -856,3 +856,24 @@ def test_another_input_kind_gets_no_preview_from_its_file(client, tmp_path, monk
     assert params["filePath"] == str(tmp_path / f"two.{ext}")
     assert "_previewUrl" not in params
     assert params["_previewSize"] == {"width": 1, "height": 1}
+
+
+@pytest.mark.parametrize("name,header", [("notes.txt", b"ID3"), ("report.pdf", b"%PDF-1.7")])
+def test_document_upload_bounds_the_read_before_loading_the_body(client, monkeypatch, name, header):
+    from starlette.datastructures import UploadFile
+
+    sizes = []
+    read = UploadFile.read
+
+    async def record(self, size=-1):
+        sizes.append(size)
+        assert 0 < size <= 65
+        return await read(self, size)
+
+    monkeypatch.setattr(main_module.document_extract, "MAX_DOCUMENT_BYTES", 64)
+    monkeypatch.setattr(UploadFile, "read", record)
+    over = client.post("/api/uploads", files={"file": (name, header.ljust(65, b"x"))})
+    assert over.status_code == 413 and sizes == [16]
+    assert not list(main_module.CHAT_UPLOADS_DIR.iterdir())
+    exact = client.post("/api/uploads", files={"file": (name, header.ljust(64, b"x"))})
+    assert exact.status_code == 200 and sizes == [16, 16, 65]

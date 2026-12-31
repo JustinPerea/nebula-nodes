@@ -367,7 +367,8 @@ async def test_minimax_h3_cancels_the_task_when_polling_gives_up(monkeypatch, tm
 # -- xAI video (no cancel endpoint) -----------------------------------------------
 
 @pytest.mark.asyncio
-async def test_xai_video_rides_out_a_transient_poll_error(monkeypatch, tmp_path):
+async def test_xai_video_rides_out_a_transient_poll_error(monkeypatch, tmp_path, pinned_media_routes):
+    monkeypatch.setattr("services.output.ffprobe_video", AsyncMock(return_value={}))
     from handlers import grok_video
 
     monkeypatch.setattr(grok_video, "POLL_INTERVAL", 0)
@@ -417,7 +418,8 @@ _VEO_DONE = (200, {"done": True, "response": {"generateVideoResponse": {
 
 
 @pytest.mark.asyncio
-async def test_veo_rides_out_a_transient_poll_error(monkeypatch, tmp_path):
+async def test_veo_rides_out_a_transient_poll_error(monkeypatch, tmp_path, pinned_media_routes):
+    monkeypatch.setattr("services.output.ffprobe_video", AsyncMock(return_value={}))
     from handlers.veo import handle_veo
 
     maker = _veo(monkeypatch, tmp_path, (500, {}), _dropped(), (200, {"done": False}), _VEO_DONE)

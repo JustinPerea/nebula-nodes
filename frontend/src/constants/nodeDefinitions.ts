@@ -11901,8 +11901,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'integer',
         required: false,
         default: 1024,
-        min: 64,
-        max: 4096,
+        min: 1,
+        max: 8192,
       },
       {
         key: 'height',
@@ -11910,8 +11910,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'integer',
         required: false,
         default: 1024,
-        min: 64,
-        max: 4096,
+        min: 1,
+        max: 8192,
       },
       {
         key: 'background',
@@ -13437,6 +13437,54 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       ...QC_JEV_PARAMS,
     ],
     providerVia: QC_PROVIDER_VIA,
+  },
+
+  'exa-search': {
+    id: 'exa-search',
+    displayName: 'Exa Search',
+    description: 'Search the web for up to ten sources with Exa. Read titles, links and highlights as text or JSON. Connect the first link to Exa Contents to read that page. A connected query replaces the typed query.',
+    category: 'analyzer',
+    apiProvider: 'exa',
+    apiEndpoint: '/search',
+    envKeyName: 'EXA_API_KEY',
+    executionPattern: 'sync',
+    docUrl: 'docs/api-guides/exa.md',
+    inputPorts: [
+      { id: 'query', label: 'Query', dataType: 'Text', required: false },
+    ],
+    outputPorts: [
+      { id: 'text', label: 'Sources and highlights', dataType: 'Text', required: false },
+      { id: 'url', label: 'First link', dataType: 'Text', required: false },
+      { id: 'results', label: 'Results as JSON', dataType: 'Text', required: false },
+    ],
+    params: [
+      { key: 'query', label: 'Query', type: 'string', required: false, default: '', placeholder: 'What would you like to research?' },
+      { key: 'num_results', label: 'Results', type: 'integer', required: false, default: 5, min: 1, max: 10, step: 1 },
+    ],
+  },
+
+  'exa-contents': {
+    id: 'exa-contents',
+    displayName: 'Exa Contents',
+    description: 'Read the text of one public HTTPS page with Exa. Connect a link or enter one here. The connected link takes priority.',
+    category: 'analyzer',
+    apiProvider: 'exa',
+    apiEndpoint: '/contents',
+    envKeyName: 'EXA_API_KEY',
+    executionPattern: 'sync',
+    docUrl: 'docs/api-guides/exa.md',
+    inputPorts: [
+      { id: 'url', label: 'Page link', dataType: 'Text', required: false },
+    ],
+    outputPorts: [
+      { id: 'text', label: 'Page text', dataType: 'Text', required: false },
+      { id: 'title', label: 'Title', dataType: 'Text', required: false },
+      { id: 'url', label: 'Source link', dataType: 'Text', required: false },
+    ],
+    params: [
+      { key: 'url', label: 'Page link', type: 'string', required: false, default: '', placeholder: 'https://example.com/article' },
+      { key: 'max_characters', label: 'Character limit', type: 'integer', required: false, default: 10000, min: 1, max: 20000, step: 1 },
+    ],
   },
 
   // TypeSafe Jev answers typed questions with probabilities and writes no text.

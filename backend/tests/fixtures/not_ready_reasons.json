@@ -53,6 +53,16 @@
   },
   {
    "kind": "key",
+   "node": "exa-contents",
+   "name": "Exa Contents",
+   "one": "needs your Exa API key. Add it in Settings.",
+   "many": "need your Exa API key. Add it in Settings.",
+   "line": "“Exa Contents” needs your Exa API key. Add it in Settings.",
+   "logOne": "needs your Exa API key. Add it in Settings, then run the node again.",
+   "logMany": "need your Exa API key. Add it in Settings, then run the nodes again."
+  },
+  {
+   "kind": "key",
    "node": "flux-2-pro",
    "name": "FLUX.2",
    "one": "needs your Black Forest Labs or fal.ai API key. Add one in Settings.",

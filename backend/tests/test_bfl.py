@@ -18,6 +18,8 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
+from tests.media_delivery import mock_delivery_routes
+
 from execution import poll_retry
 from execution.missing_credential import MissingCredentialError
 from handlers import bfl
@@ -56,6 +58,7 @@ class FakeBFL:
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch, polls: list[Answer] | None = None,
                  submits: list[Answer] | None = None):
+        mock_delivery_routes(monkeypatch)
         self.requests: list[httpx.Request] = []
         self.polls = list(polls) if polls is not None else [
             httpx.Response(200, json=task("Pending")), httpx.Response(200, json=task("Generating")),
@@ -64,6 +67,7 @@ class FakeBFL:
             "id": "task-1", "polling_url": POLL_URL, "cost": 4.8, "input_mp": 0, "output_mp": 1.05})]
 
         def factory(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+            kwargs.pop("transport", None)
             return _REAL_CLIENT(*args, transport=httpx.MockTransport(self._answer), **kwargs)
 
         monkeypatch.setattr(bfl.httpx, "AsyncClient", factory)

@@ -641,3 +641,12 @@ def test_switcher_snap_rounds_halves_up_like_the_frontend():
         {"model": "flex", "num_inference_steps": 3}, ["2.5 isn't on fal.ai: set to 3"])
     assert node_route.snap_for_route(flux2, {"model": "flex", "num_inference_steps": 3.5}, "fal")[0][
         "num_inference_steps"] == 4
+
+
+@pytest.mark.parametrize("name", ["generate-route-tables.py", "sync-krea-catalog.py"])
+def test_route_generators_run_outside_backend(tmp_path, name):
+    import subprocess
+    import sys
+
+    script = Path(__file__).resolve().parents[2] / "scripts" / name
+    subprocess.run([sys.executable, "-I", "-B", str(script), "--check"], check=True, cwd=tmp_path)

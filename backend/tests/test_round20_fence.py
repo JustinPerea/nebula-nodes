@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
 from models import GraphNode
@@ -450,8 +450,8 @@ ALLOWLIST: dict[tuple[str, str], str] = {
 
 def _non_get_routes(app) -> list[tuple[str, str, object]]:
     found = []
-    for route in app.routes:
-        if isinstance(route, APIRoute):
+    for route in iter_route_contexts(app.routes):
+        if isinstance(route.original_route, APIRoute):
             for method in sorted(route.methods - {"GET", "HEAD", "OPTIONS"}):
                 found.append((method, route.path, route.endpoint))
     return found
@@ -480,6 +480,32 @@ def test_every_non_get_route_is_fenced_or_allowlisted():
                      ("POST", "/api/graph/run"), ("POST", "/api/graph/import"), ("PUT", "/api/graph/layout"),
                      ("POST", "/api/uploads"), ("DELETE", "/api/provider-recoveries/{run_id}/{node_id}")]:
         assert expected in marked, expected
+
+
+def test_included_routes_keep_their_prefix_method_and_write_marker(monkeypatch):
+    from collections import OrderedDict
+    from fastapi import APIRouter, FastAPI
+    import main
+
+    app = FastAPI()
+    router = APIRouter()
+
+    @router.post("/nodes/{node_id}")
+    @main.graph_write
+    async def add(node_id: str):
+        return node_id
+
+    @router.put("/nodes/{node_id}")
+    async def inspect_node(node_id: str):
+        return node_id
+
+    app.include_router(router, prefix="/workspace")
+    monkeypatch.setattr(main, "app", app)
+    monkeypatch.setattr(main, "_GRAPH_FENCE_CACHE", OrderedDict())
+    assert len(_non_get_routes(app)) == 2
+    assert main._graph_fence_of("POST", "/workspace/nodes/n1") == main.FENCE_BEFORE_ROUTE
+    assert main._graph_fence_of("PUT", "/workspace/nodes/n1") is None
+    assert main._graph_fence_of("POST", "/nodes/n1") is None
 
 
 def test_the_fence_reads_the_route_not_the_path(api):

@@ -29,7 +29,7 @@ import type { Point } from '../src/lib/agentCursorMotion';
 
 /**
  * Design's agent cursor spec, §3, against the numbers design measured in the
- * prototype (reviews.justinperea.com/nebula/agent-cursor/). Design's settle and
+ * prototype. Design's settle and
  * follow-through were measured on a 120 Hz display; the planner steps at a
  * fixed 120 Hz, so it lands the same at any frame rate.
  */

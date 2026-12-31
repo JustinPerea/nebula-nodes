@@ -128,7 +128,7 @@ class _Guards:
         if refusal is not None:
             await refusal(scope, receive, send)
             return
-        await self.app(scope, _replay(body), send)  # type: ignore[arg-type]
+        await self.app(scope, _replay(body, receive), send)  # type: ignore[arg-type]
 
     def _check(self, scope: Scope) -> JSONResponse | None:
         headers = {k: v for k, v in scope["headers"]}  # last of a repeated header wins
@@ -172,7 +172,8 @@ class _Guards:
                 return b"".join(chunks)
 
 
-def _replay(body: bytes) -> Receive:
+def _replay(body: bytes, original: Receive) -> Receive:
+    """Replay the buffered body. File responses listen for a real client disconnect."""
     sent = False
 
     async def receive() -> MutableMapping[str, Any]:
@@ -180,7 +181,7 @@ def _replay(body: bytes) -> Receive:
         if not sent:
             sent = True
             return {"type": "http.request", "body": body, "more_body": False}
-        return {"type": "http.disconnect"}
+        return await original()
 
     return receive
 

@@ -21,6 +21,8 @@ from services import model_pricing, node_route
 from services.node_registry import NodeRegistry
 from services.output import get_run_dir
 
+pytestmark = pytest.mark.usefixtures("stub_result_delivery")
+
 DEFINITIONS = NodeRegistry().get_all()
 PRICING = model_pricing.load_pricing()
 RED_PIXEL_B64 = (

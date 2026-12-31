@@ -453,11 +453,11 @@ async def test_preflight_fails_closed(monkeypatch, tmp_path):
 def test_preflight_refused_flag_detail_is_shown_only_when_plainly_safe():
     from services.chat_lines import one_line_detail
     # A trace whose first line holds a path is left out whole (the full stderr stays in the server log).
-    trace = ("Error: failed to read /Users/jane/.codex/config.toml: unknown field `hooks'\n"
-             "    at load (/Users/jane/work/codex/lib/config.js:41:9)\n")
+    trace = ("Error: failed to read /home/jane/.codex/config.toml: unknown field `hooks'\n"
+             "    at load (/home/jane/work/codex/lib/config.js:41:9)\n")
     assert one_line_detail(trace) == ""
     # A home path with a space, a URL with a query, a 40-character token, a key=value pair, a Windows path.
-    assert one_line_detail("failed to read /Users/Justin Perea/.codex/config.toml") == ""
+    assert one_line_detail("failed to read /home/Sample User/.codex/config.toml") == ""
     assert one_line_detail("fetch failed https://h/x?token=abc") == ""
     assert one_line_detail("bad credential " + "a1B2" * 10) == ""
     assert one_line_detail("bad setting api_key=abc") == ""
@@ -473,8 +473,8 @@ def test_preflight_refused_flag_detail_is_shown_only_when_plainly_safe():
 
 @pytest.mark.asyncio
 async def test_preflight_a_refused_flag_with_a_home_path_and_a_trace_reaches_the_chat_with_no_detail(monkeypatch, tmp_path):
-    stderr = (b"Error: unknown feature `hooks' in /Users/jane/.codex/config.toml\n"
-              b"    at load (/Users/jane/.nvm/versions/node/lib/codex.js:41:9)\n" + b"    at x\n" * 60)
+    stderr = (b"Error: unknown feature `hooks' in /home/jane/.codex/config.toml\n"
+              b"    at load (/home/jane/.nvm/versions/node/lib/codex.js:41:9)\n" + b"    at x\n" * 60)
     proc = MagicMock()
     proc.returncode = 1
     proc.communicate = AsyncMock(return_value=(b"", stderr))

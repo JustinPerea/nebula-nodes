@@ -30,8 +30,7 @@ from handlers.krea_gateway import _JOB_ID, _asset_data, _http_url
 from models.events import ExecutionEvent
 from models.graph import GraphNode, PortValueDict
 from services.cancellation import schedule_detached_cancel
-from services.output import _MEDIA_EXTENSIONS, get_run_dir, portable_output_ref, write_media_bytes
-from services.public_url import fetch_public_media
+from services.output import _MEDIA_EXTENSIONS, download_run_media, get_run_dir, portable_output_ref
 from execution.missing_credential import MissingCredentialError
 from execution.person_line import missing_file_line, with_person_line, with_provider_line
 
@@ -122,8 +121,7 @@ async def save_media(items: list[tuple[str, str, str | None]]) -> list[dict[str,
         kind = media_type_for(url, mime)
         if kind is None:
             continue
-        payload, content_type = await fetch_public_media(url, label="Krea", max_bytes=MAX_MEDIA_BYTES)
-        path = await write_media_bytes(payload, content_type, kind, run_dir, url)
+        path = await download_run_media(url, kind, run_dir, max_bytes=MAX_MEDIA_BYTES)
         saved.append({"key": key, "type": kind, "value": portable_output_ref(str(path), require_file=True),
                       "path": str(path)})
     return saved

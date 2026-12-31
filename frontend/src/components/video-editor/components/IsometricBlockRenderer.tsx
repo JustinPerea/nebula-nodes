@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { OrthographicCamera, useGLTF } from '@react-three/drei';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, getRemotionEnvironment, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { TrackItem } from '../../../types/video';
 import { interpolateScalar, interpolateVec3 } from '../../../lib/video/keyframeInterp';
 import { transformOriginFromAnchor } from '../../../lib/video/spatialCss';
@@ -81,7 +81,9 @@ function PrimitivePlane({ color, size }: { color: string; size: number }) {
 }
 
 function GLTFPrimitive({ url }: { url: string }) {
-  const gltf = useGLTF(url);
+  // The export boundary rejects Draco GLBs. Disable Drei's Google-hosted
+  // decoder in Chromium while retaining editor playback for existing projects.
+  const gltf = useGLTF(url, !getRemotionEnvironment().isRendering);
   // gltf.scene is the loaded Three.js Object3D.
   return <primitive object={gltf.scene} />;
 }

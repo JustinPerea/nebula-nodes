@@ -15,7 +15,7 @@ import logging
 import shutil
 import subprocess
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 import respx
@@ -83,26 +83,14 @@ def _make_audio_only_mp4(path: Path) -> Path:
 
 
 def _mock_http_download(payload: bytes):
-    """Patch httpx.AsyncClient so save_*_from_url downloads *payload*
-    (``client.get`` for meshes, ``client.stream`` for videos)."""
-    mock_client = AsyncMock()
-    mock_response = MagicMock()
-    mock_response.content = payload
-    mock_response.raise_for_status = MagicMock()
-
-    async def aiter_bytes():
+    """Exercise the file writer without an HTTP connection."""
+    async def download(url, stream, *, max_bytes, auth):
+        assert auth is None
         for start in range(0, len(payload), 7):
-            yield payload[start:start + 7]
+            stream.write(payload[start:start + 7])
+        return "application/octet-stream"
 
-    mock_response.aiter_bytes = aiter_bytes
-    stream = MagicMock()
-    stream.__aenter__ = AsyncMock(return_value=mock_response)
-    stream.__aexit__ = AsyncMock(return_value=False)
-    mock_client.get = AsyncMock(return_value=mock_response)
-    mock_client.stream = MagicMock(return_value=stream)
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    return patch("httpx.AsyncClient", return_value=mock_client)
+    return patch.object(output_mod, "download_public_media", download)
 
 
 def _warnings(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
@@ -185,10 +173,10 @@ async def test_video_extension_accepted_when_probe_finds_stream(
 @pytest.mark.parametrize(
     "media_type,url,content_type,payload,expected_suffix",
     [
-        ("Image", "https://cdn.test/result.bin", "image/png", PNG_BYTES, ".png"),
-        ("SVG", "https://cdn.test/vector", "image/svg+xml", b"<svg/>", ".svg"),
-        ("Audio", "https://cdn.test/sound", "audio/mpeg", b"ID3audio", ".mp3"),
-        ("Mesh", "https://cdn.test/model", "model/gltf-binary", GLB_BYTES, ".glb"),
+        ("Image", "https://93.184.216.34/result.bin", "image/png", PNG_BYTES, ".png"),
+        ("SVG", "https://93.184.216.34/vector", "image/svg+xml", b"<svg/>", ".svg"),
+        ("Audio", "https://93.184.216.34/sound", "audio/mpeg", b"ID3audio", ".mp3"),
+        ("Mesh", "https://93.184.216.34/model", "model/gltf-binary", GLB_BYTES, ".glb"),
     ],
 )
 async def test_materialize_media_value_owns_remote_provider_bytes(
@@ -221,9 +209,42 @@ async def test_materialize_media_value_decodes_data_uri(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_materialize_rejects_encoded_data_uri_before_decode_or_write(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    monkeypatch.setitem(output_mod.MAX_DOWNLOAD_BYTES, "Image", 3)
+    decode = AsyncMock(side_effect=AssertionError("oversized base64 must not be decoded"))
+    monkeypatch.setattr(output_mod.base64, "b64decode", decode)
+
+    with pytest.raises(ValueError, match="3-byte limit"):
+        await materialize_media_value("data:image/png;base64,AAAAA", "Image", tmp_path)
+
+    decode.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.asyncio
+async def test_materialize_rejects_decoded_data_uri_before_write(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    monkeypatch.setitem(output_mod.MAX_DOWNLOAD_BYTES, "SVG", 3)
+
+    with patch.object(
+        output_mod,
+        "unquote_to_bytes",
+        side_effect=AssertionError("oversized percent data must not be decoded"),
+    ) as decode:
+        with pytest.raises(ValueError, match="3-byte limit"):
+            await materialize_media_value("data:image/svg+xml,abcd", "SVG", tmp_path)
+
+    decode.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.asyncio
 @respx.mock
 async def test_materialize_video_validates_downloaded_bytes(tmp_path: Path) -> None:
-    url = "https://cdn.test/clip"
+    url = "https://93.184.216.34/clip"
     respx.get(url).mock(
         return_value=Response(
             200,

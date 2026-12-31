@@ -7,6 +7,8 @@ import pytest
 from handlers.grok_video import handle_grok_video
 from models.graph import GraphNode, PortValueDict
 
+pytestmark = pytest.mark.usefixtures("stub_result_delivery")
+
 
 def _make_node(params: dict | None = None) -> GraphNode:
     return GraphNode(
@@ -17,7 +19,7 @@ def _make_node(params: dict | None = None) -> GraphNode:
 
 
 def _mock_client(submit_json: dict, poll_json: dict) -> AsyncMock:
-    """Return a mock AsyncClient wired with submit + one poll + one download response."""
+    """Return a mock AsyncClient wired with submit + one poll response."""
     submit_resp = MagicMock()
     submit_resp.status_code = 200
     submit_resp.json.return_value = submit_json
@@ -26,13 +28,9 @@ def _mock_client(submit_json: dict, poll_json: dict) -> AsyncMock:
     poll_resp.status_code = 200
     poll_resp.json.return_value = poll_json
 
-    dl_resp = MagicMock()
-    dl_resp.raise_for_status = MagicMock()
-    dl_resp.content = b"fake-video-bytes"
-
     mock_client = AsyncMock()
     mock_client.post.return_value = submit_resp
-    mock_client.get.side_effect = [poll_resp, dl_resp]
+    mock_client.get.return_value = poll_resp
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
     mock_client.__aexit__ = AsyncMock(return_value=False)
     return mock_client

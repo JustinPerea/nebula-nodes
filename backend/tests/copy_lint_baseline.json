@@ -9,12 +9,6 @@
     },
     {
       "family": "straight-quotes",
-      "file": "backend/handlers/bfl.py",
-      "rule": "straight-quote",
-      "text": "Couldn't download the result from Black Forest Labs. Its download link may have expired. Run the node again."
-    },
-    {
-      "family": "straight-quotes",
       "file": "backend/handlers/character_node.py",
       "rule": "straight-quote",
       "text": "Every reference view of this node's character is an image link from outside Nebula, so none can be used. Replace them with uploads in Character Studio, then run the node again."
@@ -153,12 +147,6 @@
     },
     {
       "family": "straight-quotes",
-      "file": "backend/handlers/openrouter_media.py",
-      "rule": "straight-quote",
-      "text": "Couldn't download the result from OpenRouter. Its download link may have expired. Run the node again."
-    },
-    {
-      "family": "straight-quotes",
       "file": "backend/handlers/paper_source.py",
       "rule": "straight-quote",
       "text": "This node's Paper snapshot is incomplete. Refresh or reconnect it, then run the node again."
@@ -168,12 +156,6 @@
       "file": "backend/handlers/replicate_model.py",
       "rule": "straight-quote",
       "text": "A connected file is empty or over Replicate's 100 MB limit. Connect another one."
-    },
-    {
-      "family": "straight-quotes",
-      "file": "backend/handlers/replicate_model.py",
-      "rule": "straight-quote",
-      "text": "Couldn't download the result from Replicate. Its download link may have expired. Run the node again."
     },
     {
       "family": "straight-quotes",

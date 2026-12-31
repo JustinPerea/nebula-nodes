@@ -21,6 +21,7 @@ from handlers.krea import (
     handle_krea_style,
     handle_krea_style_search,
 )
+from handlers.exa import handle_exa_contents, handle_exa_search
 from handlers.jev_box import handle_jev_box
 from handlers.jev_decide import handle_jev_decide
 from handlers.jev_pick_best import handle_jev_pick_best
@@ -58,6 +59,8 @@ SYNC_HANDLERS: dict[
     "krea-style": handle_krea_style,
     "krea-style-search": handle_krea_style_search,
     "nebula-moodboard": handle_moodboard_node,
+    "exa-search": handle_exa_search,
+    "exa-contents": handle_exa_contents,
     "jev-decide": handle_jev_decide,
     "jev-pick-best": handle_jev_pick_best,
     "jev-box": handle_jev_box,

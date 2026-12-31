@@ -37,6 +37,22 @@ def dns(monkeypatch):
         return table[hostname]
 
     monkeypatch.setattr(public_url, "resolve_host", resolve)
+    monkeypatch.setattr(
+        public_url.net,
+        "resolve_pinned",
+        lambda hostname, _port: (
+            public_url.net.parse_literal_host(hostname) or next(iter(table[hostname]))
+        ),
+    )
+    original_build = httpx.AsyncClient.build_request
+
+    def build(client, *args, **kwargs):
+        request = original_build(client, *args, **kwargs)
+        if request.url.host == "93.184.216.34" and "sni_hostname" in request.extensions:
+            request.url = request.url.copy_with(host=request.extensions["sni_hostname"])
+        return request
+
+    monkeypatch.setattr(httpx.AsyncClient, "build_request", build)
     return table
 
 
@@ -349,7 +365,7 @@ def test_elevenlabs_voice_id_is_quoted_and_output_format_checked():
 
 
 @pytest.mark.asyncio
-async def test_elevenlabs_dubbing_redirect_elsewhere_drops_the_key(dns, tmp_path, monkeypatch):
+async def test_elevenlabs_dubbing_redirect_elsewhere_drops_the_key(dns, tmp_path, monkeypatch, pinned_media_routes):
     from handlers import elevenlabs
 
     monkeypatch.setattr(elevenlabs.asyncio, "sleep", AsyncMock())
@@ -392,7 +408,7 @@ async def test_byteplus_and_minimax_task_ids_stay_one_segment(monkeypatch):
 # -- downloads stream to disk ---------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_video_downloads_stream_to_disk_and_leave_no_partial_file(tmp_path, monkeypatch):
+async def test_video_downloads_stream_to_disk_and_leave_no_partial_file(tmp_path, monkeypatch, pinned_media_routes):
     from services import output
 
     monkeypatch.setattr(output, "_validate_and_correct_extension", AsyncMock(side_effect=lambda p: p))
@@ -403,11 +419,11 @@ async def test_video_downloads_stream_to_disk_and_leave_no_partial_file(tmp_path
             saved = await output.save_video_from_url("https://cdn.example.test/v.mp4", tmp_path)
         assert saved.read_bytes() == b"v" * 200_000
         router.get("https://cdn.example.test/broken.mp4").respond(500)
-        with pytest.raises(httpx.HTTPStatusError):
+        with pytest.raises(RuntimeError, match=r"download failed \(HTTP 500\)"):
             await output.save_video_from_url("https://cdn.example.test/broken.mp4", tmp_path)
         router.get("https://cdn.example.test/cut.mp4").mock(
             return_value=httpx.Response(200, stream=_CutStream()))
-        with pytest.raises(httpx.ReadError):
+        with pytest.raises(RuntimeError, match="Couldn’t download the media"):
             await output.save_video_from_url("https://cdn.example.test/cut.mp4", tmp_path)
     assert [p.name for p in tmp_path.iterdir()] == [saved.name]
 

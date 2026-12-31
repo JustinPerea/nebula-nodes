@@ -54,9 +54,8 @@ def _forbidden_roots() -> list[tuple[str, Path]]:
         pass
     for home in homes:
         roots.append(("Nebula’s own state folder", (home / ".nebula").resolve()))
-    state = os.environ.get("NEBULA_STATE_DIR")
-    if state:
-        roots.append(("Nebula’s own state folder", Path(state).resolve()))
+    from services.state_paths import configured_state_dir
+    roots.append(("Nebula’s own state folder", configured_state_dir().resolve()))
     roots.append(("the Nebula source folder", REPO_ROOT.resolve()))
     return roots
 

@@ -12,7 +12,7 @@
 
 ## 1. Live-install verification (the user has ComfyUI installed)
 
-Audited `/Users/justinperea/ComfyUI` against the existing capability reference:
+Audited a local ComfyUI checkout against the existing capability reference:
 
 - **Version:** `v0.26.0`, commit `7cb784e` (2026-06-25). The reference was compiled 2026-06-22 → install is **3 days / one point-release newer**. No doc claim is contradicted by the install.
 - **Surface:** `comfy_extras/` = 123 modules · `nodes.py` = 2,544 lines (~400+ core node classes) · `supported_models.py` = 94 model classes · `comfy_api_nodes/` = **36 hosted/partner provider modules** · 6 third-party custom nodes (essentials, KJNodes, Krea2T-Enhancer, Manager, RBG-SmartSeedVariance, rgthree).

@@ -534,6 +534,10 @@ APPROVED_OPTION_LABEL_CHANGES.update({
     }},
 })
 APPROVED_PARAM_FIELD_CHANGES = {
+    "svg-rasterize": {
+        "width": {"min": (64, 1), "max": (4096, 8192)},
+        "height": {"min": (64, 1), "max": (4096, 8192)},
+    },
     "claude-chat": {
         "model": {"default": ("claude-sonnet-4-6", "claude-opus-5-5")},
         "max_tokens": {"max": (200000, 128000), "default": (4096, 64000)},

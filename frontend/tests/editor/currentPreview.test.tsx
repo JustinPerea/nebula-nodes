@@ -281,3 +281,32 @@ describe.each(['pending', 'completed'])('a %s preview in the editor', (phase) =>
     expect(ui().renderedPreviewUrl).toBe('/fresh.mp4');
   });
 });
+
+it('keeps the working preview and explains how to retry when the replacement fails', async () => {
+  const notify = vi.fn();
+  useGraphStore.setState({ notify });
+  render(<Editor />);
+  await start()('/first.mp4');
+  vi.mocked(renderPreview).mockRejectedValueOnce(new Error('private worker output'));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Re-render' })); });
+  expect(ui().renderedPreviewUrl).toBe('/first.mp4');
+  expect(notify).toHaveBeenCalledTimes(1);
+  const [message, kind] = notify.mock.calls[0];
+  expect(kind).toBe('error');
+  expect(message).toMatch(/preview/i);
+  expect(message).toMatch(/try again/i);
+  expect(message).not.toContain('private worker output');
+  expect(screen.getByRole('button', { name: 'Re-render' })).toBeEnabled();
+});
+
+it('does not show a late error after the edit changes', async () => {
+  const notify = vi.fn();
+  useGraphStore.setState({ notify });
+  render(<Editor />);
+  let reject!: (err: Error) => void;
+  vi.mocked(renderPreview).mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+  fireEvent.click(screen.getByRole('button', { name: 'Render preview' }));
+  changeVolume(0.4);
+  await act(async () => { reject(new Error('outdated')); });
+  expect(notify).not.toHaveBeenCalled();
+});

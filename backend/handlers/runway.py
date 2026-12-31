@@ -8,7 +8,7 @@ from models.events import ExecutionEvent
 from execution.async_poll_runner import AsyncPollConfig, async_poll_execute
 from services.file_access import require_allowed_path
 from services.maker_sizes import RUNWAY_GEN4_IMAGE_RATIOS
-from services.output import get_run_dir, save_video_from_url, save_base64_image, image_to_data_uri
+from services.output import download_run_media, get_run_dir, save_video_from_url, image_to_data_uri
 
 import base64
 import math
@@ -528,12 +528,7 @@ async def handle_runway_image(
     image_url = output_urls[0] if isinstance(output_urls, list) else str(output_urls)
 
     # Download image
-    run_dir = get_run_dir()
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.get(image_url, follow_redirects=True)
-        resp.raise_for_status()
-    b64_data = base64.b64encode(resp.content).decode("ascii")
-    file_path = save_base64_image(b64_data, run_dir, extension="png")
+    file_path = await download_run_media(image_url, "Image", get_run_dir())
 
     return {"image": {"type": "Image", "value": str(file_path)}}
 
@@ -587,12 +582,7 @@ async def handle_runway_image_upscale(
 
     image_url = output_urls[0] if isinstance(output_urls, list) else str(output_urls)
 
-    run_dir = get_run_dir()
-    async with httpx.AsyncClient(timeout=120.0) as client:
-        resp = await client.get(image_url, follow_redirects=True)
-        resp.raise_for_status()
-    b64_data = base64.b64encode(resp.content).decode("ascii")
-    file_path = save_base64_image(b64_data, run_dir, extension="png")
+    file_path = await download_run_media(image_url, "Image", get_run_dir())
 
     return {"image": {"type": "Image", "value": str(file_path)}}
 
@@ -674,15 +664,7 @@ async def handle_runway_act_two(
 
 async def _save_audio_from_url(url: str) -> str:
     """Download audio from URL and save locally."""
-    from uuid import uuid4
-    run_dir = get_run_dir()
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.get(url, follow_redirects=True)
-        resp.raise_for_status()
-    filename = f"{uuid4().hex[:12]}.mp3"
-    file_path = run_dir / filename
-    file_path.write_bytes(resp.content)
-    return str(file_path)
+    return str(await download_run_media(url, "Audio", get_run_dir(), extension="mp3"))
 
 
 async def handle_runway_tts(

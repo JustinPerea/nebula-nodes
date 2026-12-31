@@ -54,6 +54,7 @@ VALID_PROVIDERS = {
     "nous",
     "worldlabs",
     "typesafe",
+    "exa",
     "speridlabs",
     "utility",
 }
@@ -381,6 +382,22 @@ def test_generated_model_reference_matches_committed_file() -> None:
         f"Run `node scripts/generate-model-reference.mjs` to regenerate.\n"
         f"Generator output:\n{result.stderr or result.stdout}"
     )
+
+
+@pytest.mark.parametrize("count", [r"\d+(?= Krea models)", r"\d+(?= image, \d+ video)"])
+def test_contract_script_rejects_an_outdated_krea_count(tmp_path: Path, count: str) -> None:
+    import subprocess
+
+    script = REPO_ROOT / "scripts" / "check-node-contracts.mjs"
+    readme = (REPO_ROOT / "README.md").read_text()
+    altered = re.sub(count, "99999", readme, count=1)
+    assert altered != readme
+    broken = tmp_path / "README.md"
+    broken.write_text(altered)
+    result = subprocess.run(["node", str(script)], capture_output=True, text=True,
+                            env={**os.environ, "NEBULA_CONTRACTS_README_PATH": str(broken)})
+    assert result.returncode == 1, result.stdout
+    assert "Update the Krea count in README.md" in result.stderr, result.stderr
 
 
 def test_contract_script_refuses_a_price_extra_or_multiplier_on_a_hidden_setting(tmp_path: Path) -> None:

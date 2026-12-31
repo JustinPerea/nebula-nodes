@@ -221,7 +221,7 @@ async def handle_gpt_image_2_edit(
     import json
 
     from models.events import StreamPartialImageEvent
-    from services.output import save_base64_image_named
+    from services.output import output_node_stem, save_base64_image_named
 
     async def _noop(_e: ExecutionEvent) -> None:
         return None
@@ -275,7 +275,7 @@ async def handle_gpt_image_2_edit(
                     b64 = data.get("b64_json")
                     if isinstance(b64, str):
                         path = save_base64_image_named(
-                            b64, effective_run_dir, name=f"{node.id}_partial_{idx}"
+                            b64, effective_run_dir, name=f"{output_node_stem(node.id)}_partial_{idx}"
                         )
                         await _emit(StreamPartialImageEvent(
                             node_id=node.id, partial_index=idx, src=str(path), is_final=False,
@@ -283,7 +283,7 @@ async def handle_gpt_image_2_edit(
                 elif current_event_type in COMPLETED_EVENTS:
                     b64 = data.get("b64_json")
                     if isinstance(b64, str):
-                        final_path = save_base64_image_named(b64, effective_run_dir, name=f"{node.id}_final")
+                        final_path = save_base64_image_named(b64, effective_run_dir, name=f"{output_node_stem(node.id)}_final")
                 else:
                     # Unrecognized event — capture for diagnostic error message
                     keys = list(data.keys())[:5] if isinstance(data, dict) else []

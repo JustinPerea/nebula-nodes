@@ -48,7 +48,7 @@ export const PROVIDER_KEY_LABELS: Readonly<Record<string, string>> = {
   MESHY_API_KEY: 'Meshy', RUNWAY_API_KEY: 'Runway', ELEVENLABS_API_KEY: 'ElevenLabs',
   MINIMAX_API_KEY: 'MiniMax', XAI_API_KEY: 'xAI', HIGGSFIELD_API_KEY: 'Higgsfield',
   QUIVER_API_KEY: 'QuiverAI', KREA_API_TOKEN: 'Krea', KREA_USAGE_KEY: 'Krea usage', IDEOGRAM_API_KEY: 'Ideogram',
-  WORLDLABS_API_KEY: 'World Labs', TYPESAFE_API_KEY: 'TypeSafe', BYTEPLUS_API_KEY: 'BytePlus',
+  WORLDLABS_API_KEY: 'World Labs', TYPESAFE_API_KEY: 'TypeSafe', EXA_API_KEY: 'Exa', BYTEPLUS_API_KEY: 'BytePlus',
   BFL_API_KEY: 'Black Forest Labs', HF_TOKEN: 'Hugging Face',
 };
 

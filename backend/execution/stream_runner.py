@@ -1,18 +1,22 @@
 from __future__ import annotations
 
 import asyncio
+import codecs
+import io
 import json
 import logging
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Literal
+from typing import Any, AsyncIterator, Awaitable, Callable, Literal, NoReturn
 
 import httpx
 
 from models.events import ExecutionEvent, StreamDeltaEvent, StreamPartialImageEvent
+from services.fal_urls import fal_queue_url, fal_request_base
 from services.http_errors import HTTP_ERRORS, describe
-from services.output import save_base64_image_named
+from services.replicate_urls import is_stream_url
+from services.output import download_run_media, output_node_stem, save_base64_image_named
 from execution.person_line import as_job_failure, slow_job_line, with_api_status, with_person_line
 
 logger = logging.getLogger(__name__)
@@ -20,6 +24,11 @@ logger = logging.getLogger(__name__)
 
 ReplicateStreamOutputMode = Literal["pending", "text", "buffer"]
 ReplicateStreamOutputClassifier = Callable[[str], ReplicateStreamOutputMode]
+MAX_REPLICATE_STREAM_OUTPUT_BYTES = 128 * 1024**2
+MAX_REPLICATE_CLASSIFICATION_PREFIX_BYTES = 1024
+MAX_REPLICATE_SSE_LINE_BYTES = 1024**2
+MAX_REPLICATE_SSE_EVENT_BYTES = 1024**2
+MAX_REPLICATE_ERROR_EXCERPT_BYTES = 16 * 1024
 
 
 @dataclass
@@ -50,6 +59,89 @@ def _get_nested(data: dict[str, Any], path: str) -> Any:
         else:
             return None
     return current
+
+
+def _utf8_size(value: str) -> int:
+    """Return UTF-8 size without allocating a second copy of a large SSE line."""
+    size = 0
+    for character in value:
+        codepoint = ord(character)
+        size += 1 if codepoint < 0x80 else 2 if codepoint < 0x800 else 3 if codepoint < 0x10000 else 4
+    return size
+
+
+def _raise_replicate_stream_limit(kind: str, limit: int) -> NoReturn:
+    raise with_person_line(
+        RuntimeError(f"Replicate stream {kind} exceeded the {limit}-byte limit"),
+        "Replicate sent too much live output. Use a model with a smaller result.",
+    )
+
+
+async def _bounded_utf8_lines(
+    response: httpx.Response,
+    *,
+    max_line_bytes: int,
+) -> AsyncIterator[str]:
+    """Yield UTF-8 lines without ever retaining more than one bounded line."""
+    decoder_factory = codecs.getincrementaldecoder("utf-8")
+    decoder = decoder_factory(errors="replace")
+    line = io.StringIO()
+    line_bytes = 0
+    skip_lf = False
+
+    async for chunk in response.aiter_bytes():
+        offset = 0
+        if skip_lf:
+            if not chunk:
+                continue
+            if chunk.startswith(b"\n"):
+                offset = 1
+            skip_lf = False
+
+        while offset < len(chunk):
+            lf = chunk.find(b"\n", offset)
+            cr = chunk.find(b"\r", offset)
+            endings = [position for position in (lf, cr) if position >= 0]
+            end = min(endings) if endings else len(chunk)
+            piece_len = end - offset
+            if line_bytes + piece_len > max_line_bytes:
+                _raise_replicate_stream_limit("line", max_line_bytes)
+            segment = chunk[offset:end]
+            line_bytes += piece_len
+            line.write(decoder.decode(segment, final=False))
+
+            if end == len(chunk):
+                break
+
+            line.write(decoder.decode(b"", final=True))
+            yield line.getvalue()
+            decoder = decoder_factory(errors="replace")
+            line = io.StringIO()
+            line_bytes = 0
+
+            delimiter = chunk[end]
+            offset = end + 1
+            if delimiter == 13:
+                if offset < len(chunk) and chunk[offset] == 10:
+                    offset += 1
+                elif offset == len(chunk):
+                    skip_lf = True
+
+    if line_bytes:
+        line.write(decoder.decode(b"", final=True))
+        yield line.getvalue()
+
+
+async def _bounded_error_excerpt(response: httpx.Response, *, max_bytes: int) -> str:
+    excerpt = bytearray()
+    async for chunk in response.aiter_bytes():
+        remaining = max_bytes - len(excerpt)
+        if remaining <= 0:
+            break
+        excerpt.extend(chunk[:remaining])
+        if len(excerpt) >= max_bytes:
+            break
+    return excerpt.decode("utf-8", errors="replace")
 
 
 async def stream_execute(
@@ -153,10 +245,15 @@ async def stream_execute_replicate(
         "pending" if classify_output_prefix is not None else "text"
     )
     classification_prefix = ""
+    output_bytes = 0
     saw_done = False
     current_event_type: str | None = None
     data_lines: list[str] = []
+    event_data_bytes = 0
 
+    if not is_stream_url(stream_url):
+        raise with_person_line(RuntimeError("Replicate returned an unsupported streaming address."),
+                               "Couldn’t open the live results. Check the prediction on Replicate before running the node again.")
     req_headers = {**headers, "Accept": "text/event-stream"}
 
     async def _emit_unreported_text_chunks() -> None:
@@ -176,20 +273,40 @@ async def stream_execute_replicate(
 
     async def _dispatch() -> None:
         """Flush the buffered SSE event: output -> emit a delta; error -> raise; done -> mark."""
-        nonlocal classification_prefix, output_mode, saw_done
+        nonlocal classification_prefix, output_bytes, output_mode, saw_done
         if current_event_type == "output":
             delta = "\n".join(data_lines)
             if delta:
                 output_chunks.append(delta)
+                output_bytes += event_data_bytes
                 if output_mode == "text":
                     await _emit_unreported_text_chunks()
                 elif output_mode == "pending":
                     # Only the undecided prefix is copied. A media classifier should decide
                     # as soon as the data-URI header reaches its comma; subsequent base64
                     # chunks then remain solely in ``output_chunks`` for the final result.
-                    classification_prefix += delta
                     assert classify_output_prefix is not None
+                    available = MAX_REPLICATE_CLASSIFICATION_PREFIX_BYTES - _utf8_size(classification_prefix)
+                    copied = []
+                    copied_bytes = 0
+                    truncated = False
+                    for character in delta:
+                        character_bytes = _utf8_size(character)
+                        if copied_bytes + character_bytes > available:
+                            truncated = True
+                            break
+                        copied.append(character)
+                        copied_bytes += character_bytes
+                    classification_prefix += "".join(copied)
                     output_mode = classify_output_prefix(classification_prefix)
+                    if output_mode == "pending" and truncated:
+                        raise with_person_line(
+                            RuntimeError(
+                                "Replicate stream output header exceeded the "
+                                f"{MAX_REPLICATE_CLASSIFICATION_PREFIX_BYTES}-byte classification limit"
+                            ),
+                            "Replicate sent an invalid inline media header. Try another model or turn off streaming.",
+                        )
                     if output_mode == "text":
                         await _emit_unreported_text_chunks()
         elif current_event_type == "error":
@@ -206,30 +323,35 @@ async def stream_execute_replicate(
         elif current_event_type == "done":
             saw_done = True
 
-    async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, read=None)) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, read=None),
+                                 follow_redirects=False, trust_env=False) as client:
         async with client.stream("GET", stream_url, headers=req_headers) as response:
             if response.status_code != 200:
-                error_body = ""
-                async for chunk in response.aiter_text():
-                    error_body += chunk
+                error_body = await _bounded_error_excerpt(
+                    response,
+                    max_bytes=MAX_REPLICATE_ERROR_EXCERPT_BYTES,
+                )
                 raise with_api_status(
                     RuntimeError(f"Replicate stream failed ({response.status_code}): {error_body}"),
                     response.status_code)
 
-            async for line in response.aiter_lines():
+            async for line in _bounded_utf8_lines(
+                response,
+                max_line_bytes=MAX_REPLICATE_SSE_LINE_BYTES,
+            ):
                 # A blank line OR a new `event:` line ends the previous event — flush first.
                 if not line:
                     await _dispatch()
                     if saw_done:
                         break
-                    current_event_type, data_lines = None, []
+                    current_event_type, data_lines, event_data_bytes = None, [], 0
                     continue
 
                 if line.startswith("event:"):
                     await _dispatch()
                     if saw_done:
                         break
-                    current_event_type, data_lines = line[len("event:"):].strip(), []
+                    current_event_type, data_lines, event_data_bytes = line[len("event:"):].strip(), [], 0
                     continue
 
                 if line.startswith("data:"):
@@ -237,6 +359,23 @@ async def stream_execute_replicate(
                     value = line[len("data:"):]
                     if value.startswith(" "):
                         value = value[1:]
+                    added = _utf8_size(value) + (1 if data_lines else 0)
+                    if event_data_bytes + added > MAX_REPLICATE_SSE_EVENT_BYTES:
+                        _raise_replicate_stream_limit(
+                            "event",
+                            MAX_REPLICATE_SSE_EVENT_BYTES,
+                        )
+                    if current_event_type == "output":
+                        output_after_append = output_bytes + event_data_bytes + added
+                        if output_after_append > MAX_REPLICATE_STREAM_OUTPUT_BYTES:
+                            raise with_person_line(
+                                RuntimeError(
+                                    "Replicate stream output exceeded the "
+                                    f"{MAX_REPLICATE_STREAM_OUTPUT_BYTES}-byte limit"
+                                ),
+                                "Replicate sent too much live output. Use a model with a smaller result.",
+                            )
+                    event_data_bytes += added
                     data_lines.append(value)
                     continue
 
@@ -292,7 +431,11 @@ async def stream_execute_image(
     raw_events: deque[str] = deque(maxlen=_RAW_EVENT_BUFFER)
     current_event_type: str | None = None
 
-    async with httpx.AsyncClient(timeout=httpx.Timeout(config.timeout, read=None)) as client:
+    if provider == "fal":
+        fal_queue_url(config.url)
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(config.timeout, read=None), follow_redirects=False, trust_env=False,
+    ) as client:
         async with client.stream("POST", config.url, headers=config.headers, json=request_body) as response:
             if response.status_code != 200:
                 error_body = ""
@@ -338,21 +481,21 @@ async def stream_execute_image(
                     continue
                 if parsed.kind == "partial" and parsed.b64:
                     path = save_base64_image_named(
-                        parsed.b64, run_dir, name=f"{node_id}_partial_{parsed.index}"
+                        parsed.b64, run_dir, name=f"{output_node_stem(node_id)}_partial_{parsed.index}"
                     )
                     await emit(StreamPartialImageEvent(
                         node_id=node_id, partial_index=parsed.index, src=str(path), is_final=False,
                     ))
                 elif parsed.kind == "final":
                     if parsed.b64:
-                        final_path = save_base64_image_named(parsed.b64, run_dir, name=f"{node_id}_final")
+                        final_path = save_base64_image_named(parsed.b64, run_dir, name=f"{output_node_stem(node_id)}_final")
                     elif parsed.url:
                         final_ref = parsed.url
 
         if final_path is not None:
             return str(final_path)
         if final_ref is not None:
-            return await _persist_final_image(client, final_ref, run_dir, node_id)
+            return await _persist_final_image(final_ref, run_dir, node_id)
 
         recovery_note = ""
         job_state = None
@@ -556,39 +699,17 @@ def _parse_fal_image_event(data: dict[str, Any]) -> _ParsedImageEvent | None:
     return None
 
 
-async def _persist_final_image(
-    client: httpx.AsyncClient, ref: str, run_dir: Path, node_id: str
-) -> str:
-    """Persist a URL/data-URI final image into the run dir; return its path.
-
-    Falls back to returning the URL itself when the download fails — a hosted
-    FAL URL is still a valid Image port value (the async-poll path returns URLs
-    directly), so a CDN hiccup must not lose the artifact reference.
-    """
+async def _persist_final_image(ref: str, run_dir: Path, node_id: str) -> str:
+    """Keep the image in this run, never forwarding the stream credentials."""
+    name = f"{output_node_stem(node_id)}_final"
     if ref.startswith("data:") and ";base64," in ref:
         header, b64 = ref.split(",", 1)
         mime = header[len("data:"):].split(";")[0]
         ext = mime.rsplit("/", 1)[-1] if "/" in mime else "png"
         if ext not in _IMAGE_EXTENSIONS:
             ext = "png"
-        return str(save_base64_image_named(b64, run_dir, name=f"{node_id}_final", extension=ext))
-
-    try:
-        resp = await client.get(ref)
-        resp.raise_for_status()
-    except Exception:
-        logger.warning("Could not download final image %s — returning URL as-is", ref)
-        return ref
-
-    suffix = Path(httpx.URL(ref).path).suffix.lstrip(".").lower()
-    if suffix not in _IMAGE_EXTENSIONS:
-        content_type = resp.headers.get("content-type", "")
-        suffix = content_type.rsplit("/", 1)[-1].split(";")[0].strip().lower()
-    if suffix not in _IMAGE_EXTENSIONS:
-        suffix = "png"
-    path = run_dir / f"{node_id}_final.{suffix}"
-    path.write_bytes(resp.content)
-    return str(path)
+        return str(save_base64_image_named(b64, run_dir, name=name, extension=ext))
+    return str(await download_run_media(ref, "Image", run_dir, name=name))
 
 
 async def _recover_fal_image(
@@ -616,7 +737,8 @@ async def _recover_fal_image(
     base = config.url.rstrip("/")
     if base.endswith("/stream"):
         base = base[: -len("/stream")]
-    status_url = f"{base}/requests/{request_id}/status"
+    job_url = fal_request_base(base, request_id)
+    status_url = f"{job_url}/status"
     last_status = "unknown"
 
     for attempt in range(1, max_polls + 1):
@@ -642,9 +764,9 @@ async def _recover_fal_image(
         if status is None or status == "COMPLETED":
             extracted = _extract_fal_image(payload)
             if extracted is None:
-                result_url = payload.get("response_url") or f"{base}/requests/{request_id}"
+                result_url = fal_queue_url(payload.get("response_url") or job_url)
                 try:
-                    result_resp = await client.get(str(result_url), headers=config.headers)
+                    result_resp = await client.get(result_url, headers=config.headers)
                 except HTTP_ERRORS as exc:
                     return None, f"result request error: {describe(exc)}", None
                 if result_resp.status_code != 200:
@@ -658,10 +780,10 @@ async def _recover_fal_image(
                 return None, "job completed but no image found in the result payload", None
             b64, url = extracted
             if b64:
-                path = save_base64_image_named(b64, run_dir, name=f"{node_id}_final")
+                path = save_base64_image_named(b64, run_dir, name=f"{output_node_stem(node_id)}_final")
                 return str(path), "recovered from status/result payload", None
             assert url is not None
-            ref = await _persist_final_image(client, url, run_dir, node_id)
+            ref = await _persist_final_image(url, run_dir, node_id)
             return ref, "recovered from status/result payload", None
 
         # IN_QUEUE / IN_PROGRESS — the stream dropped but the job is still running.

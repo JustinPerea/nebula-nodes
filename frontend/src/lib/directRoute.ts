@@ -31,7 +31,7 @@ export const KEY_PROVIDERS: Readonly<Record<string, APIProvider>> = {
   MESHY_API_KEY: 'meshy', RUNWAY_API_KEY: 'runway', ELEVENLABS_API_KEY: 'elevenlabs',
   MINIMAX_API_KEY: 'minimax', XAI_API_KEY: 'xai', HIGGSFIELD_API_KEY: 'higgsfield',
   QUIVER_API_KEY: 'quiver', KREA_API_TOKEN: 'krea', IDEOGRAM_API_KEY: 'ideogram',
-  WORLDLABS_API_KEY: 'worldlabs', TYPESAFE_API_KEY: 'typesafe',
+  WORLDLABS_API_KEY: 'worldlabs', TYPESAFE_API_KEY: 'typesafe', EXA_API_KEY: 'exa',
   // BytePlus ModelArk, ByteDance's own international API (Seedream, Seedance).
   BYTEPLUS_API_KEY: 'bytedance',
   // Black Forest Labs' own API (api.bfl.ai), the maker of FLUX.
@@ -65,6 +65,7 @@ export const KEY_NAMES: Readonly<Record<string, readonly [string, string]>> = {
   REPLICATE_API_TOKEN: ['Replicate', 'token'],
   RUNWAY_API_KEY: ['Runway', 'API key'],
   TYPESAFE_API_KEY: ['TypeSafe', 'API key'],
+  EXA_API_KEY: ['Exa', 'API key'],
   WORLDLABS_API_KEY: ['World Labs', 'API key'],
   XAI_API_KEY: ['xAI', 'API key'],
 };
@@ -77,7 +78,7 @@ export const PROVIDER_LABELS: Readonly<Record<APIProvider, string>> = {
   bytedance: 'ByteDance', minimax: 'MiniMax', luma: 'Luma', xai: 'xAI',
   recraft: 'Recraft', ideogram: 'Ideogram', openrouter: 'OpenRouter', bfl: 'Black Forest Labs',
   higgsfield: 'Higgsfield', meshy: 'Meshy', quiver: 'QuiverAI', krea: 'Krea',
-  worldlabs: 'World Labs', nous: 'Nous', typesafe: 'TypeSafe', utility: 'Local tools',
+  worldlabs: 'World Labs', nous: 'Nous', typesafe: 'TypeSafe', exa: 'Exa', utility: 'Local tools',
   speridlabs: 'Speridlabs', huggingface: 'Hugging Face',
 };
 

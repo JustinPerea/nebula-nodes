@@ -18,7 +18,7 @@ export { AGENT_CURSOR_BOW, AGENT_CURSOR_DURATION, AGENT_CURSOR_LAND_SPRING, AGEN
  * Pure, with no React and no React Flow, so the screen layer can reuse it.
  * Motion runs in flow coordinates; every threshold here is in screen px and
  * converts through the zoom. The values were tuned and measured in the design
- * prototype (reviews.justinperea.com/nebula/agent-cursor/).
+ * prototype.
  *
  * The motion steps at a fixed 120 Hz inside each frame, the rate the design prototype measured
  * on, so the settle and follow-through are the same at any display rate.

@@ -22,6 +22,8 @@ from models.graph import GraphNode, PortValueDict
 from services import output, cancellation
 from services import krea_mcp_generation as adapter
 
+pytestmark = pytest.mark.usefixtures("pinned_media_routes")
+
 
 IMAGE_ID = 'krea-image-openai-gpt-image-2'
 MODEL_ID = 'image/openai/gpt-image-2'

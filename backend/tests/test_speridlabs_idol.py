@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import ipaddress
 import json
 import re
 from pathlib import Path
@@ -1426,6 +1427,51 @@ async def test_a_result_on_another_space_is_refused_and_never_fetched(monkeypatc
         await run_direct(keys=SIGNED_IN)
     assert "another host" in str(excinfo.value)
     assert not [r for r in hosts.requests if r.url.host == "someone-else.hf.space"]
+
+
+@pytest.mark.asyncio
+async def test_result_download_refuses_dns_rebinding_to_a_private_address(monkeypatch):
+    hosts = idol_hosts(monkeypatch)
+    public = ipaddress.ip_address("93.184.216.34")
+
+    def resolver(host, _port):
+        if host == idol.SPACE_HOST:
+            return ipaddress.ip_address("10.0.0.7")
+        return idol.net.parse_literal_host(host) or public
+
+    monkeypatch.setattr(idol.net, "resolve_pinned", resolver)
+    with pytest.raises(idol.IdolSpaceError) as caught:
+        await run_direct()
+    assert person_line(caught.value) == idol.DOWNLOAD_LINE
+    assert not hosts.sent("GET", re.escape(f"{API}/file=") + ".*")
+
+
+@pytest.mark.asyncio
+async def test_result_redirect_is_pinned_and_drops_the_hugging_face_token(monkeypatch):
+    redirected = "https://cdn.example.com/result.ply"
+    public_dns(monkeypatch)
+    hosts = FakeHosts(monkeypatch, [
+        *_ply_routes(httpx.Response(302, headers={"location": redirected})),
+        ("GET", re.escape(redirected), httpx.Response(200, content=splat_ply(64))),
+    ])
+    world_of(await run_direct(keys=SIGNED_IN))
+    [first] = hosts.sent("GET", re.escape(f"{API}/file=") + ".*")
+    [second] = hosts.sent("GET", re.escape(redirected))
+    assert first.headers["x-hf-authorization"] == f"Bearer {TOKEN}"
+    assert "x-hf-authorization" not in second.headers
+    assert "authorization" not in second.headers
+
+
+@pytest.mark.asyncio
+async def test_result_redirect_to_private_address_is_refused(monkeypatch):
+    public_dns(monkeypatch)
+    hosts = FakeHosts(monkeypatch, _ply_routes(httpx.Response(
+        302, headers={"location": "https://127.0.0.1/private.ply"}
+    )))
+    with pytest.raises(idol.IdolSpaceError) as caught:
+        await run_direct(keys=SIGNED_IN)
+    assert person_line(caught.value) == idol.DOWNLOAD_LINE
+    assert not [request for request in hosts.requests if request.url.host == "127.0.0.1"]
 
 
 @pytest.mark.asyncio

@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, Field, PrivateAttr
+from pydantic import BaseModel, Field, PrivateAttr, field_validator
+
+
+def valid_node_id(value: str) -> bool:
+    return bool(value) and value != "." and not any(part in value for part in ("/", "\\", "..", "\0"))
 
 
 class PortValueDict(BaseModel):
@@ -20,6 +24,13 @@ class GraphNode(BaseModel):
     _cinema_produced_outputs: dict[str, Any] = PrivateAttr(default_factory=dict)
 
     model_config = {"populate_by_name": True}
+
+    @field_validator("id")
+    @classmethod
+    def check_id(cls, value: str) -> str:
+        if not valid_node_id(value):
+            raise ValueError("A node ID must be non-empty and cannot contain path components")
+        return value
 
 
 class GraphEdge(BaseModel):

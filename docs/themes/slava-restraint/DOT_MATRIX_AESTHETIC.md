@@ -1,6 +1,6 @@
 # Slava Dot Matrix Aesthetic
 
-Reference video: `/Users/justinperea/Desktop/Drop/rjj-_c2Kd3clVf67.mp4`
+Reference video: `rjj-_c2Kd3clVf67.mp4`
 
 This note captures the visual direction we want to fold into Slava as we continue implementing the UI. The intent is not to make the app feel like a decorative retro game. The intent is to borrow a restrained, hardware-limited visual language and apply it where it reinforces the canvas, motion, system feedback, and object states.
 

@@ -21,6 +21,7 @@ const FAMILY_MAP = {
   google: (n) => n.apiProvider === "google",
   openai: (n) => n.apiProvider === "openai",
   fal: (n) => n.apiProvider === "fal",
+  exa: (n) => n.apiProvider === "exa",
 };
 
 function loadRegistry() {
@@ -89,7 +90,7 @@ const fixtures = fixtureIndex();
 
 const filtered = familyArg
   ? nodes.filter(FAMILY_MAP[familyArg] ?? (() => true))
-  : nodes.filter((n) => ["google", "openai", "fal"].includes(n.apiProvider));
+  : nodes.filter((n) => Object.hasOwn(FAMILY_MAP, n.apiProvider));
 
 const rows = filtered
   .sort((a, b) => a.id.localeCompare(b.id))
@@ -114,7 +115,7 @@ if (asJson) {
 const missing = rows.filter((r) => r.exemplar === "MISSING");
 const noFixtures = rows.filter((r) => r.fixtureCount === 0);
 
-console.log(`Contract inventory (${familyArg ?? "google+openai+fal"})`);
+console.log(`Contract inventory (${familyArg ?? Object.keys(FAMILY_MAP).join("+")})`);
 console.log(`Nodes: ${rows.length} | Missing exemplar: ${missing.length} | No fixtures: ${noFixtures.length}\n`);
 
 for (const r of rows) {

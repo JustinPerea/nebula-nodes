@@ -21,6 +21,8 @@ from typing import Any, Callable, Iterator, NamedTuple
 
 import httpx
 
+from services.state_paths import configured_state_dir as _state_dir
+
 # Where settings.json lives when NEBULA_SETTINGS_PATH isn't set: the repo
 # root (browser mode).
 _DEFAULT_SETTINGS_PATH = Path(__file__).resolve().parent.parent.parent / "settings.json"
@@ -1356,11 +1358,6 @@ LEGACY_PREFIX = "legacy-"
 _LEGACY_COPY_NAME = re.compile(r"settings-backup-[0-9a-f]{16}\.json")
 
 
-def _state_dir() -> Path:
-    raw = os.environ.get("NEBULA_STATE_DIR")
-    return (Path(raw) if raw else Path.home() / ".nebula").expanduser()
-
-
 def settings_copy_folder() -> Path:
     """Nebula's own folder for the settings copy, its temp file and the
     file a restore replaced: no agent may read it."""
@@ -2416,6 +2413,13 @@ PROVIDER_CHECKS: dict[str, ProviderCheck] = {
     # The model list is free and checks the key: a live probe (2026-10-14)
     # got 401 for a made-up key and 200 for a real one. System One calls are
     # billed, so health never sends one.
+    # A search or page extraction is billable. Record presence only until
+    # a free credential check is documented for a standard Exa API key.
+    "Exa": ProviderCheck(
+        ("EXA_API_KEY",),
+        "",
+        lambda key: {"x-api-key": key},
+    ),
     "TypeSafe": ProviderCheck(
         ("TYPESAFE_API_KEY",),
         "https://api.typesafe.ai/v1/models",

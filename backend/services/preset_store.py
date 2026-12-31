@@ -61,7 +61,7 @@ def _preset_lock(preset_id: str):
 
 
 def _root() -> Path:
-    return Path(os.environ.get("NEBULA_PRESET_ROOT", str(Path.home() / ".nebula" / "presets")))
+    return Path(os.environ.get("NEBULA_PRESET_ROOT") or Path.home() / ".nebula" / "presets").expanduser()
 
 
 def store_root() -> Path:

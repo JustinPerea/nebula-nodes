@@ -400,16 +400,16 @@ def test_the_guard_finds_an_unattached_status() -> None:
 
 
 def test_storage_uploads_and_downloads_say_why_they_attach_no_status() -> None:
-    # The list in the notes: each keeps today's line.
+    # Delivery errors share one message and stay separate from account diagnostics.
     excluded = {
         "handlers/runway.py": ["Runway upload failed ("],
         "handlers/krea_workspace.py": ["Krea Files upload failed (", "Krea Files upload commit failed ("],
-        "handlers/bfl.py": ["Black Forest Labs' result download failed ("],
-        "handlers/replicate_model.py": ["Replicate's result download failed ("],
-        "handlers/openrouter_media.py": ["OpenRouter's video download failed ("],
-        "handlers/elevenlabs.py": ["ElevenLabs Dubbing download failed: "],
+        "services/public_url.py": ["Media download failed (HTTP "],
         "services/antigravity_agent.py": ["Google's download answered "],
     }
+    for provider in ("bfl", "replicate_model", "openrouter_media", "elevenlabs"):
+        source = (BACKEND / "handlers" / f"{provider}.py").read_text()
+        assert "await download_run_media(" in source
     for name, starts in excluded.items():
         source = (BACKEND / name).read_text()
         lines = source.splitlines()
@@ -635,7 +635,7 @@ async def test_a_fal_stream_still_running_when_polling_stops_says_check_fal(monk
     async def emit(_event):
         return None
 
-    config = stream_runner.StreamConfig(url="https://fal.run/fal-ai/gpt-image-2/stream", headers={})
+    config = stream_runner.StreamConfig(url="https://queue.fal.run/fal-ai/gpt-image-2/stream", headers={})
     exc = await _araised(stream_runner.stream_execute_image, config, {}, "n1", emit, tmp_path, "fal",
                          recovery_max_polls=2, recovery_poll_interval=0)
     assert str(exc).startswith("Image stream ended without a final image event (provider=fal, "
@@ -656,7 +656,7 @@ async def test_a_fal_stream_whose_job_failed_is_a_job_failure_not_a_slow_job(mon
     async def emit(_event):
         return None
 
-    config = stream_runner.StreamConfig(url="https://fal.run/fal-ai/gpt-image-2/stream", headers={})
+    config = stream_runner.StreamConfig(url="https://queue.fal.run/fal-ai/gpt-image-2/stream", headers={})
     exc = await _araised(stream_runner.stream_execute_image, config, {}, "n1", emit, tmp_path, "fal",
                          recovery_max_polls=2, recovery_poll_interval=0)
     assert "Retrieval by request ID failed: job FAILED: worker crashed." in str(exc)
@@ -850,11 +850,9 @@ _WRAPPER_EXCLUSIONS = {
     ("execution/engine.py", "topological_sort"): "a graph cycle, found locally",
     ("handlers/nous_portal.py", "handle_nous_portal_universal"): "no Hermes sign-in on this machine, before any call",
     ("handlers/openrouter_media.py", "_post"): "httpx transport error: OpenRouter never answered",
-    ("handlers/openrouter_media.py", "_download"): "httpx transport error on a result download",
     ("handlers/openrouter_media.py", "generate_video"): "httpx transport error while polling",
     ("handlers/replicate_model.py", "upload_file"): "httpx transport error on a file upload",
     ("handlers/speridlabs_idol.py", "run_idol"): "httpx transport error: the Idol Space never answered",
-    ("handlers/replicate_model.py", "_save_output"): "httpx transport error on a result download",
     ("handlers/replicate_model.py", "run_model"): "httpx transport error: Replicate never answered",
     ("services/antigravity_agent.py", "start_sign_in"): "an ACP sign-in error from the local agent process",
     ("services/antigravity_agent.py", "work"): "an ACP sign-in error from the local agent process",

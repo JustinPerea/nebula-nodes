@@ -24,7 +24,7 @@ const VIEW: OutsideSpend = {
   },
 };
 
-const TOKEN_FILE = '/Users/me/.nebula/app-tokens/0123456789ab.token';
+const TOKEN_FILE = '/home/me/.nebula/app-tokens/0123456789ab.token';
 const SETUP = {
   client: 'hermes', label: 'Hermes', kind: 'manual', format: 'yaml', where: '~/.hermes/config.yaml',
   snippet: `mcp_servers:\n  nebula:\n    env:\n      NEBULA_APP_TOKEN_FILE: "${TOKEN_FILE}"\n    trust: untrusted\n`,

@@ -1,7 +1,6 @@
 # Moodboard brief precedence (design-canvas gap 18): build spec
 
-From Justin's answers on https://reviews.justinperea.com/nebula/brief-conflicts/ (via GM - Design, 2026-10-19)
-and the research note `Research/topics/colour-text-contradiction-detection-2026-10.md` (Obsidian vault). Brief
+Based on the brief conflict review of 2026-10-19 and the colour-word research. Brief
 logic stays in `services/moodboard_brief.py` plus a new `services/moodboard_colour_words.py`; other files only
 store, show or send what they return.
 

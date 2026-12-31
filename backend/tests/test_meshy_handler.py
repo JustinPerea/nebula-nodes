@@ -8,13 +8,13 @@ Focused on the params introduced in the 2026-06-03 audit follow-up:
 - symmetry_mode still forwarded by multi-image-to-3d despite being deprecated
   (no-op on the API side; kept for graph backwards-compatibility).
 
-Patching note: meshy.py imports get_run_dir / save_mesh_from_url / save_base64_image
-lazily inside each handler function via `from services.output import ...`. We must
-patch at `services.output.<name>` (the source), not on the meshy module.
+Result media downloads are patched on ``handlers.meshy``; the production path
+uses the shared IP-pinned output downloader.
 """
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 from pathlib import Path
 from typing import Any
@@ -24,6 +24,7 @@ import pytest
 import respx
 from httpx import Response
 
+from commons import net
 from handlers.meshy import (
     _poll_meshy_task,
     handle_meshy_image_to_3d,
@@ -33,6 +34,8 @@ from handlers.meshy import (
     handle_meshy_text_to_image,
 )
 from models.graph import GraphNode, PortValueDict
+from services import output
+from tests.media_delivery import mock_delivery_routes
 
 
 # ---------- helpers ----------
@@ -94,8 +97,9 @@ async def test_text_to_image_nano_banana_2(tmp_path):
     )
 
     with (
-        patch("services.output.get_run_dir", return_value=tmp_path),
-        patch("services.output.save_base64_image", return_value=tmp_path / "out.png"),
+        patch("handlers.meshy.get_run_dir", return_value=tmp_path),
+        patch("handlers.meshy.download_run_media", new_callable=AsyncMock,
+              return_value=tmp_path / "out.png") as download,
     ):
         await handle_meshy_text_to_image(
             node=_node("meshy-text-to-image", {"ai_model": "nano-banana-2"}),
@@ -104,6 +108,9 @@ async def test_text_to_image_nano_banana_2(tmp_path):
         )
 
     assert captured["body"]["ai_model"] == "nano-banana-2"
+    download.assert_awaited_once_with(
+        _POLL_SUCCEEDED_IMAGE["image_urls"][0], "Image", tmp_path, max_bytes=20_000_000
+    )
 
 
 @pytest.mark.asyncio
@@ -127,8 +134,9 @@ async def test_text_to_image_gpt_image_2(tmp_path):
     )
 
     with (
-        patch("services.output.get_run_dir", return_value=tmp_path),
-        patch("services.output.save_base64_image", return_value=tmp_path / "out.png"),
+        patch("handlers.meshy.get_run_dir", return_value=tmp_path),
+        patch("handlers.meshy.download_run_media", new_callable=AsyncMock,
+              return_value=tmp_path / "out.png"),
     ):
         await handle_meshy_text_to_image(
             node=_node("meshy-text-to-image", {"ai_model": "gpt-image-2"}),
@@ -163,8 +171,9 @@ async def test_image_to_image_nano_banana_2(tmp_path):
     )
 
     with (
-        patch("services.output.get_run_dir", return_value=tmp_path),
-        patch("services.output.save_base64_image", return_value=tmp_path / "out.png"),
+        patch("handlers.meshy.get_run_dir", return_value=tmp_path),
+        patch("handlers.meshy.download_run_media", new_callable=AsyncMock,
+              return_value=tmp_path / "out.png"),
     ):
         await handle_meshy_image_to_image(
             node=_node("meshy-image-to-image", {"ai_model": "nano-banana-2"}),
@@ -199,8 +208,9 @@ async def test_image_to_image_gpt_image_2(tmp_path):
     )
 
     with (
-        patch("services.output.get_run_dir", return_value=tmp_path),
-        patch("services.output.save_base64_image", return_value=tmp_path / "out.png"),
+        patch("handlers.meshy.get_run_dir", return_value=tmp_path),
+        patch("handlers.meshy.download_run_media", new_callable=AsyncMock,
+              return_value=tmp_path / "out.png"),
     ):
         await handle_meshy_image_to_image(
             node=_node("meshy-image-to-image", {"ai_model": "gpt-image-2"}),
@@ -212,6 +222,57 @@ async def test_image_to_image_gpt_image_2(tmp_path):
         )
 
     assert captured["body"]["ai_model"] == "gpt-image-2"
+
+
+@pytest.mark.asyncio
+@respx.mock
+@pytest.mark.parametrize("case", ["private", "rebound", "private_redirect", "oversize"])
+async def test_meshy_result_download_refuses_unsafe_targets_and_oversize(
+    tmp_path, monkeypatch, case
+):
+    """The handler's real result path uses the per-hop pinned bounded fetcher."""
+    mock_delivery_routes(monkeypatch)
+    result_url = (
+        "https://127.0.0.1/private.png"
+        if case == "private"
+        else _POLL_SUCCEEDED_IMAGE["image_urls"][0]
+    )
+    respx.post("https://api.meshy.ai/openapi/v1/text-to-image").respond(
+        202, json=_SUBMIT_RESP
+    )
+    respx.get(
+        "https://api.meshy.ai/openapi/v1/text-to-image/task-abc-123"
+    ).respond(200, json={"status": "SUCCEEDED", "image_urls": [result_url]})
+
+    if case == "rebound":
+        public = ipaddress.ip_address("93.184.216.34")
+
+        def resolver(host, _port):
+            if host == "cdn.meshy.ai":
+                return ipaddress.ip_address("10.0.0.7")
+            return net.parse_literal_host(host) or public
+
+        monkeypatch.setattr(net, "resolve_pinned", resolver)
+    elif case == "private_redirect":
+        respx.get(result_url).respond(
+            302, headers={"location": "https://169.254.169.254/private.png"}
+        )
+    elif case == "oversize":
+        respx.get(result_url).respond(
+            200,
+            content=b"x",
+            headers={"content-length": str(20_000_001), "content-type": "image/png"},
+        )
+
+    monkeypatch.setattr(output, "OUTPUT_ROOT", tmp_path)
+    monkeypatch.setattr("handlers.meshy.get_run_dir", lambda: tmp_path)
+    with pytest.raises(RuntimeError, match="public HTTPS|download limit"):
+        await handle_meshy_text_to_image(
+            node=_node("meshy-text-to-image"),
+            inputs={"prompt": _port("a dragon")},
+            api_keys=FAKE_API_KEY,
+        )
+    assert not list(tmp_path.iterdir())
 
 
 # ---------- multi-image-to-3d: meshy-6 params forwarded via generic spread ----------

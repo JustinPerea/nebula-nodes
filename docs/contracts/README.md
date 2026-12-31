@@ -9,7 +9,7 @@ Platform-neutral contract documentation for Nebula Nodes. Used so **iPad**, **br
 | 0 | [00-meta.md](./00-meta.md) | Rare changes | What contracts are, versioning, sources of truth, parity rules |
 | 1 | [01-node-schema.md](./01-node-schema.md) | Rare changes | Universal node shape (ports, params, execution pattern) |
 | 2 | [02-handler-patterns.md](./02-handler-patterns.md) | Occasional | Sync / stream / async-poll / local-engine |
-| 3 | [03-handler-families/](./03-handler-families/) | Grows over time | `openai.md`, `fal.md`, `google.md`, … |
+| 3 | [03-handler-families/](./03-handler-families/) | Grows over time | Google, OpenAI, FAL and [Exa](./03-handler-families/exa.md) |
 | 4 | `04-graph-and-persistence.md` | Occasional | `.nebula` graph JSON, validation, cache |
 | 5 | `05-api-and-events.md` | Occasional | REST routes, WebSocket execution events |
 | 6 | `06-platform-emission.md` | Occasional | What each platform generates from contracts |

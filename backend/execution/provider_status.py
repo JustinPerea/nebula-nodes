@@ -102,6 +102,7 @@ _TEXT_PROVIDERS: tuple[tuple[str, str], ...] = (
     ("fal.ai", "FAL_KEY"), ("FAL", "FAL_KEY"), ("Grok", "XAI_API_KEY"), ("xAI", "XAI_API_KEY"),
     ("Gemini", "GOOGLE_API_KEY"), ("Lyria", "GOOGLE_API_KEY"), ("Veo", "GOOGLE_API_KEY"),
     ("QuiverAI", "QUIVER_API_KEY"), ("Quiver", "QUIVER_API_KEY"), ("World Labs", "WORLDLABS_API_KEY"),
+    ("Exa", "EXA_API_KEY"),
     ("TypeSafe", "TYPESAFE_API_KEY"), ("Anthropic", "ANTHROPIC_API_KEY"), ("Claude", "ANTHROPIC_API_KEY"),
 )
 
