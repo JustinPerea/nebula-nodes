@@ -58,16 +58,12 @@
         "default": "gpt-image-2.5-flare",
         "options": [
           {
-            "label": "GPT Image 1 · shuts down October 23, 2026",
-            "value": "gpt-image-1"
+            "label": "GPT Image 2.6 Flare · fastest",
+            "value": "gpt-image-2.6-flare"
           },
           {
-            "label": "GPT Image 1.5 · shuts down December 1, 2026",
-            "value": "gpt-image-1.5"
-          },
-          {
-            "label": "GPT Image 1 Mini · shuts down December 1, 2026",
-            "value": "gpt-image-1-mini"
+            "label": "GPT Image 2.6 Sunburst · most precise edits",
+            "value": "gpt-image-2.6-sunburst"
           },
           {
             "label": "GPT Image 2.5 Flare · fastest",
@@ -101,6 +97,26 @@
           {
             "label": "1024 × 1536",
             "value": "1024x1536"
+          },
+          {
+            "label": "2048 × 2048",
+            "value": "2048x2048"
+          },
+          {
+            "label": "2048 × 1152",
+            "value": "2048x1152"
+          },
+          {
+            "label": "2560 × 1440",
+            "value": "2560x1440"
+          },
+          {
+            "label": "3840 × 2160",
+            "value": "3840x2160"
+          },
+          {
+            "label": "2160 × 3840",
+            "value": "2160x3840"
           }
         ]
       },
@@ -133,7 +149,9 @@
             "visibleWhen": {
               "model": [
                 "gpt-image-2.5-flare",
-                "gpt-image-2.5-sunburst"
+                "gpt-image-2.5-sunburst",
+                "gpt-image-2.6-flare",
+                "gpt-image-2.6-sunburst"
               ]
             }
           },
@@ -143,7 +161,9 @@
             "visibleWhen": {
               "model": [
                 "gpt-image-2.5-flare",
-                "gpt-image-2.5-sunburst"
+                "gpt-image-2.5-sunburst",
+                "gpt-image-2.6-flare",
+                "gpt-image-2.6-sunburst"
               ]
             }
           }
@@ -201,6 +221,7 @@
     "apiEndpoint": "/v1/messages",
     "envKeyName": "ANTHROPIC_API_KEY",
     "executionPattern": "stream",
+    "capabilityNote": "Claude Opus 5.6 and Fable 5.2 need an Anthropic account that keeps data for at least 30 days.",
     "inputPorts": [
       {
         "id": "messages",
@@ -230,10 +251,22 @@
         "label": "Model",
         "type": "enum",
         "required": true,
-        "default": "claude-opus-5-5",
+        "default": "claude-opus-5-6",
         "options": [
           {
-            "label": "Claude Fable 5.1 · flagship",
+            "label": "Claude Opus 5.6",
+            "value": "claude-opus-5-6"
+          },
+          {
+            "label": "Claude Sonnet 5.6",
+            "value": "claude-sonnet-5-6"
+          },
+          {
+            "label": "Claude Fable 5.2 · flagship",
+            "value": "claude-fable-5-2"
+          },
+          {
+            "label": "Claude Fable 5.1",
             "value": "claude-fable-5-1"
           },
           {
@@ -378,6 +411,9 @@
         "default": "medium",
         "visibleWhen": {
           "model": [
+            "claude-opus-5-6",
+            "claude-sonnet-5-6",
+            "claude-fable-5-2",
             "claude-fable-5-1",
             "claude-opus-5-5",
             "claude-sonnet-5-5",
@@ -410,6 +446,9 @@
             "value": "xhigh",
             "visibleWhen": {
               "model": [
+                "claude-opus-5-6",
+                "claude-sonnet-5-6",
+                "claude-fable-5-2",
                 "claude-fable-5-1",
                 "claude-opus-5-5",
                 "claude-sonnet-5-5",
@@ -508,6 +547,30 @@
           {
             "label": "Seedance 2.5",
             "value": "seedance2_5"
+          },
+          {
+            "label": "Seedance 2.6",
+            "value": "seedance2_6"
+          },
+          {
+            "label": "Kling 3.0 Pro",
+            "value": "kling3.0_pro"
+          },
+          {
+            "label": "Kling 3.0 Standard",
+            "value": "kling3.0_standard"
+          },
+          {
+            "label": "Kling O3 Pro",
+            "value": "klingO3_pro"
+          },
+          {
+            "label": "Kling O3 Standard",
+            "value": "klingO3_standard"
+          },
+          {
+            "label": "Muse Video 2 · text to video",
+            "value": "muse_video_2"
           }
         ]
       },
@@ -535,7 +598,11 @@
               "model": [
                 "gen4.5",
                 "happyhorse_1_0",
-                "gen4_turbo"
+                "gen4_turbo",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard"
               ]
             }
           },
@@ -554,7 +621,13 @@
                 "happyhorse_1_0",
                 "gen4_turbo",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard",
+                "muse_video_2"
               ]
             }
           },
@@ -573,7 +646,13 @@
                 "happyhorse_1_0",
                 "gen4_turbo",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard",
+                "muse_video_2"
               ]
             }
           },
@@ -592,7 +671,13 @@
                 "happyhorse_1_0",
                 "gen4_turbo",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard",
+                "muse_video_2"
               ]
             }
           },
@@ -607,7 +692,13 @@
                 "happyhorse_1_0",
                 "gen4_turbo",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard",
+                "muse_video_2"
               ]
             }
           },
@@ -620,7 +711,13 @@
                 "seedance2_fast",
                 "happyhorse_1_0",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard",
+                "muse_video_2"
               ]
             }
           },
@@ -633,7 +730,13 @@
                 "seedance2_fast",
                 "happyhorse_1_0",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard",
+                "muse_video_2"
               ]
             }
           },
@@ -646,7 +749,13 @@
                 "seedance2_fast",
                 "happyhorse_1_0",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard",
+                "muse_video_2"
               ]
             }
           },
@@ -659,7 +768,13 @@
                 "seedance2_fast",
                 "happyhorse_1_0",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard",
+                "muse_video_2"
               ]
             }
           },
@@ -672,7 +787,13 @@
                 "seedance2_fast",
                 "happyhorse_1_0",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "kling3.0_standard",
+                "klingO3_pro",
+                "klingO3_standard",
+                "muse_video_2"
               ]
             }
           },
@@ -681,7 +802,9 @@
             "value": 16,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -690,7 +813,9 @@
             "value": 17,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -699,7 +824,9 @@
             "value": 18,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -708,7 +835,9 @@
             "value": 19,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -717,7 +846,9 @@
             "value": 20,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -726,7 +857,9 @@
             "value": 21,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -735,7 +868,9 @@
             "value": 22,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -744,7 +879,9 @@
             "value": 23,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -753,7 +890,9 @@
             "value": 24,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -762,7 +901,9 @@
             "value": 25,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -771,7 +912,9 @@
             "value": 26,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -780,7 +923,9 @@
             "value": 27,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -789,7 +934,9 @@
             "value": 28,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -798,7 +945,9 @@
             "value": 29,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -807,7 +956,9 @@
             "value": 30,
             "visibleWhen": {
               "model": [
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "muse_video_2"
               ]
             }
           },
@@ -831,14 +982,54 @@
         "type": "enum",
         "required": false,
         "default": "1280:720",
+        "defaultBy": {
+          "model": {
+            "kling3.0_pro": "1920:1080",
+            "klingO3_pro": "1920:1080"
+          }
+        },
         "options": [
           {
             "label": "1280 × 720 (16:9)",
-            "value": "1280:720"
+            "value": "1280:720",
+            "visibleWhen": {
+              "model": [
+                "gen4.5",
+                "seedance2",
+                "seedance2_fast",
+                "happyhorse_1_0",
+                "gen4_turbo",
+                "veo3.1",
+                "veo3.1_fast",
+                "seedance2_mini",
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_standard",
+                "klingO3_standard",
+                "muse_video_2"
+              ]
+            }
           },
           {
             "label": "720 × 1280 (9:16)",
-            "value": "720:1280"
+            "value": "720:1280",
+            "visibleWhen": {
+              "model": [
+                "gen4.5",
+                "seedance2",
+                "seedance2_fast",
+                "happyhorse_1_0",
+                "gen4_turbo",
+                "veo3.1",
+                "veo3.1_fast",
+                "seedance2_mini",
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_standard",
+                "klingO3_standard",
+                "muse_video_2"
+              ]
+            }
           },
           {
             "label": "1104 × 832 (4:3)",
@@ -871,7 +1062,10 @@
                 "happyhorse_1_0",
                 "gen4_turbo",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_standard",
+                "klingO3_standard"
               ]
             }
           },
@@ -894,7 +1088,10 @@
                 "happyhorse_1_0",
                 "veo3.1",
                 "veo3.1_fast",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "klingO3_pro"
               ]
             }
           },
@@ -907,7 +1104,10 @@
                 "happyhorse_1_0",
                 "veo3.1",
                 "veo3.1_fast",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "klingO3_pro"
               ]
             }
           },
@@ -936,7 +1136,10 @@
               "model": [
                 "seedance2",
                 "happyhorse_1_0",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6",
+                "kling3.0_pro",
+                "klingO3_pro"
               ]
             }
           },
@@ -1036,7 +1239,8 @@
                 "seedance2",
                 "seedance2_fast",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6"
               ]
             }
           },
@@ -1048,7 +1252,8 @@
                 "seedance2",
                 "seedance2_fast",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6"
               ]
             }
           },
@@ -1060,7 +1265,8 @@
                 "seedance2",
                 "seedance2_fast",
                 "seedance2_mini",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6"
               ]
             }
           },
@@ -1070,7 +1276,8 @@
             "visibleWhen": {
               "model": [
                 "seedance2",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6"
               ]
             }
           },
@@ -1080,7 +1287,8 @@
             "visibleWhen": {
               "model": [
                 "seedance2",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6"
               ]
             }
           },
@@ -1090,7 +1298,8 @@
             "visibleWhen": {
               "model": [
                 "seedance2",
-                "seedance2_5"
+                "seedance2_5",
+                "seedance2_6"
               ]
             }
           },
@@ -1099,7 +1308,8 @@
             "value": "3840:1646",
             "visibleWhen": {
               "model": [
-                "seedance2"
+                "seedance2",
+                "seedance2_6"
               ]
             }
           },
@@ -1108,7 +1318,8 @@
             "value": "3840:2160",
             "visibleWhen": {
               "model": [
-                "seedance2"
+                "seedance2",
+                "seedance2_6"
               ]
             }
           },
@@ -1117,7 +1328,8 @@
             "value": "3840:2880",
             "visibleWhen": {
               "model": [
-                "seedance2"
+                "seedance2",
+                "seedance2_6"
               ]
             }
           },
@@ -1126,7 +1338,8 @@
             "value": "3840:3840",
             "visibleWhen": {
               "model": [
-                "seedance2"
+                "seedance2",
+                "seedance2_6"
               ]
             }
           },
@@ -1135,7 +1348,8 @@
             "value": "2880:3840",
             "visibleWhen": {
               "model": [
-                "seedance2"
+                "seedance2",
+                "seedance2_6"
               ]
             }
           },
@@ -1144,7 +1358,8 @@
             "value": "2160:3840",
             "visibleWhen": {
               "model": [
-                "seedance2"
+                "seedance2",
+                "seedance2_6"
               ]
             }
           },
@@ -1163,6 +1378,42 @@
             "visibleWhen": {
               "model": [
                 "seedance2_5"
+              ]
+            }
+          },
+          {
+            "label": "1680 × 720",
+            "value": "1680:720",
+            "visibleWhen": {
+              "model": [
+                "muse_video_2"
+              ]
+            }
+          },
+          {
+            "label": "960 × 720",
+            "value": "960:720",
+            "visibleWhen": {
+              "model": [
+                "muse_video_2"
+              ]
+            }
+          },
+          {
+            "label": "720 × 720",
+            "value": "720:720",
+            "visibleWhen": {
+              "model": [
+                "muse_video_2"
+              ]
+            }
+          },
+          {
+            "label": "720 × 960",
+            "value": "720:960",
+            "visibleWhen": {
+              "model": [
+                "muse_video_2"
               ]
             }
           }
@@ -1185,7 +1436,8 @@
             "veo3.1",
             "veo3.1_fast",
             "seedance2_mini",
-            "seedance2_5"
+            "seedance2_5",
+            "seedance2_6"
           ]
         }
       },
@@ -1224,7 +1476,12 @@
             "veo3.1",
             "veo3.1_fast",
             "seedance2_mini",
-            "seedance2_5"
+            "seedance2_5",
+            "seedance2_6",
+            "kling3.0_pro",
+            "kling3.0_standard",
+            "klingO3_pro",
+            "klingO3_standard"
           ]
         }
       }
@@ -1344,6 +1601,18 @@
             "value": "gemini_image3_pro"
           },
           {
+            "label": "Nano Banana 3",
+            "value": "nano_banana_3"
+          },
+          {
+            "label": "GPT Image 2.6 Flare",
+            "value": "gpt_image_2_6_flare"
+          },
+          {
+            "label": "GPT Image 2.6 Sunburst",
+            "value": "gpt_image_2_6_sunburst"
+          },
+          {
             "label": "GPT Image 2",
             "value": "gpt_image_2"
           },
@@ -1358,6 +1627,26 @@
           {
             "label": "Seedream 5.0 Lite",
             "value": "seedream5_lite"
+          },
+          {
+            "label": "Seedream 5.5",
+            "value": "seedream5.5"
+          },
+          {
+            "label": "Seedream 5 Flash",
+            "value": "seedream5_flash"
+          },
+          {
+            "label": "Krea Image 3",
+            "value": "krea_image_3"
+          },
+          {
+            "label": "Muse Image 2",
+            "value": "muse_image_2"
+          },
+          {
+            "label": "MiniMax H3 Image",
+            "value": "minimax_h3_image"
           }
         ]
       },
@@ -1367,6 +1656,18 @@
         "type": "enum",
         "required": false,
         "default": "1360:768",
+        "defaultBy": {
+          "model": {
+            "nano_banana_3": "1024:1024",
+            "gpt_image_2_6_flare": "auto",
+            "gpt_image_2_6_sunburst": "auto",
+            "seedream5.5": "1024:1024",
+            "seedream5_flash": "1024:1024",
+            "krea_image_3": "2048:2048",
+            "muse_image_2": "1600:1600",
+            "minimax_h3_image": "1024:1024"
+          }
+        },
         "options": [
           {
             "label": "1360 × 768 (16:9)",
@@ -1397,7 +1698,11 @@
                 "gen4_image_turbo",
                 "gemini_image3_pro",
                 "gemini_2.5_flash",
-                "seedream5_pro"
+                "seedream5_pro",
+                "nano_banana_3",
+                "seedream5.5",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -1536,7 +1841,9 @@
             "value": "2048:880",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1545,7 +1852,9 @@
             "value": "1920:1088",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1554,7 +1863,10 @@
             "value": "1920:1280",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "muse_image_2"
               ]
             }
           },
@@ -1563,7 +1875,9 @@
             "value": "1920:1440",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1572,7 +1886,9 @@
             "value": "1920:1536",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1581,7 +1897,9 @@
             "value": "1920:1920",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1590,7 +1908,9 @@
             "value": "1536:1920",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1599,7 +1919,9 @@
             "value": "1440:1920",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1608,7 +1930,10 @@
             "value": "1280:1920",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "muse_image_2"
               ]
             }
           },
@@ -1617,7 +1942,9 @@
             "value": "1088:1920",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1626,7 +1953,9 @@
             "value": "2912:1248",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1635,7 +1964,9 @@
             "value": "2560:1440",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1644,7 +1975,9 @@
             "value": "2560:1712",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1653,7 +1986,9 @@
             "value": "2560:1920",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1662,7 +1997,9 @@
             "value": "2560:2048",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1671,7 +2008,9 @@
             "value": "2560:2560",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1680,7 +2019,9 @@
             "value": "2048:2560",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1689,7 +2030,9 @@
             "value": "1920:2560",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1698,7 +2041,9 @@
             "value": "1712:2560",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1707,7 +2052,9 @@
             "value": "1440:2560",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1716,7 +2063,9 @@
             "value": "3840:1648",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1725,7 +2074,10 @@
             "value": "3840:2160",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "seedream5.5"
               ]
             }
           },
@@ -1734,7 +2086,10 @@
             "value": "3504:2336",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "seedream5.5"
               ]
             }
           },
@@ -1743,7 +2098,10 @@
             "value": "3264:2448",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "seedream5.5"
               ]
             }
           },
@@ -1752,7 +2110,9 @@
             "value": "3200:2560",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1761,7 +2121,10 @@
             "value": "2880:2880",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "seedream5.5"
               ]
             }
           },
@@ -1770,7 +2133,9 @@
             "value": "2560:3200",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst"
               ]
             }
           },
@@ -1779,7 +2144,10 @@
             "value": "2448:3264",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "seedream5.5"
               ]
             }
           },
@@ -1788,7 +2156,10 @@
             "value": "2336:3504",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "seedream5.5"
               ]
             }
           },
@@ -1797,7 +2168,10 @@
             "value": "2160:3840",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "seedream5.5"
               ]
             }
           },
@@ -1806,7 +2180,11 @@
             "value": "auto",
             "visibleWhen": {
               "model": [
-                "gpt_image_2"
+                "gpt_image_2",
+                "gpt_image_2_6_flare",
+                "gpt_image_2_6_sunburst",
+                "krea_image_3",
+                "muse_image_2"
               ]
             }
           },
@@ -1866,7 +2244,11 @@
             "visibleWhen": {
               "model": [
                 "gemini_image3_pro",
-                "gemini_2.5_flash"
+                "gemini_2.5_flash",
+                "nano_banana_3",
+                "seedream5.5",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -1876,7 +2258,11 @@
             "visibleWhen": {
               "model": [
                 "gemini_image3_pro",
-                "gemini_2.5_flash"
+                "gemini_2.5_flash",
+                "nano_banana_3",
+                "seedream5.5",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -1907,7 +2293,12 @@
               "model": [
                 "gemini_image3_pro",
                 "seedream5_pro",
-                "seedream5_lite"
+                "seedream5_lite",
+                "nano_banana_3",
+                "seedream5.5",
+                "seedream5_flash",
+                "krea_image_3",
+                "minimax_h3_image"
               ]
             }
           },
@@ -1997,7 +2388,9 @@
             "value": "4096:4096",
             "visibleWhen": {
               "model": [
-                "gemini_image3_pro"
+                "gemini_image3_pro",
+                "nano_banana_3",
+                "minimax_h3_image"
               ]
             }
           },
@@ -2087,7 +2480,9 @@
             "value": "1184:896",
             "visibleWhen": {
               "model": [
-                "seedream5_pro"
+                "seedream5_pro",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -2096,7 +2491,9 @@
             "value": "896:1184",
             "visibleWhen": {
               "model": [
-                "seedream5_pro"
+                "seedream5_pro",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -2105,7 +2502,9 @@
             "value": "1376:768",
             "visibleWhen": {
               "model": [
-                "seedream5_pro"
+                "seedream5_pro",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -2114,7 +2513,9 @@
             "value": "768:1376",
             "visibleWhen": {
               "model": [
-                "seedream5_pro"
+                "seedream5_pro",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -2142,7 +2543,8 @@
             "visibleWhen": {
               "model": [
                 "seedream5_pro",
-                "seedream5_lite"
+                "seedream5_lite",
+                "seedream5_flash"
               ]
             }
           },
@@ -2152,7 +2554,8 @@
             "visibleWhen": {
               "model": [
                 "seedream5_pro",
-                "seedream5_lite"
+                "seedream5_lite",
+                "seedream5_flash"
               ]
             }
           },
@@ -2161,7 +2564,8 @@
             "value": "2720:1530",
             "visibleWhen": {
               "model": [
-                "seedream5_pro"
+                "seedream5_pro",
+                "nano_banana_3"
               ]
             }
           },
@@ -2170,7 +2574,8 @@
             "value": "1530:2720",
             "visibleWhen": {
               "model": [
-                "seedream5_pro"
+                "seedream5_pro",
+                "nano_banana_3"
               ]
             }
           },
@@ -2180,7 +2585,11 @@
             "visibleWhen": {
               "model": [
                 "seedream5_pro",
-                "seedream5_lite"
+                "seedream5_lite",
+                "nano_banana_3",
+                "seedream5.5",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -2190,7 +2599,11 @@
             "visibleWhen": {
               "model": [
                 "seedream5_pro",
-                "seedream5_lite"
+                "seedream5_lite",
+                "nano_banana_3",
+                "seedream5.5",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -2199,7 +2612,10 @@
             "value": "auto_1k",
             "visibleWhen": {
               "model": [
-                "seedream5_pro"
+                "seedream5_pro",
+                "seedream5.5",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -2208,7 +2624,10 @@
             "value": "auto_2k",
             "visibleWhen": {
               "model": [
-                "seedream5_pro"
+                "seedream5_pro",
+                "seedream5.5",
+                "seedream5_flash",
+                "minimax_h3_image"
               ]
             }
           },
@@ -2217,7 +2636,8 @@
             "value": "2848:1600",
             "visibleWhen": {
               "model": [
-                "seedream5_lite"
+                "seedream5_lite",
+                "seedream5_flash"
               ]
             }
           },
@@ -2226,7 +2646,8 @@
             "value": "1600:2848",
             "visibleWhen": {
               "model": [
-                "seedream5_lite"
+                "seedream5_lite",
+                "seedream5_flash"
               ]
             }
           },
@@ -2235,7 +2656,10 @@
             "value": "3136:1344",
             "visibleWhen": {
               "model": [
-                "seedream5_lite"
+                "seedream5_lite",
+                "seedream5_flash",
+                "krea_image_3",
+                "seedream5.5"
               ]
             }
           },
@@ -2310,6 +2734,528 @@
                 "seedream5_lite"
               ]
             }
+          },
+          {
+            "label": "8192 × 8192 (8K)",
+            "value": "8192:8192",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "1344 × 756 (16:9)",
+            "value": "1344:756",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "756 × 1344 (9:16)",
+            "value": "756:1344",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "1424 × 800 (16:9)",
+            "value": "1424:800",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "800 × 1424 (9:16)",
+            "value": "800:1424",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "2736 × 1536 (16:9)",
+            "value": "2736:1536",
+            "visibleWhen": {
+              "model": [
+                "krea_image_3"
+              ]
+            }
+          },
+          {
+            "label": "1536 × 2736 (9:16)",
+            "value": "1536:2736",
+            "visibleWhen": {
+              "model": [
+                "krea_image_3"
+              ]
+            }
+          },
+          {
+            "label": "1600 × 1600 (1:1)",
+            "value": "1600:1600",
+            "visibleWhen": {
+              "model": [
+                "muse_image_2"
+              ]
+            }
+          },
+          {
+            "label": "2048 × 1152 (16:9)",
+            "value": "2048:1152",
+            "visibleWhen": {
+              "model": [
+                "muse_image_2",
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "1152 × 2048 (9:16)",
+            "value": "1152:2048",
+            "visibleWhen": {
+              "model": [
+                "muse_image_2",
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "2720 × 1536 (16:9)",
+            "value": "2720:1536",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "1536 × 2720 (9:16)",
+            "value": "1536:2720",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "1493 × 640 (21:9)",
+            "value": "1493:640",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "3061 × 1312 (21:9)",
+            "value": "3061:1312",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "3328 × 4992 (2:3)",
+            "value": "3328:4992",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "4992 × 3328 (3:2)",
+            "value": "4992:3328",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "3060 × 5440 (9:16)",
+            "value": "3060:5440",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "5440 × 3060 (16:9)",
+            "value": "5440:3060",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "6122 × 2624 (21:9)",
+            "value": "6122:2624",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "6656 × 9984 (2:3)",
+            "value": "6656:9984",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "9984 × 6656 (3:2)",
+            "value": "9984:6656",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "6120 × 10880 (9:16)",
+            "value": "6120:10880",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "10880 × 6120 (16:9)",
+            "value": "10880:6120",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "12244 × 5248 (21:9)",
+            "value": "12244:5248",
+            "visibleWhen": {
+              "model": [
+                "nano_banana_3"
+              ]
+            }
+          },
+          {
+            "label": "1152 × 864 (4:3)",
+            "value": "1152:864",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "864 × 1152 (3:4)",
+            "value": "864:1152",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "1568 × 672 (21:9)",
+            "value": "1568:672",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5",
+                "seedream5_flash",
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "1536 × 1536 (1:1)",
+            "value": "1536:1536",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "1792 × 1344 (4:3)",
+            "value": "1792:1344",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5",
+                "muse_image_2"
+              ]
+            }
+          },
+          {
+            "label": "1344 × 1792 (3:4)",
+            "value": "1344:1792",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5",
+                "muse_image_2"
+              ]
+            }
+          },
+          {
+            "label": "1872 × 1248 (3:2)",
+            "value": "1872:1248",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "1248 × 1872 (2:3)",
+            "value": "1248:1872",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "2352 × 1008 (21:9)",
+            "value": "2352:1008",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "2368 × 1776 (4:3)",
+            "value": "2368:1776",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5",
+                "krea_image_3"
+              ]
+            }
+          },
+          {
+            "label": "1776 × 2368 (3:4)",
+            "value": "1776:2368",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5",
+                "krea_image_3"
+              ]
+            }
+          },
+          {
+            "label": "2816 × 1584 (16:9)",
+            "value": "2816:1584",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "1584 × 2816 (9:16)",
+            "value": "1584:2816",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "4368 × 1872 (21:9)",
+            "value": "4368:1872",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "Auto 1.5K",
+            "value": "auto_1.5k",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5"
+              ]
+            }
+          },
+          {
+            "label": "Auto 4K",
+            "value": "auto_4k",
+            "visibleWhen": {
+              "model": [
+                "seedream5.5",
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "1824 × 2288 (4:5)",
+            "value": "1824:2288",
+            "visibleWhen": {
+              "model": [
+                "krea_image_3"
+              ]
+            }
+          },
+          {
+            "label": "1680 × 2512 (2:3)",
+            "value": "1680:2512",
+            "visibleWhen": {
+              "model": [
+                "krea_image_3"
+              ]
+            }
+          },
+          {
+            "label": "2288 × 1824 (5:4)",
+            "value": "2288:1824",
+            "visibleWhen": {
+              "model": [
+                "krea_image_3"
+              ]
+            }
+          },
+          {
+            "label": "2512 × 1680 (3:2)",
+            "value": "2512:1680",
+            "visibleWhen": {
+              "model": [
+                "krea_image_3"
+              ]
+            }
+          },
+          {
+            "label": "2464 × 1056 (21:9)",
+            "value": "2464:1056",
+            "visibleWhen": {
+              "model": [
+                "muse_image_2"
+              ]
+            }
+          },
+          {
+            "label": "1760 × 1408 (5:4)",
+            "value": "1760:1408",
+            "visibleWhen": {
+              "model": [
+                "muse_image_2"
+              ]
+            }
+          },
+          {
+            "label": "1408 × 1760 (4:5)",
+            "value": "1408:1760",
+            "visibleWhen": {
+              "model": [
+                "muse_image_2"
+              ]
+            }
+          },
+          {
+            "label": "1056 × 2464 (9:21)",
+            "value": "1056:2464",
+            "visibleWhen": {
+              "model": [
+                "muse_image_2"
+              ]
+            }
+          },
+          {
+            "label": "1152 × 928 (5:4)",
+            "value": "1152:928",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "928 × 1152 (4:5)",
+            "value": "928:1152",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "1440 × 736",
+            "value": "1440:736",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "736 × 1440",
+            "value": "736:1440",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "672 × 1568 (9:21)",
+            "value": "672:1568",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "5024 × 3360 (3:2)",
+            "value": "5024:3360",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "3360 × 5024 (2:3)",
+            "value": "3360:5024",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "5472 × 3072 (16:9)",
+            "value": "5472:3072",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
+          },
+          {
+            "label": "3072 × 5472 (9:16)",
+            "value": "3072:5472",
+            "visibleWhen": {
+              "model": [
+                "minimax_h3_image"
+              ]
+            }
           }
         ]
       },
@@ -2324,7 +3270,8 @@
         "visibleWhen": {
           "model": [
             "gen4_image",
-            "gen4_image_turbo"
+            "gen4_image_turbo",
+            "krea_image_3"
           ]
         }
       },
@@ -2972,8 +3919,16 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "eleven_multilingual_v2",
+        "default": "eleven_v4",
         "options": [
+          {
+            "label": "v4 · flagship",
+            "value": "eleven_v4"
+          },
+          {
+            "label": "v4 Turbo",
+            "value": "eleven_v4_turbo"
+          },
           {
             "label": "v3 · highest quality",
             "value": "eleven_v3"
@@ -3357,7 +4312,8 @@
         "required": false,
         "placeholder": "Guide the model · optional"
       }
-    ]
+    ],
+    "capabilityNote": "OpenAI shuts down these transcription models on February 26, 2027. Use ElevenLabs STT after that."
   },
   "openai-translate": {
     "id": "openai-translate",
@@ -3430,166 +4386,8 @@
         "required": false,
         "placeholder": "Guide the model in English"
       }
-    ]
-  },
-  "openai-tts": {
-    "id": "openai-tts",
-    "displayName": "OpenAI TTS",
-    "category": "audio-gen",
-    "apiProvider": "openai",
-    "apiEndpoint": "/v1/audio/speech",
-    "envKeyName": "OPENAI_API_KEY",
-    "executionPattern": "sync",
-    "inputPorts": [
-      {
-        "id": "text",
-        "label": "Text",
-        "dataType": "Text",
-        "required": true
-      }
     ],
-    "outputPorts": [
-      {
-        "id": "audio",
-        "label": "Audio",
-        "dataType": "Audio",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "model",
-        "label": "Model",
-        "type": "enum",
-        "required": false,
-        "default": "tts-1",
-        "options": [
-          {
-            "label": "TTS-1",
-            "value": "tts-1"
-          },
-          {
-            "label": "TTS-1 HD",
-            "value": "tts-1-hd"
-          },
-          {
-            "label": "GPT-4o Mini TTS",
-            "value": "gpt-4o-mini-tts"
-          }
-        ]
-      },
-      {
-        "key": "voice",
-        "label": "Voice",
-        "type": "enum",
-        "required": false,
-        "default": "alloy",
-        "options": [
-          {
-            "label": "Alloy",
-            "value": "alloy"
-          },
-          {
-            "label": "Ash",
-            "value": "ash"
-          },
-          {
-            "label": "Ballad",
-            "value": "ballad"
-          },
-          {
-            "label": "Cedar",
-            "value": "cedar"
-          },
-          {
-            "label": "Coral",
-            "value": "coral"
-          },
-          {
-            "label": "Echo",
-            "value": "echo"
-          },
-          {
-            "label": "Fable",
-            "value": "fable"
-          },
-          {
-            "label": "Marin",
-            "value": "marin"
-          },
-          {
-            "label": "Nova",
-            "value": "nova"
-          },
-          {
-            "label": "Onyx",
-            "value": "onyx"
-          },
-          {
-            "label": "Sage",
-            "value": "sage"
-          },
-          {
-            "label": "Shimmer",
-            "value": "shimmer"
-          },
-          {
-            "label": "Verse",
-            "value": "verse"
-          }
-        ]
-      },
-      {
-        "key": "speed",
-        "label": "Speed",
-        "type": "float",
-        "required": false,
-        "default": 1,
-        "min": 0.25,
-        "max": 4,
-        "step": 0.25
-      },
-      {
-        "key": "response_format",
-        "label": "Format",
-        "type": "enum",
-        "required": false,
-        "default": "mp3",
-        "options": [
-          {
-            "label": "MP3",
-            "value": "mp3"
-          },
-          {
-            "label": "WAV",
-            "value": "wav"
-          },
-          {
-            "label": "FLAC",
-            "value": "flac"
-          },
-          {
-            "label": "Opus",
-            "value": "opus"
-          },
-          {
-            "label": "AAC",
-            "value": "aac"
-          },
-          {
-            "label": "PCM",
-            "value": "pcm"
-          }
-        ]
-      },
-      {
-        "key": "instructions",
-        "label": "Voice instructions · gpt-4o-mini-tts only",
-        "type": "string",
-        "required": false,
-        "placeholder": "Speak slowly with warmth"
-      }
-    ]
+    "capabilityNote": "OpenAI shuts down audio translation on February 26, 2027. After that, transcribe with ElevenLabs STT and translate the text with a chat node."
   },
   "elevenlabs-sfx": {
     "id": "elevenlabs-sfx",
@@ -3616,6 +4414,23 @@
       }
     ],
     "params": [
+      {
+        "key": "model_id",
+        "label": "Model",
+        "type": "enum",
+        "required": false,
+        "default": "eleven_text_to_sound_v3",
+        "options": [
+          {
+            "label": "Sound effects v3",
+            "value": "eleven_text_to_sound_v3"
+          },
+          {
+            "label": "Sound effects v2 · shuts down March 1, 2027",
+            "value": "eleven_text_to_sound_v2"
+          }
+        ]
+      },
       {
         "key": "duration_seconds",
         "label": "Duration (sec)",
@@ -3668,7 +4483,8 @@
           }
         ]
       }
-    ]
+    ],
+    "capabilityNote": "ElevenLabs shuts down its v2 sound effects model on March 1, 2027. Saved nodes move to v3 that day."
   },
   "elevenlabs-sts": {
     "id": "elevenlabs-sts",
@@ -3708,8 +4524,12 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "eleven_english_sts_v2",
+        "default": "eleven_voice_changer_v2",
         "options": [
+          {
+            "label": "Voice changer v2",
+            "value": "eleven_voice_changer_v2"
+          },
           {
             "label": "English STS v2",
             "value": "eleven_english_sts_v2"
@@ -3837,11 +4657,11 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "scribe_v1",
+        "default": "scribe_v3",
         "options": [
           {
-            "label": "Scribe v1",
-            "value": "scribe_v1"
+            "label": "Scribe v3",
+            "value": "scribe_v3"
           },
           {
             "label": "Scribe v2",
@@ -4313,7 +5133,7 @@
     "displayName": "Style Reference",
     "category": "utility",
     "apiProvider": "google",
-    "apiEndpoint": "/v1beta/models/gemini-2.5-flash:generateContent",
+    "apiEndpoint": "/v1beta/models/gemini-3.5-flash-lite:generateContent",
     "envKeyName": "GOOGLE_API_KEY",
     "executionPattern": "sync",
     "inputPorts": [],
@@ -6219,10 +7039,26 @@
         "label": "Model",
         "type": "enum",
         "required": true,
-        "default": "gpt-6.1-sol",
+        "default": "gpt-6.2-sol",
         "options": [
           {
-            "label": "GPT-6 Astra · flagship",
+            "label": "GPT-6.3 Astra · flagship",
+            "value": "gpt-6.3-astra"
+          },
+          {
+            "label": "GPT-6.2 Astra",
+            "value": "gpt-6.2-astra"
+          },
+          {
+            "label": "GPT-6.2 Sol",
+            "value": "gpt-6.2-sol"
+          },
+          {
+            "label": "GPT-6.1 Terra",
+            "value": "gpt-6.1-terra"
+          },
+          {
+            "label": "GPT-6 Astra",
             "value": "gpt-6-astra"
           },
           {
@@ -6280,10 +7116,6 @@
           {
             "label": "GPT-4.1 Mini · shuts down January 14, 2027",
             "value": "gpt-4.1-mini"
-          },
-          {
-            "label": "GPT-4.1 nano · shuts down October 23, 2026",
-            "value": "gpt-4.1-nano"
           }
         ]
       },
@@ -6299,6 +7131,7 @@
             "value": "none",
             "visibleWhen": {
               "model": [
+                "gpt-6.1-terra",
                 "gpt-6-sol",
                 "gpt-6-luna",
                 "gpt-5.6-sol",
@@ -6332,6 +7165,10 @@
             "value": "max",
             "visibleWhen": {
               "model": [
+                "gpt-6.3-astra",
+                "gpt-6.2-astra",
+                "gpt-6.2-sol",
+                "gpt-6.1-terra",
                 "gpt-6-astra",
                 "gpt-6.1-sol",
                 "gpt-6-sol",
@@ -6345,6 +7182,10 @@
         ],
         "visibleWhen": {
           "model": [
+            "gpt-6.3-astra",
+            "gpt-6.2-astra",
+            "gpt-6.2-sol",
+            "gpt-6.1-terra",
             "gpt-6-astra",
             "gpt-6.1-sol",
             "gpt-6-sol",
@@ -6374,8 +7215,7 @@
             "gpt-4o": 4096,
             "gpt-4o-mini": 4096,
             "gpt-4.1": 4096,
-            "gpt-4.1-mini": 4096,
-            "gpt-4.1-nano": 4096
+            "gpt-4.1-mini": 4096
           }
         },
         "min": 1,
@@ -6513,11 +7353,23 @@
         "label": "Model",
         "type": "enum",
         "required": true,
-        "default": "gemini-4-argon",
+        "default": "gemini-4-carbon",
         "options": [
           {
-            "label": "Gemini 4 Argon",
-            "value": "gemini-4-argon"
+            "label": "Gemini 4 Carbon",
+            "value": "gemini-4-carbon"
+          },
+          {
+            "label": "Gemini 4 Neon",
+            "value": "gemini-4-neon"
+          },
+          {
+            "label": "Gemini 4 Hydrogen",
+            "value": "gemini-4-hydrogen"
+          },
+          {
+            "label": "Gemini Helium",
+            "value": "gemini-helium"
           },
           {
             "label": "Gemini 3.8 Flash",
@@ -6532,10 +7384,6 @@
             "value": "gemini-3.5-flash-lite"
           },
           {
-            "label": "Gemini 3.5 Flash · deprecated, runs Gemini 3.6 Flash",
-            "value": "gemini-3.5-flash"
-          },
-          {
             "label": "Gemini 3.1 Pro · preview",
             "value": "gemini-3.1-pro-preview"
           },
@@ -6546,14 +7394,6 @@
           {
             "label": "Gemini 3.1 Flash-Lite · shuts down May 7, 2027",
             "value": "gemini-3.1-flash-lite"
-          },
-          {
-            "label": "Gemini 2.5 Pro",
-            "value": "gemini-2.5-pro"
-          },
-          {
-            "label": "Gemini 2.5 Flash",
-            "value": "gemini-2.5-flash"
           },
           {
             "label": "Gemini 2.5 Flash-Lite",
@@ -6572,12 +7412,9 @@
             "gemini-3.8-flash": 8192,
             "gemini-3.6-flash": 8192,
             "gemini-3.5-flash-lite": 8192,
-            "gemini-3.5-flash": 8192,
             "gemini-3.1-pro-preview": 8192,
             "gemini-3-flash-preview": 8192,
             "gemini-3.1-flash-lite": 8192,
-            "gemini-2.5-pro": 8192,
-            "gemini-2.5-flash": 8192,
             "gemini-2.5-flash-lite": 8192
           }
         },
@@ -6620,7 +7457,10 @@
         "default": "medium",
         "visibleWhen": {
           "model": [
-            "gemini-4-argon",
+            "gemini-4-carbon",
+            "gemini-4-neon",
+            "gemini-4-hydrogen",
+            "gemini-helium",
             "gemini-3.8-flash",
             "gemini-3.6-flash",
             "gemini-3.5-flash-lite",
@@ -6640,6 +7480,7 @@
             "value": "minimal",
             "visibleWhen": {
               "model": [
+                "gemini-helium",
                 "gemini-3.6-flash",
                 "gemini-3.5-flash-lite",
                 "gemini-3.5-flash",
@@ -6659,6 +7500,17 @@
           {
             "label": "High",
             "value": "high"
+          },
+          {
+            "label": "Extra high",
+            "value": "xhigh",
+            "visibleWhen": {
+              "model": [
+                "gemini-4-neon",
+                "gemini-4-hydrogen",
+                "gemini-helium"
+              ]
+            }
           }
         ]
       },
@@ -6866,8 +7718,12 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "gemini-3.1-flash-image",
+        "default": "gemini-nano-banana-3",
         "options": [
+          {
+            "label": "Nano Banana 3",
+            "value": "gemini-nano-banana-3"
+          },
           {
             "label": "Nano Banana 2.1",
             "value": "gemini-nano-banana-2.1"
@@ -6885,7 +7741,7 @@
             "value": "gemini-3-pro-image"
           },
           {
-            "label": "Nano Banana · 2.5 Flash",
+            "label": "Nano Banana · 2.5 Flash, shuts down March 15, 2027",
             "value": "gemini-2.5-flash-image"
           }
         ]
@@ -6942,6 +7798,7 @@
             "value": "1:4",
             "visibleWhen": {
               "model": [
+                "gemini-nano-banana-3",
                 "gemini-nano-banana-2.1",
                 "gemini-3.1-flash-image"
               ]
@@ -6952,6 +7809,7 @@
             "value": "4:1",
             "visibleWhen": {
               "model": [
+                "gemini-nano-banana-3",
                 "gemini-nano-banana-2.1",
                 "gemini-3.1-flash-image"
               ]
@@ -6962,6 +7820,7 @@
             "value": "1:8",
             "visibleWhen": {
               "model": [
+                "gemini-nano-banana-3",
                 "gemini-nano-banana-2.1",
                 "gemini-3.1-flash-image"
               ]
@@ -6972,6 +7831,7 @@
             "value": "8:1",
             "visibleWhen": {
               "model": [
+                "gemini-nano-banana-3",
                 "gemini-nano-banana-2.1",
                 "gemini-3.1-flash-image"
               ]
@@ -6987,6 +7847,7 @@
         "default": "1K",
         "visibleWhen": {
           "model": [
+            "gemini-nano-banana-3",
             "gemini-nano-banana-2.1",
             "gemini-3.1-flash-image",
             "gemini-3.1-flash-lite-image",
@@ -7012,6 +7873,7 @@
             "value": "2K",
             "visibleWhen": {
               "model": [
+                "gemini-nano-banana-3",
                 "gemini-nano-banana-2.1",
                 "gemini-3.1-flash-image",
                 "gemini-3-pro-image"
@@ -7023,15 +7885,26 @@
             "value": "4K",
             "visibleWhen": {
               "model": [
+                "gemini-nano-banana-3",
                 "gemini-nano-banana-2.1",
                 "gemini-3.1-flash-image",
                 "gemini-3-pro-image"
               ]
             }
+          },
+          {
+            "label": "8K",
+            "value": "8K",
+            "visibleWhen": {
+              "model": [
+                "gemini-nano-banana-3"
+              ]
+            }
           }
         ]
       }
-    ]
+    ],
+    "capabilityNote": "Google shuts down the 2.5 Flash model on March 15, 2027. Saved nodes move to Nano Banana 2 Lite that day."
   },
   "nano-banana-fal": {
     "id": "nano-banana-fal",
@@ -7643,6 +8516,14 @@
         "default": "lyria-3-clip-preview",
         "options": [
           {
+            "label": "Lyria 4 · no image references",
+            "value": "lyria-4"
+          },
+          {
+            "label": "Lyria 3.5",
+            "value": "lyria-3.5"
+          },
+          {
             "label": "Lyria 3 Clip · 30s",
             "value": "lyria-3-clip-preview"
           },
@@ -7660,6 +8541,8 @@
         "default": "mp3",
         "visibleWhen": {
           "model": [
+            "lyria-4",
+            "lyria-3.5",
             "lyria-3-pro-preview"
           ]
         },
@@ -7709,15 +8592,15 @@
         "default": "gemini-3.8-flash-tts",
         "options": [
           {
-            "label": "3.1 Flash TTS · preview, shuts down November 17, 2026",
+            "label": "3.1 Flash TTS · preview, shuts down January 30, 2027",
             "value": "gemini-3.1-flash-tts-preview"
           },
           {
-            "label": "2.5 Flash TTS · shuts down November 17, 2026",
+            "label": "2.5 Flash TTS · shuts down January 30, 2027",
             "value": "gemini-2.5-flash-preview-tts"
           },
           {
-            "label": "2.5 Pro TTS · shuts down November 17, 2026",
+            "label": "2.5 Pro TTS · shuts down January 30, 2027",
             "value": "gemini-2.5-pro-preview-tts"
           },
           {
@@ -7859,7 +8742,8 @@
           }
         ]
       }
-    ]
+    ],
+    "capabilityNote": "Google shuts down the preview TTS models on January 30, 2027. Saved nodes move to Gemini 3.8 TTS that day."
   },
   "gemini-embeddings": {
     "id": "gemini-embeddings",
@@ -7905,7 +8789,7 @@
           },
           {
             "label": "Embedding 2 · multimodal",
-            "value": "gemini-embedding-2-preview"
+            "value": "gemini-embedding-2"
           }
         ]
       },
@@ -7978,7 +8862,7 @@
     "displayName": "Gemini Omni Flash",
     "category": "video-gen",
     "apiProvider": "google",
-    "apiEndpoint": "gemini-omni-1.1-flash",
+    "apiEndpoint": "gemini-omni-1.2-flash",
     "envKeyName": "GOOGLE_API_KEY",
     "executionPattern": "async-poll",
     "capabilityNote": "Stateful prompts edit the existing clip in place. Gemini Omni cannot extend duration; use Veo 3.1 for video extension.",
@@ -9208,210 +10092,6 @@
       }
     ]
   },
-  "luma-ray2-t2v": {
-    "id": "luma-ray2-t2v",
-    "displayName": "Luma Ray 2",
-    "category": "video-gen",
-    "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/luma-dream-machine/ray-2",
-    "envKeyName": "FAL_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": true
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "type": "enum",
-        "required": false,
-        "default": "16:9",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "9:21",
-            "value": "9:21"
-          }
-        ]
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "type": "enum",
-        "required": false,
-        "default": "5s",
-        "options": [
-          {
-            "label": "5 seconds",
-            "value": "5s"
-          },
-          {
-            "label": "9 seconds",
-            "value": "9s"
-          }
-        ]
-      },
-      {
-        "key": "loop",
-        "label": "Seamless loop",
-        "type": "boolean",
-        "required": false,
-        "default": false
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "type": "enum",
-        "required": false,
-        "default": "540p",
-        "options": [
-          {
-            "label": "540p",
-            "value": "540p"
-          },
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          }
-        ]
-      }
-    ]
-  },
-  "ltx-video-2": {
-    "id": "ltx-video-2",
-    "displayName": "LTX Video 2",
-    "category": "video-gen",
-    "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/ltx-2/image-to-video",
-    "envKeyName": "FAL_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": true
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "duration",
-        "label": "Duration",
-        "type": "enum",
-        "required": false,
-        "default": "6",
-        "options": [
-          {
-            "label": "6 seconds",
-            "value": "6"
-          },
-          {
-            "label": "8 seconds",
-            "value": "8"
-          },
-          {
-            "label": "10 seconds",
-            "value": "10"
-          }
-        ]
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "type": "enum",
-        "required": false,
-        "default": "1080p",
-        "options": [
-          {
-            "label": "1080p",
-            "value": "1080p"
-          },
-          {
-            "label": "1440p",
-            "value": "1440p"
-          },
-          {
-            "label": "2160p",
-            "value": "2160p"
-          }
-        ]
-      },
-      {
-        "key": "fps",
-        "label": "FPS",
-        "type": "enum",
-        "required": false,
-        "default": "25",
-        "options": [
-          {
-            "label": "25",
-            "value": "25"
-          },
-          {
-            "label": "50",
-            "value": "50"
-          }
-        ]
-      },
-      {
-        "key": "generate_audio",
-        "label": "Generate audio",
-        "type": "boolean",
-        "required": false,
-        "default": true
-      }
-    ]
-  },
   "meshy-text-to-3d": {
     "id": "meshy-text-to-3d",
     "displayName": "Meshy 6 Text-to-3D",
@@ -9475,10 +10155,6 @@
           {
             "label": "Standard",
             "value": "standard"
-          },
-          {
-            "label": "Low poly · shuts down October 30, 2026",
-            "value": "lowpoly"
           },
           {
             "label": "Smart topology · Meshy T2",
@@ -9585,11 +10261,11 @@
         "default": "latest",
         "options": [
           {
-            "label": "Latest · Meshy 7.1",
+            "label": "Latest · Meshy 7.5",
             "value": "latest"
           },
           {
-            "label": "Meshy 6",
+            "label": "Meshy 6 · shuts down January 28, 2027",
             "value": "meshy-6"
           },
           {
@@ -9599,6 +10275,10 @@
           {
             "label": "Meshy 7.1 · needs access from Meshy",
             "value": "meshy-7.1"
+          },
+          {
+            "label": "Meshy 7.5 · needs access from Meshy",
+            "value": "meshy-7.5"
           }
         ]
       },
@@ -9647,7 +10327,8 @@
         "required": false,
         "default": true
       }
-    ]
+    ],
+    "capabilityNote": "Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "meshy-image-to-3d": {
     "id": "meshy-image-to-3d",
@@ -9791,11 +10472,11 @@
         "default": "latest",
         "options": [
           {
-            "label": "Latest · Meshy 7.1",
+            "label": "Latest · Meshy 7.5",
             "value": "latest"
           },
           {
-            "label": "Meshy 6",
+            "label": "Meshy 6 · shuts down January 28, 2027",
             "value": "meshy-6"
           },
           {
@@ -9805,6 +10486,10 @@
           {
             "label": "Meshy 7.1 · needs access from Meshy",
             "value": "meshy-7.1"
+          },
+          {
+            "label": "Meshy 7.5 · needs access from Meshy",
+            "value": "meshy-7.5"
           }
         ]
       },
@@ -9818,10 +10503,6 @@
           {
             "label": "Standard",
             "value": "standard"
-          },
-          {
-            "label": "Low poly · shuts down October 30, 2026",
-            "value": "lowpoly"
           },
           {
             "label": "Smart topology · Meshy T2",
@@ -9874,7 +10555,8 @@
         "required": false,
         "placeholder": "Random"
       }
-    ]
+    ],
+    "capabilityNote": "Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "meshy-multi-image-to-3d": {
     "id": "meshy-multi-image-to-3d",
@@ -9910,11 +10592,11 @@
         "default": "latest",
         "options": [
           {
-            "label": "Latest · Meshy 7.1",
+            "label": "Latest · Meshy 7.5",
             "value": "latest"
           },
           {
-            "label": "Meshy 6",
+            "label": "Meshy 6 · shuts down January 28, 2027",
             "value": "meshy-6"
           },
           {
@@ -9924,6 +10606,10 @@
           {
             "label": "Meshy 7.1 · needs access from Meshy",
             "value": "meshy-7.1"
+          },
+          {
+            "label": "Meshy 7.5 · needs access from Meshy",
+            "value": "meshy-7.5"
           }
         ]
       },
@@ -10038,7 +10724,8 @@
         "required": false,
         "default": true
       }
-    ]
+    ],
+    "capabilityNote": "Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "meshy-retexture": {
     "id": "meshy-retexture",
@@ -10083,7 +10770,7 @@
             "value": "latest"
           },
           {
-            "label": "Meshy 6",
+            "label": "Meshy 6 · shuts down January 28, 2027",
             "value": "meshy-6"
           },
           {
@@ -10117,7 +10804,8 @@
         "required": false,
         "default": true
       }
-    ]
+    ],
+    "capabilityNote": "Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "meshy-rigging": {
     "id": "meshy-rigging",
@@ -10160,7 +10848,8 @@
         "max": 5,
         "step": 0.1
       }
-    ]
+    ],
+    "capabilityNote": "Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "meshy-animate": {
     "id": "meshy-animate",
@@ -10269,7 +10958,8 @@
           }
         ]
       }
-    ]
+    ],
+    "capabilityNote": "Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "meshy-remesh": {
     "id": "meshy-remesh",
@@ -10348,7 +11038,8 @@
         "required": false,
         "default": false
       }
-    ]
+    ],
+    "capabilityNote": "Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "meshy-text-to-image": {
     "id": "meshy-text-to-image",
@@ -10383,6 +11074,18 @@
         "default": "nano-banana",
         "options": [
           {
+            "label": "Nano Banana 3",
+            "value": "nano-banana-3"
+          },
+          {
+            "label": "Nano Banana 2.1",
+            "value": "nano-banana-2-1"
+          },
+          {
+            "label": "Nano Banana 2 Lite",
+            "value": "nano-banana-2-lite"
+          },
+          {
             "label": "Nano Banana",
             "value": "nano-banana"
           },
@@ -10397,6 +11100,22 @@
           {
             "label": "GPT Image 2",
             "value": "gpt-image-2"
+          },
+          {
+            "label": "GPT Image 2.6 Flare",
+            "value": "gpt-image-2-6-flare"
+          },
+          {
+            "label": "GPT Image 2.6 Sunburst",
+            "value": "gpt-image-2-6-sunburst"
+          },
+          {
+            "label": "GPT Image 2.5 Flare",
+            "value": "gpt-image-2-5-flare"
+          },
+          {
+            "label": "GPT Image 2.5 Sunburst",
+            "value": "gpt-image-2-5-sunburst"
           }
         ]
       },
@@ -10462,7 +11181,8 @@
           }
         ]
       }
-    ]
+    ],
+    "capabilityNote": "Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "meshy-image-to-image": {
     "id": "meshy-image-to-image",
@@ -10504,6 +11224,18 @@
         "default": "nano-banana",
         "options": [
           {
+            "label": "Nano Banana 3",
+            "value": "nano-banana-3"
+          },
+          {
+            "label": "Nano Banana 2.1",
+            "value": "nano-banana-2-1"
+          },
+          {
+            "label": "Nano Banana 2 Lite",
+            "value": "nano-banana-2-lite"
+          },
+          {
             "label": "Nano Banana",
             "value": "nano-banana"
           },
@@ -10518,6 +11250,22 @@
           {
             "label": "GPT Image 2",
             "value": "gpt-image-2"
+          },
+          {
+            "label": "GPT Image 2.6 Flare",
+            "value": "gpt-image-2-6-flare"
+          },
+          {
+            "label": "GPT Image 2.6 Sunburst",
+            "value": "gpt-image-2-6-sunburst"
+          },
+          {
+            "label": "GPT Image 2.5 Flare",
+            "value": "gpt-image-2-5-flare"
+          },
+          {
+            "label": "GPT Image 2.5 Sunburst",
+            "value": "gpt-image-2-5-sunburst"
           }
         ]
       },
@@ -10528,7 +11276,8 @@
         "required": false,
         "default": false
       }
-    ]
+    ],
+    "capabilityNote": "Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "meshy-3d-print": {
     "id": "meshy-3d-print",
@@ -10573,7 +11322,8 @@
         "min": 3,
         "max": 6
       }
-    ]
+    ],
+    "capabilityNote": "Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node."
   },
   "hunyuan3d-text-to-3d": {
     "id": "hunyuan3d-text-to-3d",
@@ -10813,16 +11563,12 @@
         "default": "gpt-image-2.5-sunburst",
         "options": [
           {
-            "label": "GPT Image 1 · shuts down October 23, 2026",
-            "value": "gpt-image-1"
+            "label": "GPT Image 2.6 Flare · fastest",
+            "value": "gpt-image-2.6-flare"
           },
           {
-            "label": "GPT Image 1.5 · shuts down December 1, 2026",
-            "value": "gpt-image-1.5"
-          },
-          {
-            "label": "GPT Image 1 Mini · shuts down December 1, 2026",
-            "value": "gpt-image-1-mini"
+            "label": "GPT Image 2.6 Sunburst · most precise edits",
+            "value": "gpt-image-2.6-sunburst"
           },
           {
             "label": "GPT Image 2.5 Flare · fastest",
@@ -10865,6 +11611,26 @@
           {
             "label": "1024 × 1536",
             "value": "1024x1536"
+          },
+          {
+            "label": "2048 × 2048",
+            "value": "2048x2048"
+          },
+          {
+            "label": "2048 × 1152",
+            "value": "2048x1152"
+          },
+          {
+            "label": "2560 × 1440",
+            "value": "2560x1440"
+          },
+          {
+            "label": "3840 × 2160",
+            "value": "3840x2160"
+          },
+          {
+            "label": "2160 × 3840",
+            "value": "2160x3840"
           }
         ]
       },
@@ -10897,7 +11663,9 @@
             "visibleWhen": {
               "model": [
                 "gpt-image-2.5-flare",
-                "gpt-image-2.5-sunburst"
+                "gpt-image-2.5-sunburst",
+                "gpt-image-2.6-flare",
+                "gpt-image-2.6-sunburst"
               ]
             }
           },
@@ -10907,7 +11675,9 @@
             "visibleWhen": {
               "model": [
                 "gpt-image-2.5-flare",
-                "gpt-image-2.5-sunburst"
+                "gpt-image-2.5-sunburst",
+                "gpt-image-2.6-flare",
+                "gpt-image-2.6-sunburst"
               ]
             }
           }
@@ -11017,6 +11787,31 @@
     ],
     "params": [
       {
+        "key": "model",
+        "label": "Model",
+        "type": "enum",
+        "required": false,
+        "default": "v4.1",
+        "options": [
+          {
+            "label": "Recraft V4.1",
+            "value": "v4.1"
+          },
+          {
+            "label": "Recraft V4.1 Pro",
+            "value": "v4.1-pro"
+          },
+          {
+            "label": "Recraft V4.1 Flash V2",
+            "value": "v4.1-flash-v2"
+          },
+          {
+            "label": "Recraft V4",
+            "value": "v4"
+          }
+        ]
+      },
+      {
         "key": "image_size",
         "label": "Size",
         "type": "enum",
@@ -11054,7 +11849,12 @@
         "label": "Style ID",
         "type": "string",
         "required": false,
-        "placeholder": "Custom style ID · Recraft style reference"
+        "placeholder": "Custom style ID · Recraft style reference",
+        "visibleWhen": {
+          "model": [
+            "v4"
+          ]
+        }
       },
       {
         "key": "colors",
@@ -11189,7 +11989,7 @@
         "required": false,
         "multiple": true,
         "maxConnections": 16,
-        "_note": "16 is the arrow-1.1-max ceiling; arrow-1 and arrow-1.1 allow only 4 refs at runtime — backend enforces with 400."
+        "_note": "Arrow 2.5 takes 14 (handlers/quiver.py stops a run with more). 16 was Arrow 1.1 Max's limit, kept so a canvas saved with more than 14 still opens."
       }
     ],
     "outputPorts": [
@@ -11206,19 +12006,15 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "arrow-1.1",
+        "default": "arrow-2.5",
         "options": [
           {
-            "label": "Arrow 1.1 · 20 credits",
-            "value": "arrow-1.1"
+            "label": "Arrow 2.5",
+            "value": "arrow-2.5"
           },
           {
-            "label": "Arrow 1.1 max · 25 credits",
-            "value": "arrow-1.1-max"
-          },
-          {
-            "label": "Arrow 1 · 30 credits, legacy",
-            "value": "arrow-1"
+            "label": "Arrow 2.5 Telos",
+            "value": "arrow-2.5-telos"
           }
         ]
       },
@@ -11246,7 +12042,12 @@
         "default": 1,
         "min": 0,
         "max": 2,
-        "step": 0.1
+        "step": 0.1,
+        "visibleWhen": {
+          "model": [
+            "arrow-2.5"
+          ]
+        }
       },
       {
         "key": "top_p",
@@ -11256,7 +12057,12 @@
         "default": 1,
         "min": 0,
         "max": 1,
-        "step": 0.05
+        "step": 0.05,
+        "visibleWhen": {
+          "model": [
+            "arrow-2.5"
+          ]
+        }
       },
       {
         "key": "presence_penalty",
@@ -11266,7 +12072,12 @@
         "default": 0,
         "min": -2,
         "max": 2,
-        "step": 0.1
+        "step": 0.1,
+        "visibleWhen": {
+          "model": [
+            "arrow-2.5"
+          ]
+        }
       },
       {
         "key": "max_output_tokens",
@@ -11275,7 +12086,7 @@
         "required": false,
         "default": 16384,
         "min": 1,
-        "max": 131072
+        "max": 65536
       }
     ]
   },
@@ -11309,19 +12120,15 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "arrow-1.1",
+        "default": "arrow-2.5",
         "options": [
           {
-            "label": "Arrow 1.1 · 15 credits",
-            "value": "arrow-1.1"
+            "label": "Arrow 2.5",
+            "value": "arrow-2.5"
           },
           {
-            "label": "Arrow 1.1 max · 20 credits",
-            "value": "arrow-1.1-max"
-          },
-          {
-            "label": "Arrow 1 · 30 credits, legacy",
-            "value": "arrow-1"
+            "label": "Arrow 2.5 Telos",
+            "value": "arrow-2.5-telos"
           }
         ]
       },
@@ -11349,7 +12156,12 @@
         "default": 1,
         "min": 0,
         "max": 2,
-        "step": 0.1
+        "step": 0.1,
+        "visibleWhen": {
+          "model": [
+            "arrow-2.5"
+          ]
+        }
       },
       {
         "key": "top_p",
@@ -11359,7 +12171,12 @@
         "default": 1,
         "min": 0,
         "max": 1,
-        "step": 0.05
+        "step": 0.05,
+        "visibleWhen": {
+          "model": [
+            "arrow-2.5"
+          ]
+        }
       },
       {
         "key": "presence_penalty",
@@ -11369,7 +12186,12 @@
         "default": 0,
         "min": -2,
         "max": 2,
-        "step": 0.1
+        "step": 0.1,
+        "visibleWhen": {
+          "model": [
+            "arrow-2.5"
+          ]
+        }
       },
       {
         "key": "max_output_tokens",
@@ -11378,7 +12200,7 @@
         "required": false,
         "default": 16384,
         "min": 1,
-        "max": 131072
+        "max": 65536
       }
     ]
   },
@@ -11417,10 +12239,6 @@
           {
             "label": "Hailuo 2.3",
             "value": "MiniMax-Hailuo-2.3"
-          },
-          {
-            "label": "Hailuo 2.3 Fast",
-            "value": "MiniMax-Hailuo-2.3-Fast"
           },
           {
             "label": "Hailuo 02 · legacy",
@@ -11752,126 +12570,9 @@
       }
     ]
   },
-  "luma-ray2-i2v": {
-    "id": "luma-ray2-i2v",
-    "displayName": "Luma Ray 2 I2V",
-    "category": "video-gen",
-    "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/luma-dream-machine/ray-2/image-to-video",
-    "envKeyName": "FAL_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "end_image",
-        "label": "End image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "type": "enum",
-        "required": false,
-        "default": "16:9",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "9:21",
-            "value": "9:21"
-          }
-        ]
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "type": "enum",
-        "required": false,
-        "default": "540p",
-        "options": [
-          {
-            "label": "540p",
-            "value": "540p"
-          },
-          {
-            "label": "720p · 2x cost",
-            "value": "720p"
-          },
-          {
-            "label": "1080p · 4x cost",
-            "value": "1080p"
-          }
-        ]
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "type": "enum",
-        "required": false,
-        "default": "5s",
-        "options": [
-          {
-            "label": "5 seconds",
-            "value": "5s"
-          },
-          {
-            "label": "9 seconds",
-            "value": "9s"
-          }
-        ]
-      },
-      {
-        "key": "loop",
-        "label": "Seamless loop",
-        "type": "boolean",
-        "required": false,
-        "default": false
-      }
-    ]
-  },
   "wan-2-6-i2v": {
     "id": "wan-2-6-i2v",
-    "displayName": "Wan 2.6 I2V",
+    "displayName": "Wan I2V",
     "category": "video-gen",
     "apiProvider": "fal",
     "apiEndpoint": "wan/v2.6/image-to-video",
@@ -11900,6 +12601,23 @@
       }
     ],
     "params": [
+      {
+        "key": "model",
+        "label": "Model",
+        "type": "enum",
+        "required": false,
+        "default": "2.7",
+        "options": [
+          {
+            "label": "Wan 2.7",
+            "value": "2.7"
+          },
+          {
+            "label": "Wan 2.6",
+            "value": "2.6"
+          }
+        ]
+      },
       {
         "key": "duration",
         "label": "Duration",
@@ -11965,7 +12683,12 @@
             "label": "3:4",
             "value": "3:4"
           }
-        ]
+        ],
+        "visibleWhen": {
+          "model": [
+            "2.6"
+          ]
+        }
       },
       {
         "key": "negative_prompt",
@@ -11986,7 +12709,12 @@
         "label": "Generate audio",
         "type": "boolean",
         "required": false,
-        "default": true
+        "default": true,
+        "visibleWhen": {
+          "model": [
+            "2.6"
+          ]
+        }
       },
       {
         "key": "enable_prompt_expansion",
@@ -12000,7 +12728,12 @@
         "label": "Multi-Shot",
         "type": "boolean",
         "required": false,
-        "default": false
+        "default": false,
+        "visibleWhen": {
+          "model": [
+            "2.6"
+          ]
+        }
       },
       {
         "key": "enable_safety_checker",
@@ -12115,94 +12848,9 @@
       }
     ]
   },
-  "luma-ray2-flash-modify": {
-    "id": "luma-ray2-flash-modify",
-    "displayName": "Luma Ray 2 Flash Modify",
-    "category": "video-gen",
-    "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/luma-dream-machine/ray-2-flash/modify",
-    "envKeyName": "FAL_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image",
-        "label": "Reference image",
-        "dataType": "Image",
-        "required": false,
-        "role": "style"
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "mode",
-        "label": "Modification mode",
-        "type": "enum",
-        "required": false,
-        "default": "flex_1",
-        "options": [
-          {
-            "label": "Adhere 1 · least",
-            "value": "adhere_1"
-          },
-          {
-            "label": "Adhere 2",
-            "value": "adhere_2"
-          },
-          {
-            "label": "Adhere 3",
-            "value": "adhere_3"
-          },
-          {
-            "label": "Flex 1",
-            "value": "flex_1"
-          },
-          {
-            "label": "Flex 2",
-            "value": "flex_2"
-          },
-          {
-            "label": "Flex 3",
-            "value": "flex_3"
-          },
-          {
-            "label": "Reimagine 1",
-            "value": "reimagine_1"
-          },
-          {
-            "label": "Reimagine 2",
-            "value": "reimagine_2"
-          },
-          {
-            "label": "Reimagine 3 · most",
-            "value": "reimagine_3"
-          }
-        ]
-      }
-    ]
-  },
   "wan-2-6-r2v": {
     "id": "wan-2-6-r2v",
-    "displayName": "Wan 2.6 R2V",
+    "displayName": "Wan R2V",
     "category": "video-gen",
     "apiProvider": "fal",
     "apiEndpoint": "wan/v2.6/reference-to-video",
@@ -12243,6 +12891,23 @@
       }
     ],
     "params": [
+      {
+        "key": "model",
+        "label": "Model",
+        "type": "enum",
+        "required": false,
+        "default": "2.6",
+        "options": [
+          {
+            "label": "Wan 2.7",
+            "value": "2.7"
+          },
+          {
+            "label": "Wan 2.6 · deprecated",
+            "value": "2.6"
+          }
+        ]
+      },
       {
         "key": "duration",
         "label": "Duration",
@@ -12325,7 +12990,12 @@
         "label": "Prompt expansion",
         "type": "boolean",
         "required": false,
-        "default": true
+        "default": true,
+        "visibleWhen": {
+          "model": [
+            "2.6"
+          ]
+        }
       },
       {
         "key": "multi_shots",
@@ -12345,7 +13015,7 @@
   },
   "pixverse-v4-5": {
     "id": "pixverse-v4-5",
-    "displayName": "PixVerse V4.5",
+    "displayName": "PixVerse",
     "category": "video-gen",
     "apiProvider": "fal",
     "apiEndpoint": "fal-ai/pixverse/v4.5/text-to-video",
@@ -12375,6 +13045,23 @@
     ],
     "params": [
       {
+        "key": "model",
+        "label": "Model",
+        "type": "enum",
+        "required": false,
+        "default": "v4.5",
+        "options": [
+          {
+            "label": "PixVerse V7",
+            "value": "v7"
+          },
+          {
+            "label": "PixVerse V4.5",
+            "value": "v4.5"
+          }
+        ]
+      },
+      {
         "key": "duration",
         "label": "Duration",
         "type": "enum",
@@ -12388,6 +13075,42 @@
           {
             "label": "8 seconds",
             "value": 8
+          },
+          {
+            "label": "10 seconds",
+            "value": 10,
+            "visibleWhen": {
+              "model": [
+                "v7"
+              ]
+            }
+          },
+          {
+            "label": "15 seconds",
+            "value": 15,
+            "visibleWhen": {
+              "model": [
+                "v7"
+              ]
+            }
+          },
+          {
+            "label": "30 seconds",
+            "value": 30,
+            "visibleWhen": {
+              "model": [
+                "v7"
+              ]
+            }
+          },
+          {
+            "label": "60 seconds",
+            "value": 60,
+            "visibleWhen": {
+              "model": [
+                "v7"
+              ]
+            }
           }
         ]
       },
@@ -12417,6 +13140,33 @@
           {
             "label": "9:16",
             "value": "9:16"
+          },
+          {
+            "label": "3:2",
+            "value": "3:2",
+            "visibleWhen": {
+              "model": [
+                "v7"
+              ]
+            }
+          },
+          {
+            "label": "2:3",
+            "value": "2:3",
+            "visibleWhen": {
+              "model": [
+                "v7"
+              ]
+            }
+          },
+          {
+            "label": "21:9",
+            "value": "21:9",
+            "visibleWhen": {
+              "model": [
+                "v7"
+              ]
+            }
           }
         ]
       },
@@ -12429,11 +13179,30 @@
         "options": [
           {
             "label": "360p",
-            "value": "360p"
+            "value": "360p",
+            "visibleWhen": {
+              "model": [
+                "v4.5"
+              ]
+            }
+          },
+          {
+            "label": "480p",
+            "value": "480p",
+            "visibleWhen": {
+              "model": [
+                "v7"
+              ]
+            }
           },
           {
             "label": "540p",
-            "value": "540p"
+            "value": "540p",
+            "visibleWhen": {
+              "model": [
+                "v4.5"
+              ]
+            }
           },
           {
             "label": "720p",
@@ -12442,6 +13211,15 @@
           {
             "label": "1080p",
             "value": "1080p"
+          },
+          {
+            "label": "2K",
+            "value": "2k",
+            "visibleWhen": {
+              "model": [
+                "v7"
+              ]
+            }
           }
         ]
       },
@@ -12450,6 +13228,11 @@
         "label": "Style",
         "type": "enum",
         "required": false,
+        "visibleWhen": {
+          "model": [
+            "v4.5"
+          ]
+        },
         "options": [
           {
             "label": "None",
@@ -12482,6 +13265,11 @@
         "label": "Negative prompt",
         "type": "string",
         "required": false,
+        "visibleWhen": {
+          "model": [
+            "v4.5"
+          ]
+        },
         "placeholder": "What to avoid"
       },
       {
@@ -12490,15 +13278,27 @@
         "type": "integer",
         "required": false,
         "placeholder": "Random"
+      },
+      {
+        "key": "generate_audio",
+        "label": "Generate audio",
+        "type": "boolean",
+        "required": false,
+        "default": true,
+        "visibleWhen": {
+          "model": [
+            "v7"
+          ]
+        }
       }
     ]
   },
   "seedance-v1-5": {
     "id": "seedance-v1-5",
-    "displayName": "Seedance V1.5 Pro (I2V)",
+    "displayName": "Seedance I2V",
     "category": "video-gen",
     "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/bytedance/seedance/v1.5/pro/image-to-video",
+    "apiEndpoint": "bytedance/seedance-2.0/mini/image-to-video",
     "envKeyName": [
       "BYTEPLUS_API_KEY",
       "FAL_KEY"
@@ -12541,11 +13341,11 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "1.5",
+        "default": "2.0-mini",
         "options": [
           {
-            "label": "Seedance 1.5 Pro",
-            "value": "1.5"
+            "label": "Seedance 2.0 Mini",
+            "value": "2.0-mini"
           },
           {
             "label": "Seedance 1.0 Pro",
@@ -12652,12 +13452,22 @@
           },
           {
             "label": "1080p",
-            "value": "1080p"
+            "value": "1080p",
+            "visibleWhen": {
+              "model": [
+                "1.0"
+              ]
+            }
           }
         ]
       },
       {
         "key": "generate_audio",
+        "visibleWhen": {
+          "model": [
+            "2.0-mini"
+          ]
+        },
         "label": "Generate audio",
         "type": "boolean",
         "required": false,
@@ -12665,6 +13475,11 @@
       },
       {
         "key": "camera_fixed",
+        "visibleWhen": {
+          "model": [
+            "1.0"
+          ]
+        },
         "label": "Camera fixed",
         "type": "boolean",
         "required": false,
@@ -12672,6 +13487,11 @@
       },
       {
         "key": "seed",
+        "visibleWhen": {
+          "model": [
+            "1.0"
+          ]
+        },
         "label": "Seed",
         "type": "integer",
         "required": false,
@@ -13383,7 +14203,7 @@
   },
   "seedance-2-t2v": {
     "id": "seedance-2-t2v",
-    "displayName": "Seedance 2.0 Text-to-Video",
+    "displayName": "Seedance Text-to-Video",
     "category": "video-gen",
     "apiProvider": "fal",
     "apiEndpoint": "bytedance/seedance-2.0/text-to-video",
@@ -13411,6 +14231,27 @@
     ],
     "params": [],
     "sharedParams": [
+      {
+        "key": "model",
+        "label": "Model",
+        "type": "enum",
+        "required": false,
+        "default": "2.0",
+        "options": [
+          {
+            "label": "Seedance 2.6",
+            "value": "2.6"
+          },
+          {
+            "label": "Seedance 2.6 Flash",
+            "value": "2.6-flash"
+          },
+          {
+            "label": "Seedance 2.0",
+            "value": "2.0"
+          }
+        ]
+      },
       {
         "key": "aspect_ratio",
         "label": "Aspect ratio",
@@ -13454,6 +14295,12 @@
         "type": "enum",
         "required": false,
         "default": "auto",
+        "defaultBy": {
+          "model": {
+            "2.6": "5",
+            "2.6-flash": "5"
+          }
+        },
         "options": [
           {
             "label": "Auto",
@@ -13486,6 +14333,36 @@
           {
             "label": "15s",
             "value": "15"
+          },
+          {
+            "label": "20s",
+            "value": "20",
+            "visibleWhen": {
+              "model": [
+                "2.6",
+                "2.6-flash"
+              ]
+            }
+          },
+          {
+            "label": "25s",
+            "value": "25",
+            "visibleWhen": {
+              "model": [
+                "2.6",
+                "2.6-flash"
+              ]
+            }
+          },
+          {
+            "label": "30s",
+            "value": "30",
+            "visibleWhen": {
+              "model": [
+                "2.6",
+                "2.6-flash"
+              ]
+            }
           }
         ]
       },
@@ -13498,7 +14375,12 @@
         "options": [
           {
             "label": "480p",
-            "value": "480p"
+            "value": "480p",
+            "visibleWhen": {
+              "model": [
+                "2.0"
+              ]
+            }
           },
           {
             "label": "720p",
@@ -13507,6 +14389,15 @@
           {
             "label": "1080p",
             "value": "1080p"
+          },
+          {
+            "label": "4K",
+            "value": "4k",
+            "visibleWhen": {
+              "model": [
+                "2.6"
+              ]
+            }
           }
         ]
       },
@@ -13524,7 +14415,12 @@
         "label": "Seed",
         "type": "integer",
         "required": false,
-        "placeholder": "Random"
+        "placeholder": "Random",
+        "visibleWhen": {
+          "model": [
+            "2.0"
+          ]
+        }
       }
     ],
     "directParams": [],
@@ -13532,7 +14428,14 @@
       "setup": "fallback",
       "blockedBy": [
         "seed"
-      ]
+      ],
+      "accepts": {
+        "model": {
+          "values": [
+            "2.0"
+          ]
+        }
+      }
     }
   },
   "seedance-2-i2v": {
@@ -14730,296 +15633,6 @@
       }
     ]
   },
-  "gpt-image-1-5": {
-    "id": "gpt-image-1-5",
-    "displayName": "GPT Image 1.5",
-    "category": "image-gen",
-    "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/gpt-image-1.5",
-    "envKeyName": [
-      "OPENAI_API_KEY",
-      "FAL_KEY"
-    ],
-    "directKeyName": "OPENAI_API_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": true
-      },
-      {
-        "id": "moodboard",
-        "label": "Moodboard",
-        "dataType": "Moodboard",
-        "required": false,
-        "maxConnections": 1
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "image_size",
-        "label": "Size",
-        "type": "enum",
-        "required": false,
-        "default": "1024x1024",
-        "options": [
-          {
-            "label": "1024 × 1024",
-            "value": "1024x1024"
-          },
-          {
-            "label": "1536 × 1024",
-            "value": "1536x1024"
-          },
-          {
-            "label": "1024 × 1536",
-            "value": "1024x1536"
-          }
-        ]
-      },
-      {
-        "key": "quality",
-        "label": "Quality",
-        "type": "enum",
-        "required": false,
-        "default": "high",
-        "options": [
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "Medium",
-            "value": "medium"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          }
-        ]
-      },
-      {
-        "key": "background",
-        "label": "Background",
-        "type": "enum",
-        "required": false,
-        "default": "auto",
-        "options": [
-          {
-            "label": "Auto",
-            "value": "auto"
-          },
-          {
-            "label": "Transparent",
-            "value": "transparent"
-          },
-          {
-            "label": "Opaque",
-            "value": "opaque"
-          }
-        ]
-      },
-      {
-        "key": "num_images",
-        "label": "Count",
-        "type": "integer",
-        "required": false,
-        "default": 1,
-        "min": 1,
-        "max": 4
-      },
-      {
-        "key": "output_format",
-        "label": "Format",
-        "type": "enum",
-        "required": false,
-        "default": "png",
-        "options": [
-          {
-            "label": "PNG",
-            "value": "png"
-          },
-          {
-            "label": "JPEG",
-            "value": "jpeg"
-          },
-          {
-            "label": "WebP",
-            "value": "webp"
-          }
-        ]
-      }
-    ]
-  },
-  "gpt-image-1-5-edit": {
-    "id": "gpt-image-1-5-edit",
-    "displayName": "GPT Image 1.5 Edit",
-    "category": "image-gen",
-    "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/gpt-image-1.5/edit",
-    "envKeyName": [
-      "OPENAI_API_KEY",
-      "FAL_KEY"
-    ],
-    "directKeyName": "OPENAI_API_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "Reference images",
-        "dataType": "Image",
-        "required": true,
-        "multiple": true
-      },
-      {
-        "id": "moodboard",
-        "label": "Moodboard",
-        "dataType": "Moodboard",
-        "required": false,
-        "maxConnections": 1
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "image_size",
-        "label": "Size",
-        "type": "enum",
-        "required": false,
-        "default": "auto",
-        "options": [
-          {
-            "label": "Auto",
-            "value": "auto"
-          },
-          {
-            "label": "1024 × 1024",
-            "value": "1024x1024"
-          },
-          {
-            "label": "1536 × 1024",
-            "value": "1536x1024"
-          },
-          {
-            "label": "1024 × 1536",
-            "value": "1024x1536"
-          }
-        ]
-      },
-      {
-        "key": "quality",
-        "label": "Quality",
-        "type": "enum",
-        "required": false,
-        "default": "high",
-        "options": [
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "Medium",
-            "value": "medium"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          }
-        ]
-      },
-      {
-        "key": "input_fidelity",
-        "label": "Input fidelity",
-        "type": "enum",
-        "required": false,
-        "default": "high",
-        "options": [
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          }
-        ]
-      },
-      {
-        "key": "background",
-        "label": "Background",
-        "type": "enum",
-        "required": false,
-        "default": "auto",
-        "options": [
-          {
-            "label": "Auto",
-            "value": "auto"
-          },
-          {
-            "label": "Transparent",
-            "value": "transparent"
-          },
-          {
-            "label": "Opaque",
-            "value": "opaque"
-          }
-        ]
-      },
-      {
-        "key": "num_images",
-        "label": "Count",
-        "type": "integer",
-        "required": false,
-        "default": 1,
-        "min": 1,
-        "max": 4
-      },
-      {
-        "key": "output_format",
-        "label": "Format",
-        "type": "enum",
-        "required": false,
-        "default": "png",
-        "options": [
-          {
-            "label": "PNG",
-            "value": "png"
-          },
-          {
-            "label": "JPEG",
-            "value": "jpeg"
-          },
-          {
-            "label": "WebP",
-            "value": "webp"
-          }
-        ]
-      }
-    ]
-  },
   "gpt-image-2-generate": {
     "id": "gpt-image-2-generate",
     "displayName": "GPT Image 2",
@@ -15165,7 +15778,8 @@
           }
         ]
       }
-    ]
+    ],
+    "capabilityNote": "OpenAI shuts down GPT Image 2 on February 10, 2027. Saved nodes move to GPT Image 2.5 Flare that day."
   },
   "gpt-image-2-edit": {
     "id": "gpt-image-2-edit",
@@ -15325,7 +15939,8 @@
           }
         ]
       }
-    ]
+    ],
+    "capabilityNote": "OpenAI shuts down GPT Image 2 on February 10, 2027. Saved nodes move to GPT Image 2.5 Sunburst that day."
   },
   "gpt-image-2-5-generate": {
     "id": "gpt-image-2-5-generate",
@@ -15367,11 +15982,19 @@
         "default": "gpt-image-2.5-flare",
         "options": [
           {
-            "label": "Flare · fast",
+            "label": "GPT Image 2.6 Flare · fast",
+            "value": "gpt-image-2.6-flare"
+          },
+          {
+            "label": "GPT Image 2.6 Sunburst · most precise",
+            "value": "gpt-image-2.6-sunburst"
+          },
+          {
+            "label": "GPT Image 2.5 Flare",
             "value": "gpt-image-2.5-flare"
           },
           {
-            "label": "Sunburst · most precise",
+            "label": "GPT Image 2.5 Sunburst",
             "value": "gpt-image-2.5-sunburst"
           }
         ]
@@ -15577,11 +16200,19 @@
         "default": "gpt-image-2.5-flare",
         "options": [
           {
-            "label": "Flare · fast",
+            "label": "GPT Image 2.6 Flare · fast",
+            "value": "gpt-image-2.6-flare"
+          },
+          {
+            "label": "GPT Image 2.6 Sunburst · most precise",
+            "value": "gpt-image-2.6-sunburst"
+          },
+          {
+            "label": "GPT Image 2.5 Flare",
             "value": "gpt-image-2.5-flare"
           },
           {
-            "label": "Sunburst · most precise",
+            "label": "GPT Image 2.5 Sunburst",
             "value": "gpt-image-2.5-sunburst"
           }
         ]
@@ -15876,7 +16507,8 @@
         "min": 0,
         "max": 3
       }
-    ]
+    ],
+    "capabilityNote": "OpenAI shuts down GPT Image 2 on February 10, 2027. Saved nodes move to GPT Image 2.5 Flare that day."
   },
   "gpt-image-2-fal-edit": {
     "id": "gpt-image-2-fal-edit",
@@ -16031,7 +16663,8 @@
         "min": 0,
         "max": 3
       }
-    ]
+    ],
+    "capabilityNote": "OpenAI shuts down GPT Image 2 on February 10, 2027. Saved nodes move to GPT Image 2.5 Sunburst that day."
   },
   "krea-2-generate": {
     "id": "krea-2-generate",
@@ -18399,7 +19032,7 @@
   },
   "seedream-4-5": {
     "id": "seedream-4-5",
-    "displayName": "Seedream 4.5",
+    "displayName": "Seedream",
     "category": "image-gen",
     "apiProvider": "fal",
     "apiEndpoint": "fal-ai/bytedance/seedream/v4.5/text-to-image",
@@ -18443,6 +19076,14 @@
         "default": "4.5",
         "options": [
           {
+            "label": "Seedream 5.5",
+            "value": "5.5"
+          },
+          {
+            "label": "Seedream 5 Flash",
+            "value": "5-flash"
+          },
+          {
             "label": "Seedream 4.5",
             "value": "4.5"
           },
@@ -18484,12 +19125,38 @@
             "value": "landscape_16_9"
           },
           {
+            "label": "Auto 1K",
+            "value": "auto_1K",
+            "visibleWhen": {
+              "model": [
+                "5.5",
+                "5-flash"
+              ]
+            }
+          },
+          {
+            "label": "Auto 1.5K",
+            "value": "auto_1.5K",
+            "visibleWhen": {
+              "model": [
+                "5.5",
+                "5-flash"
+              ]
+            }
+          },
+          {
             "label": "Auto 2K",
             "value": "auto_2K"
           },
           {
             "label": "Auto 4K",
-            "value": "auto_4K"
+            "value": "auto_4K",
+            "visibleWhen": {
+              "model": [
+                "4.5",
+                "5.0-lite"
+              ]
+            }
           },
           {
             "label": "Auto 3K",
@@ -18518,7 +19185,13 @@
         "required": false,
         "default": 1,
         "min": 1,
-        "max": 6
+        "max": 6,
+        "visibleWhen": {
+          "model": [
+            "4.5",
+            "5.0-lite"
+          ]
+        }
       }
     ],
     "falParams": [
@@ -18558,6 +19231,12 @@
         ]
       },
       "accepts": {
+        "model": {
+          "values": [
+            "4.5",
+            "5.0-lite"
+          ]
+        },
         "enable_safety_checker": {
           "values": [
             true
@@ -21081,6 +21760,10 @@
             "value": "sync-lipsync-v2-pro"
           },
           {
+            "label": "VEED Lipsync 2",
+            "value": "veed-lipsync-v2"
+          },
+          {
             "label": "VEED Lipsync",
             "value": "veed-lipsync"
           }
@@ -21258,7 +21941,8 @@
           }
         ]
       }
-    ]
+    ],
+    "capabilityNote": "fal shuts down this Topaz endpoint on January 16, 2027. Use SeedVR2 Upscale or Clarity Upscaler after that."
   },
   "veo-3-flf": {
     "id": "veo-3-flf",
@@ -21682,7 +22366,7 @@
   },
   "kling-motion": {
     "id": "kling-motion",
-    "displayName": "Kling v2.6 Pro Motion Control",
+    "displayName": "Kling Motion Control",
     "category": "video-gen",
     "apiProvider": "fal",
     "apiEndpoint": "fal-ai/kling-video/v2.6/pro/motion-control",
@@ -21718,6 +22402,23 @@
       }
     ],
     "params": [
+      {
+        "key": "model",
+        "label": "Model",
+        "type": "enum",
+        "required": false,
+        "default": "v2.6-pro",
+        "options": [
+          {
+            "label": "Kling 3 Pro",
+            "value": "v3-pro"
+          },
+          {
+            "label": "Kling 2.6 Pro",
+            "value": "v2.6-pro"
+          }
+        ]
+      },
       {
         "key": "character_orientation",
         "label": "Character orientation",
@@ -21891,7 +22592,8 @@
         "required": false,
         "default": false
       }
-    ]
+    ],
+    "capabilityNote": "fal shuts down this Topaz endpoint on January 16, 2027. Use SeedVR2 Video Upscale after that."
   },
   "grok-imagine-image": {
     "id": "grok-imagine-image",
@@ -22263,192 +22965,6 @@
       }
     ]
   },
-  "pika-i2v": {
-    "id": "pika-i2v",
-    "displayName": "Pika 2.2 Image-to-Video",
-    "category": "video-gen",
-    "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/pika/v2.2/image-to-video",
-    "envKeyName": "FAL_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": true
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "type": "enum",
-        "required": false,
-        "default": "720p",
-        "options": [
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          }
-        ]
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "type": "enum",
-        "required": false,
-        "default": 5,
-        "options": [
-          {
-            "label": "5s",
-            "value": 5
-          },
-          {
-            "label": "10s",
-            "value": 10
-          }
-        ]
-      },
-      {
-        "key": "negative_prompt",
-        "label": "Negative prompt",
-        "type": "string",
-        "required": false,
-        "default": ""
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "type": "integer",
-        "required": false,
-        "default": null,
-        "placeholder": "Random"
-      }
-    ]
-  },
-  "hunyuan-video": {
-    "id": "hunyuan-video",
-    "displayName": "HunyuanVideo T2V",
-    "category": "video-gen",
-    "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/hunyuan-video",
-    "envKeyName": "FAL_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": true
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "type": "enum",
-        "required": false,
-        "default": "720p",
-        "options": [
-          {
-            "label": "480p",
-            "value": "480p"
-          },
-          {
-            "label": "580p",
-            "value": "580p"
-          },
-          {
-            "label": "720p",
-            "value": "720p"
-          }
-        ]
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "type": "enum",
-        "required": false,
-        "default": "16:9",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          }
-        ]
-      },
-      {
-        "key": "num_frames",
-        "label": "Number of frames",
-        "type": "enum",
-        "required": false,
-        "default": "129",
-        "options": [
-          {
-            "label": "129 · ~5s",
-            "value": "129"
-          },
-          {
-            "label": "85 · ~3.5s",
-            "value": "85"
-          }
-        ]
-      },
-      {
-        "key": "pro_mode",
-        "label": "Pro mode",
-        "type": "boolean",
-        "required": false,
-        "default": false
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "type": "integer",
-        "required": false,
-        "default": null,
-        "placeholder": "Random"
-      },
-      {
-        "key": "enable_safety_checker",
-        "label": "Safety checker",
-        "type": "boolean",
-        "required": false,
-        "default": true
-      }
-    ]
-  },
   "elevenlabs-music": {
     "id": "elevenlabs-music",
     "displayName": "ElevenLabs Music",
@@ -22503,7 +23019,7 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "music_v1",
+        "default": "music_v2_5",
         "options": [
           {
             "label": "Music v1",
@@ -22519,7 +23035,8 @@
           }
         ]
       }
-    ]
+    ],
+    "capabilityNote": "ElevenLabs shuts down Music v1 on January 31, 2027. Saved nodes move to Music v2.5 that day."
   },
   "wan-animate-move": {
     "id": "wan-animate-move",
@@ -22607,7 +23124,8 @@
         "required": false,
         "default": true
       }
-    ]
+    ],
+    "capabilityNote": "fal shuts down WAN Animate Move on January 4, 2027. Use Kling Motion Control after that."
   },
   "wan-animate-replace": {
     "id": "wan-animate-replace",
@@ -22695,7 +23213,8 @@
         "required": false,
         "default": true
       }
-    ]
+    ],
+    "capabilityNote": "fal shuts down WAN Animate Replace on January 4, 2027. Nebula has no replacement for it yet."
   },
   "kling-video-to-audio": {
     "id": "kling-video-to-audio",
@@ -23035,7 +23554,7 @@
   },
   "ltx-2-3-fast-t2v": {
     "id": "ltx-2-3-fast-t2v",
-    "displayName": "LTX 2.3 Fast T2V",
+    "displayName": "LTX Text-to-Video",
     "category": "video-gen",
     "apiProvider": "fal",
     "apiEndpoint": "fal-ai/ltx-2.3/text-to-video/fast",
@@ -23059,6 +23578,27 @@
     ],
     "params": [
       {
+        "key": "model",
+        "label": "Model",
+        "type": "enum",
+        "required": false,
+        "default": "2.3-fast",
+        "options": [
+          {
+            "label": "LTX 2.5 Fast",
+            "value": "2.5-fast"
+          },
+          {
+            "label": "LTX 2.5 Pro",
+            "value": "2.5-pro"
+          },
+          {
+            "label": "LTX 2.3 Fast",
+            "value": "2.3-fast"
+          }
+        ]
+      },
+      {
         "key": "duration",
         "label": "Duration",
         "type": "enum",
@@ -23079,23 +23619,53 @@
           },
           {
             "label": "12s",
-            "value": "12"
+            "value": "12",
+            "visibleWhen": {
+              "model": [
+                "2.5-fast",
+                "2.3-fast"
+              ]
+            }
           },
           {
             "label": "14s",
-            "value": "14"
+            "value": "14",
+            "visibleWhen": {
+              "model": [
+                "2.5-fast",
+                "2.3-fast"
+              ]
+            }
           },
           {
             "label": "16s",
-            "value": "16"
+            "value": "16",
+            "visibleWhen": {
+              "model": [
+                "2.5-fast",
+                "2.3-fast"
+              ]
+            }
           },
           {
             "label": "18s",
-            "value": "18"
+            "value": "18",
+            "visibleWhen": {
+              "model": [
+                "2.5-fast",
+                "2.3-fast"
+              ]
+            }
           },
           {
             "label": "20s",
-            "value": "20"
+            "value": "20",
+            "visibleWhen": {
+              "model": [
+                "2.5-fast",
+                "2.3-fast"
+              ]
+            }
           }
         ]
       },
@@ -23107,16 +23677,38 @@
         "default": "1080p",
         "options": [
           {
+            "label": "720p",
+            "value": "720p",
+            "visibleWhen": {
+              "model": [
+                "2.5-fast",
+                "2.5-pro"
+              ]
+            }
+          },
+          {
             "label": "1080p",
             "value": "1080p"
           },
           {
             "label": "1440p",
-            "value": "1440p"
+            "value": "1440p",
+            "visibleWhen": {
+              "model": [
+                "2.5-fast",
+                "2.3-fast"
+              ]
+            }
           },
           {
             "label": "2160p · 4K",
-            "value": "2160p"
+            "value": "2160p",
+            "visibleWhen": {
+              "model": [
+                "2.5-fast",
+                "2.3-fast"
+              ]
+            }
           }
         ]
       },
@@ -23154,7 +23746,13 @@
           },
           {
             "label": "48",
-            "value": 48
+            "value": 48,
+            "visibleWhen": {
+              "model": [
+                "2.5-fast",
+                "2.3-fast"
+              ]
+            }
           },
           {
             "label": "50",
@@ -23290,8 +23888,12 @@
         "label": "Jev model",
         "type": "enum",
         "required": false,
-        "default": "jev-1.14.0",
+        "default": "jev-1.16.0",
         "options": [
+          {
+            "label": "Jev 1.16.0 · pinned",
+            "value": "jev-1.16.0"
+          },
           {
             "label": "Jev 1.14.0 · pinned",
             "value": "jev-1.14.0"
@@ -23432,8 +24034,12 @@
         "label": "Jev model",
         "type": "enum",
         "required": false,
-        "default": "jev-1.14.0",
+        "default": "jev-1.16.0",
         "options": [
+          {
+            "label": "Jev 1.16.0 · pinned",
+            "value": "jev-1.16.0"
+          },
           {
             "label": "Jev 1.14.0 · pinned",
             "value": "jev-1.14.0"
@@ -23567,8 +24173,12 @@
         "label": "Jev model",
         "type": "enum",
         "required": false,
-        "default": "jev-1.14.0",
+        "default": "jev-1.16.0",
         "options": [
+          {
+            "label": "Jev 1.16.0 · pinned",
+            "value": "jev-1.16.0"
+          },
           {
             "label": "Jev 1.14.0 · pinned",
             "value": "jev-1.14.0"
@@ -23707,8 +24317,12 @@
         "label": "Jev model",
         "type": "enum",
         "required": false,
-        "default": "jev-1.14.0",
+        "default": "jev-1.16.0",
         "options": [
+          {
+            "label": "Jev 1.16.0 · pinned",
+            "value": "jev-1.16.0"
+          },
           {
             "label": "Jev 1.14.0 · pinned",
             "value": "jev-1.14.0"
@@ -23770,291 +24384,6 @@
         }
       }
     }
-  },
-  "worldlabs-environment": {
-    "id": "worldlabs-environment",
-    "displayName": "World Labs Environment",
-    "category": "3d-gen",
-    "apiProvider": "worldlabs",
-    "apiEndpoint": "/marble/v1/worlds:generate",
-    "envKeyName": "WORLDLABS_API_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt / guidance",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "images",
-        "label": "Image(s)",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "role": "composition"
-      },
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "world",
-        "label": "World",
-        "dataType": "World",
-        "required": false
-      },
-      {
-        "id": "panorama",
-        "label": "Panorama",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "collider",
-        "label": "Collider",
-        "dataType": "Mesh",
-        "required": false
-      },
-      {
-        "id": "thumbnail",
-        "label": "Thumbnail",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "caption",
-        "label": "Caption",
-        "dataType": "Text",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "model",
-        "label": "Marble model",
-        "type": "enum",
-        "required": false,
-        "default": "marble-1.1",
-        "options": [
-          {
-            "label": "Marble 1.0 Draft",
-            "value": "marble-1.0-draft"
-          },
-          {
-            "label": "Marble 1.0",
-            "value": "marble-1.0"
-          },
-          {
-            "label": "Marble 1.1",
-            "value": "marble-1.1"
-          },
-          {
-            "label": "Marble 1.1 Plus",
-            "value": "marble-1.1-plus"
-          }
-        ]
-      },
-      {
-        "key": "display_name",
-        "label": "World Name",
-        "type": "string",
-        "required": false,
-        "default": "",
-        "placeholder": "Optional name (64 characters max)"
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "type": "integer",
-        "required": false,
-        "default": "",
-        "min": 0,
-        "max": 4294967295,
-        "placeholder": "Random"
-      },
-      {
-        "key": "is_pano",
-        "label": "Single image is panorama",
-        "type": "enum",
-        "required": false,
-        "default": "auto",
-        "options": [
-          {
-            "label": "Auto detect",
-            "value": "auto"
-          },
-          {
-            "label": "Yes",
-            "value": "true"
-          },
-          {
-            "label": "No",
-            "value": "false"
-          }
-        ]
-      },
-      {
-        "key": "reconstruct_images",
-        "label": "Reconstruct Image Set",
-        "type": "boolean",
-        "required": false,
-        "default": false
-      },
-      {
-        "key": "azimuths",
-        "label": "Image Azimuths",
-        "type": "string",
-        "required": false,
-        "default": "",
-        "placeholder": "Optional, such as 0, 90, 180, 270"
-      },
-      {
-        "key": "disable_recaption",
-        "label": "Use prompt verbatim",
-        "type": "boolean",
-        "required": false,
-        "default": false
-      },
-      {
-        "key": "tags",
-        "label": "Tags",
-        "type": "string",
-        "required": false,
-        "default": "",
-        "placeholder": "Optional comma-separated tags"
-      },
-      {
-        "key": "resume_operation_id",
-        "label": "Resume Operation ID",
-        "type": "string",
-        "required": false,
-        "default": "",
-        "placeholder": "Recover an accepted generation without starting another"
-      },
-      {
-        "key": "existing_world_id",
-        "label": "Existing World ID",
-        "type": "string",
-        "required": false,
-        "default": "",
-        "placeholder": "Fetch an existing Marble world without generating another"
-      }
-    ]
-  },
-  "worldlabs-world-export": {
-    "id": "worldlabs-world-export",
-    "displayName": "World Labs Export",
-    "category": "transform",
-    "apiProvider": "worldlabs",
-    "apiEndpoint": "/marble/v1/worlds/{world_id}:export",
-    "envKeyName": "WORLDLABS_API_KEY",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "world",
-        "label": "World",
-        "dataType": "World",
-        "required": true
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "file",
-        "label": "Exported 3D file",
-        "dataType": "Mesh",
-        "required": false
-      },
-      {
-        "id": "format",
-        "label": "Format",
-        "dataType": "Text",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "format",
-        "label": "Export format",
-        "type": "enum",
-        "required": false,
-        "default": "ply",
-        "options": [
-          {
-            "label": "Gaussian splat · PLY",
-            "value": "ply"
-          },
-          {
-            "label": "High-quality mesh · GLB",
-            "value": "glb"
-          }
-        ]
-      },
-      {
-        "key": "resolution",
-        "label": "PLY resolution",
-        "type": "enum",
-        "required": false,
-        "default": "full_res",
-        "visibleWhen": {
-          "format": [
-            "ply"
-          ]
-        },
-        "options": [
-          {
-            "label": "Full resolution",
-            "value": "full_res"
-          },
-          {
-            "label": "500K",
-            "value": "500k"
-          },
-          {
-            "label": "150K",
-            "value": "150k"
-          },
-          {
-            "label": "100K",
-            "value": "100k"
-          }
-        ]
-      },
-      {
-        "key": "mesh_variant",
-        "label": "GLB mesh variant",
-        "type": "enum",
-        "required": false,
-        "default": "textured",
-        "visibleWhen": {
-          "format": [
-            "glb"
-          ]
-        },
-        "options": [
-          {
-            "label": "Textured",
-            "value": "textured"
-          },
-          {
-            "label": "Vertex colored",
-            "value": "vertex_colored"
-          }
-        ]
-      },
-      {
-        "key": "resume_operation_id",
-        "label": "Resume Export Operation ID",
-        "type": "string",
-        "required": false,
-        "default": "",
-        "placeholder": "Recover an accepted export without starting another"
-      }
-    ]
   },
   "speridlabs-idol": {
     "id": "speridlabs-idol",
@@ -24529,8 +24858,12 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "jev-1.14.0",
+        "default": "jev-1.16.0",
         "options": [
+          {
+            "label": "Jev 1.16.0 · pinned",
+            "value": "jev-1.16.0"
+          },
           {
             "label": "Jev 1.14.0 · pinned",
             "value": "jev-1.14.0"
@@ -24760,8 +25093,12 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "jev-1.14.0",
+        "default": "jev-1.16.0",
         "options": [
+          {
+            "label": "Jev 1.16.0 · pinned",
+            "value": "jev-1.16.0"
+          },
           {
             "label": "Jev 1.14.0 · pinned",
             "value": "jev-1.14.0"
@@ -24809,7 +25146,7 @@
     "apiEndpoint": "/v1/systemone",
     "envKeyName": "TYPESAFE_API_KEY",
     "executionPattern": "sync",
-    "capabilityNote": "Box questions and image input are experimental at TypeSafe: the format, limits and accuracy can change between releases. Needs Jev 1.14.",
+    "capabilityNote": "Box questions and image input are experimental at TypeSafe: the format, limits and accuracy can change between releases. Needs Jev 1.14 or newer.",
     "docUrl": "docs/api-guides/typesafe.md",
     "inputPorts": [
       {
@@ -24880,8 +25217,12 @@
         "label": "Model",
         "type": "enum",
         "required": false,
-        "default": "jev-1.14.0",
+        "default": "jev-1.16.0",
         "options": [
+          {
+            "label": "Jev 1.16.0 · pinned",
+            "value": "jev-1.16.0"
+          },
           {
             "label": "Jev 1.14.0 · pinned",
             "value": "jev-1.14.0"
@@ -26756,7 +27097,7 @@
     "description": "Turns a portrait and an audio track into a talking video. It takes WAV or MP3 audio from 4 to 300 s, and runs on fal.ai only for now.",
     "category": "video-gen",
     "apiProvider": "fal",
-    "apiEndpoint": "fal-ai/bytedance/omnihuman/v2",
+    "apiEndpoint": "bytedance/omnihuman/v2",
     "executionPattern": "async-poll",
     "envKeyName": [
       "FAL_KEY"
@@ -26818,7 +27159,7 @@
           "FAL_KEY"
         ],
         "handler": "fal",
-        "endpoint": "fal-ai/bytedance/omnihuman/v2"
+        "endpoint": "bytedance/omnihuman/v2"
       }
     ]
   },
@@ -30253,191 +30594,6 @@
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  "krea-image-ideogram-ideogram-2-turbo": {
-    "id": "krea-image-ideogram-ideogram-2-turbo",
-    "displayName": "Ideogram 2.0A Turbo (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/ideogram/ideogram-2-turbo",
-    "envKeyName": [
-      "IDEOGRAM_API_KEY",
-      "KREA_API_TOKEN"
-    ],
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "float",
-        "step": 0.01,
-        "default": 1337
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md",
-    "directKeyName": "IDEOGRAM_API_KEY",
-    "sharedParams": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "float",
-        "step": 0.01,
-        "default": 1337
-      }
-    ],
-    "falParams": [],
-    "directParams": [],
-    "directRoute": {
-      "translation": "krea-ideogram-2a",
-      "model": "ideogram-2a",
-      "snap": {
-        "widthParam": "width",
-        "heightParam": "height",
-        "maker": "Ideogram",
-        "field": "aspect_ratio",
-        "kind": "shape",
-        "sep": "x",
-        "choices": [
-          "1x1",
-          "1x3",
-          "3x1",
-          "1x2",
-          "2x1",
-          "9x16",
-          "16x9",
-          "10x16",
-          "16x10",
-          "2x3",
-          "3x2",
-          "3x4",
-          "4x3",
-          "4x5",
-          "5x4"
-        ]
-      }
-    }
-  },
   "krea-image-ideogram-ideogram-3": {
     "id": "krea-image-ideogram-ideogram-3",
     "displayName": "Ideogram 3.0 (Krea)",
@@ -30930,150 +31086,6 @@
         ]
       }
     }
-  },
-  "krea-image-openai-gpt-image": {
-    "id": "krea-image-openai-gpt-image",
-    "displayName": "ChatGPT Image (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/openai/gpt-image",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image_urls",
-        "label": "Image URLs",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 15
-      },
-      {
-        "id": "styles",
-        "label": "Styles",
-        "dataType": "Any",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 5
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "quality",
-        "label": "Quality",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "Medium",
-            "value": "medium"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          },
-          {
-            "label": "Auto",
-            "value": "auto"
-          }
-        ],
-        "default": "auto"
-      },
-      {
-        "key": "image_urls",
-        "label": "Image URLs · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "styles",
-        "label": "Styles · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
   "krea-image-openai-gpt-image-2": {
     "id": "krea-image-openai-gpt-image-2",
@@ -35442,225 +35454,6 @@
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  "krea-enhance-topaz-wonder-35-enhance": {
-    "id": "krea-enhance-topaz-wonder-35-enhance",
-    "displayName": "Topaz Wonder 3.5 (Krea)",
-    "category": "transform",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/enhance/topaz/wonder-35-enhance",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "image_url",
-        "label": "Image URL",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": true,
-        "type": "float",
-        "min": 1,
-        "max": 16000,
-        "step": 0.01
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": true,
-        "type": "float",
-        "min": 1,
-        "max": 16000,
-        "step": 0.01
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "float",
-        "step": 0.01,
-        "default": 1337
-      },
-      {
-        "key": "image_url",
-        "label": "Image URL",
-        "required": true,
-        "type": "string"
-      },
-      {
-        "key": "output_format",
-        "label": "Output format",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "PNG",
-            "value": "png"
-          },
-          {
-            "label": "JPG",
-            "value": "jpg"
-          },
-          {
-            "label": "WebP",
-            "value": "webp"
-          }
-        ],
-        "default": "jpg"
-      },
-      {
-        "key": "crop_to_fill",
-        "label": "Crop to fill",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "enhancement_strength",
-        "label": "Enhancement strength",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "Medium",
-            "value": "medium"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          }
-        ],
-        "default": "high"
-      },
-      {
-        "key": "grain",
-        "label": "Grain",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "grain_model",
-        "label": "Grain model",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Silver",
-            "value": "silver"
-          },
-          {
-            "label": "Gaussian",
-            "value": "gaussian"
-          },
-          {
-            "label": "Grey",
-            "value": "grey"
-          }
-        ],
-        "default": "silver"
-      },
-      {
-        "key": "grain_density",
-        "label": "Grain density",
-        "required": false,
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "step": 0.01,
-        "default": 0.5
-      },
-      {
-        "key": "grain_strength",
-        "label": "Grain strength",
-        "required": false,
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "step": 0.01,
-        "default": 0.5
-      },
-      {
-        "key": "grain_size",
-        "label": "Grain size",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 5,
-        "step": 0.01,
-        "default": 1
-      },
-      {
-        "key": "upscaling_activated",
-        "label": "Upscaling activated",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "image_scaling_factor",
-        "label": "Image scaling factor",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 32,
-        "step": 0.01,
-        "default": 1
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   "krea-enhance-magnific-creative-enhance": {
     "id": "krea-enhance-magnific-creative-enhance",
     "displayName": "Magnific Creative (Krea)",
@@ -38404,145 +38197,6 @@
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  "krea-video-alibaba-wan-2-1": {
-    "id": "krea-video-alibaba-wan-2-1",
-    "displayName": "Wan 2.1 (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/alibaba/wan-2.1",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "end_image",
-        "label": "End image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "styles",
-        "label": "Styles",
-        "dataType": "Any",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 3
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": true,
-        "type": "float",
-        "step": 0.01
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": true,
-        "type": "float",
-        "step": 0.01
-      },
-      {
-        "key": "end_image",
-        "label": "End image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "styles",
-        "label": "Styles · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   "krea-video-alibaba-wan-2-2": {
     "id": "krea-video-alibaba-wan-2-2",
     "displayName": "Wan 2.2 (Krea)",
@@ -39042,420 +38696,6 @@
         "required": false,
         "type": "textarea",
         "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  "krea-video-google-veo-2": {
-    "id": "krea-video-google-veo-2",
-    "displayName": "Veo 2 (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/google/veo-2",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "start_video",
-        "label": "Start video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "start_video",
-        "label": "Start video",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "float",
-        "min": 5,
-        "max": 8,
-        "step": 0.01,
-        "default": 5
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  "krea-video-google-veo-3": {
-    "id": "krea-video-google-veo-3",
-    "displayName": "Veo 3 (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/google/veo-3",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "4",
-            "value": 4
-          },
-          {
-            "label": "6",
-            "value": 6
-          },
-          {
-            "label": "8",
-            "value": 8
-          }
-        ],
-        "default": 8
-      },
-      {
-        "key": "generate_audio",
-        "label": "Generate audio",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          }
-        ],
-        "default": "720p"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  "krea-video-google-veo-3-fast": {
-    "id": "krea-video-google-veo-3-fast",
-    "displayName": "Veo 3 Fast (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/google/veo-3-fast",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "4",
-            "value": 4
-          },
-          {
-            "label": "6",
-            "value": 6
-          },
-          {
-            "label": "8",
-            "value": 8
-          }
-        ],
-        "default": 8
-      },
-      {
-        "key": "generate_audio",
-        "label": "Generate audio",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          }
-        ],
-        "default": "720p"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -40656,7 +39896,7 @@
     "directParams": [],
     "directRoute": {
       "translation": "krea-gemini-omni",
-      "model": "gemini-omni-1.1-flash"
+      "model": "gemini-omni-1.2-flash"
     }
   },
   "krea-video-bytedance-seedance-1-0-pro": {
@@ -43729,151 +42969,6 @@
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  "krea-video-luma-ray-2": {
-    "id": "krea-video-luma-ray-2",
-    "displayName": "Ray 2 (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/luma/ray-2",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "9:21",
-            "value": "9:21"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "loop",
-        "label": "Loop",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": false,
-        "type": "integer",
-        "min": 540,
-        "max": 2520,
-        "step": 1,
-        "default": 960
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": false,
-        "type": "integer",
-        "min": 540,
-        "max": 2520,
-        "step": 1,
-        "default": 540
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   "krea-video-runway-gen-4-video": {
     "id": "krea-video-runway-gen-4-video",
     "displayName": "Runway Gen-4 Video (Krea)",
@@ -45326,222 +44421,6 @@
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  "krea-enhance-topaz-starlight-precise": {
-    "id": "krea-enhance-topaz-starlight-precise",
-    "displayName": "Topaz Starlight Precise (Krea)",
-    "category": "transform",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/enhance/topaz/starlight-precise",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "video_url",
-        "label": "Video URL",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "target_width",
-        "label": "Target width",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 8000,
-        "step": 0.01
-      },
-      {
-        "key": "target_height",
-        "label": "Target height",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 8000,
-        "step": 0.01
-      },
-      {
-        "key": "crop_to_fit",
-        "label": "Crop to fit",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "video_url",
-        "label": "Video URL",
-        "required": true,
-        "type": "string"
-      },
-      {
-        "key": "frame_interpolation",
-        "label": "Frame interpolation",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "frame_interpolation_fps",
-        "label": "Frame interpolation FPS",
-        "required": false,
-        "type": "integer",
-        "min": 15,
-        "max": 240,
-        "step": 1,
-        "default": 60
-      },
-      {
-        "key": "frame_interpolation_model",
-        "label": "Frame interpolation model",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "apo-8",
-            "value": "apo-8"
-          },
-          {
-            "label": "apf-2",
-            "value": "apf-2"
-          },
-          {
-            "label": "chr-2",
-            "value": "chr-2"
-          },
-          {
-            "label": "chf-3",
-            "value": "chf-3"
-          }
-        ],
-        "default": "apo-8"
-      },
-      {
-        "key": "frame_interpolation_slowmo",
-        "label": "Frame interpolation slowmo",
-        "required": false,
-        "type": "integer",
-        "min": 1,
-        "max": 16,
-        "step": 1,
-        "default": 1
-      },
-      {
-        "key": "frame_interpolation_fix_duplicate_frames",
-        "label": "Frame interpolation fix duplicate frames",
-        "required": false,
-        "type": "boolean",
-        "default": true
-      },
-      {
-        "key": "frame_interpolation_duplicate_sensitivity",
-        "label": "Frame interpolation duplicate sensitivity",
-        "required": false,
-        "type": "float",
-        "min": 0.001,
-        "max": 0.1,
-        "step": 0.01,
-        "default": 0.01
-      },
-      {
-        "key": "video_output_preset",
-        "label": "Video output preset",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "h264-high",
-            "value": "h264-high"
-          },
-          {
-            "label": "h265-main",
-            "value": "h265-main"
-          },
-          {
-            "label": "h265-main10",
-            "value": "h265-main10"
-          },
-          {
-            "label": "prores-422-proxy",
-            "value": "prores-422-proxy"
-          },
-          {
-            "label": "prores-422-lt",
-            "value": "prores-422-lt"
-          },
-          {
-            "label": "prores-422-std",
-            "value": "prores-422-std"
-          },
-          {
-            "label": "prores-422-hq",
-            "value": "prores-422-hq"
-          },
-          {
-            "label": "av1-8-bit",
-            "value": "av1-8-bit"
-          },
-          {
-            "label": "av1-10-bit",
-            "value": "av1-10-bit"
-          },
-          {
-            "label": "vp9-good",
-            "value": "vp9-good"
-          },
-          {
-            "label": "vp9-best",
-            "value": "vp9-best"
-          }
-        ],
-        "default": "h265-main"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   "krea-enhance-topaz-starlight-precise-25": {
     "id": "krea-enhance-topaz-starlight-precise-25",
     "displayName": "Topaz Starlight Precise 2.5 (Krea)",
@@ -45626,239 +44505,6 @@
         "required": false,
         "type": "boolean",
         "default": false
-      },
-      {
-        "key": "video_url",
-        "label": "Video URL",
-        "required": true,
-        "type": "string"
-      },
-      {
-        "key": "frame_interpolation",
-        "label": "Frame interpolation",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "frame_interpolation_fps",
-        "label": "Frame interpolation FPS",
-        "required": false,
-        "type": "integer",
-        "min": 15,
-        "max": 240,
-        "step": 1,
-        "default": 60
-      },
-      {
-        "key": "frame_interpolation_model",
-        "label": "Frame interpolation model",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "apo-8",
-            "value": "apo-8"
-          },
-          {
-            "label": "apf-2",
-            "value": "apf-2"
-          },
-          {
-            "label": "chr-2",
-            "value": "chr-2"
-          },
-          {
-            "label": "chf-3",
-            "value": "chf-3"
-          }
-        ],
-        "default": "apo-8"
-      },
-      {
-        "key": "frame_interpolation_slowmo",
-        "label": "Frame interpolation slowmo",
-        "required": false,
-        "type": "integer",
-        "min": 1,
-        "max": 16,
-        "step": 1,
-        "default": 1
-      },
-      {
-        "key": "frame_interpolation_fix_duplicate_frames",
-        "label": "Frame interpolation fix duplicate frames",
-        "required": false,
-        "type": "boolean",
-        "default": true
-      },
-      {
-        "key": "frame_interpolation_duplicate_sensitivity",
-        "label": "Frame interpolation duplicate sensitivity",
-        "required": false,
-        "type": "float",
-        "min": 0.001,
-        "max": 0.1,
-        "step": 0.01,
-        "default": 0.01
-      },
-      {
-        "key": "video_output_preset",
-        "label": "Video output preset",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "h264-high",
-            "value": "h264-high"
-          },
-          {
-            "label": "h265-main",
-            "value": "h265-main"
-          },
-          {
-            "label": "h265-main10",
-            "value": "h265-main10"
-          },
-          {
-            "label": "prores-422-proxy",
-            "value": "prores-422-proxy"
-          },
-          {
-            "label": "prores-422-lt",
-            "value": "prores-422-lt"
-          },
-          {
-            "label": "prores-422-std",
-            "value": "prores-422-std"
-          },
-          {
-            "label": "prores-422-hq",
-            "value": "prores-422-hq"
-          },
-          {
-            "label": "av1-8-bit",
-            "value": "av1-8-bit"
-          },
-          {
-            "label": "av1-10-bit",
-            "value": "av1-10-bit"
-          },
-          {
-            "label": "vp9-good",
-            "value": "vp9-good"
-          },
-          {
-            "label": "vp9-best",
-            "value": "vp9-best"
-          }
-        ],
-        "default": "h265-main"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  "krea-enhance-topaz-astra": {
-    "id": "krea-enhance-topaz-astra",
-    "displayName": "Topaz Astra (Krea)",
-    "category": "transform",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/enhance/topaz/astra",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "video_url",
-        "label": "Video URL",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "target_width",
-        "label": "Target width",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 8000,
-        "step": 0.01
-      },
-      {
-        "key": "target_height",
-        "label": "Target height",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 8000,
-        "step": 0.01
-      },
-      {
-        "key": "crop_to_fit",
-        "label": "Crop to fit",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "creativity",
-        "label": "Creativity",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          }
-        ],
-        "default": "low"
       },
       {
         "key": "video_url",
@@ -47136,122 +45782,6 @@
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  "krea-3d-tencent-hunyuan3d-2-1": {
-    "id": "krea-3d-tencent-hunyuan3d-2-1",
-    "displayName": "Hunyuan3D-2.1 (Krea)",
-    "category": "3d-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/3d/tencent/hunyuan3d-2.1",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image_urls",
-        "label": "Image URLs",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "mesh",
-        "label": "Mesh",
-        "dataType": "Mesh",
-        "required": true
-      },
-      {
-        "id": "meshes",
-        "label": "All meshes",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": false,
-        "type": "textarea"
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "float",
-        "step": 0.01,
-        "default": 1337
-      },
-      {
-        "key": "input_mode",
-        "label": "Input mode",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Image",
-            "value": "image"
-          },
-          {
-            "label": "Text",
-            "value": "text"
-          }
-        ],
-        "default": "image"
-      },
-      {
-        "key": "generate_texture",
-        "label": "Generate texture",
-        "required": false,
-        "type": "boolean",
-        "default": true
-      },
-      {
-        "key": "image_urls",
-        "label": "Image URLs · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
-        "default": "[]"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   "krea-3d-tripo-tripo": {
     "id": "krea-3d-tripo-tripo",
     "displayName": "Tripo (Krea)",
@@ -48047,8 +46577,9 @@
     "directParams": [],
     "directRoute": {
       "translation": "krea-meshy",
-      "model": "meshy-7"
-    }
+      "model": "meshy-7.1"
+    },
+    "capabilityNote": "Krea stops offering Meshy 7 on January 31, 2027, and runs it on Meshy 7.5 at the same price until then. With a Meshy key, this node runs Meshy 7.1."
   },
   "krea-3d-microsoft-trellis": {
     "id": "krea-3d-microsoft-trellis",

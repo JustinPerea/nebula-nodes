@@ -363,7 +363,7 @@ function chipAuthors(notes: AgentNote[]): { agent: AgentNoteAuthor; reader: Agen
   const agent = notes.find((n) => n.author.kind === 'agent')?.author
     ?? { kind: 'agent', id: 'agent', name: 'Agent', color: DEFAULT_AGENT_COLOR };
   const reader = notes.find((n) => n.author.kind === 'reader')?.author
-    ?? { kind: 'reader', id: 'argon', name: 'Gemini 4 Argon', color: READER_COLOR };
+    ?? { kind: 'reader', id: 'carbon', name: 'Gemini 4 Carbon', color: READER_COLOR };
   return { agent, reader };
 }
 

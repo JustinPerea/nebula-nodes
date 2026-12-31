@@ -9,21 +9,19 @@ recomputes every priced row from here).
 from __future__ import annotations
 
 # ModelArk model ids (model-list, video-generation-tutorial "Model ID" row,
-# 2026-10-14). seedance-1-5-pro-251215 is marked "Retiring" with "Recommended
-# replacement: dreamina-seedance-2-0-mini-260615"; BytePlus publishes no date,
-# so there is no DIRECT_RETIRES entry for it.
+# 2026-10-14). BytePlus has since deactivated seedance-1-5-pro-251215 and names
+# dreamina-seedance-2-0-mini-260615 as its replacement (read 2026-12-31).
 SEEDANCE_2_5 = "dreamina-seedance-2-5-260628"
 SEEDANCE_2_0 = "dreamina-seedance-2-0-260128"
 SEEDANCE_2_0_FAST = "dreamina-seedance-2-0-fast-260128"
 SEEDANCE_2_0_MINI = "dreamina-seedance-2-0-mini-260615"
-SEEDANCE_1_5_PRO = "seedance-1-5-pro-251215"
 SEEDANCE_1_0_PRO = "seedance-1-0-pro-250528"
 SEEDANCE_1_0_PRO_FAST = "seedance-1-0-pro-fast-251015"
 
 RATIOS = ("16:9", "4:3", "1:1", "3:4", "9:16", "21:9")
 DURATIONS: dict[str, tuple[int, int]] = {
     SEEDANCE_2_5: (4, 30), SEEDANCE_2_0: (4, 15), SEEDANCE_2_0_FAST: (4, 15), SEEDANCE_2_0_MINI: (4, 15),
-    SEEDANCE_1_5_PRO: (4, 12), SEEDANCE_1_0_PRO: (2, 12), SEEDANCE_1_0_PRO_FAST: (2, 12),
+    SEEDANCE_1_0_PRO: (2, 12), SEEDANCE_1_0_PRO_FAST: (2, 12),
 }
 # -- prices ------------------------------------------------------------------
 # docs.byteplus.com/en/docs/ModelArk/model-pricing, "Video generation models",
@@ -40,7 +38,6 @@ RATES: dict[str, dict[str, float]] = {
     SEEDANCE_1_0_PRO: {"480p": 2.5, "720p": 2.5, "1080p": 2.5},
     SEEDANCE_1_0_PRO_FAST: {"480p": 1.0, "720p": 1.0, "1080p": 1.0},
 }
-RATES_1_5_PRO = {True: 2.4, False: 1.2}  # with audio / silent
 RATE_QUOTES: dict[str, str] = {
     SEEDANCE_2_5: "dreamina-seedance-2-5-260628 | For 480p and 720p outputs: Input without video: 10.70 | For "
                   "1080p outputs: Input without video: 11.7",
@@ -48,7 +45,6 @@ RATE_QUOTES: dict[str, str] = {
                   "1080p outputs: Input without video: 7.7 | For 4K outputs: Input without video: 4.0",
     SEEDANCE_2_0_FAST: "dreamina-seedance-2-0-fast-260128 | For 480p and 720p outputs: Input without video: 5.6",
     SEEDANCE_2_0_MINI: "dreamina-seedance-2-0-mini-260615 | For 480p and 720p outputs: Input without video: 3.5",
-    SEEDANCE_1_5_PRO: "seedance-1-5-pro-251215 | Video with audio: 2.4 | Video without audio: 1.2",
     SEEDANCE_1_0_PRO: "seedance-1-0-pro-250528 | 2.5",
     SEEDANCE_1_0_PRO_FAST: "seedance-1-0-pro-fast-251015 | 1",
 }
@@ -69,7 +65,7 @@ _SIZES_2_5 = {
     "1080p": {"16:9": (1920, 1080), "4:3": (1664, 1248), "1:1": (1440, 1440), "3:4": (1248, 1664),
               "9:16": (1080, 1920), "21:9": (2206, 946)},
 }
-_SIZES_2_0 = {  # the 2.0 series and 1.5 pro
+_SIZES_2_0 = {  # the 2.0 series
     "480p": {"16:9": (864, 496), "4:3": (752, 560), "1:1": (640, 640), "3:4": (560, 752), "9:16": (496, 864),
              "21:9": (992, 432)},
     "720p": _SIZES_2_5["720p"],
@@ -93,24 +89,23 @@ def output_sizes(model: str, resolution: str) -> dict[str, tuple[int, int]]:
     return table[resolution]
 
 
-def rate(model: str, resolution: str, audio: bool = True) -> float:
-    return RATES_1_5_PRO[bool(audio)] if model == SEEDANCE_1_5_PRO else RATES[model][resolution]
+def rate(model: str, resolution: str) -> float:
+    return RATES[model][resolution]
 
 
-def per_second(model: str, resolution: str, ratio: str | None = None, audio: bool = True) -> tuple[float, float]:
+def per_second(model: str, resolution: str, ratio: str | None = None) -> tuple[float, float]:
     """USD per output second, from BytePlus's token formula (no input video):
     width x height x 24 / 1024 tokens a second, at the model's rate. With no
     ratio (adaptive) it's the range over every documented ratio's size."""
     sizes = output_sizes(model, resolution)
     pixels = [w * h for key, (w, h) in sizes.items() if ratio in (None, key)]
-    unit = FPS / 1024 * rate(model, resolution, audio) / 1e6
+    unit = FPS / 1024 * rate(model, resolution) / 1e6
     return min(pixels) * unit, max(pixels) * unit
 
 
-def video_price(model: str, resolution: str, duration: str, ratio: str | None = None,
-                audio: bool = True) -> float | list[float]:
+def video_price(model: str, resolution: str, duration: str, ratio: str | None = None) -> float | list[float]:
     """One video's price for a fal duration choice ("auto" -> the model's whole range)."""
-    low, high = per_second(model, resolution, ratio, audio)
+    low, high = per_second(model, resolution, ratio)
     shortest, longest = DURATIONS[model]
     first, last = (shortest, longest) if duration == "auto" else (int(duration), int(duration))
     bounds = [round(low * first, 6), round(high * last, 6)]

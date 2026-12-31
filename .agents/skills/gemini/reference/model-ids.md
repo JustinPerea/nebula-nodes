@@ -6,22 +6,23 @@ Sourced from https://ai.google.dev/gemini-api/docs/models (fetched 2026-04-16; i
 
 | ID | Family | Role |
 |---|---|---|
-| `gemini-4-argon` | Gemini 4 | Gemini 4 Argon, GA 2026-10-13. Hardest reasoning; no `minimal` thinking; 65,536 sync output cap; `gemini-chat` default from 2026-10-16 (added 2026-10-16) |
+| `gemini-4-carbon` | Gemini 4 | Current flagship and `gemini-chat` default; replaces `gemini-4-argon` (added 2026-12-31) |
+| `gemini-4-neon` | Gemini 4 | Current faster tier |
+| `gemini-4-hydrogen` | Gemini 4 | Current option |
+| `gemini-helium` | Gemini | Current option with minimal through xhigh thinking |
 | `gemini-3.8-flash` | Gemini 3 | Gemini 3.8 Flash; no `minimal` thinking (added 2026-10-16) |
 | `gemini-3.6-flash` | Gemini 3 | Gemini 3.6 Flash (added 2026-10-16) |
 | `gemini-3.5-flash-lite` | Gemini 3 | Gemini 3.5 Flash-Lite; lowest cost, replaces `gemini-3.1-flash-lite` (added 2026-10-16) |
-| `gemini-3.5-flash` | Gemini 3 | Deprecated 2026-10-08; Google routes it to `gemini-3.6-flash` |
 | `gemini-3.1-pro-preview` | Gemini 3 | Advanced reasoning, agentic, hardest problems |
 | `gemini-3-flash-preview` | Gemini 3 | Frontier cost/perf for everyday use |
 | `gemini-3.1-flash-lite` | Gemini 3 | High throughput, low cost; shutdown 2027-05-07 |
-| `gemini-2.5-pro` | Gemini 2.5 | Previous-gen deep reasoning |
-| `gemini-2.5-flash` | Gemini 2.5 | Previous-gen everyday |
 | `gemini-2.5-flash-lite` | Gemini 2.5 | Previous-gen budget |
 
 ## Image generation / editing
 
 | ID | Friendly name | Role |
 |---|---|---|
+| `gemini-nano-banana-3` | Nano Banana 3 | Current default; Interactions API; 1K/2K/4K/8K |
 | `gemini-nano-banana-2.1` | Nano Banana 2.1 | Interactions API; 1K/2K/4K; replaces Imagen 4 |
 | `gemini-3.1-flash-image` | Nano Banana 2 | High-volume, 512/1K/2K/4K, image-search grounding, thinking_level |
 | `gemini-3-pro-image` | Nano Banana Pro | Studio-quality, text rendering, 1K/2K/4K, reasoning |
@@ -39,7 +40,7 @@ The Gemini API preview ids above shut down on 2026-10-22, and Nebula's `veo-3` n
 
 | ID | Family | Role |
 |---|---|---|
-| `gemini-omni-1.1-flash` | Gemini Omni | Video generation and conversational video edits (Interactions API); replaced `gemini-omni-flash-preview`, which shuts down 2026-10-22 |
+| `gemini-omni-1.2-flash` | Gemini Omni | Video generation and conversational video edits (Interactions API) |
 
 ## Live / realtime
 
@@ -62,15 +63,17 @@ The Gemini API preview ids above shut down on 2026-10-22, and Nebula's `veo-3` n
 
 | ID | Role |
 |---|---|
-| `gemini-embedding-2-preview` | Multimodal embeddings — text, images, video, audio, PDFs |
+| `gemini-embedding-2` | Multimodal embeddings — text, images, video, audio, PDFs |
 | `gemini-embedding-001` | Text-only embeddings, semantic search, RAG |
 
 ## Music
 
 | ID | Role |
 |---|---|
+| `lyria-4` | Newest music model; no image references |
+| `lyria-3.5` | Supports image references |
 | `lyria-3-pro-preview` | Full-length song generation |
-| `lyria-3-clip-preview` | Short clips up to 30 seconds |
+| `lyria-3-clip-preview` | Short clips up to 30 seconds. The `lyria-3` node's default, because the newer models cost more |
 
 ## Specialist
 

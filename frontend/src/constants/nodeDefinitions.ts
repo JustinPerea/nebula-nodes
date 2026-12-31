@@ -10,7 +10,8 @@ const QC_PROVIDER_VIA: ProviderVia = {
   byValue: { jev: { anyKey: ['TYPESAFE_API_KEY'], provider: 'typesafe' } },
 };
 const QC_JEV_PARAMS: ParamDefinition[] = [
-  { key: 'model', label: 'Jev model', type: 'enum', required: false, default: 'jev-1.14.0', options: [
+  { key: 'model', label: 'Jev model', type: 'enum', required: false, default: 'jev-1.16.0', options: [
+    { label: 'Jev 1.16.0 · pinned', value: 'jev-1.16.0' },
     { label: 'Jev 1.14.0 · pinned', value: 'jev-1.14.0' },
     { label: 'Jev 1.13.0 · pinned', value: 'jev-1.13.0' },
     { label: 'jev-latest · updates itself, so check thresholds again', value: 'jev-latest' },
@@ -18,6 +19,17 @@ const QC_JEV_PARAMS: ParamDefinition[] = [
   ], visibleWhen: { mode: ['jev'] } },
   { key: 'min_confidence', label: 'Jev minimum confidence', type: 'float', required: false, default: 0.5, min: 0, max: 1, step: 0.05, visibleWhen: { mode: ['jev'] } },
 ];
+
+// Runway Image offers over 100 sizes, each for some of its models. These build the
+// options from the size, so a label can't drift from the value Runway gets.
+const RUNWAY_GEN4 = ['gen4_image', 'gen4_image_turbo'];
+const RUNWAY_GPT_IMAGE = ['gpt_image_2', 'gpt_image_2_6_flare', 'gpt_image_2_6_sunburst'];
+const RUNWAY_GEMINI = ['gemini_image3_pro', 'gemini_2.5_flash'];
+const RUNWAY_NANO_PRO = ['gemini_image3_pro'];
+const RUNWAY_SEEDREAM_LITE = ['seedream5_lite'];
+const runwaySize = (value: string, note: string, model: string[]) => ({
+  label: `${value.replace(':', ' × ')}${note && ` (${note})`}`, value, visibleWhen: { model },
+});
 
 export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
   'paper-source': {
@@ -55,9 +67,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: true,
         default: 'gpt-image-2.5-flare',
         options: [
-          { label: 'GPT Image 1 · shuts down October 23, 2026', value: 'gpt-image-1' },
-          { label: 'GPT Image 1.5 · shuts down December 1, 2026', value: 'gpt-image-1.5' },
-          { label: 'GPT Image 1 Mini · shuts down December 1, 2026', value: 'gpt-image-1-mini' },
+          { label: 'GPT Image 2.6 Flare · fastest', value: 'gpt-image-2.6-flare' },
+          { label: 'GPT Image 2.6 Sunburst · most precise edits', value: 'gpt-image-2.6-sunburst' },
           { label: 'GPT Image 2.5 Flare · fastest', value: 'gpt-image-2.5-flare' },
           { label: 'GPT Image 2.5 Sunburst · most precise edits', value: 'gpt-image-2.5-sunburst' },
         ],
@@ -73,6 +84,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: '1024 × 1024', value: '1024x1024' },
           { label: '1536 × 1024', value: '1536x1024' },
           { label: '1024 × 1536', value: '1024x1536' },
+          { label: '2048 × 2048', value: '2048x2048' },
+          { label: '2048 × 1152', value: '2048x1152' },
+          { label: '2560 × 1440', value: '2560x1440' },
+          { label: '3840 × 2160', value: '3840x2160' },
+          { label: '2160 × 3840', value: '2160x3840' },
         ],
       },
       {
@@ -86,8 +102,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: 'Low', value: 'low' },
           { label: 'Medium', value: 'medium' },
           { label: 'High', value: 'high' },
-          { label: 'Extra high', value: 'xhigh', visibleWhen: { model: ['gpt-image-2.5-flare', 'gpt-image-2.5-sunburst'] } },
-          { label: 'Max', value: 'max', visibleWhen: { model: ['gpt-image-2.5-flare', 'gpt-image-2.5-sunburst'] } },
+          { label: 'Extra high', value: 'xhigh', visibleWhen: { model: ['gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'] } },
+          { label: 'Max', value: 'max', visibleWhen: { model: ['gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'] } },
         ],
       },
       {
@@ -138,9 +154,12 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: true,
-        default: 'claude-opus-5-5',
+        default: 'claude-opus-5-6',
         options: [
-          { label: 'Claude Fable 5.1 · flagship', value: 'claude-fable-5-1' },
+          { label: 'Claude Opus 5.6', value: 'claude-opus-5-6' },
+          { label: 'Claude Sonnet 5.6', value: 'claude-sonnet-5-6' },
+          { label: 'Claude Fable 5.2 · flagship', value: 'claude-fable-5-2' },
+          { label: 'Claude Fable 5.1', value: 'claude-fable-5-1' },
           { label: 'Claude Opus 5.5', value: 'claude-opus-5-5' },
           { label: 'Claude Sonnet 5.5', value: 'claude-sonnet-5-5' },
           { label: 'Claude Haiku 5.5', value: 'claude-haiku-5-5' },
@@ -161,7 +180,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         // when Extended Thinking is on; thinking counts toward max_tokens. Anthropic
         // says to start around 64K at high effort and above; 128K is every listed
         // model's synchronous output cap except Haiku 4.5 (64K). `default` is the
-        // default model's (Opus 5.5); Fable 5 and Haiku 4.5 keep 4096.
+        // default model's (Opus 5.6); Fable 5 and Haiku 4.5 keep 4096.
         default: 64000,
         defaultBy: { model: { 'claude-fable-5': 4096, 'claude-haiku-4-5-20251001': 4096 } },
         min: 1,
@@ -239,15 +258,15 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'medium',
         // Sent as output_config.effort, with no thinking budget. Default leaves
-        // each model at its own default effort (medium on Opus 5.5 and Haiku 5.5,
-        // high on the others). Opus 4.6 / Sonnet 4.6 have no X-High.
-        visibleWhen: { model: ['claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-4-8', 'claude-sonnet-4-6', 'claude-opus-4-7', 'claude-opus-4-6'] },
+        // each model at its own default effort (medium on Opus 5.6, Sonnet 5.6, Opus 5.5
+        // and Haiku 5.5, high on the others). Opus 4.6 / Sonnet 4.6 have no X-High.
+        visibleWhen: { model: ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-4-8', 'claude-sonnet-4-6', 'claude-opus-4-7', 'claude-opus-4-6'] },
         options: [
           { label: 'Default', value: '' },
           { label: 'Low', value: 'low' },
           { label: 'Medium', value: 'medium' },
           { label: 'High', value: 'high' },
-          { label: 'Extra high', value: 'xhigh', visibleWhen: { model: ['claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-4-8', 'claude-opus-4-7'] } },
+          { label: 'Extra high', value: 'xhigh', visibleWhen: { model: ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-4-8', 'claude-opus-4-7'] } },
           { label: 'Max', value: 'max' },
         ],
       },
@@ -259,6 +278,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: false,
       },
     ],
+    capabilityNote: 'Claude Opus 5.6 and Fable 5.2 need an Anthropic account that keeps data for at least 30 days.',
   },
 
   'runway-video': {
@@ -293,6 +313,12 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: 'Veo 3.1 Fast', value: 'veo3.1_fast' },
           { label: 'Seedance 2.0 Mini', value: 'seedance2_mini' },
           { label: 'Seedance 2.5', value: 'seedance2_5' },
+          { label: 'Seedance 2.6', value: 'seedance2_6' },
+          { label: 'Kling 3.0 Pro', value: 'kling3.0_pro' },
+          { label: 'Kling 3.0 Standard', value: 'kling3.0_standard' },
+          { label: 'Kling O3 Pro', value: 'klingO3_pro' },
+          { label: 'Kling O3 Standard', value: 'klingO3_standard' },
+          { label: 'Muse Video 2 · text to video', value: 'muse_video_2' },
         ],
       },
       {
@@ -303,34 +329,34 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: 5,
         options: [
           { label: '2 s', value: 2, visibleWhen: { model: ['gen4.5', 'gen4_turbo'] } },
-          { label: '3 s', value: 3, visibleWhen: { model: ['gen4.5', 'happyhorse_1_0', 'gen4_turbo'] } },
+          { label: '3 s', value: 3, visibleWhen: { model: ['gen4.5', 'happyhorse_1_0', 'gen4_turbo', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard'] } },
           { label: '4 s', value: 4 },
-          { label: '5 s', value: 5, visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5'] } },
+          { label: '5 s', value: 5, visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard', 'muse_video_2'] } },
           { label: '6 s', value: 6 },
-          { label: '7 s', value: 7, visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5'] } },
+          { label: '7 s', value: 7, visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard', 'muse_video_2'] } },
           { label: '8 s', value: 8 },
-          { label: '9 s', value: 9, visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '10 s', value: 10, visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '11 s', value: 11, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '12 s', value: 12, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '13 s', value: 13, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '14 s', value: 14, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '15 s', value: 15, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '16 s', value: 16, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '17 s', value: 17, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '18 s', value: 18, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '19 s', value: 19, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '20 s', value: 20, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '21 s', value: 21, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '22 s', value: 22, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '23 s', value: 23, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '24 s', value: 24, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '25 s', value: 25, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '26 s', value: 26, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '27 s', value: 27, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '28 s', value: 28, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '29 s', value: 29, visibleWhen: { model: ['seedance2_5'] } },
-          { label: '30 s', value: 30, visibleWhen: { model: ['seedance2_5'] } },
+          { label: '9 s', value: 9, visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard', 'muse_video_2'] } },
+          { label: '10 s', value: 10, visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard', 'muse_video_2'] } },
+          { label: '11 s', value: 11, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard', 'muse_video_2'] } },
+          { label: '12 s', value: 12, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard', 'muse_video_2'] } },
+          { label: '13 s', value: 13, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard', 'muse_video_2'] } },
+          { label: '14 s', value: 14, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard', 'muse_video_2'] } },
+          { label: '15 s', value: 15, visibleWhen: { model: ['seedance2', 'seedance2_fast', 'happyhorse_1_0', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard', 'muse_video_2'] } },
+          { label: '16 s', value: 16, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '17 s', value: 17, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '18 s', value: 18, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '19 s', value: 19, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '20 s', value: 20, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '21 s', value: 21, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '22 s', value: 22, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '23 s', value: 23, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '24 s', value: 24, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '25 s', value: 25, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '26 s', value: 26, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '27 s', value: 27, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '28 s', value: 28, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '29 s', value: 29, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
+          { label: '30 s', value: 30, visibleWhen: { model: ['seedance2_5', 'seedance2_6', 'muse_video_2'] } },
           { label: 'Auto', value: 'auto', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5'] } },
         ],
       },
@@ -340,18 +366,19 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'enum',
         required: false,
         default: '1280:720',
+        defaultBy: { model: { 'kling3.0_pro': '1920:1080', klingO3_pro: '1920:1080' } },
         options: [
-          { label: '1280 × 720 (16:9)', value: '1280:720' },
-          { label: '720 × 1280 (9:16)', value: '720:1280' },
+          { label: '1280 × 720 (16:9)', value: '1280:720', visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'veo3.1', 'veo3.1_fast', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_standard', 'klingO3_standard', 'muse_video_2'] } },
+          { label: '720 × 1280 (9:16)', value: '720:1280', visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'veo3.1', 'veo3.1_fast', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_standard', 'klingO3_standard', 'muse_video_2'] } },
           { label: '1104 × 832 (4:3)', value: '1104:832', visibleWhen: { model: ['gen4.5', 'gen4_turbo'] } },
           { label: '832 × 1104 (3:4)', value: '832:1104', visibleWhen: { model: ['gen4.5', 'gen4_turbo'] } },
-          { label: '960 × 960 (1:1)', value: '960:960', visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5'] } },
+          { label: '960 × 960 (1:1)', value: '960:960', visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'happyhorse_1_0', 'gen4_turbo', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_standard', 'klingO3_standard'] } },
           { label: '1584 × 672 (21:9)', value: '1584:672', visibleWhen: { model: ['gen4.5', 'gen4_turbo'] } },
-          { label: '1080 × 1920 (9:16)', value: '1080:1920', visibleWhen: { model: ['seedance2', 'happyhorse_1_0', 'veo3.1', 'veo3.1_fast', 'seedance2_5'] } },
-          { label: '1920 × 1080 (16:9)', value: '1920:1080', visibleWhen: { model: ['seedance2', 'happyhorse_1_0', 'veo3.1', 'veo3.1_fast', 'seedance2_5'] } },
+          { label: '1080 × 1920 (9:16)', value: '1080:1920', visibleWhen: { model: ['seedance2', 'happyhorse_1_0', 'veo3.1', 'veo3.1_fast', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'klingO3_pro'] } },
+          { label: '1920 × 1080 (16:9)', value: '1920:1080', visibleWhen: { model: ['seedance2', 'happyhorse_1_0', 'veo3.1', 'veo3.1_fast', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'klingO3_pro'] } },
           { label: '1108 × 832 (4:3)', value: '1108:832', visibleWhen: { model: ['happyhorse_1_0'] } },
           { label: '832 × 1108 (3:4)', value: '832:1108', visibleWhen: { model: ['happyhorse_1_0'] } },
-          { label: '1440 × 1440 (1:1)', value: '1440:1440', visibleWhen: { model: ['seedance2', 'happyhorse_1_0', 'seedance2_5'] } },
+          { label: '1440 × 1440 (1:1)', value: '1440:1440', visibleWhen: { model: ['seedance2', 'happyhorse_1_0', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'klingO3_pro'] } },
           { label: '1662 × 1248 (4:3)', value: '1662:1248', visibleWhen: { model: ['happyhorse_1_0'] } },
           { label: '1248 × 1662 (3:4)', value: '1248:1662', visibleWhen: { model: ['happyhorse_1_0'] } },
           { label: '992 × 432 (21:9)', value: '992:432', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5'] } },
@@ -360,20 +387,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: '640 × 640 (1:1)', value: '640:640', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5'] } },
           { label: '560 × 752 (3:4)', value: '560:752', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5'] } },
           { label: '496 × 864 (9:16)', value: '496:864', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini'] } },
-          { label: '1470 × 630 (21:9)', value: '1470:630', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '1112 × 834 (4:3)', value: '1112:834', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '834 × 1112 (3:4)', value: '834:1112', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5'] } },
-          { label: '2206 × 946 (21:9)', value: '2206:946', visibleWhen: { model: ['seedance2', 'seedance2_5'] } },
-          { label: '1664 × 1248 (4:3)', value: '1664:1248', visibleWhen: { model: ['seedance2', 'seedance2_5'] } },
-          { label: '1248 × 1664 (3:4)', value: '1248:1664', visibleWhen: { model: ['seedance2', 'seedance2_5'] } },
-          { label: '3840 × 1646 (21:9)', value: '3840:1646', visibleWhen: { model: ['seedance2'] } },
-          { label: '3840 × 2160 (16:9)', value: '3840:2160', visibleWhen: { model: ['seedance2'] } },
-          { label: '3840 × 2880 (4:3)', value: '3840:2880', visibleWhen: { model: ['seedance2'] } },
-          { label: '3840 × 3840 (1:1)', value: '3840:3840', visibleWhen: { model: ['seedance2'] } },
-          { label: '2880 × 3840 (3:4)', value: '2880:3840', visibleWhen: { model: ['seedance2'] } },
-          { label: '2160 × 3840 (9:16)', value: '2160:3840', visibleWhen: { model: ['seedance2'] } },
+          { label: '1470 × 630 (21:9)', value: '1470:630', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5', 'seedance2_6'] } },
+          { label: '1112 × 834 (4:3)', value: '1112:834', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5', 'seedance2_6'] } },
+          { label: '834 × 1112 (3:4)', value: '834:1112', visibleWhen: { model: ['seedance2', 'seedance2_fast', 'seedance2_mini', 'seedance2_5', 'seedance2_6'] } },
+          { label: '2206 × 946 (21:9)', value: '2206:946', visibleWhen: { model: ['seedance2', 'seedance2_5', 'seedance2_6'] } },
+          { label: '1664 × 1248 (4:3)', value: '1664:1248', visibleWhen: { model: ['seedance2', 'seedance2_5', 'seedance2_6'] } },
+          { label: '1248 × 1664 (3:4)', value: '1248:1664', visibleWhen: { model: ['seedance2', 'seedance2_5', 'seedance2_6'] } },
+          { label: '3840 × 1646 (21:9)', value: '3840:1646', visibleWhen: { model: ['seedance2', 'seedance2_6'] } },
+          { label: '3840 × 2160 (16:9)', value: '3840:2160', visibleWhen: { model: ['seedance2', 'seedance2_6'] } },
+          { label: '3840 × 2880 (4:3)', value: '3840:2880', visibleWhen: { model: ['seedance2', 'seedance2_6'] } },
+          { label: '3840 × 3840 (1:1)', value: '3840:3840', visibleWhen: { model: ['seedance2', 'seedance2_6'] } },
+          { label: '2880 × 3840 (3:4)', value: '2880:3840', visibleWhen: { model: ['seedance2', 'seedance2_6'] } },
+          { label: '2160 × 3840 (9:16)', value: '2160:3840', visibleWhen: { model: ['seedance2', 'seedance2_6'] } },
           { label: '854 × 480 (16:9)', value: '854:480', visibleWhen: { model: ['seedance2_5'] } },
           { label: '480 × 854 (9:16)', value: '480:854', visibleWhen: { model: ['seedance2_5'] } },
+          { label: '1680 × 720', value: '1680:720', visibleWhen: { model: ['muse_video_2'] } },
+          { label: '960 × 720', value: '960:720', visibleWhen: { model: ['muse_video_2'] } },
+          { label: '720 × 720', value: '720:720', visibleWhen: { model: ['muse_video_2'] } },
+          { label: '720 × 960', value: '720:960', visibleWhen: { model: ['muse_video_2'] } },
         ],
       },
       {
@@ -384,7 +415,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         placeholder: 'Random',
         min: 0,
         max: 4294967295,
-        visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'gen4_turbo', 'veo3.1', 'veo3.1_fast', 'seedance2_mini', 'seedance2_5'] },
+        visibleWhen: { model: ['gen4.5', 'seedance2', 'seedance2_fast', 'gen4_turbo', 'veo3.1', 'veo3.1_fast', 'seedance2_mini', 'seedance2_5', 'seedance2_6'] },
       },
       {
         key: 'resolution',
@@ -404,7 +435,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'boolean',
         required: false,
         default: true,
-        visibleWhen: { model: ['seedance2', 'seedance2_fast', 'veo3.1', 'veo3.1_fast', 'seedance2_mini', 'seedance2_5'] },
+        visibleWhen: { model: ['seedance2', 'seedance2_fast', 'veo3.1', 'veo3.1_fast', 'seedance2_mini', 'seedance2_5', 'seedance2_6', 'kling3.0_pro', 'kling3.0_standard', 'klingO3_pro', 'klingO3_standard'] },
       },
     ],
   },
@@ -474,10 +505,18 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: 'Gen-4 Image', value: 'gen4_image' },
           { label: 'Gen-4 Image Turbo', value: 'gen4_image_turbo' },
           { label: 'Nano Banana Pro · Gemini 3', value: 'gemini_image3_pro' },
+          { label: 'Nano Banana 3', value: 'nano_banana_3' },
+          { label: 'GPT Image 2.6 Flare', value: 'gpt_image_2_6_flare' },
+          { label: 'GPT Image 2.6 Sunburst', value: 'gpt_image_2_6_sunburst' },
           { label: 'GPT Image 2', value: 'gpt_image_2' },
           { label: 'Gemini 2.5 Flash', value: 'gemini_2.5_flash' },
           { label: 'Seedream 5.0 Pro', value: 'seedream5_pro' },
           { label: 'Seedream 5.0 Lite', value: 'seedream5_lite' },
+          { label: 'Seedream 5.5', value: 'seedream5.5' },
+          { label: 'Seedream 5 Flash', value: 'seedream5_flash' },
+          { label: 'Krea Image 3', value: 'krea_image_3' },
+          { label: 'Muse Image 2', value: 'muse_image_2' },
+          { label: 'MiniMax H3 Image', value: 'minimax_h3_image' },
         ],
       },
       {
@@ -486,108 +525,177 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'enum',
         required: false,
         default: '1360:768',
+        defaultBy: {
+          model: {
+            nano_banana_3: '1024:1024',
+            gpt_image_2_6_flare: 'auto',
+            gpt_image_2_6_sunburst: 'auto',
+            'seedream5.5': '1024:1024',
+            seedream5_flash: '1024:1024',
+            krea_image_3: '2048:2048',
+            muse_image_2: '1600:1600',
+            minimax_h3_image: '1024:1024',
+          },
+        },
         options: [
-          { label: '1360 × 768 (16:9)', value: '1360:768', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '720 × 1280 (9:16)', value: '720:1280', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '1024 × 1024 (1:1)', value: '1024:1024', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo', 'gemini_image3_pro', 'gemini_2.5_flash', 'seedream5_pro'] } },
-          { label: '1080 × 1080', value: '1080:1080', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '1168 × 880', value: '1168:880', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '1440 × 1080', value: '1440:1080', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '1080 × 1440', value: '1080:1440', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '1920 × 1080', value: '1920:1080', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '1080 × 1920', value: '1080:1920', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '1808 × 768', value: '1808:768', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '2112 × 912', value: '2112:912', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '1280 × 720 (16:9)', value: '1280:720', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '720 × 720 (1:1)', value: '720:720', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '960 × 720 (4:3)', value: '960:720', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '720 × 960 (3:4)', value: '720:960', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '1680 × 720 (21:9)', value: '1680:720', visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] } },
-          { label: '2048 × 880 (21:9)', value: '2048:880', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1920 × 1088 (16:9)', value: '1920:1088', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1920 × 1280 (3:2)', value: '1920:1280', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1920 × 1440 (4:3)', value: '1920:1440', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1920 × 1536 (5:4)', value: '1920:1536', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1920 × 1920 (1:1)', value: '1920:1920', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1536 × 1920 (4:5)', value: '1536:1920', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1440 × 1920 (3:4)', value: '1440:1920', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1280 × 1920 (2:3)', value: '1280:1920', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1088 × 1920 (9:16)', value: '1088:1920', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2912 × 1248 (21:9)', value: '2912:1248', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2560 × 1440 (16:9)', value: '2560:1440', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2560 × 1712 (3:2)', value: '2560:1712', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2560 × 1920 (4:3)', value: '2560:1920', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2560 × 2048 (5:4)', value: '2560:2048', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2560 × 2560 (1:1)', value: '2560:2560', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2048 × 2560 (4:5)', value: '2048:2560', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1920 × 2560 (3:4)', value: '1920:2560', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1712 × 2560 (2:3)', value: '1712:2560', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1440 × 2560 (9:16)', value: '1440:2560', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '3840 × 1648 (21:9)', value: '3840:1648', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '3840 × 2160 (16:9)', value: '3840:2160', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '3504 × 2336 (3:2)', value: '3504:2336', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '3264 × 2448 (4:3)', value: '3264:2448', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '3200 × 2560 (5:4)', value: '3200:2560', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2880 × 2880 (1:1)', value: '2880:2880', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2560 × 3200 (4:5)', value: '2560:3200', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2448 × 3264 (3:4)', value: '2448:3264', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2336 × 3504 (2:3)', value: '2336:3504', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '2160 × 3840 (9:16)', value: '2160:3840', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: 'Auto · model picks', value: 'auto', visibleWhen: { model: ['gpt_image_2'] } },
-          { label: '1344 × 768 (16:9)', value: '1344:768', visibleWhen: { model: ['gemini_image3_pro', 'gemini_2.5_flash'] } },
-          { label: '768 × 1344 (9:16)', value: '768:1344', visibleWhen: { model: ['gemini_image3_pro', 'gemini_2.5_flash'] } },
-          { label: '1184 × 864 (4:3)', value: '1184:864', visibleWhen: { model: ['gemini_image3_pro', 'gemini_2.5_flash'] } },
-          { label: '864 × 1184 (3:4)', value: '864:1184', visibleWhen: { model: ['gemini_image3_pro', 'gemini_2.5_flash'] } },
-          { label: '1536 × 672 (21:9)', value: '1536:672', visibleWhen: { model: ['gemini_image3_pro', 'gemini_2.5_flash'] } },
-          { label: '832 × 1248 (2:3)', value: '832:1248', visibleWhen: { model: ['gemini_image3_pro', 'gemini_2.5_flash'] } },
-          { label: '1248 × 832 (3:2)', value: '1248:832', visibleWhen: { model: ['gemini_image3_pro', 'gemini_2.5_flash'] } },
-          { label: '896 × 1152 (4:5)', value: '896:1152', visibleWhen: { model: ['gemini_image3_pro', 'gemini_2.5_flash'] } },
-          { label: '1152 × 896 (5:4)', value: '1152:896', visibleWhen: { model: ['gemini_image3_pro', 'gemini_2.5_flash'] } },
-          { label: '2048 × 2048 (1:1)', value: '2048:2048', visibleWhen: { model: ['gemini_image3_pro', 'seedream5_pro', 'seedream5_lite'] } },
-          { label: '1696 × 2528 (2:3)', value: '1696:2528', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '2528 × 1696 (3:2)', value: '2528:1696', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '1792 × 2400 (3:4)', value: '1792:2400', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '2400 × 1792 (4:3)', value: '2400:1792', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '1856 × 2304 (4:5)', value: '1856:2304', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '2304 × 1856 (5:4)', value: '2304:1856', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '1536 × 2752 (9:16)', value: '1536:2752', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '2752 × 1536 (16:9)', value: '2752:1536', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '3168 × 1344 (21:9)', value: '3168:1344', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '4096 × 4096 (1:1)', value: '4096:4096', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '3392 × 5056 (2:3)', value: '3392:5056', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '5056 × 3392 (3:2)', value: '5056:3392', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '3584 × 4800 (3:4)', value: '3584:4800', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '4800 × 3584 (4:3)', value: '4800:3584', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '3712 × 4608 (4:5)', value: '3712:4608', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '4608 × 3712 (5:4)', value: '4608:3712', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '3072 × 5504 (9:16)', value: '3072:5504', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '5504 × 3072 (16:9)', value: '5504:3072', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '6336 × 2688 (21:9)', value: '6336:2688', visibleWhen: { model: ['gemini_image3_pro'] } },
-          { label: '1184 × 896 (4:3)', value: '1184:896', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: '896 × 1184 (3:4)', value: '896:1184', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: '1376 × 768 (16:9)', value: '1376:768', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: '768 × 1376 (9:16)', value: '768:1376', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: '1296 × 864 (3:2)', value: '1296:864', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: '864 × 1296 (2:3)', value: '864:1296', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: '2304 × 1728 (4:3)', value: '2304:1728', visibleWhen: { model: ['seedream5_pro', 'seedream5_lite'] } },
-          { label: '1728 × 2304 (3:4)', value: '1728:2304', visibleWhen: { model: ['seedream5_pro', 'seedream5_lite'] } },
-          { label: '2720 × 1530 (16:9)', value: '2720:1530', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: '1530 × 2720 (9:16)', value: '1530:2720', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: '2496 × 1664 (3:2)', value: '2496:1664', visibleWhen: { model: ['seedream5_pro', 'seedream5_lite'] } },
-          { label: '1664 × 2496 (2:3)', value: '1664:2496', visibleWhen: { model: ['seedream5_pro', 'seedream5_lite'] } },
-          { label: 'Auto 1K', value: 'auto_1k', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: 'Auto 2K', value: 'auto_2k', visibleWhen: { model: ['seedream5_pro'] } },
-          { label: '2848 × 1600 (16:9)', value: '2848:1600', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '1600 × 2848 (9:16)', value: '1600:2848', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '3136 × 1344 (21:9)', value: '3136:1344', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '3072 × 3072 (1:1)', value: '3072:3072', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '3456 × 2592 (4:3)', value: '3456:2592', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '2592 × 3456 (3:4)', value: '2592:3456', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '4096 × 2304 (16:9)', value: '4096:2304', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '2304 × 4096 (9:16)', value: '2304:4096', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '3744 × 2496 (3:2)', value: '3744:2496', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '2496 × 3744 (2:3)', value: '2496:3744', visibleWhen: { model: ['seedream5_lite'] } },
-          { label: '4704 × 2016 (21:9)', value: '4704:2016', visibleWhen: { model: ['seedream5_lite'] } },
+          runwaySize('1360:768', '16:9', RUNWAY_GEN4),
+          runwaySize('720:1280', '9:16', RUNWAY_GEN4),
+          runwaySize('1024:1024', '1:1', ['gen4_image', 'gen4_image_turbo', 'gemini_image3_pro', 'gemini_2.5_flash', 'seedream5_pro', 'nano_banana_3', 'seedream5.5', 'seedream5_flash', 'minimax_h3_image']),
+          runwaySize('1080:1080', '', RUNWAY_GEN4),
+          runwaySize('1168:880', '', RUNWAY_GEN4),
+          runwaySize('1440:1080', '', RUNWAY_GEN4),
+          runwaySize('1080:1440', '', RUNWAY_GEN4),
+          runwaySize('1920:1080', '', RUNWAY_GEN4),
+          runwaySize('1080:1920', '', RUNWAY_GEN4),
+          runwaySize('1808:768', '', RUNWAY_GEN4),
+          runwaySize('2112:912', '', RUNWAY_GEN4),
+          runwaySize('1280:720', '16:9', RUNWAY_GEN4),
+          runwaySize('720:720', '1:1', RUNWAY_GEN4),
+          runwaySize('960:720', '4:3', RUNWAY_GEN4),
+          runwaySize('720:960', '3:4', RUNWAY_GEN4),
+          runwaySize('1680:720', '21:9', RUNWAY_GEN4),
+          runwaySize('2048:880', '21:9', RUNWAY_GPT_IMAGE),
+          runwaySize('1920:1088', '16:9', RUNWAY_GPT_IMAGE),
+          runwaySize('1920:1280', '3:2', [...RUNWAY_GPT_IMAGE, 'muse_image_2']),
+          runwaySize('1920:1440', '4:3', RUNWAY_GPT_IMAGE),
+          runwaySize('1920:1536', '5:4', RUNWAY_GPT_IMAGE),
+          runwaySize('1920:1920', '1:1', RUNWAY_GPT_IMAGE),
+          runwaySize('1536:1920', '4:5', RUNWAY_GPT_IMAGE),
+          runwaySize('1440:1920', '3:4', RUNWAY_GPT_IMAGE),
+          runwaySize('1280:1920', '2:3', [...RUNWAY_GPT_IMAGE, 'muse_image_2']),
+          runwaySize('1088:1920', '9:16', RUNWAY_GPT_IMAGE),
+          runwaySize('2912:1248', '21:9', RUNWAY_GPT_IMAGE),
+          runwaySize('2560:1440', '16:9', RUNWAY_GPT_IMAGE),
+          runwaySize('2560:1712', '3:2', RUNWAY_GPT_IMAGE),
+          runwaySize('2560:1920', '4:3', RUNWAY_GPT_IMAGE),
+          runwaySize('2560:2048', '5:4', RUNWAY_GPT_IMAGE),
+          runwaySize('2560:2560', '1:1', RUNWAY_GPT_IMAGE),
+          runwaySize('2048:2560', '4:5', RUNWAY_GPT_IMAGE),
+          runwaySize('1920:2560', '3:4', RUNWAY_GPT_IMAGE),
+          runwaySize('1712:2560', '2:3', RUNWAY_GPT_IMAGE),
+          runwaySize('1440:2560', '9:16', RUNWAY_GPT_IMAGE),
+          runwaySize('3840:1648', '21:9', RUNWAY_GPT_IMAGE),
+          runwaySize('3840:2160', '16:9', [...RUNWAY_GPT_IMAGE, 'seedream5.5']),
+          runwaySize('3504:2336', '3:2', [...RUNWAY_GPT_IMAGE, 'seedream5.5']),
+          runwaySize('3264:2448', '4:3', [...RUNWAY_GPT_IMAGE, 'seedream5.5']),
+          runwaySize('3200:2560', '5:4', RUNWAY_GPT_IMAGE),
+          runwaySize('2880:2880', '1:1', [...RUNWAY_GPT_IMAGE, 'seedream5.5']),
+          runwaySize('2560:3200', '4:5', RUNWAY_GPT_IMAGE),
+          runwaySize('2448:3264', '3:4', [...RUNWAY_GPT_IMAGE, 'seedream5.5']),
+          runwaySize('2336:3504', '2:3', [...RUNWAY_GPT_IMAGE, 'seedream5.5']),
+          runwaySize('2160:3840', '9:16', [...RUNWAY_GPT_IMAGE, 'seedream5.5']),
+          { label: 'Auto · model picks', value: 'auto', visibleWhen: { model: [...RUNWAY_GPT_IMAGE, 'krea_image_3', 'muse_image_2'] } },
+          runwaySize('1344:768', '16:9', RUNWAY_GEMINI),
+          runwaySize('768:1344', '9:16', RUNWAY_GEMINI),
+          runwaySize('1184:864', '4:3', RUNWAY_GEMINI),
+          runwaySize('864:1184', '3:4', RUNWAY_GEMINI),
+          runwaySize('1536:672', '21:9', RUNWAY_GEMINI),
+          runwaySize('832:1248', '2:3', ['gemini_image3_pro', 'gemini_2.5_flash', 'nano_banana_3', 'seedream5.5', 'seedream5_flash', 'minimax_h3_image']),
+          runwaySize('1248:832', '3:2', ['gemini_image3_pro', 'gemini_2.5_flash', 'nano_banana_3', 'seedream5.5', 'seedream5_flash', 'minimax_h3_image']),
+          runwaySize('896:1152', '4:5', RUNWAY_GEMINI),
+          runwaySize('1152:896', '5:4', RUNWAY_GEMINI),
+          runwaySize('2048:2048', '1:1', ['gemini_image3_pro', 'seedream5_pro', 'seedream5_lite', 'nano_banana_3', 'seedream5.5', 'seedream5_flash', 'krea_image_3', 'minimax_h3_image']),
+          runwaySize('1696:2528', '2:3', RUNWAY_NANO_PRO),
+          runwaySize('2528:1696', '3:2', RUNWAY_NANO_PRO),
+          runwaySize('1792:2400', '3:4', RUNWAY_NANO_PRO),
+          runwaySize('2400:1792', '4:3', RUNWAY_NANO_PRO),
+          runwaySize('1856:2304', '4:5', RUNWAY_NANO_PRO),
+          runwaySize('2304:1856', '5:4', RUNWAY_NANO_PRO),
+          runwaySize('1536:2752', '9:16', RUNWAY_NANO_PRO),
+          runwaySize('2752:1536', '16:9', RUNWAY_NANO_PRO),
+          runwaySize('3168:1344', '21:9', RUNWAY_NANO_PRO),
+          runwaySize('4096:4096', '1:1', ['gemini_image3_pro', 'nano_banana_3', 'minimax_h3_image']),
+          runwaySize('3392:5056', '2:3', RUNWAY_NANO_PRO),
+          runwaySize('5056:3392', '3:2', RUNWAY_NANO_PRO),
+          runwaySize('3584:4800', '3:4', RUNWAY_NANO_PRO),
+          runwaySize('4800:3584', '4:3', RUNWAY_NANO_PRO),
+          runwaySize('3712:4608', '4:5', RUNWAY_NANO_PRO),
+          runwaySize('4608:3712', '5:4', RUNWAY_NANO_PRO),
+          runwaySize('3072:5504', '9:16', RUNWAY_NANO_PRO),
+          runwaySize('5504:3072', '16:9', RUNWAY_NANO_PRO),
+          runwaySize('6336:2688', '21:9', RUNWAY_NANO_PRO),
+          runwaySize('1184:896', '4:3', ['seedream5_pro', 'seedream5_flash', 'minimax_h3_image']),
+          runwaySize('896:1184', '3:4', ['seedream5_pro', 'seedream5_flash', 'minimax_h3_image']),
+          runwaySize('1376:768', '16:9', ['seedream5_pro', 'seedream5_flash', 'minimax_h3_image']),
+          runwaySize('768:1376', '9:16', ['seedream5_pro', 'seedream5_flash', 'minimax_h3_image']),
+          runwaySize('1296:864', '3:2', ['seedream5_pro']),
+          runwaySize('864:1296', '2:3', ['seedream5_pro']),
+          runwaySize('2304:1728', '4:3', ['seedream5_pro', 'seedream5_lite', 'seedream5_flash']),
+          runwaySize('1728:2304', '3:4', ['seedream5_pro', 'seedream5_lite', 'seedream5_flash']),
+          runwaySize('2720:1530', '16:9', ['seedream5_pro', 'nano_banana_3']),
+          runwaySize('1530:2720', '9:16', ['seedream5_pro', 'nano_banana_3']),
+          runwaySize('2496:1664', '3:2', ['seedream5_pro', 'seedream5_lite', 'nano_banana_3', 'seedream5.5', 'seedream5_flash', 'minimax_h3_image']),
+          runwaySize('1664:2496', '2:3', ['seedream5_pro', 'seedream5_lite', 'nano_banana_3', 'seedream5.5', 'seedream5_flash', 'minimax_h3_image']),
+          { label: 'Auto 1K', value: 'auto_1k', visibleWhen: { model: ['seedream5_pro', 'seedream5.5', 'seedream5_flash', 'minimax_h3_image'] } },
+          { label: 'Auto 2K', value: 'auto_2k', visibleWhen: { model: ['seedream5_pro', 'seedream5.5', 'seedream5_flash', 'minimax_h3_image'] } },
+          runwaySize('2848:1600', '16:9', ['seedream5_lite', 'seedream5_flash']),
+          runwaySize('1600:2848', '9:16', ['seedream5_lite', 'seedream5_flash']),
+          runwaySize('3136:1344', '21:9', ['seedream5_lite', 'seedream5_flash', 'krea_image_3', 'seedream5.5']),
+          runwaySize('3072:3072', '1:1', RUNWAY_SEEDREAM_LITE),
+          runwaySize('3456:2592', '4:3', RUNWAY_SEEDREAM_LITE),
+          runwaySize('2592:3456', '3:4', RUNWAY_SEEDREAM_LITE),
+          runwaySize('4096:2304', '16:9', RUNWAY_SEEDREAM_LITE),
+          runwaySize('2304:4096', '9:16', RUNWAY_SEEDREAM_LITE),
+          runwaySize('3744:2496', '3:2', RUNWAY_SEEDREAM_LITE),
+          runwaySize('2496:3744', '2:3', RUNWAY_SEEDREAM_LITE),
+          runwaySize('4704:2016', '21:9', RUNWAY_SEEDREAM_LITE),
+          runwaySize('8192:8192', '8K', ['nano_banana_3']),
+          runwaySize('1344:756', '16:9', ['nano_banana_3']),
+          runwaySize('756:1344', '9:16', ['nano_banana_3']),
+          runwaySize('1424:800', '16:9', ['seedream5.5']),
+          runwaySize('800:1424', '9:16', ['seedream5.5']),
+          runwaySize('2736:1536', '16:9', ['krea_image_3']),
+          runwaySize('1536:2736', '9:16', ['krea_image_3']),
+          runwaySize('1600:1600', '1:1', ['muse_image_2']),
+          runwaySize('2048:1152', '16:9', ['muse_image_2', 'seedream5.5']),
+          runwaySize('1152:2048', '9:16', ['muse_image_2', 'seedream5.5']),
+          runwaySize('2720:1536', '16:9', ['minimax_h3_image']),
+          runwaySize('1536:2720', '9:16', ['minimax_h3_image']),
+          runwaySize('1493:640', '21:9', ['nano_banana_3']),
+          runwaySize('3061:1312', '21:9', ['nano_banana_3']),
+          runwaySize('3328:4992', '2:3', ['nano_banana_3']),
+          runwaySize('4992:3328', '3:2', ['nano_banana_3']),
+          runwaySize('3060:5440', '9:16', ['nano_banana_3']),
+          runwaySize('5440:3060', '16:9', ['nano_banana_3']),
+          runwaySize('6122:2624', '21:9', ['nano_banana_3']),
+          runwaySize('6656:9984', '2:3', ['nano_banana_3']),
+          runwaySize('9984:6656', '3:2', ['nano_banana_3']),
+          runwaySize('6120:10880', '9:16', ['nano_banana_3']),
+          runwaySize('10880:6120', '16:9', ['nano_banana_3']),
+          runwaySize('12244:5248', '21:9', ['nano_banana_3']),
+          runwaySize('1152:864', '4:3', ['seedream5.5']),
+          runwaySize('864:1152', '3:4', ['seedream5.5']),
+          runwaySize('1568:672', '21:9', ['seedream5.5', 'seedream5_flash', 'minimax_h3_image']),
+          runwaySize('1536:1536', '1:1', ['seedream5.5']),
+          runwaySize('1792:1344', '4:3', ['seedream5.5', 'muse_image_2']),
+          runwaySize('1344:1792', '3:4', ['seedream5.5', 'muse_image_2']),
+          runwaySize('1872:1248', '3:2', ['seedream5.5']),
+          runwaySize('1248:1872', '2:3', ['seedream5.5']),
+          runwaySize('2352:1008', '21:9', ['seedream5.5']),
+          runwaySize('2368:1776', '4:3', ['seedream5.5', 'krea_image_3']),
+          runwaySize('1776:2368', '3:4', ['seedream5.5', 'krea_image_3']),
+          runwaySize('2816:1584', '16:9', ['seedream5.5']),
+          runwaySize('1584:2816', '9:16', ['seedream5.5']),
+          runwaySize('4368:1872', '21:9', ['seedream5.5']),
+          { label: 'Auto 1.5K', value: 'auto_1.5k', visibleWhen: { model: ['seedream5.5'] } },
+          { label: 'Auto 4K', value: 'auto_4k', visibleWhen: { model: ['seedream5.5', 'minimax_h3_image'] } },
+          runwaySize('1824:2288', '4:5', ['krea_image_3']),
+          runwaySize('1680:2512', '2:3', ['krea_image_3']),
+          runwaySize('2288:1824', '5:4', ['krea_image_3']),
+          runwaySize('2512:1680', '3:2', ['krea_image_3']),
+          runwaySize('2464:1056', '21:9', ['muse_image_2']),
+          runwaySize('1760:1408', '5:4', ['muse_image_2']),
+          runwaySize('1408:1760', '4:5', ['muse_image_2']),
+          runwaySize('1056:2464', '9:21', ['muse_image_2']),
+          runwaySize('1152:928', '5:4', ['minimax_h3_image']),
+          runwaySize('928:1152', '4:5', ['minimax_h3_image']),
+          runwaySize('1440:736', '', ['minimax_h3_image']),
+          runwaySize('736:1440', '', ['minimax_h3_image']),
+          runwaySize('672:1568', '9:21', ['minimax_h3_image']),
+          runwaySize('5024:3360', '3:2', ['minimax_h3_image']),
+          runwaySize('3360:5024', '2:3', ['minimax_h3_image']),
+          runwaySize('5472:3072', '16:9', ['minimax_h3_image']),
+          runwaySize('3072:5472', '9:16', ['minimax_h3_image']),
         ],
       },
       {
@@ -598,7 +706,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         placeholder: 'Random',
         min: 0,
         max: 4294967295,
-        visibleWhen: { model: ['gen4_image', 'gen4_image_turbo'] },
+        visibleWhen: { model: ['gen4_image', 'gen4_image_turbo', 'krea_image_3'] },
       },
       {
         key: 'grounding',
@@ -986,8 +1094,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'eleven_multilingual_v2',
+        default: 'eleven_v4',
         options: [
+          { label: 'v4 · flagship', value: 'eleven_v4' },
+          { label: 'v4 Turbo', value: 'eleven_v4_turbo' },
           { label: 'v3 · highest quality', value: 'eleven_v3' },
           { label: 'Multilingual v2', value: 'eleven_multilingual_v2' },
           { label: 'Turbo v2.5 · deprecated, use Flash v2.5', value: 'eleven_turbo_v2_5' },
@@ -1210,6 +1320,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         placeholder: 'Guide the model · optional',
       },
     ],
+    capabilityNote: 'OpenAI shuts down these transcription models on February 26, 2027. Use ElevenLabs STT after that.',
   },
 
   'openai-translate': {
@@ -1259,91 +1370,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         placeholder: 'Guide the model in English',
       },
     ],
+    capabilityNote: 'OpenAI shuts down audio translation on February 26, 2027. After that, transcribe with ElevenLabs STT and translate the text with a chat node.',
   },
 
-  'openai-tts': {
-    id: 'openai-tts',
-    displayName: 'OpenAI TTS',
-    category: 'audio-gen',
-    apiProvider: 'openai',
-    apiEndpoint: '/v1/audio/speech',
-    envKeyName: 'OPENAI_API_KEY',
-    executionPattern: 'sync',
-    inputPorts: [
-      { id: 'text', label: 'Text', dataType: 'Text', required: true },
-    ],
-    outputPorts: [
-      { id: 'audio', label: 'Audio', dataType: 'Audio', required: false },
-    ],
-    params: [
-      {
-        key: 'model',
-        label: 'Model',
-        type: 'enum',
-        required: false,
-        default: 'tts-1',
-        options: [
-          { label: 'TTS-1', value: 'tts-1' },
-          { label: 'TTS-1 HD', value: 'tts-1-hd' },
-          { label: 'GPT-4o Mini TTS', value: 'gpt-4o-mini-tts' },
-        ],
-      },
-      {
-        key: 'voice',
-        label: 'Voice',
-        type: 'enum',
-        required: false,
-        default: 'alloy',
-        options: [
-          { label: 'Alloy', value: 'alloy' },
-          { label: 'Ash', value: 'ash' },
-          { label: 'Ballad', value: 'ballad' },
-          { label: 'Cedar', value: 'cedar' },
-          { label: 'Coral', value: 'coral' },
-          { label: 'Echo', value: 'echo' },
-          { label: 'Fable', value: 'fable' },
-          { label: 'Marin', value: 'marin' },
-          { label: 'Nova', value: 'nova' },
-          { label: 'Onyx', value: 'onyx' },
-          { label: 'Sage', value: 'sage' },
-          { label: 'Shimmer', value: 'shimmer' },
-          { label: 'Verse', value: 'verse' },
-        ],
-      },
-      {
-        key: 'speed',
-        label: 'Speed',
-        type: 'float',
-        required: false,
-        default: 1.0,
-        min: 0.25,
-        max: 4.0,
-        step: 0.25,
-      },
-      {
-        key: 'response_format',
-        label: 'Format',
-        type: 'enum',
-        required: false,
-        default: 'mp3',
-        options: [
-          { label: 'MP3', value: 'mp3' },
-          { label: 'WAV', value: 'wav' },
-          { label: 'FLAC', value: 'flac' },
-          { label: 'Opus', value: 'opus' },
-          { label: 'AAC', value: 'aac' },
-          { label: 'PCM', value: 'pcm' },
-        ],
-      },
-      {
-        key: 'instructions',
-        label: 'Voice instructions · gpt-4o-mini-tts only',
-        type: 'string',
-        required: false,
-        placeholder: 'Speak slowly with warmth',
-      },
-    ],
-  },
 
   'elevenlabs-sfx': {
     id: 'elevenlabs-sfx',
@@ -1360,6 +1389,17 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       { id: 'audio', label: 'Audio', dataType: 'Audio', required: false },
     ],
     params: [
+      {
+        key: 'model_id',
+        label: 'Model',
+        type: 'enum',
+        required: false,
+        default: 'eleven_text_to_sound_v3',
+        options: [
+          { label: 'Sound effects v3', value: 'eleven_text_to_sound_v3' },
+          { label: 'Sound effects v2 · shuts down March 1, 2027', value: 'eleven_text_to_sound_v2' },
+        ],
+      },
       {
         key: 'duration_seconds',
         label: 'Duration (sec)',
@@ -1401,6 +1441,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         ],
       },
     ],
+    capabilityNote: 'ElevenLabs shuts down its v2 sound effects model on March 1, 2027. Saved nodes move to v3 that day.',
   },
 
   'elevenlabs-sts': {
@@ -1431,8 +1472,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'eleven_english_sts_v2',
+        default: 'eleven_voice_changer_v2',
         options: [
+          { label: 'Voice changer v2', value: 'eleven_voice_changer_v2' },
           { label: 'English STS v2', value: 'eleven_english_sts_v2' },
           { label: 'Multilingual STS v2', value: 'eleven_multilingual_sts_v2' },
         ],
@@ -1606,9 +1648,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'scribe_v1',
+        default: 'scribe_v3',
         options: [
-          { label: 'Scribe v1', value: 'scribe_v1' },
+          { label: 'Scribe v3', value: 'scribe_v3' },
           { label: 'Scribe v2', value: 'scribe_v2' },
         ],
       },
@@ -2083,7 +2125,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     displayName: 'Style Reference',
     category: 'utility',
     apiProvider: 'google',
-    apiEndpoint: '/v1beta/models/gemini-2.5-flash:generateContent',
+    apiEndpoint: '/v1beta/models/gemini-3.5-flash-lite:generateContent',
     envKeyName: 'GOOGLE_API_KEY',
     executionPattern: 'sync',
     inputPorts: [],
@@ -2817,7 +2859,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
   },
 
   // dalle-3-generate removed 2026-06: OpenAI shut down dall-e-2/dall-e-3 on 2026-05-12.
-  // gpt-image-1 / gpt-image-1.5 / gpt-image-2 nodes are the replacements.
+  // The GPT Image nodes are the replacements.
 
   'gpt-4o-chat': {
     id: 'gpt-4o-chat',
@@ -2840,9 +2882,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: true,
-        default: 'gpt-6.1-sol',
+        default: 'gpt-6.2-sol',
         options: [
-          { label: 'GPT-6 Astra · flagship', value: 'gpt-6-astra' },
+          { label: 'GPT-6.3 Astra · flagship', value: 'gpt-6.3-astra' },
+          { label: 'GPT-6.2 Astra', value: 'gpt-6.2-astra' },
+          { label: 'GPT-6.2 Sol', value: 'gpt-6.2-sol' },
+          { label: 'GPT-6.1 Terra', value: 'gpt-6.1-terra' },
+          { label: 'GPT-6 Astra', value: 'gpt-6-astra' },
           { label: 'GPT-6.1 Sol', value: 'gpt-6.1-sol' },
           { label: 'GPT-6 Sol', value: 'gpt-6-sol' },
           { label: 'GPT-6 Luna', value: 'gpt-6-luna' },
@@ -2857,7 +2903,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: 'GPT-4o Mini · shuts down January 14, 2027', value: 'gpt-4o-mini' },
           { label: 'GPT-4.1 · shuts down January 14, 2027', value: 'gpt-4.1' },
           { label: 'GPT-4.1 Mini · shuts down January 14, 2027', value: 'gpt-4.1-mini' },
-          { label: 'GPT-4.1 nano · shuts down October 23, 2026', value: 'gpt-4.1-nano' },
         ],
       },
       {
@@ -2867,16 +2912,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'medium',
         options: [
-          // GPT-6 Astra and GPT-6.1 Sol return HTTP 400 for "none".
-          { label: 'None', value: 'none', visibleWhen: { model: ['gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano'] } },
+          // The Astra models, GPT-6.1 Sol and GPT-6.2 Sol return HTTP 400 for "none".
+          { label: 'None', value: 'none', visibleWhen: { model: ['gpt-6.1-terra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano'] } },
           { label: 'Low', value: 'low' },
           { label: 'Medium', value: 'medium' },
           { label: 'High', value: 'high' },
           { label: 'Extra high', value: 'xhigh' },
           // GPT-5.5 and older list no "max" (OpenAI's gpt-5.5 page).
-          { label: 'Max', value: 'max', visibleWhen: { model: ['gpt-6-astra', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna'] } },
+          { label: 'Max', value: 'max', visibleWhen: { model: ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna'] } },
         ],
-        visibleWhen: { model: ['gpt-6-astra', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano'] },
+        visibleWhen: { model: ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano'] },
       },
       {
         key: 'max_completion_tokens',
@@ -2888,7 +2933,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         // `default` is the GPT-6 and GPT-5.6 value (the default is GPT-6.1 Sol);
         // the older models keep 4096.
         default: 25000,
-        defaultBy: { model: { 'gpt-5.5': 4096, 'gpt-5.4': 4096, 'gpt-5.4-mini': 4096, 'gpt-5.4-nano': 4096, 'gpt-4o': 4096, 'gpt-4o-mini': 4096, 'gpt-4.1': 4096, 'gpt-4.1-mini': 4096, 'gpt-4.1-nano': 4096 } },
+        defaultBy: { model: { 'gpt-5.5': 4096, 'gpt-5.4': 4096, 'gpt-5.4-mini': 4096, 'gpt-5.4-nano': 4096, 'gpt-4o': 4096, 'gpt-4o-mini': 4096, 'gpt-4.1': 4096, 'gpt-4.1-mini': 4096 } },
         min: 1,
         max: 128000,
       },
@@ -2971,19 +3016,18 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: true,
-        default: 'gemini-4-argon',
+        default: 'gemini-4-carbon',
         options: [
-          { label: 'Gemini 4 Argon', value: 'gemini-4-argon' },
+          { label: 'Gemini 4 Carbon', value: 'gemini-4-carbon' },
+          { label: 'Gemini 4 Neon', value: 'gemini-4-neon' },
+          { label: 'Gemini 4 Hydrogen', value: 'gemini-4-hydrogen' },
+          { label: 'Gemini Helium', value: 'gemini-helium' },
           { label: 'Gemini 3.8 Flash', value: 'gemini-3.8-flash' },
           { label: 'Gemini 3.6 Flash', value: 'gemini-3.6-flash' },
           { label: 'Gemini 3.5 Flash-Lite', value: 'gemini-3.5-flash-lite' },
-          // Deprecated 2026-10-08; Google routes this id to gemini-3.6-flash.
-          { label: 'Gemini 3.5 Flash · deprecated, runs Gemini 3.6 Flash', value: 'gemini-3.5-flash' },
           { label: 'Gemini 3.1 Pro · preview', value: 'gemini-3.1-pro-preview' },
           { label: 'Gemini 3 Flash · preview', value: 'gemini-3-flash-preview' },
           { label: 'Gemini 3.1 Flash-Lite · shuts down May 7, 2027', value: 'gemini-3.1-flash-lite' },
-          { label: 'Gemini 2.5 Pro', value: 'gemini-2.5-pro' },
-          { label: 'Gemini 2.5 Flash', value: 'gemini-2.5-flash' },
           { label: 'Gemini 2.5 Flash-Lite', value: 'gemini-2.5-flash-lite' },
         ],
       },
@@ -2992,13 +3036,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Max tokens',
         type: 'integer',
         required: false,
-        // Gemini 4 Argon spends more of the limit on thinking; for standard tasks
+        // Gemini 4 Carbon spends more of the limit on thinking; for standard tasks
         // Google says "Keep the default of 65,536 or don't set any value"
         // (ai.google.dev/gemini-api/docs/latest-model). 65,536 is also every
-        // Gemini chat model's output cap. `default` is Argon's (the default
-        // model); the other models keep 8192.
+        // Gemini chat model's output cap. `default` is the default model's
+        // (Carbon) and the other Gemini 4 models'; older models keep 8192.
         default: 65536,
-        defaultBy: { model: { 'gemini-3.8-flash': 8192, 'gemini-3.6-flash': 8192, 'gemini-3.5-flash-lite': 8192, 'gemini-3.5-flash': 8192, 'gemini-3.1-pro-preview': 8192, 'gemini-3-flash-preview': 8192, 'gemini-3.1-flash-lite': 8192, 'gemini-2.5-pro': 8192, 'gemini-2.5-flash': 8192, 'gemini-2.5-flash-lite': 8192 } },
+        defaultBy: { model: { 'gemini-3.8-flash': 8192, 'gemini-3.6-flash': 8192, 'gemini-3.5-flash-lite': 8192, 'gemini-3.1-pro-preview': 8192, 'gemini-3-flash-preview': 8192, 'gemini-3.1-flash-lite': 8192, 'gemini-2.5-flash-lite': 8192 } },
         min: 1,
         max: 65536,
       },
@@ -3032,14 +3076,15 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         // Shown for the models listed here (2.5 uses Thinking Budget). On 2.5 a
         // level is sent only with no budget and a non-default value (a saved one).
         default: 'medium',
-        visibleWhen: { model: ['gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-pro-preview', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite'] },
+        visibleWhen: { model: ['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-pro-preview', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite'] },
         options: [
           { label: 'Default', value: '' },
-          // Gemini 4 Argon and Gemini 3.8 Flash reject "minimal".
-          { label: 'Minimal', value: 'minimal', visibleWhen: { model: ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite'] } },
+          // The Gemini 4 models and Gemini 3.8 Flash reject "minimal".
+          { label: 'Minimal', value: 'minimal', visibleWhen: { model: ['gemini-helium', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite'] } },
           { label: 'Low', value: 'low' },
           { label: 'Medium', value: 'medium' },
           { label: 'High', value: 'high' },
+          { label: 'Extra high', value: 'xhigh', visibleWhen: { model: ['gemini-4-neon', 'gemini-4-hydrogen', 'gemini-helium'] } },
         ],
       },
       {
@@ -3164,13 +3209,14 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'gemini-3.1-flash-image',
+        default: 'gemini-nano-banana-3',
         options: [
+          { label: 'Nano Banana 3', value: 'gemini-nano-banana-3' },
           { label: 'Nano Banana 2.1', value: 'gemini-nano-banana-2.1' },
           { label: 'Nano Banana 2 · 3.1 Flash', value: 'gemini-3.1-flash-image' },
           { label: 'Nano Banana 2 Lite · 3.1 Flash-Lite', value: 'gemini-3.1-flash-lite-image' },
           { label: 'Nano Banana Pro · 3 Pro', value: 'gemini-3-pro-image' },
-          { label: 'Nano Banana · 2.5 Flash', value: 'gemini-2.5-flash-image' },
+          { label: 'Nano Banana · 2.5 Flash, shuts down March 15, 2027', value: 'gemini-2.5-flash-image' },
         ],
       },
       {
@@ -3190,10 +3236,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: '5:4', value: '5:4' },
           { label: '4:5', value: '4:5' },
           { label: '21:9', value: '21:9' },
-          { label: '1:4', value: '1:4', visibleWhen: { model: ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image'] } },
-          { label: '4:1', value: '4:1', visibleWhen: { model: ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image'] } },
-          { label: '1:8', value: '1:8', visibleWhen: { model: ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image'] } },
-          { label: '8:1', value: '8:1', visibleWhen: { model: ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image'] } },
+          { label: '1:4', value: '1:4', visibleWhen: { model: ['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image'] } },
+          { label: '4:1', value: '4:1', visibleWhen: { model: ['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image'] } },
+          { label: '1:8', value: '1:8', visibleWhen: { model: ['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image'] } },
+          { label: '8:1', value: '8:1', visibleWhen: { model: ['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image'] } },
         ],
       },
       {
@@ -3202,15 +3248,17 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'enum',
         required: false,
         default: '1K',
-        visibleWhen: { model: ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-3.1-flash-lite-image', 'gemini-3-pro-image'] },
+        visibleWhen: { model: ['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-3.1-flash-lite-image', 'gemini-3-pro-image'] },
         options: [
           { label: '512', value: '512', visibleWhen: { model: ['gemini-3.1-flash-image'] } },
           { label: '1K', value: '1K' },
-          { label: '2K', value: '2K', visibleWhen: { model: ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-3-pro-image'] } },
-          { label: '4K', value: '4K', visibleWhen: { model: ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-3-pro-image'] } },
+          { label: '2K', value: '2K', visibleWhen: { model: ['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-3-pro-image'] } },
+          { label: '4K', value: '4K', visibleWhen: { model: ['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-image', 'gemini-3-pro-image'] } },
+          { label: '8K', value: '8K', visibleWhen: { model: ['gemini-nano-banana-3'] } },
         ],
       },
     ],
+    capabilityNote: 'Google shuts down the 2.5 Flash model on March 15, 2027. Saved nodes move to Nano Banana 2 Lite that day.',
   },
 
   'nano-banana-fal': {
@@ -3488,6 +3536,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: true,
         default: 'lyria-3-clip-preview',
         options: [
+          { label: 'Lyria 4 · no image references', value: 'lyria-4' },
+          { label: 'Lyria 3.5', value: 'lyria-3.5' },
           { label: 'Lyria 3 Clip · 30s', value: 'lyria-3-clip-preview' },
           { label: 'Lyria 3 Pro · full song', value: 'lyria-3-pro-preview' },
         ],
@@ -3498,7 +3548,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'enum',
         required: false,
         default: 'mp3',
-        visibleWhen: { model: ['lyria-3-pro-preview'] },
+        visibleWhen: { model: ['lyria-4', 'lyria-3.5', 'lyria-3-pro-preview'] },
         options: [
           { label: 'MP3', value: 'mp3' },
           { label: 'WAV', value: 'wav' },
@@ -3529,9 +3579,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'gemini-3.8-flash-tts',
         options: [
-          { label: '3.1 Flash TTS · preview, shuts down November 17, 2026', value: 'gemini-3.1-flash-tts-preview' },
-          { label: '2.5 Flash TTS · shuts down November 17, 2026', value: 'gemini-2.5-flash-preview-tts' },
-          { label: '2.5 Pro TTS · shuts down November 17, 2026', value: 'gemini-2.5-pro-preview-tts' },
+          { label: '3.1 Flash TTS · preview, shuts down January 30, 2027', value: 'gemini-3.1-flash-tts-preview' },
+          { label: '2.5 Flash TTS · shuts down January 30, 2027', value: 'gemini-2.5-flash-preview-tts' },
+          { label: '2.5 Pro TTS · shuts down January 30, 2027', value: 'gemini-2.5-pro-preview-tts' },
           { label: '3.8 Flash TTS', value: 'gemini-3.8-flash-tts' },
           { label: '3.8 Flash-Lite TTS', value: 'gemini-3.8-flash-lite-tts' },
         ],
@@ -3576,6 +3626,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         ],
       },
     ],
+    capabilityNote: 'Google shuts down the preview TTS models on January 30, 2027. Saved nodes move to Gemini 3.8 TTS that day.',
   },
 
   'gemini-embeddings': {
@@ -3602,7 +3653,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: 'gemini-embedding-001',
         options: [
           { label: 'Embedding 001 · text', value: 'gemini-embedding-001' },
-          { label: 'Embedding 2 · multimodal', value: 'gemini-embedding-2-preview' },
+          { label: 'Embedding 2 · multimodal', value: 'gemini-embedding-2' },
         ],
       },
       {
@@ -3642,7 +3693,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     displayName: 'Gemini Omni Flash',
     category: 'video-gen',
     apiProvider: 'google',
-    apiEndpoint: 'gemini-omni-1.1-flash',
+    apiEndpoint: 'gemini-omni-1.2-flash',
     envKeyName: 'GOOGLE_API_KEY',
     executionPattern: 'async-poll',
     capabilityNote: 'Stateful prompts edit the existing clip in place. Gemini Omni cannot extend duration; use Veo 3.1 for video extension.',
@@ -4198,306 +4249,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
   },
 
-  'luma-ray2-t2v': {
-    id: 'luma-ray2-t2v',
-    displayName: 'Luma Ray 2',
-    category: 'video-gen',
-    apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/luma-dream-machine/ray-2',
-    envKeyName: 'FAL_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'prompt', label: 'Prompt', dataType: 'Text', required: true },
-    ],
-    outputPorts: [
-      { id: 'video', label: 'Video', dataType: 'Video', required: false },
-    ],
-    params: [
-      {
-        key: 'aspect_ratio',
-        label: 'Aspect ratio',
-        type: 'enum',
-        required: false,
-        default: '16:9',
-        options: [
-          { label: '16:9', value: '16:9' },
-          { label: '9:16', value: '9:16' },
-          { label: '4:3', value: '4:3' },
-          { label: '3:4', value: '3:4' },
-          { label: '21:9', value: '21:9' },
-          { label: '9:21', value: '9:21' },
-        ],
-      },
-      {
-        key: 'duration',
-        label: 'Duration',
-        type: 'enum',
-        required: false,
-        default: '5s',
-        options: [
-          { label: '5 seconds', value: '5s' },
-          { label: '9 seconds', value: '9s' },
-        ],
-      },
-      {
-        key: 'loop',
-        label: 'Seamless loop',
-        type: 'boolean',
-        required: false,
-        default: false,
-      },
-      {
-        key: 'resolution',
-        label: 'Resolution',
-        type: 'enum',
-        required: false,
-        default: '540p',
-        options: [
-          { label: '540p', value: '540p' },
-          { label: '720p', value: '720p' },
-          { label: '1080p', value: '1080p' },
-        ],
-      },
-    ],
-  },
 
-  'ltx-video-2': {
-    id: 'ltx-video-2',
-    displayName: 'LTX Video 2',
-    category: 'video-gen',
-    apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/ltx-2/image-to-video',
-    envKeyName: 'FAL_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'image', label: 'Image', dataType: 'Image', required: true },
-      { id: 'prompt', label: 'Prompt', dataType: 'Text', required: true },
-    ],
-    outputPorts: [
-      { id: 'video', label: 'Video', dataType: 'Video', required: false },
-    ],
-    params: [
-      {
-        key: 'duration',
-        label: 'Duration',
-        type: 'enum',
-        required: false,
-        default: '6',
-        options: [
-          { label: '6 seconds', value: '6' },
-          { label: '8 seconds', value: '8' },
-          { label: '10 seconds', value: '10' },
-        ],
-      },
-      {
-        key: 'resolution',
-        label: 'Resolution',
-        type: 'enum',
-        required: false,
-        default: '1080p',
-        options: [
-          { label: '1080p', value: '1080p' },
-          { label: '1440p', value: '1440p' },
-          { label: '2160p', value: '2160p' },
-        ],
-      },
-      {
-        key: 'fps',
-        label: 'FPS',
-        type: 'enum',
-        required: false,
-        default: '25',
-        options: [
-          { label: '25', value: '25' },
-          { label: '50', value: '50' },
-        ],
-      },
-      {
-        key: 'generate_audio',
-        label: 'Generate audio',
-        type: 'boolean',
-        required: false,
-        default: true,
-      },
-    ],
-  },
 
-  'worldlabs-environment': {
-    id: 'worldlabs-environment',
-    displayName: 'World Labs Environment',
-    category: '3d-gen',
-    apiProvider: 'worldlabs',
-    apiEndpoint: '/marble/v1/worlds:generate',
-    envKeyName: 'WORLDLABS_API_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'prompt', label: 'Prompt / guidance', dataType: 'Text', required: false },
-      { id: 'images', label: 'Image(s)', dataType: 'Image', required: false, multiple: true, role: 'composition' },
-      { id: 'video', label: 'Video', dataType: 'Video', required: false },
-    ],
-    outputPorts: [
-      { id: 'world', label: 'World', dataType: 'World', required: false },
-      { id: 'panorama', label: 'Panorama', dataType: 'Image', required: false },
-      { id: 'collider', label: 'Collider', dataType: 'Mesh', required: false },
-      { id: 'thumbnail', label: 'Thumbnail', dataType: 'Image', required: false },
-      { id: 'caption', label: 'Caption', dataType: 'Text', required: false },
-    ],
-    params: [
-      {
-        key: 'model',
-        label: 'Marble model',
-        type: 'enum',
-        required: false,
-        default: 'marble-1.1',
-        options: [
-          { label: 'Marble 1.0 Draft', value: 'marble-1.0-draft' },
-          { label: 'Marble 1.0', value: 'marble-1.0' },
-          { label: 'Marble 1.1', value: 'marble-1.1' },
-          { label: 'Marble 1.1 Plus', value: 'marble-1.1-plus' },
-        ],
-      },
-      {
-        key: 'display_name',
-        label: 'World Name',
-        type: 'string',
-        required: false,
-        default: '',
-        placeholder: 'Optional name (64 characters max)',
-      },
-      {
-        key: 'seed',
-        label: 'Seed',
-        type: 'integer',
-        required: false,
-        default: '',
-        min: 0,
-        max: 4294967295,
-        placeholder: 'Random',
-      },
-      {
-        key: 'is_pano',
-        label: 'Single image is panorama',
-        type: 'enum',
-        required: false,
-        default: 'auto',
-        options: [
-          { label: 'Auto detect', value: 'auto' },
-          { label: 'Yes', value: 'true' },
-          { label: 'No', value: 'false' },
-        ],
-      },
-      {
-        key: 'reconstruct_images',
-        label: 'Reconstruct Image Set',
-        type: 'boolean',
-        required: false,
-        default: false,
-      },
-      {
-        key: 'azimuths',
-        label: 'Image Azimuths',
-        type: 'string',
-        required: false,
-        default: '',
-        placeholder: 'Optional, such as 0, 90, 180, 270',
-      },
-      {
-        key: 'disable_recaption',
-        label: 'Use prompt verbatim',
-        type: 'boolean',
-        required: false,
-        default: false,
-      },
-      {
-        key: 'tags',
-        label: 'Tags',
-        type: 'string',
-        required: false,
-        default: '',
-        placeholder: 'Optional comma-separated tags',
-      },
-      {
-        key: 'resume_operation_id',
-        label: 'Resume Operation ID',
-        type: 'string',
-        required: false,
-        default: '',
-        placeholder: 'Recover an accepted generation without starting another',
-      },
-      {
-        key: 'existing_world_id',
-        label: 'Existing World ID',
-        type: 'string',
-        required: false,
-        default: '',
-        placeholder: 'Fetch an existing Marble world without generating another',
-      },
-    ],
-  },
 
-  'worldlabs-world-export': {
-    id: 'worldlabs-world-export',
-    displayName: 'World Labs Export',
-    category: 'transform',
-    apiProvider: 'worldlabs',
-    apiEndpoint: '/marble/v1/worlds/{world_id}:export',
-    envKeyName: 'WORLDLABS_API_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'world', label: 'World', dataType: 'World', required: true },
-    ],
-    outputPorts: [
-      { id: 'file', label: 'Exported 3D file', dataType: 'Mesh', required: false },
-      { id: 'format', label: 'Format', dataType: 'Text', required: false },
-    ],
-    params: [
-      {
-        key: 'format',
-        label: 'Export format',
-        type: 'enum',
-        required: false,
-        default: 'ply',
-        options: [
-          { label: 'Gaussian splat · PLY', value: 'ply' },
-          { label: 'High-quality mesh · GLB', value: 'glb' },
-        ],
-      },
-      {
-        key: 'resolution',
-        label: 'PLY resolution',
-        type: 'enum',
-        required: false,
-        default: 'full_res',
-        visibleWhen: { format: ['ply'] },
-        options: [
-          { label: 'Full resolution', value: 'full_res' },
-          { label: '500K', value: '500k' },
-          { label: '150K', value: '150k' },
-          { label: '100K', value: '100k' },
-        ],
-      },
-      {
-        key: 'mesh_variant',
-        label: 'GLB mesh variant',
-        type: 'enum',
-        required: false,
-        default: 'textured',
-        visibleWhen: { format: ['glb'] },
-        options: [
-          { label: 'Textured', value: 'textured' },
-          { label: 'Vertex colored', value: 'vertex_colored' },
-        ],
-      },
-      {
-        key: 'resume_operation_id',
-        label: 'Resume Export Operation ID',
-        type: 'string',
-        required: false,
-        default: '',
-        placeholder: 'Recover an accepted export without starting another',
-      },
-    ],
-  },
 
   // Speridlabs' Idol: one image to a 3D Gaussian splat. Its maker runs it on
   // a free Hugging Face Space (ZeroGPU). Its one route is keyless: the first
@@ -4665,7 +4419,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: 'standard',
         options: [
           { label: 'Standard', value: 'standard' },
-          { label: 'Low poly · shuts down October 30, 2026', value: 'lowpoly' },
           { label: 'Smart topology · Meshy T2', value: 'smart-topology' },
         ],
       },
@@ -4743,10 +4496,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'latest',
         options: [
-          { label: 'Latest · Meshy 7.1', value: 'latest' },
-          { label: 'Meshy 6', value: 'meshy-6' },
+          { label: 'Latest · Meshy 7.5', value: 'latest' },
+          { label: 'Meshy 6 · shuts down January 28, 2027', value: 'meshy-6' },
           { label: 'Meshy 6 Lite · 2K textures', value: 'meshy-6-lite' },
           { label: 'Meshy 7.1 · needs access from Meshy', value: 'meshy-7.1' },
+          { label: 'Meshy 7.5 · needs access from Meshy', value: 'meshy-7.5' },
         ],
       },
       {
@@ -4795,6 +4549,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: true,
       },
     ],
+    capabilityNote: 'Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-image-to-3d': {
@@ -4896,10 +4651,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'latest',
         options: [
-          { label: 'Latest · Meshy 7.1', value: 'latest' },
-          { label: 'Meshy 6', value: 'meshy-6' },
+          { label: 'Latest · Meshy 7.5', value: 'latest' },
+          { label: 'Meshy 6 · shuts down January 28, 2027', value: 'meshy-6' },
           { label: 'Meshy 6 Lite · 2K textures', value: 'meshy-6-lite' },
           { label: 'Meshy 7.1 · needs access from Meshy', value: 'meshy-7.1' },
+          { label: 'Meshy 7.5 · needs access from Meshy', value: 'meshy-7.5' },
         ],
       },
       {
@@ -4910,7 +4666,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: 'standard',
         options: [
           { label: 'Standard', value: 'standard' },
-          { label: 'Low poly · shuts down October 30, 2026', value: 'lowpoly' },
           { label: 'Smart topology · Meshy T2', value: 'smart-topology' },
         ],
       },
@@ -4960,6 +4715,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         placeholder: 'Random',
       },
     ],
+    capabilityNote: 'Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-multi-image-to-3d': {
@@ -4984,10 +4740,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'latest',
         options: [
-          { label: 'Latest · Meshy 7.1', value: 'latest' },
-          { label: 'Meshy 6', value: 'meshy-6' },
+          { label: 'Latest · Meshy 7.5', value: 'latest' },
+          { label: 'Meshy 6 · shuts down January 28, 2027', value: 'meshy-6' },
           { label: 'Meshy 6 Lite · 2K textures', value: 'meshy-6-lite' },
           { label: 'Meshy 7.1 · needs access from Meshy', value: 'meshy-7.1' },
+          { label: 'Meshy 7.5 · needs access from Meshy', value: 'meshy-7.5' },
         ],
       },
       {
@@ -5078,6 +4835,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: true,
       },
     ],
+    capabilityNote: 'Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-retexture': {
@@ -5104,7 +4862,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: 'latest',
         options: [
           { label: 'Latest · Meshy 7', value: 'latest' },
-          { label: 'Meshy 6', value: 'meshy-6' },
+          { label: 'Meshy 6 · shuts down January 28, 2027', value: 'meshy-6' },
           { label: 'Meshy 6 Lite', value: 'meshy-6-lite' },
           { label: 'Meshy 7 · needs access from Meshy', value: 'meshy-7' },
         ],
@@ -5131,6 +4889,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: true,
       },
     ],
+    capabilityNote: 'Meshy shuts down Meshy 6 on January 28, 2027. Saved nodes move to Meshy’s latest model that day. Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-rigging': {
@@ -5160,6 +4919,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         step: 0.1,
       },
     ],
+    capabilityNote: 'Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-animate': {
@@ -5212,6 +4972,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         ],
       },
     ],
+    capabilityNote: 'Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-remesh': {
@@ -5276,6 +5037,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: false,
       },
     ],
+    capabilityNote: 'Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-text-to-image': {
@@ -5300,10 +5062,17 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'nano-banana',
         options: [
+          { label: 'Nano Banana 3', value: 'nano-banana-3' },
+          { label: 'Nano Banana 2.1', value: 'nano-banana-2-1' },
+          { label: 'Nano Banana 2 Lite', value: 'nano-banana-2-lite' },
           { label: 'Nano Banana', value: 'nano-banana' },
           { label: 'Nano Banana 2', value: 'nano-banana-2' },
           { label: 'Nano Banana Pro', value: 'nano-banana-pro' },
           { label: 'GPT Image 2', value: 'gpt-image-2' },
+          { label: 'GPT Image 2.6 Flare', value: 'gpt-image-2-6-flare' },
+          { label: 'GPT Image 2.6 Sunburst', value: 'gpt-image-2-6-sunburst' },
+          { label: 'GPT Image 2.5 Flare', value: 'gpt-image-2-5-flare' },
+          { label: 'GPT Image 2.5 Sunburst', value: 'gpt-image-2-5-sunburst' },
         ],
       },
       {
@@ -5341,6 +5110,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         ],
       },
     ],
+    capabilityNote: 'Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-image-to-image': {
@@ -5366,10 +5136,17 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'nano-banana',
         options: [
+          { label: 'Nano Banana 3', value: 'nano-banana-3' },
+          { label: 'Nano Banana 2.1', value: 'nano-banana-2-1' },
+          { label: 'Nano Banana 2 Lite', value: 'nano-banana-2-lite' },
           { label: 'Nano Banana', value: 'nano-banana' },
           { label: 'Nano Banana 2', value: 'nano-banana-2' },
           { label: 'Nano Banana Pro', value: 'nano-banana-pro' },
           { label: 'GPT Image 2', value: 'gpt-image-2' },
+          { label: 'GPT Image 2.6 Flare', value: 'gpt-image-2-6-flare' },
+          { label: 'GPT Image 2.6 Sunburst', value: 'gpt-image-2-6-sunburst' },
+          { label: 'GPT Image 2.5 Flare', value: 'gpt-image-2-5-flare' },
+          { label: 'GPT Image 2.5 Sunburst', value: 'gpt-image-2-5-sunburst' },
         ],
       },
       {
@@ -5380,6 +5157,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: false,
       },
     ],
+    capabilityNote: 'Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'meshy-3d-print': {
@@ -5416,6 +5194,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         max: 6,
       },
     ],
+    capabilityNote: 'Meshy ends this version of its API on March 15, 2027. Update Nebula before then to keep using this node.',
   },
 
   'hunyuan3d-text-to-3d': {
@@ -5561,9 +5340,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: true,
         default: 'gpt-image-2.5-sunburst',
         options: [
-          { label: 'GPT Image 1 · shuts down October 23, 2026', value: 'gpt-image-1' },
-          { label: 'GPT Image 1.5 · shuts down December 1, 2026', value: 'gpt-image-1.5' },
-          { label: 'GPT Image 1 Mini · shuts down December 1, 2026', value: 'gpt-image-1-mini' },
+          { label: 'GPT Image 2.6 Flare · fastest', value: 'gpt-image-2.6-flare' },
+          { label: 'GPT Image 2.6 Sunburst · most precise edits', value: 'gpt-image-2.6-sunburst' },
           { label: 'GPT Image 2.5 Flare · fastest', value: 'gpt-image-2.5-flare' },
           { label: 'GPT Image 2.5 Sunburst · most precise edits', value: 'gpt-image-2.5-sunburst' },
         ],
@@ -5588,6 +5366,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: '1024 × 1024', value: '1024x1024' },
           { label: '1536 × 1024', value: '1536x1024' },
           { label: '1024 × 1536', value: '1024x1536' },
+          { label: '2048 × 2048', value: '2048x2048' },
+          { label: '2048 × 1152', value: '2048x1152' },
+          { label: '2560 × 1440', value: '2560x1440' },
+          { label: '3840 × 2160', value: '3840x2160' },
+          { label: '2160 × 3840', value: '2160x3840' },
         ],
       },
       {
@@ -5601,8 +5384,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: 'Low', value: 'low' },
           { label: 'Medium', value: 'medium' },
           { label: 'High', value: 'high' },
-          { label: 'Extra high', value: 'xhigh', visibleWhen: { model: ['gpt-image-2.5-flare', 'gpt-image-2.5-sunburst'] } },
-          { label: 'Max', value: 'max', visibleWhen: { model: ['gpt-image-2.5-flare', 'gpt-image-2.5-sunburst'] } },
+          { label: 'Extra high', value: 'xhigh', visibleWhen: { model: ['gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'] } },
+          { label: 'Max', value: 'max', visibleWhen: { model: ['gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'] } },
         ],
       },
       {
@@ -5673,6 +5456,19 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     params: [
       {
+        key: 'model',
+        label: 'Model',
+        type: 'enum',
+        required: false,
+        default: 'v4.1',
+        options: [
+          { label: 'Recraft V4.1', value: 'v4.1' },
+          { label: 'Recraft V4.1 Pro', value: 'v4.1-pro' },
+          { label: 'Recraft V4.1 Flash V2', value: 'v4.1-flash-v2' },
+          { label: 'Recraft V4', value: 'v4' },
+        ],
+      },
+      {
         key: 'image_size',
         label: 'Size',
         type: 'enum',
@@ -5689,6 +5485,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'style_id',
+        visibleWhen: { model: ['v4'] },
         label: 'Style ID',
         type: 'string',
         required: false,
@@ -5789,7 +5586,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     executionPattern: 'stream',
     inputPorts: [
       { id: 'prompt', label: 'Prompt', dataType: 'Text', required: true },
-      // maxConnections:16 is the arrow-1.1-max ceiling; arrow-1 and arrow-1.1 only allow 4 refs at runtime — the backend returns 400 if exceeded.
+      // Arrow 2.5 takes 14 (handlers/quiver.py stops a run with more). 16 was Arrow 1.1 Max's limit, kept so a canvas saved with more than 14 still opens.
       { id: 'references', label: 'References', dataType: 'Image', required: false, multiple: true, maxConnections: 16 },
     ],
     outputPorts: [
@@ -5801,11 +5598,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'arrow-1.1',
+        default: 'arrow-2.5',
         options: [
-          { label: 'Arrow 1.1 · 20 credits', value: 'arrow-1.1' },
-          { label: 'Arrow 1.1 max · 25 credits', value: 'arrow-1.1-max' },
-          { label: 'Arrow 1 · 30 credits, legacy', value: 'arrow-1' },
+          { label: 'Arrow 2.5', value: 'arrow-2.5' },
+          { label: 'Arrow 2.5 Telos', value: 'arrow-2.5-telos' },
         ],
       },
       { key: 'n', label: 'Outputs', type: 'integer', required: false, default: 1, min: 1, max: 16 },
@@ -5816,10 +5612,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         placeholder: 'Optional style or formatting guidance, such as “thin uniform stroke, no fill”',
       },
-      { key: 'temperature', label: 'Temperature', type: 'float', required: false, default: 1.0, min: 0, max: 2, step: 0.1 },
-      { key: 'top_p', label: 'Top P', type: 'float', required: false, default: 1.0, min: 0, max: 1, step: 0.05 },
-      { key: 'presence_penalty', label: 'Presence penalty', type: 'float', required: false, default: 0.0, min: -2, max: 2, step: 0.1 },
-      { key: 'max_output_tokens', label: 'Max output tokens', type: 'integer', required: false, default: 16384, min: 1, max: 131072 },
+      { key: 'temperature', label: 'Temperature', type: 'float', required: false, default: 1.0, min: 0, max: 2, step: 0.1, visibleWhen: { model: ['arrow-2.5'] } },
+      { key: 'top_p', label: 'Top P', type: 'float', required: false, default: 1.0, min: 0, max: 1, step: 0.05, visibleWhen: { model: ['arrow-2.5'] } },
+      { key: 'presence_penalty', label: 'Presence penalty', type: 'float', required: false, default: 0.0, min: -2, max: 2, step: 0.1, visibleWhen: { model: ['arrow-2.5'] } },
+      { key: 'max_output_tokens', label: 'Max output tokens', type: 'integer', required: false, default: 16384, min: 1, max: 65536 },
     ],
   },
 
@@ -5843,19 +5639,18 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'arrow-1.1',
+        default: 'arrow-2.5',
         options: [
-          { label: 'Arrow 1.1 · 15 credits', value: 'arrow-1.1' },
-          { label: 'Arrow 1.1 max · 20 credits', value: 'arrow-1.1-max' },
-          { label: 'Arrow 1 · 30 credits, legacy', value: 'arrow-1' },
+          { label: 'Arrow 2.5', value: 'arrow-2.5' },
+          { label: 'Arrow 2.5 Telos', value: 'arrow-2.5-telos' },
         ],
       },
       { key: 'auto_crop', label: 'Auto-crop to subject', type: 'boolean', required: false, default: false },
       { key: 'target_size', label: 'Target size (px)', type: 'integer', required: false, default: 1024, min: 128, max: 4096 },
-      { key: 'temperature', label: 'Temperature', type: 'float', required: false, default: 1.0, min: 0, max: 2, step: 0.1 },
-      { key: 'top_p', label: 'Top P', type: 'float', required: false, default: 1.0, min: 0, max: 1, step: 0.05 },
-      { key: 'presence_penalty', label: 'Presence penalty', type: 'float', required: false, default: 0.0, min: -2, max: 2, step: 0.1 },
-      { key: 'max_output_tokens', label: 'Max output tokens', type: 'integer', required: false, default: 16384, min: 1, max: 131072 },
+      { key: 'temperature', label: 'Temperature', type: 'float', required: false, default: 1.0, min: 0, max: 2, step: 0.1, visibleWhen: { model: ['arrow-2.5'] } },
+      { key: 'top_p', label: 'Top P', type: 'float', required: false, default: 1.0, min: 0, max: 1, step: 0.05, visibleWhen: { model: ['arrow-2.5'] } },
+      { key: 'presence_penalty', label: 'Presence penalty', type: 'float', required: false, default: 0.0, min: -2, max: 2, step: 0.1, visibleWhen: { model: ['arrow-2.5'] } },
+      { key: 'max_output_tokens', label: 'Max output tokens', type: 'integer', required: false, default: 16384, min: 1, max: 65536 },
     ],
   },
 
@@ -5882,7 +5677,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: 'MiniMax-Hailuo-2.3',
         options: [
           { label: 'Hailuo 2.3', value: 'MiniMax-Hailuo-2.3' },
-          { label: 'Hailuo 2.3 Fast', value: 'MiniMax-Hailuo-2.3-Fast' },
           { label: 'Hailuo 02 · legacy', value: 'MiniMax-Hailuo-02' },
         ],
       },
@@ -6092,74 +5886,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
   },
 
-  'luma-ray2-i2v': {
-    id: 'luma-ray2-i2v',
-    displayName: 'Luma Ray 2 I2V',
-    category: 'video-gen',
-    apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/luma-dream-machine/ray-2/image-to-video',
-    envKeyName: 'FAL_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'image', label: 'Image', dataType: 'Image', required: true },
-      { id: 'end_image', label: 'End image', dataType: 'Image', required: false },
-      { id: 'prompt', label: 'Prompt', dataType: 'Text', required: false },
-    ],
-    outputPorts: [
-      { id: 'video', label: 'Video', dataType: 'Video', required: false },
-    ],
-    params: [
-      {
-        key: 'aspect_ratio',
-        label: 'Aspect ratio',
-        type: 'enum',
-        required: false,
-        default: '16:9',
-        options: [
-          { label: '16:9', value: '16:9' },
-          { label: '9:16', value: '9:16' },
-          { label: '4:3', value: '4:3' },
-          { label: '3:4', value: '3:4' },
-          { label: '21:9', value: '21:9' },
-          { label: '9:21', value: '9:21' },
-        ],
-      },
-      {
-        key: 'resolution',
-        label: 'Resolution',
-        type: 'enum',
-        required: false,
-        default: '540p',
-        options: [
-          { label: '540p', value: '540p' },
-          { label: '720p · 2x cost', value: '720p' },
-          { label: '1080p · 4x cost', value: '1080p' },
-        ],
-      },
-      {
-        key: 'duration',
-        label: 'Duration',
-        type: 'enum',
-        required: false,
-        default: '5s',
-        options: [
-          { label: '5 seconds', value: '5s' },
-          { label: '9 seconds', value: '9s' },
-        ],
-      },
-      {
-        key: 'loop',
-        label: 'Seamless loop',
-        type: 'boolean',
-        required: false,
-        default: false,
-      },
-    ],
-  },
 
   'wan-2-6-i2v': {
     id: 'wan-2-6-i2v',
-    displayName: 'Wan 2.6 I2V',
+    displayName: 'Wan I2V',
     category: 'video-gen',
     apiProvider: 'fal',
     apiEndpoint: 'wan/v2.6/image-to-video',
@@ -6173,6 +5903,14 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       { id: 'video', label: 'Video', dataType: 'Video', required: false },
     ],
     params: [
+      {
+        key: 'model',
+        label: 'Model',
+        type: 'enum',
+        required: false,
+        default: '2.7',
+        options: [{ label: 'Wan 2.7', value: '2.7' }, { label: 'Wan 2.6', value: '2.6' }],
+      },
       {
         key: 'duration',
         label: 'Duration',
@@ -6198,6 +5936,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'aspect_ratio',
+        visibleWhen: { model: ['2.6'] },
         label: 'Aspect ratio',
         type: 'enum',
         required: false,
@@ -6226,6 +5965,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'generate_audio',
+        visibleWhen: { model: ['2.6'] },
         label: 'Generate audio',
         type: 'boolean',
         required: false,
@@ -6240,6 +5980,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'multi_shots',
+        visibleWhen: { model: ['2.6'] },
         label: 'Multi-Shot',
         type: 'boolean',
         required: false,
@@ -6333,46 +6074,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
     ],
   },
-  'luma-ray2-flash-modify': {
-    id: 'luma-ray2-flash-modify',
-    displayName: 'Luma Ray 2 Flash Modify',
-    category: 'video-gen',
-    apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/luma-dream-machine/ray-2-flash/modify',
-    envKeyName: 'FAL_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'video', label: 'Video', dataType: 'Video', required: true },
-      { id: 'prompt', label: 'Prompt', dataType: 'Text', required: false },
-      { id: 'image', label: 'Reference image', dataType: 'Image', required: false, role: 'style' },
-    ],
-    outputPorts: [
-      { id: 'video', label: 'Video', dataType: 'Video', required: false },
-    ],
-    params: [
-      {
-        key: 'mode',
-        label: 'Modification mode',
-        type: 'enum',
-        required: false,
-        default: 'flex_1',
-        options: [
-          { label: 'Adhere 1 · least', value: 'adhere_1' },
-          { label: 'Adhere 2', value: 'adhere_2' },
-          { label: 'Adhere 3', value: 'adhere_3' },
-          { label: 'Flex 1', value: 'flex_1' },
-          { label: 'Flex 2', value: 'flex_2' },
-          { label: 'Flex 3', value: 'flex_3' },
-          { label: 'Reimagine 1', value: 'reimagine_1' },
-          { label: 'Reimagine 2', value: 'reimagine_2' },
-          { label: 'Reimagine 3 · most', value: 'reimagine_3' },
-        ],
-      },
-    ],
-  },
   'wan-2-6-r2v': {
     id: 'wan-2-6-r2v',
-    displayName: 'Wan 2.6 R2V',
+    displayName: 'Wan R2V',
     category: 'video-gen',
     apiProvider: 'fal',
     apiEndpoint: 'wan/v2.6/reference-to-video',
@@ -6388,6 +6092,14 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       { id: 'video', label: 'Video', dataType: 'Video', required: false },
     ],
     params: [
+      {
+        key: 'model',
+        label: 'Model',
+        type: 'enum',
+        required: false,
+        default: '2.6',
+        options: [{ label: 'Wan 2.7', value: '2.7' }, { label: 'Wan 2.6 · deprecated', value: '2.6' }],
+      },
       {
         key: 'duration',
         label: 'Duration',
@@ -6440,6 +6152,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'enable_prompt_expansion',
+        visibleWhen: { model: ['2.6'] },
         label: 'Prompt expansion',
         type: 'boolean',
         required: false,
@@ -6463,7 +6176,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
   },
   'pixverse-v4-5': {
     id: 'pixverse-v4-5',
-    displayName: 'PixVerse V4.5',
+    displayName: 'PixVerse',
     category: 'video-gen',
     apiProvider: 'fal',
     apiEndpoint: 'fal-ai/pixverse/v4.5/text-to-video',
@@ -6478,6 +6191,14 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     params: [
       {
+        key: 'model',
+        label: 'Model',
+        type: 'enum',
+        required: false,
+        default: 'v4.5',
+        options: [{ label: 'PixVerse V7', value: 'v7' }, { label: 'PixVerse V4.5', value: 'v4.5' }],
+      },
+      {
         key: 'duration',
         label: 'Duration',
         type: 'enum',
@@ -6486,6 +6207,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         options: [
           { label: '5 seconds', value: 5 },
           { label: '8 seconds', value: 8 },
+          { label: '10 seconds', value: 10, visibleWhen: { model: ['v7'] } },
+          { label: '15 seconds', value: 15, visibleWhen: { model: ['v7'] } },
+          { label: '30 seconds', value: 30, visibleWhen: { model: ['v7'] } },
+          { label: '60 seconds', value: 60, visibleWhen: { model: ['v7'] } },
         ],
       },
       {
@@ -6500,6 +6225,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: '1:1', value: '1:1' },
           { label: '3:4', value: '3:4' },
           { label: '9:16', value: '9:16' },
+          { label: '3:2', value: '3:2', visibleWhen: { model: ['v7'] } },
+          { label: '2:3', value: '2:3', visibleWhen: { model: ['v7'] } },
+          { label: '21:9', value: '21:9', visibleWhen: { model: ['v7'] } },
         ],
       },
       {
@@ -6509,10 +6237,12 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: '720p',
         options: [
-          { label: '360p', value: '360p' },
-          { label: '540p', value: '540p' },
+          { label: '360p', value: '360p', visibleWhen: { model: ['v4.5'] } },
+          { label: '480p', value: '480p', visibleWhen: { model: ['v7'] } },
+          { label: '540p', value: '540p', visibleWhen: { model: ['v4.5'] } },
           { label: '720p', value: '720p' },
           { label: '1080p', value: '1080p' },
+          { label: '2K', value: '2k', visibleWhen: { model: ['v7'] } },
         ],
       },
       {
@@ -6520,6 +6250,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Style',
         type: 'enum',
         required: false,
+        visibleWhen: { model: ['v4.5'] },
         options: [
           { label: 'None', value: '' },
           { label: 'Anime', value: 'anime' },
@@ -6534,6 +6265,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Negative prompt',
         type: 'string',
         required: false,
+        visibleWhen: { model: ['v4.5'] },
         placeholder: 'What to avoid',
       },
       {
@@ -6543,14 +6275,15 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         placeholder: 'Random',
       },
+      { key: 'generate_audio', label: 'Generate audio', type: 'boolean', required: false, default: true, visibleWhen: { model: ['v7'] } },
     ],
   },
   'seedance-v1-5': {
     id: 'seedance-v1-5',
-    displayName: 'Seedance V1.5 Pro (I2V)',
+    displayName: 'Seedance I2V',
     category: 'video-gen',
     apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/bytedance/seedance/v1.5/pro/image-to-video',
+    apiEndpoint: 'bytedance/seedance-2.0/mini/image-to-video',
     envKeyName: ['BYTEPLUS_API_KEY', 'FAL_KEY'],
     directKeyName: 'BYTEPLUS_API_KEY',
     executionPattern: 'async-poll',
@@ -6569,9 +6302,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: '1.5',
+        default: '2.0-mini',
         options: [
-          { label: 'Seedance 1.5 Pro', value: '1.5' },
+          { label: 'Seedance 2.0 Mini', value: '2.0-mini' },
           { label: 'Seedance 1.0 Pro', value: '1.0' },
         ],
       },
@@ -6618,11 +6351,12 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         options: [
           { label: '480p', value: '480p' },
           { label: '720p', value: '720p' },
-          { label: '1080p', value: '1080p' },
+          { label: '1080p', value: '1080p', visibleWhen: { model: ['1.0'] } },
         ],
       },
       {
         key: 'generate_audio',
+        visibleWhen: { model: ['2.0-mini'] },
         label: 'Generate audio',
         type: 'boolean',
         required: false,
@@ -6630,6 +6364,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'camera_fixed',
+        visibleWhen: { model: ['1.0'] },
         label: 'Camera fixed',
         type: 'boolean',
         required: false,
@@ -6637,6 +6372,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'seed',
+        visibleWhen: { model: ['1.0'] },
         label: 'Seed',
         type: 'integer',
         required: false,
@@ -7051,7 +6787,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
 
   'seedance-2-t2v': {
     id: 'seedance-2-t2v',
-    displayName: 'Seedance 2.0 Text-to-Video',
+    displayName: 'Seedance Text-to-Video',
     category: 'video-gen',
     apiProvider: 'fal',
     apiEndpoint: 'bytedance/seedance-2.0/text-to-video',
@@ -7066,6 +6802,14 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     params: [],
     sharedParams: [
+      {
+        key: 'model',
+        label: 'Model',
+        type: 'enum',
+        required: false,
+        default: '2.0',
+        options: [{ label: 'Seedance 2.6', value: '2.6' }, { label: 'Seedance 2.6 Flash', value: '2.6-flash' }, { label: 'Seedance 2.0', value: '2.0' }],
+      },
       {
         key: 'aspect_ratio',
         label: 'Aspect ratio',
@@ -7088,6 +6832,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'enum',
         required: false,
         default: 'auto',
+        defaultBy: { model: { '2.6': '5', '2.6-flash': '5' } },
         options: [
           { label: 'Auto', value: 'auto' },
           { label: '4s', value: '4' },
@@ -7097,6 +6842,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: '10s', value: '10' },
           { label: '12s', value: '12' },
           { label: '15s', value: '15' },
+          { label: '20s', value: '20', visibleWhen: { model: ['2.6', '2.6-flash'] } },
+          { label: '25s', value: '25', visibleWhen: { model: ['2.6', '2.6-flash'] } },
+          { label: '30s', value: '30', visibleWhen: { model: ['2.6', '2.6-flash'] } },
         ],
       },
       {
@@ -7106,9 +6854,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: '720p',
         options: [
-          { label: '480p', value: '480p' },
+          { label: '480p', value: '480p', visibleWhen: { model: ['2.0'] } },
           { label: '720p', value: '720p' },
           { label: '1080p', value: '1080p' },
+          { label: '4K', value: '4k', visibleWhen: { model: ['2.6'] } },
         ],
       },
       {
@@ -7126,6 +6875,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         type: 'integer',
         required: false,
         placeholder: 'Random',
+        visibleWhen: { model: ['2.0'] },
       },
     ],
     directParams: [],
@@ -7133,7 +6883,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     // seed keeps the run on fal (BytePlus documents seed for Seedance 1.x
     // only). With no key set, setup suggests the fal key (BytePlus doesn't
     // serve the US and each model must be activated first).
-    directRoute: { setup: 'fallback', blockedBy: ['seed'] },
+    directRoute: { setup: 'fallback', blockedBy: ['seed'], accepts: { model: { values: ['2.0'] } } },
   },
 
   'seedance-2-i2v': {
@@ -7774,172 +7524,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
   },
 
-  'gpt-image-1-5': {
-    id: 'gpt-image-1-5',
-    displayName: 'GPT Image 1.5',
-    category: 'image-gen',
-    apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/gpt-image-1.5',
-    envKeyName: ['OPENAI_API_KEY', 'FAL_KEY'],
-    directKeyName: 'OPENAI_API_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'prompt', label: 'Prompt', dataType: 'Text', required: true },
-      { id: 'moodboard', label: 'Moodboard', dataType: 'Moodboard', required: false, maxConnections: 1 },
-    ],
-    outputPorts: [
-      { id: 'image', label: 'Image', dataType: 'Image', required: false },
-    ],
-    params: [
-      {
-        key: 'image_size',
-        label: 'Size',
-        type: 'enum',
-        required: false,
-        default: '1024x1024',
-        options: [
-          { label: '1024 × 1024', value: '1024x1024' },
-          { label: '1536 × 1024', value: '1536x1024' },
-          { label: '1024 × 1536', value: '1024x1536' },
-        ],
-      },
-      {
-        key: 'quality',
-        label: 'Quality',
-        type: 'enum',
-        required: false,
-        default: 'high',
-        options: [
-          { label: 'Low', value: 'low' },
-          { label: 'Medium', value: 'medium' },
-          { label: 'High', value: 'high' },
-        ],
-      },
-      {
-        key: 'background',
-        label: 'Background',
-        type: 'enum',
-        required: false,
-        default: 'auto',
-        options: [
-          { label: 'Auto', value: 'auto' },
-          { label: 'Transparent', value: 'transparent' },
-          { label: 'Opaque', value: 'opaque' },
-        ],
-      },
-      {
-        key: 'num_images',
-        label: 'Count',
-        type: 'integer',
-        required: false,
-        default: 1,
-        min: 1,
-        max: 4,
-      },
-      {
-        key: 'output_format',
-        label: 'Format',
-        type: 'enum',
-        required: false,
-        default: 'png',
-        options: [
-          { label: 'PNG', value: 'png' },
-          { label: 'JPEG', value: 'jpeg' },
-          { label: 'WebP', value: 'webp' },
-        ],
-      },
-    ],
-  },
 
-  'gpt-image-1-5-edit': {
-    id: 'gpt-image-1-5-edit',
-    displayName: 'GPT Image 1.5 Edit',
-    category: 'image-gen',
-    apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/gpt-image-1.5/edit',
-    envKeyName: ['OPENAI_API_KEY', 'FAL_KEY'],
-    directKeyName: 'OPENAI_API_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'prompt', label: 'Prompt', dataType: 'Text', required: true },
-      { id: 'images', label: 'Reference images', dataType: 'Image', required: true, multiple: true },
-      { id: 'moodboard', label: 'Moodboard', dataType: 'Moodboard', required: false, maxConnections: 1 },
-    ],
-    outputPorts: [
-      { id: 'image', label: 'Image', dataType: 'Image', required: false },
-    ],
-    params: [
-      {
-        key: 'image_size',
-        label: 'Size',
-        type: 'enum',
-        required: false,
-        default: 'auto',
-        options: [
-          { label: 'Auto', value: 'auto' },
-          { label: '1024 × 1024', value: '1024x1024' },
-          { label: '1536 × 1024', value: '1536x1024' },
-          { label: '1024 × 1536', value: '1024x1536' },
-        ],
-      },
-      {
-        key: 'quality',
-        label: 'Quality',
-        type: 'enum',
-        required: false,
-        default: 'high',
-        options: [
-          { label: 'Low', value: 'low' },
-          { label: 'Medium', value: 'medium' },
-          { label: 'High', value: 'high' },
-        ],
-      },
-      {
-        key: 'input_fidelity',
-        label: 'Input fidelity',
-        type: 'enum',
-        required: false,
-        default: 'high',
-        options: [
-          { label: 'Low', value: 'low' },
-          { label: 'High', value: 'high' },
-        ],
-      },
-      {
-        key: 'background',
-        label: 'Background',
-        type: 'enum',
-        required: false,
-        default: 'auto',
-        options: [
-          { label: 'Auto', value: 'auto' },
-          { label: 'Transparent', value: 'transparent' },
-          { label: 'Opaque', value: 'opaque' },
-        ],
-      },
-      {
-        key: 'num_images',
-        label: 'Count',
-        type: 'integer',
-        required: false,
-        default: 1,
-        min: 1,
-        max: 4,
-      },
-      {
-        key: 'output_format',
-        label: 'Format',
-        type: 'enum',
-        required: false,
-        default: 'png',
-        options: [
-          { label: 'PNG', value: 'png' },
-          { label: 'JPEG', value: 'jpeg' },
-          { label: 'WebP', value: 'webp' },
-        ],
-      },
-    ],
-  },
 
   'gpt-image-2-generate': {
     id: 'gpt-image-2-generate',
@@ -8020,6 +7605,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         ],
       },
     ],
+    capabilityNote: 'OpenAI shuts down GPT Image 2 on February 10, 2027. Saved nodes move to GPT Image 2.5 Flare that day.',
   },
 
   'gpt-image-2-edit': {
@@ -8103,6 +7689,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         ],
       },
     ],
+    capabilityNote: 'OpenAI shuts down GPT Image 2 on February 10, 2027. Saved nodes move to GPT Image 2.5 Sunburst that day.',
   },
 
   'gpt-image-2-5-generate': {
@@ -8138,8 +7725,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'gpt-image-2.5-flare',
         options: [
-          { label: 'Flare · fast', value: 'gpt-image-2.5-flare' },
-          { label: 'Sunburst · most precise', value: 'gpt-image-2.5-sunburst' },
+          { label: 'GPT Image 2.6 Flare · fast', value: 'gpt-image-2.6-flare' },
+          { label: 'GPT Image 2.6 Sunburst · most precise', value: 'gpt-image-2.6-sunburst' },
+          { label: 'GPT Image 2.5 Flare', value: 'gpt-image-2.5-flare' },
+          { label: 'GPT Image 2.5 Sunburst', value: 'gpt-image-2.5-sunburst' },
         ],
       },
       {
@@ -8268,8 +7857,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: 'gpt-image-2.5-flare',
         options: [
-          { label: 'Flare · fast', value: 'gpt-image-2.5-flare' },
-          { label: 'Sunburst · most precise', value: 'gpt-image-2.5-sunburst' },
+          { label: 'GPT Image 2.6 Flare · fast', value: 'gpt-image-2.6-flare' },
+          { label: 'GPT Image 2.6 Sunburst · most precise', value: 'gpt-image-2.6-sunburst' },
+          { label: 'GPT Image 2.5 Flare', value: 'gpt-image-2.5-flare' },
+          { label: 'GPT Image 2.5 Sunburst', value: 'gpt-image-2.5-sunburst' },
         ],
       },
       {
@@ -8429,6 +8020,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         max: 3,
       },
     ],
+    capabilityNote: 'OpenAI shuts down GPT Image 2 on February 10, 2027. Saved nodes move to GPT Image 2.5 Flare that day.',
   },
 
   'gpt-image-2-fal-edit': {
@@ -8510,6 +8102,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         max: 3,
       },
     ],
+    capabilityNote: 'OpenAI shuts down GPT Image 2 on February 10, 2027. Saved nodes move to GPT Image 2.5 Sunburst that day.',
   },
 
   'krea-2-generate': {
@@ -10578,7 +10171,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
 
   'seedream-4-5': {
     id: 'seedream-4-5',
-    displayName: 'Seedream 4.5',
+    displayName: 'Seedream',
     category: 'image-gen',
     apiProvider: 'fal',
     apiEndpoint: 'fal-ai/bytedance/seedream/v4.5/text-to-image',
@@ -10601,6 +10194,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: '4.5',
         options: [
+          { label: 'Seedream 5.5', value: '5.5' },
+          { label: 'Seedream 5 Flash', value: '5-flash' },
           { label: 'Seedream 4.5', value: '4.5' },
           { label: 'Seedream 5.0 Lite', value: '5.0-lite' },
         ],
@@ -10618,8 +10213,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: 'Portrait 16:9', value: 'portrait_16_9' },
           { label: 'Landscape 4:3', value: 'landscape_4_3' },
           { label: 'Landscape 16:9', value: 'landscape_16_9' },
+          { label: 'Auto 1K', value: 'auto_1K', visibleWhen: { model: ['5.5', '5-flash'] } },
+          { label: 'Auto 1.5K', value: 'auto_1.5K', visibleWhen: { model: ['5.5', '5-flash'] } },
           { label: 'Auto 2K', value: 'auto_2K' },
-          { label: 'Auto 4K', value: 'auto_4K' },
+          { label: 'Auto 4K', value: 'auto_4K', visibleWhen: { model: ['4.5', '5.0-lite'] } },
           { label: 'Auto 3K', value: 'auto_3K', visibleWhen: { model: ['5.0-lite'] } },
         ],
       },
@@ -10634,6 +10231,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'max_images',
+        visibleWhen: { model: ['4.5', '5.0-lite'] },
         label: 'Images per generation',
         type: 'integer',
         required: false,
@@ -10671,7 +10269,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       size: { param: 'image_size', minPixels: 3686400, maxPixels: 16777216, maxAspect: 16, unsupported: ['square'] },
       // ModelArk always runs its own content filter, so fal's safety checker
       // switched off keeps the run on fal.
-      accepts: { enable_safety_checker: { values: [true] } },
+      accepts: { model: { values: ['4.5', '5.0-lite'] }, enable_safety_checker: { values: [true] } },
     },
   },
 
@@ -12033,6 +11631,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         options: [
           { label: 'Sync 3', value: 'sync-3' },
           { label: 'Sync Lipsync v2 Pro', value: 'sync-lipsync-v2-pro' },
+          { label: 'VEED Lipsync 2', value: 'veed-lipsync-v2' },
           { label: 'VEED Lipsync', value: 'veed-lipsync' },
         ],
       },
@@ -12149,6 +11748,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         ],
       },
     ],
+    capabilityNote: 'fal shuts down this Topaz endpoint on January 16, 2027. Use SeedVR2 Upscale or Clarity Upscaler after that.',
   },
   'veo-3-flf': {
     id: 'veo-3-flf',
@@ -12383,7 +11983,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
   },
   'kling-motion': {
     id: 'kling-motion',
-    displayName: 'Kling v2.6 Pro Motion Control',
+    displayName: 'Kling Motion Control',
     category: 'video-gen',
     apiProvider: 'fal',
     apiEndpoint: 'fal-ai/kling-video/v2.6/pro/motion-control',
@@ -12398,6 +11998,14 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       { id: 'video', label: 'Video', dataType: 'Video', required: false },
     ],
     params: [
+      {
+        key: 'model',
+        label: 'Model',
+        type: 'enum',
+        required: false,
+        default: 'v2.6-pro',
+        options: [{ label: 'Kling 3 Pro', value: 'v3-pro' }, { label: 'Kling 2.6 Pro', value: 'v2.6-pro' }],
+      },
       {
         key: 'character_orientation',
         label: 'Character orientation',
@@ -12523,6 +12131,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: false,
       },
     ],
+    capabilityNote: 'fal shuts down this Topaz endpoint on January 16, 2027. Use SeedVR2 Video Upscale after that.',
   },
   'grok-imagine-image': {
     id: 'grok-imagine-image',
@@ -12749,134 +12358,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
     ],
   },
-  'pika-i2v': {
-    id: 'pika-i2v',
-    displayName: 'Pika 2.2 Image-to-Video',
-    category: 'video-gen',
-    apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/pika/v2.2/image-to-video',
-    envKeyName: 'FAL_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'image', label: 'Image', dataType: 'Image', required: true },
-      { id: 'prompt', label: 'Prompt', dataType: 'Text', required: true },
-    ],
-    outputPorts: [
-      { id: 'video', label: 'Video', dataType: 'Video', required: false },
-    ],
-    params: [
-      {
-        key: 'resolution',
-        label: 'Resolution',
-        type: 'enum',
-        required: false,
-        default: '720p',
-        options: [
-          { label: '720p', value: '720p' },
-          { label: '1080p', value: '1080p' },
-        ],
-      },
-      {
-        key: 'duration',
-        label: 'Duration',
-        type: 'enum',
-        required: false,
-        default: 5,
-        options: [
-          { label: '5s', value: 5 },
-          { label: '10s', value: 10 },
-        ],
-      },
-      {
-        key: 'negative_prompt',
-        label: 'Negative prompt',
-        type: 'string',
-        required: false,
-        default: '',
-      },
-      {
-        key: 'seed',
-        label: 'Seed',
-        type: 'integer',
-        required: false,
-        default: null,
-        placeholder: 'Random',
-      },
-    ],
-  },
-  'hunyuan-video': {
-    id: 'hunyuan-video',
-    displayName: 'HunyuanVideo T2V',
-    category: 'video-gen',
-    apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/hunyuan-video',
-    envKeyName: 'FAL_KEY',
-    executionPattern: 'async-poll',
-    inputPorts: [
-      { id: 'prompt', label: 'Prompt', dataType: 'Text', required: true },
-    ],
-    outputPorts: [
-      { id: 'video', label: 'Video', dataType: 'Video', required: false },
-    ],
-    params: [
-      {
-        key: 'resolution',
-        label: 'Resolution',
-        type: 'enum',
-        required: false,
-        default: '720p',
-        options: [
-          { label: '480p', value: '480p' },
-          { label: '580p', value: '580p' },
-          { label: '720p', value: '720p' },
-        ],
-      },
-      {
-        key: 'aspect_ratio',
-        label: 'Aspect ratio',
-        type: 'enum',
-        required: false,
-        default: '16:9',
-        options: [
-          { label: '16:9', value: '16:9' },
-          { label: '9:16', value: '9:16' },
-        ],
-      },
-      {
-        key: 'num_frames',
-        label: 'Number of frames',
-        type: 'enum',
-        required: false,
-        default: '129',
-        options: [
-          { label: '129 · ~5s', value: '129' },
-          { label: '85 · ~3.5s', value: '85' },
-        ],
-      },
-      {
-        key: 'pro_mode',
-        label: 'Pro mode',
-        type: 'boolean',
-        required: false,
-        default: false,
-      },
-      {
-        key: 'seed',
-        label: 'Seed',
-        type: 'integer',
-        required: false,
-        default: null,
-        placeholder: 'Random',
-      },
-      {
-        key: 'enable_safety_checker',
-        label: 'Safety checker',
-        type: 'boolean',
-        required: false,
-        default: true,
-      },
-    ],
-  },
   'elevenlabs-music': {
     id: 'elevenlabs-music',
     displayName: 'ElevenLabs Music',
@@ -12918,7 +12399,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'music_v1',
+        default: 'music_v2_5',
         options: [
           { label: 'Music v1', value: 'music_v1' },
           { label: 'Music v2', value: 'music_v2' },
@@ -12926,6 +12407,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         ],
       },
     ],
+    capabilityNote: 'ElevenLabs shuts down Music v1 on January 31, 2027. Saved nodes move to Music v2.5 that day.',
   },
   'wan-animate-move': {
     id: 'wan-animate-move',
@@ -12989,6 +12471,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: true,
       },
     ],
+    capabilityNote: 'fal shuts down WAN Animate Move on January 4, 2027. Use Kling Motion Control after that.',
   },
   'wan-animate-replace': {
     id: 'wan-animate-replace',
@@ -13052,6 +12535,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         default: true,
       },
     ],
+    capabilityNote: 'fal shuts down WAN Animate Replace on January 4, 2027. Nebula has no replacement for it yet.',
   },
   'kling-video-to-audio': {
     id: 'kling-video-to-audio',
@@ -13253,7 +12737,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
   },
   'ltx-2-3-fast-t2v': {
     id: 'ltx-2-3-fast-t2v',
-    displayName: 'LTX 2.3 Fast T2V',
+    displayName: 'LTX Text-to-Video',
     category: 'video-gen',
     apiProvider: 'fal',
     apiEndpoint: 'fal-ai/ltx-2.3/text-to-video/fast',
@@ -13267,6 +12751,14 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     params: [
       {
+        key: 'model',
+        label: 'Model',
+        type: 'enum',
+        required: false,
+        default: '2.3-fast',
+        options: [{ label: 'LTX 2.5 Fast', value: '2.5-fast' }, { label: 'LTX 2.5 Pro', value: '2.5-pro' }, { label: 'LTX 2.3 Fast', value: '2.3-fast' }],
+      },
+      {
         key: 'duration',
         label: 'Duration',
         type: 'enum',
@@ -13276,11 +12768,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
           { label: '6s', value: '6' },
           { label: '8s', value: '8' },
           { label: '10s', value: '10' },
-          { label: '12s', value: '12' },
-          { label: '14s', value: '14' },
-          { label: '16s', value: '16' },
-          { label: '18s', value: '18' },
-          { label: '20s', value: '20' },
+          { label: '12s', value: '12', visibleWhen: { model: ['2.5-fast', '2.3-fast'] } },
+          { label: '14s', value: '14', visibleWhen: { model: ['2.5-fast', '2.3-fast'] } },
+          { label: '16s', value: '16', visibleWhen: { model: ['2.5-fast', '2.3-fast'] } },
+          { label: '18s', value: '18', visibleWhen: { model: ['2.5-fast', '2.3-fast'] } },
+          { label: '20s', value: '20', visibleWhen: { model: ['2.5-fast', '2.3-fast'] } },
         ],
       },
       {
@@ -13290,9 +12782,10 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         required: false,
         default: '1080p',
         options: [
+          { label: '720p', value: '720p', visibleWhen: { model: ['2.5-fast', '2.5-pro'] } },
           { label: '1080p', value: '1080p' },
-          { label: '1440p', value: '1440p' },
-          { label: '2160p · 4K', value: '2160p' },
+          { label: '1440p', value: '1440p', visibleWhen: { model: ['2.5-fast', '2.3-fast'] } },
+          { label: '2160p · 4K', value: '2160p', visibleWhen: { model: ['2.5-fast', '2.3-fast'] } },
         ],
       },
       {
@@ -13315,7 +12808,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         options: [
           { label: '24', value: 24 },
           { label: '25', value: 25 },
-          { label: '48', value: 48 },
+          { label: '48', value: 48, visibleWhen: { model: ['2.5-fast', '2.3-fast'] } },
           { label: '50', value: 50 },
         ],
       },
@@ -13524,8 +13017,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'jev-1.14.0',
+        default: 'jev-1.16.0',
         options: [
+          { label: 'Jev 1.16.0 · pinned', value: 'jev-1.16.0' },
           { label: 'Jev 1.14.0 · pinned', value: 'jev-1.14.0' },
           { label: 'Jev 1.13.0 · pinned', value: 'jev-1.13.0' },
           { label: 'jev-latest · updates itself, so check thresholds again', value: 'jev-latest' },
@@ -13597,8 +13091,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'jev-1.14.0',
+        default: 'jev-1.16.0',
         options: [
+          { label: 'Jev 1.16.0 · pinned', value: 'jev-1.16.0' },
           { label: 'Jev 1.14.0 · pinned', value: 'jev-1.14.0' },
           { label: 'Jev 1.13.0 · pinned', value: 'jev-1.13.0' },
           { label: 'jev-latest · updates itself, so check thresholds again', value: 'jev-latest' },
@@ -13620,7 +13115,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     apiEndpoint: '/v1/systemone',
     envKeyName: 'TYPESAFE_API_KEY',
     executionPattern: 'sync',
-    capabilityNote: 'Box questions and image input are experimental at TypeSafe: the format, limits and accuracy can change between releases. Needs Jev 1.14.',
+    capabilityNote: 'Box questions and image input are experimental at TypeSafe: the format, limits and accuracy can change between releases. Needs Jev 1.14 or newer.',
     docUrl: 'docs/api-guides/typesafe.md',
     inputPorts: [
       { id: 'image', label: 'Image', dataType: 'Image', required: true },
@@ -13641,8 +13136,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         label: 'Model',
         type: 'enum',
         required: false,
-        default: 'jev-1.14.0',
+        default: 'jev-1.16.0',
         options: [
+          { label: 'Jev 1.16.0 · pinned', value: 'jev-1.16.0' },
           { label: 'Jev 1.14.0 · pinned', value: 'jev-1.14.0' },
           { label: 'jev-preview · updates itself', value: 'jev-preview' },
         ],
@@ -14658,7 +14154,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     description: "Turns a portrait and an audio track into a talking video. It takes WAV or MP3 audio from 4 to 300 s, and runs on fal.ai only for now.",
     category: 'video-gen',
     apiProvider: 'fal',
-    apiEndpoint: 'fal-ai/bytedance/omnihuman/v2',
+    apiEndpoint: 'bytedance/omnihuman/v2',
     executionPattern: 'async-poll',
     envKeyName: ['FAL_KEY'],
     inputPorts: [
@@ -14685,7 +14181,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         provider: 'fal',
         keys: ['FAL_KEY'],
         handler: 'fal',
-        endpoint: 'fal-ai/bytedance/omnihuman/v2',
+        endpoint: 'bytedance/omnihuman/v2',
       },
     ],
   },
@@ -17881,191 +17377,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  'krea-image-ideogram-ideogram-2-turbo': {
-    "id": "krea-image-ideogram-ideogram-2-turbo",
-    "displayName": "Ideogram 2.0A Turbo (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/ideogram/ideogram-2-turbo",
-    "envKeyName": [
-      "IDEOGRAM_API_KEY",
-      "KREA_API_TOKEN"
-    ],
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "float",
-        "step": 0.01,
-        "default": 1337
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md",
-    "directKeyName": "IDEOGRAM_API_KEY",
-    "sharedParams": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "float",
-        "step": 0.01,
-        "default": 1337
-      }
-    ],
-    "falParams": [],
-    "directParams": [],
-    "directRoute": {
-      "translation": "krea-ideogram-2a",
-      "model": "ideogram-2a",
-      "snap": {
-        "widthParam": "width",
-        "heightParam": "height",
-        "maker": "Ideogram",
-        "field": "aspect_ratio",
-        "kind": "shape",
-        "sep": "x",
-        "choices": [
-          "1x1",
-          "1x3",
-          "3x1",
-          "1x2",
-          "2x1",
-          "9x16",
-          "16x9",
-          "10x16",
-          "16x10",
-          "2x3",
-          "3x2",
-          "3x4",
-          "4x3",
-          "4x5",
-          "5x4"
-        ]
-      }
-    }
-  },
   'krea-image-ideogram-ideogram-3': {
     "id": "krea-image-ideogram-ideogram-3",
     "displayName": "Ideogram 3.0 (Krea)",
@@ -18558,150 +17869,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         ]
       }
     }
-  },
-  'krea-image-openai-gpt-image': {
-    "id": "krea-image-openai-gpt-image",
-    "displayName": "ChatGPT Image (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/openai/gpt-image",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image_urls",
-        "label": "Image URLs",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 15
-      },
-      {
-        "id": "styles",
-        "label": "Styles",
-        "dataType": "Any",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 5
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": false,
-        "type": "float",
-        "min": 512,
-        "max": 8192,
-        "step": 0.01,
-        "default": 1024
-      },
-      {
-        "key": "quality",
-        "label": "Quality",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "Medium",
-            "value": "medium"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          },
-          {
-            "label": "Auto",
-            "value": "auto"
-          }
-        ],
-        "default": "auto"
-      },
-      {
-        "key": "image_urls",
-        "label": "Image URLs · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "styles",
-        "label": "Styles · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
   'krea-image-openai-gpt-image-2': {
     "id": "krea-image-openai-gpt-image-2",
@@ -23070,225 +22237,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  'krea-enhance-topaz-wonder-35-enhance': {
-    "id": "krea-enhance-topaz-wonder-35-enhance",
-    "displayName": "Topaz Wonder 3.5 (Krea)",
-    "category": "transform",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/enhance/topaz/wonder-35-enhance",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "image_url",
-        "label": "Image URL",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": true,
-        "type": "float",
-        "min": 1,
-        "max": 16000,
-        "step": 0.01
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": true,
-        "type": "float",
-        "min": 1,
-        "max": 16000,
-        "step": 0.01
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "float",
-        "step": 0.01,
-        "default": 1337
-      },
-      {
-        "key": "image_url",
-        "label": "Image URL",
-        "required": true,
-        "type": "string"
-      },
-      {
-        "key": "output_format",
-        "label": "Output format",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "PNG",
-            "value": "png"
-          },
-          {
-            "label": "JPG",
-            "value": "jpg"
-          },
-          {
-            "label": "WebP",
-            "value": "webp"
-          }
-        ],
-        "default": "jpg"
-      },
-      {
-        "key": "crop_to_fill",
-        "label": "Crop to fill",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "enhancement_strength",
-        "label": "Enhancement strength",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "Medium",
-            "value": "medium"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          }
-        ],
-        "default": "high"
-      },
-      {
-        "key": "grain",
-        "label": "Grain",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "grain_model",
-        "label": "Grain model",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Silver",
-            "value": "silver"
-          },
-          {
-            "label": "Gaussian",
-            "value": "gaussian"
-          },
-          {
-            "label": "Grey",
-            "value": "grey"
-          }
-        ],
-        "default": "silver"
-      },
-      {
-        "key": "grain_density",
-        "label": "Grain density",
-        "required": false,
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "step": 0.01,
-        "default": 0.5
-      },
-      {
-        "key": "grain_strength",
-        "label": "Grain strength",
-        "required": false,
-        "type": "float",
-        "min": 0,
-        "max": 1,
-        "step": 0.01,
-        "default": 0.5
-      },
-      {
-        "key": "grain_size",
-        "label": "Grain size",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 5,
-        "step": 0.01,
-        "default": 1
-      },
-      {
-        "key": "upscaling_activated",
-        "label": "Upscaling activated",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "image_scaling_factor",
-        "label": "Image scaling factor",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 32,
-        "step": 0.01,
-        "default": 1
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   'krea-enhance-magnific-creative-enhance': {
     "id": "krea-enhance-magnific-creative-enhance",
     "displayName": "Magnific Creative (Krea)",
@@ -26032,145 +24980,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  'krea-video-alibaba-wan-2-1': {
-    "id": "krea-video-alibaba-wan-2-1",
-    "displayName": "Wan 2.1 (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/alibaba/wan-2.1",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "end_image",
-        "label": "End image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "styles",
-        "label": "Styles",
-        "dataType": "Any",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 3
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": true,
-        "type": "float",
-        "step": 0.01
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": true,
-        "type": "float",
-        "step": 0.01
-      },
-      {
-        "key": "end_image",
-        "label": "End image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "styles",
-        "label": "Styles · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   'krea-video-alibaba-wan-2-2': {
     "id": "krea-video-alibaba-wan-2-2",
     "displayName": "Wan 2.2 (Krea)",
@@ -26670,420 +25479,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "required": false,
         "type": "textarea",
         "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-google-veo-2': {
-    "id": "krea-video-google-veo-2",
-    "displayName": "Veo 2 (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/google/veo-2",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "start_video",
-        "label": "Start video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "start_video",
-        "label": "Start video",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "float",
-        "min": 5,
-        "max": 8,
-        "step": 0.01,
-        "default": 5
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-google-veo-3': {
-    "id": "krea-video-google-veo-3",
-    "displayName": "Veo 3 (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/google/veo-3",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "4",
-            "value": 4
-          },
-          {
-            "label": "6",
-            "value": 6
-          },
-          {
-            "label": "8",
-            "value": 8
-          }
-        ],
-        "default": 8
-      },
-      {
-        "key": "generate_audio",
-        "label": "Generate audio",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          }
-        ],
-        "default": "720p"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-google-veo-3-fast': {
-    "id": "krea-video-google-veo-3-fast",
-    "displayName": "Veo 3 Fast (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/google/veo-3-fast",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "4",
-            "value": 4
-          },
-          {
-            "label": "6",
-            "value": 6
-          },
-          {
-            "label": "8",
-            "value": 8
-          }
-        ],
-        "default": 8
-      },
-      {
-        "key": "generate_audio",
-        "label": "Generate audio",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          }
-        ],
-        "default": "720p"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -28284,7 +26679,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     "directParams": [],
     "directRoute": {
       "translation": "krea-gemini-omni",
-      "model": "gemini-omni-1.1-flash"
+      "model": "gemini-omni-1.2-flash"
     }
   },
   'krea-video-bytedance-seedance-1-0-pro': {
@@ -31357,151 +29752,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  'krea-video-luma-ray-2': {
-    "id": "krea-video-luma-ray-2",
-    "displayName": "Ray 2 (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/luma/ray-2",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "9:21",
-            "value": "9:21"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "loop",
-        "label": "Loop",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "width",
-        "label": "Width",
-        "required": false,
-        "type": "integer",
-        "min": 540,
-        "max": 2520,
-        "step": 1,
-        "default": 960
-      },
-      {
-        "key": "height",
-        "label": "Height",
-        "required": false,
-        "type": "integer",
-        "min": 540,
-        "max": 2520,
-        "step": 1,
-        "default": 540
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   'krea-video-runway-gen-4-video': {
     "id": "krea-video-runway-gen-4-video",
     "displayName": "Runway Gen-4 Video (Krea)",
@@ -32954,222 +31204,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  'krea-enhance-topaz-starlight-precise': {
-    "id": "krea-enhance-topaz-starlight-precise",
-    "displayName": "Topaz Starlight Precise (Krea)",
-    "category": "transform",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/enhance/topaz/starlight-precise",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "video_url",
-        "label": "Video URL",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "target_width",
-        "label": "Target width",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 8000,
-        "step": 0.01
-      },
-      {
-        "key": "target_height",
-        "label": "Target height",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 8000,
-        "step": 0.01
-      },
-      {
-        "key": "crop_to_fit",
-        "label": "Crop to fit",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "video_url",
-        "label": "Video URL",
-        "required": true,
-        "type": "string"
-      },
-      {
-        "key": "frame_interpolation",
-        "label": "Frame interpolation",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "frame_interpolation_fps",
-        "label": "Frame interpolation FPS",
-        "required": false,
-        "type": "integer",
-        "min": 15,
-        "max": 240,
-        "step": 1,
-        "default": 60
-      },
-      {
-        "key": "frame_interpolation_model",
-        "label": "Frame interpolation model",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "apo-8",
-            "value": "apo-8"
-          },
-          {
-            "label": "apf-2",
-            "value": "apf-2"
-          },
-          {
-            "label": "chr-2",
-            "value": "chr-2"
-          },
-          {
-            "label": "chf-3",
-            "value": "chf-3"
-          }
-        ],
-        "default": "apo-8"
-      },
-      {
-        "key": "frame_interpolation_slowmo",
-        "label": "Frame interpolation slowmo",
-        "required": false,
-        "type": "integer",
-        "min": 1,
-        "max": 16,
-        "step": 1,
-        "default": 1
-      },
-      {
-        "key": "frame_interpolation_fix_duplicate_frames",
-        "label": "Frame interpolation fix duplicate frames",
-        "required": false,
-        "type": "boolean",
-        "default": true
-      },
-      {
-        "key": "frame_interpolation_duplicate_sensitivity",
-        "label": "Frame interpolation duplicate sensitivity",
-        "required": false,
-        "type": "float",
-        "min": 0.001,
-        "max": 0.1,
-        "step": 0.01,
-        "default": 0.01
-      },
-      {
-        "key": "video_output_preset",
-        "label": "Video output preset",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "h264-high",
-            "value": "h264-high"
-          },
-          {
-            "label": "h265-main",
-            "value": "h265-main"
-          },
-          {
-            "label": "h265-main10",
-            "value": "h265-main10"
-          },
-          {
-            "label": "prores-422-proxy",
-            "value": "prores-422-proxy"
-          },
-          {
-            "label": "prores-422-lt",
-            "value": "prores-422-lt"
-          },
-          {
-            "label": "prores-422-std",
-            "value": "prores-422-std"
-          },
-          {
-            "label": "prores-422-hq",
-            "value": "prores-422-hq"
-          },
-          {
-            "label": "av1-8-bit",
-            "value": "av1-8-bit"
-          },
-          {
-            "label": "av1-10-bit",
-            "value": "av1-10-bit"
-          },
-          {
-            "label": "vp9-good",
-            "value": "vp9-good"
-          },
-          {
-            "label": "vp9-best",
-            "value": "vp9-best"
-          }
-        ],
-        "default": "h265-main"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   'krea-enhance-topaz-starlight-precise-25': {
     "id": "krea-enhance-topaz-starlight-precise-25",
     "displayName": "Topaz Starlight Precise 2.5 (Krea)",
@@ -33254,239 +31288,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "required": false,
         "type": "boolean",
         "default": false
-      },
-      {
-        "key": "video_url",
-        "label": "Video URL",
-        "required": true,
-        "type": "string"
-      },
-      {
-        "key": "frame_interpolation",
-        "label": "Frame interpolation",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "frame_interpolation_fps",
-        "label": "Frame interpolation FPS",
-        "required": false,
-        "type": "integer",
-        "min": 15,
-        "max": 240,
-        "step": 1,
-        "default": 60
-      },
-      {
-        "key": "frame_interpolation_model",
-        "label": "Frame interpolation model",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "apo-8",
-            "value": "apo-8"
-          },
-          {
-            "label": "apf-2",
-            "value": "apf-2"
-          },
-          {
-            "label": "chr-2",
-            "value": "chr-2"
-          },
-          {
-            "label": "chf-3",
-            "value": "chf-3"
-          }
-        ],
-        "default": "apo-8"
-      },
-      {
-        "key": "frame_interpolation_slowmo",
-        "label": "Frame interpolation slowmo",
-        "required": false,
-        "type": "integer",
-        "min": 1,
-        "max": 16,
-        "step": 1,
-        "default": 1
-      },
-      {
-        "key": "frame_interpolation_fix_duplicate_frames",
-        "label": "Frame interpolation fix duplicate frames",
-        "required": false,
-        "type": "boolean",
-        "default": true
-      },
-      {
-        "key": "frame_interpolation_duplicate_sensitivity",
-        "label": "Frame interpolation duplicate sensitivity",
-        "required": false,
-        "type": "float",
-        "min": 0.001,
-        "max": 0.1,
-        "step": 0.01,
-        "default": 0.01
-      },
-      {
-        "key": "video_output_preset",
-        "label": "Video output preset",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "h264-high",
-            "value": "h264-high"
-          },
-          {
-            "label": "h265-main",
-            "value": "h265-main"
-          },
-          {
-            "label": "h265-main10",
-            "value": "h265-main10"
-          },
-          {
-            "label": "prores-422-proxy",
-            "value": "prores-422-proxy"
-          },
-          {
-            "label": "prores-422-lt",
-            "value": "prores-422-lt"
-          },
-          {
-            "label": "prores-422-std",
-            "value": "prores-422-std"
-          },
-          {
-            "label": "prores-422-hq",
-            "value": "prores-422-hq"
-          },
-          {
-            "label": "av1-8-bit",
-            "value": "av1-8-bit"
-          },
-          {
-            "label": "av1-10-bit",
-            "value": "av1-10-bit"
-          },
-          {
-            "label": "vp9-good",
-            "value": "vp9-good"
-          },
-          {
-            "label": "vp9-best",
-            "value": "vp9-best"
-          }
-        ],
-        "default": "h265-main"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-enhance-topaz-astra': {
-    "id": "krea-enhance-topaz-astra",
-    "displayName": "Topaz Astra (Krea)",
-    "category": "transform",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/enhance/topaz/astra",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "video_url",
-        "label": "Video URL",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "target_width",
-        "label": "Target width",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 8000,
-        "step": 0.01
-      },
-      {
-        "key": "target_height",
-        "label": "Target height",
-        "required": false,
-        "type": "float",
-        "min": 1,
-        "max": 8000,
-        "step": 0.01
-      },
-      {
-        "key": "crop_to_fit",
-        "label": "Crop to fit",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "creativity",
-        "label": "Creativity",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          }
-        ],
-        "default": "low"
       },
       {
         "key": "video_url",
@@ -34764,122 +32565,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  'krea-3d-tencent-hunyuan3d-2-1': {
-    "id": "krea-3d-tencent-hunyuan3d-2-1",
-    "displayName": "Hunyuan3D-2.1 (Krea)",
-    "category": "3d-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/3d/tencent/hunyuan3d-2.1",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image_urls",
-        "label": "Image URLs",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "mesh",
-        "label": "Mesh",
-        "dataType": "Mesh",
-        "required": true
-      },
-      {
-        "id": "meshes",
-        "label": "All meshes",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": false,
-        "type": "textarea"
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "float",
-        "step": 0.01,
-        "default": 1337
-      },
-      {
-        "key": "input_mode",
-        "label": "Input mode",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Image",
-            "value": "image"
-          },
-          {
-            "label": "Text",
-            "value": "text"
-          }
-        ],
-        "default": "image"
-      },
-      {
-        "key": "generate_texture",
-        "label": "Generate texture",
-        "required": false,
-        "type": "boolean",
-        "default": true
-      },
-      {
-        "key": "image_urls",
-        "label": "Image URLs · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
-        "default": "[]"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   'krea-3d-tripo-tripo': {
     "id": "krea-3d-tripo-tripo",
     "displayName": "Tripo (Krea)",
@@ -35675,8 +33360,9 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     "directParams": [],
     "directRoute": {
       "translation": "krea-meshy",
-      "model": "meshy-7"
-    }
+      "model": "meshy-7.1"
+    },
+    "capabilityNote": "Krea stops offering Meshy 7 on January 31, 2027, and runs it on Meshy 7.5 at the same price until then. With a Meshy key, this node runs Meshy 7.1."
   },
   'krea-3d-microsoft-trellis': {
     "id": "krea-3d-microsoft-trellis",

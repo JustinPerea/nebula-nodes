@@ -38,7 +38,7 @@ from typing import Any
 
 from services import asset_trash
 from services.asset_trash import is_trash_folder
-from services.retired_nodes import migrate_node
+from services.retired_nodes import migrate_node, retired_to_note
 from services.saved_graph_upgrades import PARAMS_VERSION, stored_version, upgrade_params
 
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -141,10 +141,14 @@ def _find_file(preset_id: str) -> Path | None:
 
 def _as_current(preset: dict[str, Any]) -> dict[str, Any]:
     """The preset as the current catalog reads it: a retired or folded
-    ``modelId`` becomes the node it is now, with its params migrated."""
+    ``modelId`` becomes the node it is now, with its params migrated. One with
+    no replacement leaves the Style with no model, as a Style saved without one:
+    its prompt and references still work."""
     model_id = preset.get("modelId")
     if not isinstance(model_id, str) or not model_id:
         return preset
+    if retired_to_note(model_id):
+        return {**preset, "modelId": None, "params": {}}
     params = preset.get("params") if isinstance(preset.get("params"), dict) else {}
     new_id, new_params, _label = migrate_node(model_id, dict(params))
     if new_id == model_id and new_params == params:

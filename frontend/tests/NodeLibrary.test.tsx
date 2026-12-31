@@ -272,7 +272,7 @@ describe('NodeLibrary accessible authoring', () => {
   });
 
   it.each([
-    ['3D', ['Meshy 6 Text-to-3D', 'World Labs Environment', 'World Labs Export']],
+    ['3D', ['Meshy 6 Text-to-3D', 'Meshy 6 Image-to-3D', 'Meshy 3D Print']],
     ['Workflow', ['Batch', 'Router', 'Reroute', 'Array Builder']],
     ['Tools', ['FAL', 'Character', 'Moodboard', 'Camera rig', 'Preview']],
   ] as const)('keeps %s nodes directly reachable from the compact menu', (type, names) => {

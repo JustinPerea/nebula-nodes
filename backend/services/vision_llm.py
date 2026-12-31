@@ -44,8 +44,10 @@ class VisionProvider:
 
 
 VISION_PROVIDERS = (
-    VisionProvider("anthropic", "ANTHROPIC_API_KEY", "claude-sonnet-4-6"),
-    VisionProvider("openai", "OPENAI_API_KEY", "gpt-4o-mini"),
+    VisionProvider("anthropic", "ANTHROPIC_API_KEY", "claude-sonnet-5-6"),
+    VisionProvider("openai", "OPENAI_API_KEY", "gpt-6-luna"),
+    # Still offered with no shutdown date, and cheaper than Gemini 3.6 Flash
+    # (ai.google.dev/gemini-api/docs/deprecations and /pricing, checked 2026-12-31).
     VisionProvider("google", "GOOGLE_API_KEY", "gemini-3-flash-preview"),
 )
 
@@ -120,7 +122,9 @@ def build_vision_request(
             },
             {
                 "model": provider.model,
-                "max_tokens": 1200,
+                # Sonnet 5.6 always thinks, and thinking counts toward the cap
+                # (a cap is not billed, only the tokens used).
+                "max_tokens": 16_000,
                 "system": system_prompt,
                 "messages": [{"role": "user", "content": content}],
             },
@@ -145,8 +149,9 @@ def build_vision_request(
                     {"role": "user", "content": content},
                 ],
                 "response_format": {"type": "json_object"},
-                "max_tokens": 1200,
-                "temperature": 0,
+                "max_completion_tokens": 1200,
+                # Reasoning tokens would count toward the cap.
+                "reasoning_effort": "none",
             },
         )
 

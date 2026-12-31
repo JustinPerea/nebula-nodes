@@ -5,7 +5,7 @@ the dynamic `model` enum. Matches the OpenRouter / Replicate / FAL
 proxy pattern in this directory — same 5-minute cache via model_cache.
 
 When QUIVER_API_KEY is not configured we return 400, and the frontend
-falls back to its hardcoded model list (arrow-1, arrow-1.1, arrow-1.1-max)
+falls back to its hardcoded model list (arrow-2.5, arrow-2.5-telos)
 so node drops keep working offline.
 """
 

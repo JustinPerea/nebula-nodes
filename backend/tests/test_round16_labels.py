@@ -66,7 +66,7 @@ def test_name_on_route_matches_the_canvas():
     assert name_on_route(defs[GROK], "krea") == "Grok Imagine 2.0 via Krea"
     assert name_on_route(defs[GROK], None) == "Grok Imagine 2.0 via Krea"
     assert name_on_route(defs["nano-banana-fal"], "google") == "Nano Banana via Google"
-    assert name_on_route(defs["gpt-image-1-5"], "openai") == "GPT Image 1.5"
+    assert name_on_route(defs["gpt-image-1-generate"], "openai") == "GPT Image 1"
 
 
 def test_a_proposal_names_the_route_with_via(proposals_api, monkeypatch):  # noqa: F811

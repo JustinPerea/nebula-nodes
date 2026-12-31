@@ -11,7 +11,7 @@ computed from (tests/test_byteplus_seedance.py recomputes every row).
 Which runs come here is decided by services/node_route.py ``select_route``:
 
 - fal: ``seedance-2-t2v`` / ``-i2v`` / ``-r2v``, ``seedance-2-fast-t2v`` /
-  ``-i2v``, ``seedance-v1-5`` (its 1.5 and 1.0 options) and
+  ``-i2v``, ``seedance-v1-5`` (its 2.0 Mini and 1.0 options) and
   ``seedance-1-0-t2v``, with BYTEPLUS_API_KEY set. On the 2.x nodes a saved
   ``seed`` keeps the run on fal (``directRoute.blockedBy``): BytePlus lists
   seed for Seedance 1.5 pro, 1.0 pro and 1.0 pro fast only.
@@ -58,7 +58,7 @@ from urllib.parse import urlparse
 
 from execution.byteplus_seedance_prices import (
     CHECKED, PRICING_URL, RATE_QUOTES, SIZES_QUOTE, SIZES_URL, TOKEN_FORMULA_QUOTE, video_price,
-    DURATIONS, RATIOS, SEEDANCE_1_0_PRO, SEEDANCE_1_0_PRO_FAST, SEEDANCE_1_5_PRO, SEEDANCE_2_0, SEEDANCE_2_0_FAST,
+    DURATIONS, RATIOS, SEEDANCE_1_0_PRO, SEEDANCE_1_0_PRO_FAST, SEEDANCE_2_0, SEEDANCE_2_0_FAST,
     SEEDANCE_2_0_MINI, SEEDANCE_2_5,
 )
 from models.events import add_run_note
@@ -66,55 +66,57 @@ from models.graph import GraphNode, PortValueDict
 from services import maker_sizes, node_route
 from execution.person_line import as_person_line, it_was, model_name, or_list, with_person_line
 
-# The fal nodes -> their ModelArk model. seedance-v1-5 picks by its model param.
+# The fal nodes -> their ModelArk model. seedance-v1-5 picks by its model param
+# (its id dates from Seedance 1.5 Pro, which BytePlus and fal have retired).
 FAL_NODE_MODELS: dict[str, str] = {
     "seedance-2-t2v": SEEDANCE_2_0, "seedance-2-i2v": SEEDANCE_2_0, "seedance-2-r2v": SEEDANCE_2_0,
     "seedance-2-fast-t2v": SEEDANCE_2_0_FAST, "seedance-2-fast-i2v": SEEDANCE_2_0_FAST,
     "seedance-1-0-t2v": SEEDANCE_1_0_PRO,
 }
-FAL_V1_5_MODELS: dict[str, str] = {"1.5": SEEDANCE_1_5_PRO, "1.0": SEEDANCE_1_0_PRO}
+FAL_I2V_MODELS: dict[str, str] = {"2.0-mini": SEEDANCE_2_0_MINI, "1.0": SEEDANCE_1_0_PRO}
 
 _SERIES_2 = {SEEDANCE_2_5, SEEDANCE_2_0, SEEDANCE_2_0_FAST, SEEDANCE_2_0_MINI}
-_SERIES_1 = {SEEDANCE_1_5_PRO, SEEDANCE_1_0_PRO, SEEDANCE_1_0_PRO_FAST}
-_AUDIO_MODELS = _SERIES_2 | {SEEDANCE_1_5_PRO}
-_LAST_FRAME_MODELS = _SERIES_2 | {SEEDANCE_1_5_PRO, SEEDANCE_1_0_PRO}
+_SERIES_1 = {SEEDANCE_1_0_PRO, SEEDANCE_1_0_PRO_FAST}
+_AUDIO_MODELS = _SERIES_2
+_LAST_FRAME_MODELS = _SERIES_2 | {SEEDANCE_1_0_PRO}
 _REFERENCE_LIMITS = {SEEDANCE_2_5: (30, 10, 10), SEEDANCE_2_0: (9, 3, 3), SEEDANCE_2_0_FAST: (9, 3, 3),
                      SEEDANCE_2_0_MINI: (9, 3, 3)}  # (images, videos, audios)
 RESOLUTIONS: dict[str, tuple[str, ...]] = {
     SEEDANCE_2_5: ("480p", "720p", "1080p"), SEEDANCE_2_0: ("480p", "720p", "1080p", "4k"),
     SEEDANCE_2_0_FAST: ("480p", "720p"), SEEDANCE_2_0_MINI: ("480p", "720p"),
-    SEEDANCE_1_5_PRO: ("480p", "720p", "1080p"), SEEDANCE_1_0_PRO: ("480p", "720p", "1080p"),
-    SEEDANCE_1_0_PRO_FAST: ("480p", "720p", "1080p"),
+    SEEDANCE_1_0_PRO: ("480p", "720p", "1080p"), SEEDANCE_1_0_PRO_FAST: ("480p", "720p", "1080p"),
 }
 # -- prices for the fal copies --------------------------------------------------
 
-def _options(definition: Mapping[str, Any], key: str) -> list[str]:
+def _options(definition: Mapping[str, Any], key: str, choice: str) -> list[str]:
+    """The options of ``key`` the node offers for its model ``choice``."""
     param = node_route.param_definition(definition, key)
-    return [str(o.get("value") if isinstance(o, Mapping) else o) for o in (param or {}).get("options") or []]
+    options = [o if isinstance(o, Mapping) else {"value": o} for o in (param or {}).get("options") or []]
+    return [str(o["value"]) for o in options
+            if node_route.visible_when_holds(o.get("visibleWhen"), {"model": choice})]
 
 
 def fal_price_entry(definition: Mapping[str, Any]) -> dict[str, Any]:
     """The ``bytedance`` route entry in data/model_pricing.json for a fal Seedance
-    node: one row per resolution and duration choice (and model, and audio on
-    1.5 pro), each the price of one video from BytePlus's token formula. The
-    price is the range over every documented ratio's size (a set ratio sits
+    node: one row per resolution and duration choice (and model) that the
+    BytePlus model takes, each the price of one video from BytePlus's token
+    formula. The price is the range over every documented ratio's size (a set ratio sits
     inside it; 'auto' lets the model pick), and a duration of 'auto' spans
     the model's shortest to longest video."""
     node_id = str(definition.get("id"))
-    choices = ([(choice, model) for choice, model in FAL_V1_5_MODELS.items()] if node_id == "seedance-v1-5"
+    choices = ([(choice, model) for choice, model in FAL_I2V_MODELS.items()] if node_id == "seedance-v1-5"
                else [(None, FAL_NODE_MODELS[node_id])])
     rows: list[dict[str, Any]] = []
     for choice, model in choices:
-        for resolution in _options(definition, "resolution"):
-            for duration in _options(definition, "duration"):
+        # Without a choice, the BytePlus route takes the node's 2.0 model only (directRoute.accepts).
+        offered = choice or "2.0"
+        for resolution in _options(definition, "resolution", offered):
+            if resolution not in RESOLUTIONS[model]:
+                continue
+            for duration in _options(definition, "duration", offered):
                 match: dict[str, Any] = {"model": choice} if choice else {}
                 match.update({"resolution": resolution, "duration": duration})
-                if model == SEEDANCE_1_5_PRO:
-                    for audio in (True, False):
-                        rows.append({"match": {**match, "generate_audio": audio},
-                                     "price": video_price(model, resolution, duration, audio=audio)})
-                else:
-                    rows.append({"match": match, "price": video_price(model, resolution, duration)})
+                rows.append({"match": match, "price": video_price(model, resolution, duration)})
     models = [model for _, model in choices]
     return {
         "currency": "usd", "per": "video",
@@ -251,12 +253,12 @@ def fal_to_byteplus(node: GraphNode, inputs: dict[str, PortValueDict]) -> tuple[
     """A fal Seedance node's params -> one ModelArk video task.
 
     - model: FAL_NODE_MODELS by node; seedance-v1-5 by its model param
-      ('1.5' -> 1.5 pro, '1.0' -> 1.0 pro).
+      ('2.0-mini' -> 2.0 mini, '1.0' -> 1.0 pro).
     - aspect_ratio 'auto' -> ratio 'adaptive' (BytePlus: "automatically
       selects an aspect ratio based on the task type and input"); others as is.
     - duration 'auto' -> -1 (the model picks a whole-second length in its
       range); '4'..'15' -> that many seconds.
-    - resolution as is. generate_audio on 2.x and 1.5 pro (1.0 pro makes
+    - resolution as is. generate_audio on 2.x (1.0 pro makes
       silent video, as fal's v1 endpoints do). camera_fixed and seed on 1.x.
     - image -> first_frame, end_image -> last_frame; images (r2v) ->
       reference_image, 1 to 9.
@@ -264,10 +266,12 @@ def fal_to_byteplus(node: GraphNode, inputs: dict[str, PortValueDict]) -> tuple[
       enable_safety_checker switched off on 1.0 T2V (directRoute.accepts; left
       on it's fal-only and not sent, as ModelArk always runs its own filter)."""
     if node.definition_id == "seedance-v1-5":
-        choice = str(_setting(node, "model") or "1.5")
-        model = FAL_V1_5_MODELS.get(choice)
+        choice = str(_setting(node, "model"))
+        model = FAL_I2V_MODELS.get(choice)
         if model is None:
-            raise ValueError(f"Seedance model {choice!r} has no BytePlus route")
+            raise with_person_line(
+                ValueError(f"Seedance model {choice!r} has no BytePlus route"),
+                "This node’s model isn’t offered any more. Pick another one in “Model”, then run the node again.")
     else:
         model = FAL_NODE_MODELS[node.definition_id]
     aspect = str(_setting(node, "aspect_ratio") or "auto")

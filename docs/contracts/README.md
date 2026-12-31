@@ -32,11 +32,10 @@ Platform-neutral contract documentation for Nebula Nodes. Used so **iPad**, **br
   - [examples/gpt-image-2.md](./examples/gpt-image-2.md) — GPT Image 2 generate + edit (stream)
   - [examples/gpt-image-1.md](./examples/gpt-image-1.md) — GPT Image 1 generate + edit (sync)
   - [examples/gpt-4o-chat.md](./examples/gpt-4o-chat.md) — OpenAI Chat token stream
-  - [examples/openai-audio.md](./examples/openai-audio.md) — TTS, STT, Translate (sync)
+  - [examples/openai-audio.md](./examples/openai-audio.md) — STT, Translate (sync)
 - **FAL (`FAL_KEY`):**
   - [examples/gpt-image-2-fal.md](./examples/gpt-image-2-fal.md) — GPT Image 2 FAL stream passthrough
   - [examples/nano-banana-fal.md](./examples/nano-banana-fal.md) — Nano Banana FAL generate + edit (async-poll)
-  - [examples/gpt-image-1-5.md](./examples/gpt-image-1-5.md) — GPT Image 1.5 FAL generate + edit (async-poll)
   - [examples/hunyuan3d.md](./examples/hunyuan3d.md) — Hunyuan3D V3 text + image to mesh (async-poll)
   - [examples/ideogram-fal.md](./examples/ideogram-fal.md) — seven-node Ideogram FAL route (async-poll)
 - **Ideogram direct (`IDEOGRAM_API_KEY`):**

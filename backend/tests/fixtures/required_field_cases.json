@@ -22,7 +22,7 @@
     {"name": "Topaz Standard, Krea token", "definitionId": "krea-enhance-topaz-standard-enhance", "params": {}, "apiKeys": {"KREA_API_TOKEN": "k"}, "expect": ["Set", "width"]},
     {"name": "Topaz Standard, Krea token, a size", "definitionId": "krea-enhance-topaz-standard-enhance", "params": {"width": 2048, "height": 2048}, "apiKeys": {"KREA_API_TOKEN": "k"}, "expect": ["Choose", "model"]},
     {"name": "Topaz Standard, no Krea token", "definitionId": "krea-enhance-topaz-standard-enhance", "params": {}, "apiKeys": {}, "expect": null},
-    {"name": "Wan 2.1, Krea token", "definitionId": "krea-video-alibaba-wan-2-1", "params": {"width": 1280}, "apiKeys": {"KREA_API_TOKEN": "k"}, "expect": ["Set", "height"]},
+    {"name": "Wan 2.2, Krea token", "definitionId": "krea-video-alibaba-wan-2-2", "params": {"width": 1280}, "apiKeys": {"KREA_API_TOKEN": "k"}, "expect": ["Set", "height"]},
     {"name": "A node app, Krea token: Version is a picker", "definitionId": "krea-node-app", "params": {}, "apiKeys": {"KREA_API_TOKEN": "k"}, "expect": ["Choose", "version"]},
     {"name": "Style training, Krea token: Name is typed", "definitionId": "krea-style-train", "params": {"name": " "}, "apiKeys": {"KREA_API_TOKEN": "k"}, "expect": ["Set", "name"]},
     {"name": "Not a Krea node", "definitionId": "nano-banana", "params": {}, "apiKeys": {"GOOGLE_API_KEY": "g"}, "expect": null}

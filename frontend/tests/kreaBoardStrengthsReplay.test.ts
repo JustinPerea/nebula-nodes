@@ -94,7 +94,7 @@ describe('runReplayNotes', () => {
   });
 
   it('is not a params upgrade', () => {
-    expect(GRAPH_PARAMS_VERSION).toBe(1);
+    expect(GRAPH_PARAMS_VERSION).toBe(2);
   });
 });
 

@@ -9,13 +9,10 @@ builder per model.
 
 Vendor facts, read on 2026-10-14 from OpenAI's own pages:
 
-- Model ids ``gpt-image-1.5``, ``gpt-image-2``, ``gpt-image-2.5-flare``,
+- Model ids ``gpt-image-2``, ``gpt-image-2.5-flare``,
   ``gpt-image-2.5-sunburst``; each model page lists "Image generation |
   `v1/images/generations` | Supported" and "Image edit | `v1/images/edits` |
   Supported" (https://developers.openai.com/api/docs/models/<id>).
-- gpt-image-1.5 shuts down "Dec 1, 2026"
-  (https://developers.openai.com/api/docs/deprecations); node_route.DIRECT_RETIRES
-  sends its runs back to fal from that day.
 - Sizes (https://developers.openai.com/api/reference/resources/images): "The
   standard sizes `1024x1024`, `1536x1024`, and `1024x1536` are supported by
   the GPT image models"; for gpt-image-2 and 2.5 "arbitrary resolutions are
@@ -29,8 +26,7 @@ Vendor facts, read on 2026-10-14 from OpenAI's own pages:
   and `max`"; ``auto`` is the default.
 - Background: "When using `transparent`, set the output format to `png` or
   `webp`"; for gpt-image-2 transparency "is in preview".
-- input_fidelity: "Supports `high` and `low` on `gpt-image-1` and
-  `gpt-image-1.5` ... For `gpt-image-2`, omit this parameter."
+- input_fidelity: "For `gpt-image-2`, omit this parameter."
 - Edits: "For GPT image models, you can provide up to 16 images"; the guide's
   curl example sends them as multipart ``image[]`` fields.
 - partial_images: "Value must be between 0 and 3", and "each partial image will
@@ -54,14 +50,15 @@ from execution.person_line import count_field, with_person_line
 
 Emit = Callable[[ExecutionEvent], Awaitable[None]] | None
 
-GPT_IMAGE_15 = "gpt-image-1.5"
 GPT_IMAGE_2 = "gpt-image-2"
-GPT_IMAGE_25_MODELS = ("gpt-image-2.5-flare", "gpt-image-2.5-sunburst")
-OPENAI_MODELS = (GPT_IMAGE_15, GPT_IMAGE_2, *GPT_IMAGE_25_MODELS)
+GPT_IMAGE_25_MODELS = (
+    "gpt-image-2.6-flare",
+    "gpt-image-2.6-sunburst",
+    "gpt-image-2.5-flare",
+    "gpt-image-2.5-sunburst",
+)
+OPENAI_MODELS = (GPT_IMAGE_2, *GPT_IMAGE_25_MODELS)
 
-# The image sizes every GPT image model takes (fal's gpt-image-1.5 offers
-# exactly these, plus 'auto' on edit).
-STANDARD_SIZES = ("1024x1024", "1536x1024", "1024x1536")
 # fal's gpt-image-2 presets that OpenAI can render exactly, by the pixel size
 # the node's own option labels promise ("Square HD (1024x1024)", ...). The
 # others (Square 512x512, Portrait/Landscape 16:9 576x1024 / 1024x576) are
@@ -120,12 +117,10 @@ def _copy(out: dict[str, Any], params: dict[str, Any], *keys: str) -> None:
 def fal_gpt_image_to_openai(model: str) -> Callable[[GraphNode, dict[str, PortValueDict]], tuple[GraphNode, dict[str, PortValueDict]]]:
     """fal's GPT Image params -> the OpenAI handler's, for one model.
 
-    - image_size -> size: gpt-image-1.5's values are OpenAI's standard sizes;
-      gpt-image-2's fal presets map by FAL_GPT_IMAGE_2_SIZES; 'auto' is left
-      to OpenAI.
-    - quality, background, input_fidelity, output_format, partial_images pass
-      through under OpenAI's own names (the body builder drops what a model
-      doesn't take, and refuses a transparent JPEG).
+    - image_size -> size: fal's presets map by FAL_GPT_IMAGE_2_SIZES; 'auto' is
+      left to OpenAI.
+    - quality, background, output_format, partial_images pass through under
+      OpenAI's own names (the body builder refuses a transparent JPEG).
     - num_images -> that many calls (openai_image_direct).
     Nothing is dropped: every param of these fal nodes has an OpenAI field."""
 
@@ -134,17 +129,11 @@ def fal_gpt_image_to_openai(model: str) -> Callable[[GraphNode, dict[str, PortVa
         out: dict[str, Any] = {"model": model}
         size = str(params.get("image_size") or "auto")
         if size != "auto":
-            if model == GPT_IMAGE_15:
-                if size not in STANDARD_SIZES:
-                    raise ValueError(f"GPT Image 1.5 size {size!r} has no OpenAI equivalent")
-                out["size"] = size
-            elif size in FAL_GPT_IMAGE_2_SIZES:
+            if size in FAL_GPT_IMAGE_2_SIZES:
                 out["size"] = FAL_GPT_IMAGE_2_SIZES[size]
             else:
                 raise ValueError(f"GPT Image 2 size {size!r} has no OpenAI equivalent; it runs on fal")
         _copy(out, params, "quality", "background", "output_format", "partial_images", "num_images")
-        if model == GPT_IMAGE_15:
-            _copy(out, params, "input_fidelity")
         return node.model_copy(update={"params": out}), inputs
 
     return translate
@@ -237,8 +226,6 @@ def build_body(node: GraphNode, prompt: str) -> dict[str, Any]:
         raise with_person_line(ValueError("A transparent background needs PNG or WebP output, not JPEG"), "A transparent background needs PNG or WebP output, not JPEG. Change “Format”, then run the node again.")
     if background != "auto":
         body["background"] = background
-    if model == GPT_IMAGE_15 and params.get("input_fidelity") in {"low", "high"}:
-        body["input_fidelity"] = params["input_fidelity"]
     return body
 
 

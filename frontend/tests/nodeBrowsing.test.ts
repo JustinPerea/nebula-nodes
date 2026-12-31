@@ -61,7 +61,7 @@ describe('type-first node browsing', () => {
     ['veo-3', 'video'], ['krea-video-kling-kling-3-0', 'video'],
     ['elevenlabs-stt', 'audio'], ['mmaudio-v2', 'audio'], ['kling-video-to-audio', 'audio'],
     ['claude-chat', 'text'], ['ideogram-magic-prompt', 'text'],
-    ['worldlabs-environment', '3d'], ['meshy-rigging', '3d'],
+    ['meshy-text-to-3d', '3d'], ['meshy-rigging', '3d'],
   ] as const)('uses the declared generation category for %s', (id, type) => {
     expectType(id, type);
   });
@@ -72,12 +72,12 @@ describe('type-first node browsing', () => {
     expect(matchesNodeBrowseType(video, 'video')).toBe(true);
     expect(matchesNodeBrowseType(video, 'image')).toBe(false);
     expect(matchesNodeBrowseType(video, 'text')).toBe(false);
-    expect(matchesNodeBrowseType(NODE_DEFINITIONS['worldlabs-environment'], 'image')).toBe(false);
+    expect(matchesNodeBrowseType(NODE_DEFINITIONS['meshy-text-to-3d'], 'image')).toBe(false);
   });
 
   it.each([
     ['frame-extractor', 'image'], ['svg-rasterize', 'image'], ['remove-background', 'image'],
-    ['seedvr-video-upscale', 'video'], ['worldlabs-world-export', '3d'],
+    ['seedvr-video-upscale', 'video'], ['krea-3d-export', '3d'],
     ['text-input', 'text'], ['combine-text', 'text'],
     ['video-edit', 'video'], ['remotion-node', 'video'], ['mask-painter', 'image'],
     ['cinema-color', 'image'], ['cinema-look', 'image'],

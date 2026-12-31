@@ -1047,8 +1047,9 @@ def test_the_written_splat_is_summarized():
 
 
 def test_world_labs_export_refuses_an_idol_splat_with_its_own_line():
-    """Scope H: the one node that takes a World (worldlabs-world-export) takes
-    Marble's World v1 only; an Idol World v2 stops before any request."""
+    """World Labs Export's handler takes Marble's World v1 only; an Idol World v2
+    stops before any request. The node was retired in v0.2.1, so no node in
+    the catalog takes a World."""
     from handlers.worldlabs import _validated_world_input
     from services.output import OUTPUT_ROOT
 
@@ -1062,7 +1063,7 @@ def test_world_labs_export_refuses_an_idol_splat_with_its_own_line():
                                           "To keep this splat, download it from its card.")
     world_inputs = [(node_id, port["id"]) for node_id, d in registry().items()
                     for port in d.get("inputPorts") or [] if port.get("dataType") == "World"]
-    assert world_inputs == [("worldlabs-world-export", "world")]
+    assert world_inputs == []
 
 
 @pytest.mark.asyncio

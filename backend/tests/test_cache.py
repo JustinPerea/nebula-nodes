@@ -248,20 +248,11 @@ class TestCacheIntegrationFlow:
             calls += 1
             return {"result": {"type": "Text", "value": f"operation-{calls}"}}
 
-        # Replace the canonical implementation at its source so the identity
-        # gate remains exercised while this test performs no provider work.
-        handler_name = (
-            "handle_worldlabs_environment"
-            if definition_id == "worldlabs-environment"
-            else "handle_worldlabs_export"
-        )
-        monkeypatch.setattr(f"handlers.worldlabs.{handler_name}", handler)
-
         async def emit(_event) -> None:
             return None
 
-        node = GraphNode(id="world-1", definitionId=definition_id, params={}, outputs={})
-        for _ in range(2):
+        async def run() -> None:
+            node = GraphNode(id="world-1", definitionId=definition_id, params={}, outputs={})
             await execute_graph(
                 nodes=[node],
                 edges=[],
@@ -270,6 +261,18 @@ class TestCacheIntegrationFlow:
                 emit=emit,
                 cache=cache,
             )
+
+        # v0.2.1 retired both nodes, so the capability gate stops them first.
+        await run()
+        assert calls == 0
+
+        # The cache policy still covers them; let the test handler past the gate.
+        monkeypatch.setattr(
+            "services.worldlabs_capabilities.WorldLabsCapabilityGate.require_worldlabs_execution",
+            lambda *_args, **_kwargs: None,
+        )
+        await run()
+        await run()
 
         assert calls == 2
         assert cache.size == 0

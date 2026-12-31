@@ -11,8 +11,16 @@ stale_after_days: 30
 
 # OpenAI Audio in Nebula Nodes
 
-Nebula-specific integration notes for the three OpenAI Audio nodes:
-`openai-stt`, `openai-translate`, `openai-tts`.
+Nebula-specific integration notes for the two OpenAI Audio nodes:
+`openai-stt` and `openai-translate`.
+
+> **Changed in v0.2.1 (2026-12-31).** `openai-tts` is retired: OpenAI shuts its
+> speech models down on January 6, 2027. A saved one opens as a note that keeps
+> its prompt and voice instructions and points to `elevenlabs-tts` or
+> `gemini-tts`. The transcription models and the translation endpoint shut down
+> on February 26, 2027. Their replacement takes a different request that Nebula
+> doesn't send yet, so both cards show the date and nothing moves. The
+> `openai-tts` findings below are history.
 
 ## Sources
 
@@ -30,7 +38,6 @@ Verified against openai-python SDK type stubs fetched 2026-05-16:
 |---|---|---|---|
 | `openai-stt` | `POST /v1/audio/transcriptions` | `OPENAI_API_KEY` | Transcribe audio to text |
 | `openai-translate` | `POST /v1/audio/translations` | `OPENAI_API_KEY` | Translate audio to English text |
-| `openai-tts` | `POST /v1/audio/speech` | `OPENAI_API_KEY` | Synthesize speech from text |
 
 ## openai-stt Params
 
@@ -55,22 +62,6 @@ Input port: `audio` (Audio, required). Output port: `text` (Text).
 Model is hardcoded to `whisper-1` in the handler (only model that supports this endpoint). Not exposed in UI.
 
 Input port: `audio` (Audio, required). Output port: `text` (Text).
-
-## openai-tts Params
-
-| Param | Type | Required | Default | Notes |
-|---|---|---|---|---|
-| `model` | enum | no | `tts-1` | `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` |
-| `voice` | enum | no | `alloy` | See voice list below |
-| `speed` | float | no | `1.0` | 0.25–4.0 |
-| `response_format` | enum | no | `mp3` | `mp3`, `wav`, `flac`, `opus`, `aac`, `pcm` |
-| `instructions` | string | no | — | Voice style instructions; only respected by `gpt-4o-mini-tts` |
-
-### TTS Voice List (as of 2026-05-16)
-
-`alloy`, `ash`, `ballad`, `cedar`, `coral`, `echo`, `fable`, `marin`, `nova`, `onyx`, `sage`, `shimmer`, `verse`
-
-Input port: `text` (Text, required). Output port: `audio` (Audio).
 
 ## Findings
 
@@ -149,5 +140,3 @@ ext = response_format if response_format in _TTS_VALID_FORMATS else "mp3"
 1. **timestamp_granularities for STT verbose_json** — The translations endpoint does not support it, but the transcription endpoint does. If users need word-level timestamps, what should the UI look like? A multi-select checkbox? A hidden param that auto-activates when `verbose_json` is selected? Needs UX decision before implementing.
 
 2. **`gpt-4o-transcribe-diarize` model** — Present in SDK stubs with its own `response_format` (`diarized_json`) and restrictions (no `temperature`, no `prompt`, requires `chunking_strategy` for files > 30s). Not added to registry — it warrants its own node or a dedicated diarize mode given the constraint differences.
-
-3. **`stream` param for TTS** — The SDK stubs expose `stream_format` (`sse` or `audio`) for streaming TTS responses. Not currently supported in Nebula. Would require SSE plumbing similar to gpt-image-2.

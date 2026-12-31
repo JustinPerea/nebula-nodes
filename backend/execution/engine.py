@@ -517,19 +517,6 @@ NODE_DEFS: dict[str, dict[str, Any]] = {
         "outputPorts": [{"id": "video"}],
         "envKeyName": "FAL_KEY",
     },
-    "luma-ray2-t2v": {
-        "inputPorts": [{"id": "prompt", "required": True}],
-        "outputPorts": [{"id": "video"}],
-        "envKeyName": "FAL_KEY",
-    },
-    "ltx-video-2": {
-        "inputPorts": [
-            {"id": "image", "required": True},
-            {"id": "prompt", "required": True},
-        ],
-        "outputPorts": [{"id": "video"}],
-        "envKeyName": "FAL_KEY",
-    },
 }
 
 LOCAL_EXECUTION_NODE_IDS = frozenset(

@@ -683,12 +683,6 @@ function validateGeneratedReference() {
 }
 
 function validatePinnedCorrections() {
-  const ltx = definitions['ltx-video-2'];
-  const ltxResolutionValues = new Set(paramByKey(ltx, 'resolution').options.map((option) => option.value));
-  const ltxDurationValues = new Set(paramByKey(ltx, 'duration').options.map((option) => String(option.value)));
-  assertSet('ltx-video-2.resolution', ltxResolutionValues, ['1080p', '1440p', '2160p']);
-  assertSet('ltx-video-2.duration', ltxDurationValues, ['6', '8', '10']);
-
   for (const nodeId of ['minimax-t2v', 'minimax-i2v']) {
     const model = paramByKey(definitions[nodeId], 'model');
     if (model.default !== 'MiniMax-Hailuo-2.3') errors.push(`${nodeId}.model default must be MiniMax-Hailuo-2.3`);

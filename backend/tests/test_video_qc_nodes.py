@@ -220,7 +220,8 @@ def test_definitions_and_frontend_mirror_match_contract() -> None:
     # nodes, 3 Krea FLUX copies folded into them (routing series PR 3); +1
     # ElevenLabs Text to Dialogue 2026-10-16.
     # +3 talking heads (PR #231), +1 Idol 2026-10-29, and +2 Exa search nodes.
-    assert len(definitions) == 314
+    # v0.2.1 removes 22 definitions whose provider route shut down.
+    assert len(definitions) == 292
     frontend = (repo / "frontend/src/constants/nodeDefinitions.ts").read_text()
     for definition_id in QC_IDS:
         definition = definitions[definition_id]

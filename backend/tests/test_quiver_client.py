@@ -66,6 +66,16 @@ def test_build_generate_body_with_all_knobs() -> None:
     assert body["stream"] is False
 
 
+def test_telos_bodies_leave_out_the_sampling_settings_it_refuses() -> None:
+    sampling = {"temperature": 0.7, "top_p": 0.9, "presence_penalty": 0.1}
+    generate = QuiverClient.build_generate_body(model="arrow-2.5-telos", prompt="logo", **sampling)
+    vectorize = QuiverClient.build_vectorize_body(model="arrow-2.5-telos", image_url="https://x.png", **sampling)
+    assert not sampling.keys() & generate.keys()
+    assert not sampling.keys() & vectorize.keys()
+    kept = QuiverClient.build_generate_body(model="arrow-2.5", prompt="logo", **sampling)
+    assert sampling.items() <= kept.items()
+
+
 def test_build_vectorize_body_url_form() -> None:
     body = QuiverClient.build_vectorize_body(model="arrow-1.1", image_url="https://x.png")
     assert body["image"] == {"url": "https://x.png"}

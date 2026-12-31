@@ -92,7 +92,9 @@ def test_every_moodboard_port_has_an_adapter_entry():
     entries = _table()["entries"]
     ported = sorted(node_id for node_id, definition in DEFINITIONS.items()
                     if any(port.get("id") == "moodboard" for port in definition.get("inputPorts") or []))
-    assert len(ported) == 16  # the 15 Moodboard-port nodes on main plus Krea 2 (plan section 5.7.11 A)
+    # The plan's 15 Moodboard-port nodes plus Krea 2 (section 5.7.11 A), less the two GPT Image 1.5
+    # nodes retired in v0.2.1.
+    assert len(ported) == 14
     assert [node_id for node_id in ported if node_id not in entries] == []
 
 
@@ -112,9 +114,9 @@ def test_the_entries_are_what_the_plan_declares():
     """Section 5.7.11 A, declared truthfully: text-only, content slots with the
     text default, and Krea 2's weighted style slot read by its own handler."""
     entries = _table()["entries"]
-    text_only = {"gpt-image-1-generate", "gpt-image-2-generate", "gpt-image-2-5-generate", "gpt-image-1-5",
+    text_only = {"gpt-image-1-generate", "gpt-image-2-generate", "gpt-image-2-5-generate",
                  "gpt-image-2-fal-generate", "nano-banana-fal", "fast-sdxl", "flux-2-pro", "gpt-image-1-edit"}
-    refs = {"gpt-image-2-edit", "gpt-image-2-5-edit", "gpt-image-1-5-edit", "gpt-image-2-fal-edit",
+    refs = {"gpt-image-2-edit", "gpt-image-2-5-edit", "gpt-image-2-fal-edit",
             "nano-banana", "nano-banana-fal-edit"}
     assert {node_id for node_id, entry in entries.items() if entry["channel"] == "text-only"} == text_only
     assert {node_id for node_id, entry in entries.items() if entry["channel"] == "refs"} == refs
@@ -604,7 +606,7 @@ def _replay(record_key: str) -> dict[str, Any]:
 
 @pytest.mark.parametrize("record_key", sorted(BEFORE["records"]))
 def test_dispatch_sends_what_main_sent(record_key):
-    """Every node that takes a board (the 15 plus Krea 2), every golden board
+    """Every node that takes a board (the 15 plus Krea 2, less retired nodes), every golden board
     shape, with and without a prompt: the same inputs, prompt, params and
     notes as main at 24123df3 (captured before the change)."""
     assert _replay(record_key) == BEFORE["records"][record_key]

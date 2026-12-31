@@ -2550,7 +2550,7 @@
       "expected": {
         "bfl": 0.041,
         "fal": 0.041,
-        "replicate": 0.0205,
+        "replicate": 0.041,
         "openrouter": 0.041
       }
     },
@@ -2564,7 +2564,7 @@
       "expected": {
         "bfl": 0.07,
         "fal": null,
-        "replicate": 0.035,
+        "replicate": 0.07,
         "openrouter": 0.07
       }
     },
@@ -2584,7 +2584,7 @@
       "params": {},
       "wired": [],
       "expected": {
-        "fal": 0.0283
+        "fal": 0.027
       }
     },
     {
@@ -2717,8 +2717,8 @@
       "expected": {
         "krea": 0.03,
         "fal": [
-          0.1,
-          0.1006
+          0.03,
+          0.06
         ]
       }
     },
@@ -2748,8 +2748,8 @@
           0.59
         ],
         "fal": [
-          0.1,
-          0.9056
+          0.03,
+          0.62
         ]
       }
     },
@@ -2764,8 +2764,8 @@
       "expected": {
         "krea": 0.03,
         "fal": [
-          0.1,
-          0.1006
+          0.03,
+          0.06
         ]
       }
     },
@@ -2822,7 +2822,7 @@
       "wired": [],
       "expected": {
         "bfl": 0.014,
-        "fal": 0.009
+        "fal": 0.005
       },
       "unconfirmed": {
         "bfl": false,
@@ -3467,8 +3467,8 @@
       }
     },
     {
-      "name": "GPT Image 1.5 with no key for either provider can't be priced until a key is added",
-      "nodeId": "gpt-image-1-5",
+      "name": "GPT Image 2 (FAL) with no key for either provider can't be priced until a key is added",
+      "nodeId": "gpt-image-2-fal-generate",
       "params": {},
       "apiKeys": {},
       "wired": [],
@@ -3607,7 +3607,7 @@
       }
     },
     {
-      "name": "FLUX Video Upscale on BFL, precise: 1280x720 x2 for 4.2 s (rounded up to 5) at $0.07 per MP-second of 1,048,576 px",
+      "name": "FLUX Video Upscale on BFL, precise: 1280x720 x2 for 4.2 s (rounded up to 5) at $0.035 per MP-second of 1,048,576 px",
       "nodeId": "flux-video-upscale",
       "params": {
         "creativity": 0
@@ -3623,8 +3623,8 @@
         "frames": 126
       },
       "expected": {
-        "low": 1.23046875,
-        "high": 1.23046875,
+        "low": 0.615234375,
+        "high": 0.615234375,
         "awaitingInput": false,
         "reason": null
       }

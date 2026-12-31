@@ -588,13 +588,21 @@ def fal_veo_route(
     """The fal-ai/veo3.1 endpoint, params and inputs for a veo-3 node.
 
     fal names params differently from Google (``aspect_ratio``, ``"8s"``) and
-    splits Veo 3.1 into text-, image- and first-last-frame endpoints. Lite
-    isn't on fal, so it runs as Fast, the nearest price."""
+    splits Veo 3.1 into text-, image- and first-last-frame endpoints."""
     if inputs.get("video") and inputs["video"].value:
         raise with_person_line(ValueError("Extending a clip needs the Google route: add a Vertex or Gemini API key in Settings"), "Extending a clip runs on Google. Add your Vertex AI service account key or Gemini API key in Settings, then run the node again.")
     params = node.params
-    fast = canonical_model(params.get("model")) in (FAST_MODEL, LITE_MODEL)
-    base = "fal-ai/veo3.1/fast" if fast else "fal-ai/veo3.1"
+    model = canonical_model(params.get("model"))
+    base = (
+        "fal-ai/veo3.1/lite" if model == LITE_MODEL
+        else "fal-ai/veo3.1/fast" if model == FAST_MODEL
+        else "fal-ai/veo3.1"
+    )
+    if model == LITE_MODEL and str(params.get("resolution") or "").lower() == "4k":
+        raise with_person_line(
+            ValueError("Veo 3.1 Lite has no 4K on fal"),
+            "Veo 3.1 Lite makes 720p or 1080p. Pick one in “Resolution”, or pick another Veo model for 4K, "
+            "then run the node again.")
     fal_params: dict[str, Any] = {k: params[k] for k in FAL_VEO_PARAMS if params.get(k) not in (None, "")}
     if params.get("aspectRatio"):
         fal_params["aspect_ratio"] = str(params["aspectRatio"])

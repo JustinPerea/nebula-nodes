@@ -13,7 +13,7 @@ import { render, screen, within } from '@testing-library/react';
  * - The tab never releases a hold on its own: a node it can't place goes
  *   to the backend's guard, which holds unless the stamp names another
  *   project.
- * - One type rule: the stored type ("World Labs Environment", "World Labs
+ * - One type rule: the stored type ("World Labs environment", "World Labs
  *   Export"), else a World ID's Environment, else "A World Labs node".
  */
 
@@ -144,21 +144,22 @@ describe('a stamp naming the open project makes a record this project’s', () =
 });
 
 describe('the one type rule (design)', () => {
-  it('names the type the record knows, and the names are the node picker’s', () => {
-    expect(recordNodeType('worldlabs-world-export', null)).toBe('World Labs Export');
-    expect(recordNodeType('worldlabs-environment', null)).toBe('World Labs Environment');
-    expect(recordNodeType(null, 'world-1')).toBe('World Labs Environment');
-    expect(recordNodeType('worldlabs-world-export', 'world-1')).toBe('World Labs Export');
+  it('names the type the record knows', () => {
+    expect(recordNodeType('worldlabs-world-export', null)).toBe('World Labs export');
+    expect(recordNodeType('worldlabs-environment', null)).toBe('World Labs environment');
+    expect(recordNodeType(null, 'world-1')).toBe('World Labs environment');
+    expect(recordNodeType('worldlabs-world-export', 'world-1')).toBe('World Labs export');
     expect(recordNodeType(null, null)).toBeNull();
     expect(recordNodeType('text-input', null)).toBeNull();
-    for (const [definitionId, name] of Object.entries(WORLD_LABS_NODE_TYPE_NAMES)) {
-      expect(NODE_DEFINITIONS[definitionId]?.displayName).toBe(name);
+    // Both nodes left the catalog in v0.2.1; only their old records still need a name.
+    for (const definitionId of Object.keys(WORLD_LABS_NODE_TYPE_NAMES)) {
+      expect(NODE_DEFINITIONS[definitionId]).toBeUndefined();
     }
-    expect(otherWorldLabsNode('World Labs Export')).toBe('A World Labs Export node from another project');
+    expect(otherWorldLabsNode('World Labs export')).toBe('A World Labs export node from another project');
     expect(otherWorldLabsNode(null, true)).toBe('a World Labs node from another project');
     expect(OTHER_PROJECT_WORLD_LABS_NODE).toBe('A World Labs node from another project');
-    expect(heldRecordName([], 'n1', false, null, false, 'World Labs Environment'))
-      .toBe('A World Labs Environment node from another project');
+    expect(heldRecordName([], 'n1', false, null, false, 'World Labs environment'))
+      .toBe('A World Labs environment node from another project');
   });
 
   const rows = () => within(screen.getByRole('region', { name: 'World Labs recovery safeguards' }))
@@ -172,11 +173,11 @@ describe('the one type rule (design)', () => {
     providerRecoveryPlaces: providerRecoveryPlacesFrom([place('run-a', 'alpha', 'worldlabs-world-export')]) });
     render(<RunHistoryPanel />);
     expect(rows()).toEqual([
-      'A World Labs Export node from another project · Operation ID op-a',
-      'A World Labs Environment node from another project · World ID world-b',
+      'A World Labs export node from another project · Operation ID op-a',
+      'A World Labs environment node from another project · World ID world-b',
       'A World Labs node from another project · Operation ID op-c',
     ]);
-    expect(screen.getByRole('button', { name: 'Forget the recovery ID for a World Labs Export node from another project' }))
+    expect(screen.getByRole('button', { name: 'Forget the recovery ID for a World Labs export node from another project' }))
       .toBeTruthy();
   });
 });

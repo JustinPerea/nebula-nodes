@@ -211,7 +211,7 @@ async def test_auto_calls_gemini_with_focus_specific_prompt(reference_image: Pat
         })
 
     respx.post(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
     ).mock(side_effect=_capture)
 
     result = await handle_style_reference(
@@ -245,7 +245,7 @@ async def test_auto_calls_gemini_with_focus_specific_prompt(reference_image: Pat
 @pytest.mark.asyncio
 async def test_auto_applies_strength_suffix_to_gemini_response(reference_image: Path) -> None:
     respx.post(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
     ).mock(return_value=Response(200, json={
         "candidates": [{
             "content": {"parts": [{"text": "warm tungsten, grainy 35mm"}]},
@@ -270,7 +270,7 @@ async def test_auto_applies_strength_suffix_to_gemini_response(reference_image: 
 @pytest.mark.asyncio
 async def test_auto_raises_on_gemini_http_error(reference_image: Path) -> None:
     respx.post(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
     ).mock(return_value=Response(500, text="upstream blew up"))
 
     with pytest.raises(RuntimeError, match="Gemini style extraction failed"):
@@ -285,7 +285,7 @@ async def test_auto_raises_on_gemini_http_error(reference_image: Path) -> None:
 @pytest.mark.asyncio
 async def test_auto_raises_on_empty_candidates(reference_image: Path) -> None:
     respx.post(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
     ).mock(return_value=Response(200, json={"candidates": []}))
 
     with pytest.raises(RuntimeError, match="no candidates"):

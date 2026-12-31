@@ -221,22 +221,10 @@ def test_manifest_separates_public_marble_facts_from_atlas_placeholders() -> Non
     assert "atlas-" not in atlas_json
 
 
-def test_public_marble_model_facts_match_handler_and_node_definition() -> None:
+def test_public_marble_model_facts_match_the_handler() -> None:
     from handlers.worldlabs import WORLDLABS_MODELS
 
-    definitions_path = (
-        Path(__file__).resolve().parent.parent / "data" / "node_definitions.json"
-    )
-    definitions = json.loads(definitions_path.read_text(encoding="utf-8"))
-    model_param = next(
-        param
-        for param in definitions["worldlabs-environment"]["params"]
-        if param["key"] == "model"
-    )
-    definition_models = {option["value"] for option in model_param["options"]}
-
     assert set(PUBLIC_MARBLE_MODELS) == set(WORLDLABS_MODELS)
-    assert set(PUBLIC_MARBLE_MODELS) == definition_models
 
 
 @pytest.mark.asyncio
@@ -296,20 +284,19 @@ def test_plain_metadata_cannot_mint_a_verified_entitlement() -> None:
         VerifiedAtlasEntitlement("test-contract-v1", _ADAPTER_HASH)
 
 
-def test_public_registry_contains_only_policy_covered_marble_worldlabs_nodes() -> None:
+def test_no_worldlabs_node_is_offered_or_runs() -> None:
+    """Retired in v0.2.1; the saved paid runs' recovery rules stay."""
+    from execution.sync_runner import get_handler_registry
+
     definitions_path = (
         Path(__file__).resolve().parent.parent / "data" / "node_definitions.json"
     )
     definitions = json.loads(definitions_path.read_text(encoding="utf-8"))
-    worldlabs_ids = {
-        definition_id
-        for definition_id, definition in definitions.items()
-        if definition.get("apiProvider") == "worldlabs"
-    }
-    assert worldlabs_ids == set(PUBLIC_MARBLE_DEFINITION_IDS)
+    assert not [node_id for node_id, definition in definitions.items() if definition.get("apiProvider") == "worldlabs"]
+    assert not set(PUBLIC_MARBLE_DEFINITION_IDS) & set(get_handler_registry())
     assert all(
         PROVIDER_OPERATION_POLICIES[definition_id].provider == "worldlabs"
-        for definition_id in worldlabs_ids
+        for definition_id in PUBLIC_MARBLE_DEFINITION_IDS
     )
 
 

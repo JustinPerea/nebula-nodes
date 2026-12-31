@@ -65,7 +65,7 @@ async def test_find_and_describe_say_what_decide_needs_and_costs(no_keys):
         "on_pass", "on_fail"]
     assert [port["id"] for port in described["outputs"] if port.get("gate")] == ["on_pass", "on_fail"]
     params = {param["key"]: param for param in described["params"]}
-    assert params["model"]["default"] == "jev-1.14.0"
+    assert params["model"]["default"] == "jev-1.16.0"
     assert params["options"]["onlyWhen"] == {"answer_type": ["choice"]}
     assert "TYPESAFE_API_KEY" in described["missing"]
     assert described["price"] is not None

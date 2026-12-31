@@ -197,7 +197,7 @@ module-level imports per Python convention.
 
 | Param | Type | Required | Default | API field | Notes |
 |---|---|---|---|---|---|
-| `model_id` | enum | no | `eleven_multilingual_v2` | `model_id` | See model lineup |
+| `model_id` | enum | no | `eleven_v4` | `model_id` | Eleven v4, v4 Turbo, v3 and the v2 families |
 | `voice_id` | string | no | Rachel ID | path param `{voice_id}` | |
 | `stability` | float | no | 0.5 | `voice_settings.stability` | 0–1 |
 | `similarity_boost` | float | no | 0.75 | `voice_settings.similarity_boost` | 0–1 |
@@ -232,9 +232,10 @@ No `speed`, `style` or `use_speaker_boost`: the endpoint has no such fields, and
 
 | Param | Type | Required | Default | API field | Notes |
 |---|---|---|---|---|---|
+| `model_id` | enum | no | `eleven_text_to_sound_v3` | `model_id` | v3 default; v2 remains until 2027-03-01 |
 | `duration_seconds` | float | no | — | `duration_seconds` | 0.5–30; omitted when not set |
 | `prompt_influence` | float | no | 0.3 | `prompt_influence` | 0–1 |
-| `loop` | boolean | no | false | `loop` | Only for `eleven_text_to_sound_v2` |
+| `loop` | boolean | no | false | `loop` | |
 | `output_format` | enum | no | `mp3_44100_128` | `?output_format=` query | |
 
 ### elevenlabs-sts
@@ -242,7 +243,7 @@ No `speed`, `style` or `use_speaker_boost`: the endpoint has no such fields, and
 | Param | Type | Required | Default | API field | Notes |
 |---|---|---|---|---|---|
 | `voice_id` | string | no | Rachel ID | path param `{voice_id}` | |
-| `model_id` | enum | no | `eleven_english_sts_v2` | `model_id` (multipart) | |
+| `model_id` | enum | no | `eleven_voice_changer_v2` | `model_id` (multipart) | English and Multilingual STS v2 remain available |
 | `stability` | float | no | 0.5 | `voice_settings` (JSON string) | ADDED |
 | `similarity_boost` | float | no | 0.75 | `voice_settings` (JSON string) | ADDED |
 | `remove_background_noise` | boolean | no | false | `remove_background_noise` (multipart) | |
@@ -263,25 +264,31 @@ No params. Only input is the audio file; output is always MP3.
 | `drop_background_audio` | boolean | no | false | `drop_background_audio` | |
 | `disable_voice_cloning` | boolean | no | false | `disable_voice_cloning` | |
 
-## TTS Model Lineup (post-audit)
+### elevenlabs-stt
+
+| Param | Type | Required | Default | API field | Notes |
+|---|---|---|---|---|---|
+| `model_id` | enum | no | `scribe_v3` | `model_id` | Scribe v3 default; Scribe v2 available |
+
+## TTS Model Lineup (2026-12-31)
 
 | Label | API ID | Notes |
 |---|---|---|
-| v3 · highest quality | `eleven_v3` | Best quality |
-| Multilingual v2 | `eleven_multilingual_v2` | Default; best balance |
+| Eleven v4 | `eleven_v4` | Default |
+| Eleven v4 Turbo | `eleven_v4_turbo` | Faster v4 option |
+| v3 | `eleven_v3` | Previous quality tier |
+| Multilingual v2 | `eleven_multilingual_v2` | Previous multilingual tier |
 | Turbo v2.5 · deprecated, use Flash v2.5 | `eleven_turbo_v2_5` | ADDED; ElevenLabs lists it under "Deprecated models" (models page, 2026-10-16). Label says so; value kept for saved graphs |
 | Flash v2.5 · fastest | `eleven_flash_v2_5` | Fastest generation |
 | Turbo v2 · deprecated, use Flash v2 | `eleven_turbo_v2` | ADDED; deprecated, as above |
 | Flash v2 | `eleven_flash_v2` | ADDED |
-
-Eleven v4 isn't on this list: ElevenLabs offers it through Text to Dialogue only ("Eleven v4 is available via the Text to Dialogue API", models page), so it is on `elevenlabs-dialogue`.
 
 ## Output Format / File Extension Mapping
 
 | Format prefix | File extension | Notes |
 |---|---|---|
 | `mp3_*` | `.mp3` | Default |
-| `pcm_*` | `.wav` | Raw PCM saved as .wav (convention) |
+| `pcm_*` | `.pcm` | Raw headerless PCM |
 | `wav_*` | `.wav` | TTS/STS only; not available for SFX |
 | `opus_*` | `.mp3` | Currently no opus options in UI |
 | `ulaw_*` / `alaw_*` | `.mp3` | Telephony; not offered in UI |
@@ -324,20 +331,14 @@ Poll failure handling: 5 consecutive non-200 responses → raise immediately (FI
    field (`"low" | "medium" | "high"`) as a companion to `remove_background_noise`. Not yet
    added to the node definition. Low priority until the feature is more prominent in docs.
 
-2. **SFX model_id** — The SFX handler defaults to `"eleven_text_to_sound_v2"` and passes
-   it in the body. The OpenAPI spec accepts an optional `model_id` string but lists no enum;
-   it is not clear whether other model IDs are valid. The current default appears correct
-   based on SDK examples, but cannot be fully verified until ElevenLabs publishes an explicit
-   model list for the SFX endpoint.
-
-3. **Dubbing `expected_duration_sec` in submit response** — The `DoDubbingResponse` includes
+2. **Dubbing `expected_duration_sec` in submit response** — The `DoDubbingResponse` includes
    `expected_duration_sec` (float). The handler discards it. This could be used to set a
    smarter poll timeout rather than the flat 120 × 5s ceiling.
 
-4. **Opus extension** — If `opus_*` output formats are ever added to the UI, `_save_audio`
+3. **Opus extension** — If `opus_*` output formats are ever added to the UI, `_save_audio`
    will incorrectly save them as `.mp3`. The extension logic needs a third branch for `opus`.
 
-5. **Isolation output format** — The isolation endpoint returns audio but the handler
+4. **Isolation output format** — The isolation endpoint returns audio but the handler
    hardcodes `"mp3_44100_128"` for the extension calculation. The API does not accept an
    `output_format` query parameter for isolation (confirmed by SDK: no such param in
    `audio_isolation/client.py`). This is correct behavior — isolation output is always MP3.

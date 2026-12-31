@@ -82,7 +82,7 @@ describe('the canvas title: the display name without its gateway, for routes tha
     expect(canvasTitle(NODE_DEFINITIONS['nano-banana-fal'])).toBe('Nano Banana');
   });
   it('a node with one route, or a name that names no gateway, keeps its display name', () => {
-    expect(canvasTitle(NODE_DEFINITIONS['gpt-image-1-5'])).toBe(NODE_DEFINITIONS['gpt-image-1-5'].displayName);
+    expect(canvasTitle(NODE_DEFINITIONS['gpt-image-1-generate'])).toBe(NODE_DEFINITIONS['gpt-image-1-generate'].displayName);
     const single = Object.values(NODE_DEFINITIONS).find((definition) => / \((Krea|FAL)\)$/.test(definition.displayName)
       && canvasTitle(definition) === definition.displayName);
     expect(single).toBeDefined();

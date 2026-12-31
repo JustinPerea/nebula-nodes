@@ -51,8 +51,10 @@ def test_gpt_image_1_moves_to_2_5_only_from_its_shutdown(definition_id, replacem
         definition_id_after, params, _ = migrate_node(definition_id, saved)
     assert definition_id_after == definition_id
     assert params == {**saved, "model": replacement}
-    with _on(date(2026, 12, 1)):
+    with _on(date(2026, 11, 30)):
         assert migrate_node(definition_id, {"model": "gpt-image-1.5"})[1] == {"model": "gpt-image-1.5"}
+    with _on(date(2026, 12, 1)):
+        assert migrate_node(definition_id, {"model": "gpt-image-1.5"})[1] == {"model": replacement}
 
 
 @pytest.mark.parametrize("definition_id,default", [
@@ -65,7 +67,7 @@ def test_gpt_image_replacements_are_offered_and_default(definition_id, default):
     definition = NodeRegistry().get_all()[definition_id]
     model = next(p for p in definition["params"] if p["key"] == "model")
     values = [o["value"] for o in model["options"]]
-    assert values[:3] == ["gpt-image-1", "gpt-image-1.5", "gpt-image-1-mini"], "existing options keep their order"
+    assert not {"gpt-image-1", "gpt-image-1.5", "gpt-image-1-mini"} & set(values), "OpenAI shut all three down"
     assert {"gpt-image-2.5-flare", "gpt-image-2.5-sunburst"} <= set(values)
     assert model["default"] == default
 
@@ -161,9 +163,9 @@ def test_meshy_migration_targets_are_node_options():
 ])
 def test_gemini_tts_previews_move_to_3_8_from_their_shutdown(saved, replacement):
     params = {"model": saved, "voiceName": "Charon"}
-    with _on(date(2026, 11, 16)):
-        assert migrate_node("gemini-tts", params)[1] == params, "it still works until 2026-11-17"
-    with _on(date(2026, 11, 17)):
+    with _on(date(2027, 1, 29)):
+        assert migrate_node("gemini-tts", params)[1] == params, "it still works until 2027-01-30"
+    with _on(date(2027, 1, 30)):
         assert migrate_node("gemini-tts", params) == ("gemini-tts", {"model": replacement, "voiceName": "Charon"}, None)
 
 

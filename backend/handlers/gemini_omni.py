@@ -23,9 +23,9 @@ from execution.person_line import (as_job_failure, it_was, missing_file_line, sl
 
 INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 FILES_URL = "https://generativelanguage.googleapis.com/v1beta/files"
-# gemini-omni-flash-preview shuts down 2026-10-22; Google names 1.1 as its replacement
-# (https://ai.google.dev/gemini-api/docs/deprecations, checked 2026-10-10).
-MODEL_ID = "gemini-omni-1.1-flash"
+# Google rerouted Gemini Omni 1.1 to 1.2 on 2026-12-10; use the id the
+# Interactions API serves (deprecations and model pages checked 2026-12-31).
+MODEL_ID = "gemini-omni-1.2-flash"
 MAX_INPUT_BYTES = 100_000_000
 
 

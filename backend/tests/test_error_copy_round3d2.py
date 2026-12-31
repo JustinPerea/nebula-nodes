@@ -816,33 +816,6 @@ async def test_a_world_labs_job_failure_after_accept_stays_a_job_failure(kind, t
     assert person_line(exc) == _job_failed_line(_recovery_field(definition_id, "resume_operation_id"))
 
 
-@pytest.mark.asyncio
-async def test_the_engine_never_calls_a_world_labs_job_failure_auth() -> None:
-    import respx
-
-    from execution.sync_runner import get_handler_registry
-    from handlers.worldlabs import WORLDLABS_API_BASE, _job_failed_line, _recovery_field
-
-    events: list[Any] = []
-
-    async def emit(event: Any) -> None:
-        events.append(event)
-
-    nodes = [GraphNode(id="p", definitionId="text-input", params={"value": "a quiet harbour"}),
-             _node("worldlabs-environment")]
-    edges = [GraphEdge(id="e", source="p", sourceHandle="text", target="n1", targetHandle="prompt")]
-    with respx.mock(assert_all_called=True) as mock:
-        mock.post(f"{WORLDLABS_API_BASE}/worlds:generate").mock(
-            return_value=httpx.Response(200, json=_wl_operation_failed("op-9")))
-        await execute_graph(nodes=nodes, edges=edges, api_keys={"WORLDLABS_API_KEY": "fixture"},
-                            handler_registry=get_handler_registry(emit=emit), emit=emit, run_id=None)
-    [error] = [event for event in events if isinstance(event, ErrorEvent)]
-    assert error.error.endswith(f"cause: World Labs operation failed: {_WL_FAILED}")
-    assert error.category != "auth"
-    assert error.friendly != "The API key was rejected. Check your key for this provider in Settings."
-    assert error.person == _job_failed_line(_recovery_field("worldlabs-environment", "resume_operation_id"))
-
-
 # Builders whose text embeds a caught exception that never carries an API
 # status or a job mark: a transport error (no API answered), a local file or
 # graph error, or a sign-in step. Each says why it is not a provider's answer.

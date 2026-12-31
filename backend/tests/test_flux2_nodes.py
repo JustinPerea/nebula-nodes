@@ -320,7 +320,7 @@ async def test_the_fal_route_sends_exactly_what_the_fal_only_handler_sent_for_ev
     ("bfl", "pro", 0.03, False), ("bfl", "max", 0.07, False), ("bfl", "flex", 0.05, False),
     ("bfl", "klein-9b", 0.015, False), ("bfl", "klein-4b", 0.014, False), ("bfl", "flash", None, False),
     ("fal", "pro", 0.03, False), ("fal", "max", 0.07, False), ("fal", "flex", 0.05, False),
-    ("fal", "flash", 0.005, True), ("fal", "klein-9b", 0.011, True), ("fal", "klein-4b", 0.009, True),
+    ("fal", "flash", 0.005, True), ("fal", "klein-9b", 0.006, True), ("fal", "klein-4b", 0.005, True),
 ])
 def test_each_route_prices_each_model_and_marks_what_fal_doesnt_state(route_id, model, price, unconfirmed):
     params = {**defaults(DEFINITION), "model": model}

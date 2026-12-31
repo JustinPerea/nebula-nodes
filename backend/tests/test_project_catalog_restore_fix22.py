@@ -92,7 +92,7 @@ SURFACES = ["open", "clear", "create", "import", "restore"]
     ({"run_id": "wl-run-delta", "resume_operation_id": "op-1"}, "“Delta World”"),
     # No project's run history has it, and no stored node holds its ID: the project can't be known.
     # An Existing World ID is only a World Labs Environment node's.
-    ({"run_id": "wl-run-ghost", "existing_world_id": "world-1"}, "A World Labs Environment node"),
+    ({"run_id": "wl-run-ghost", "existing_world_id": "world-1"}, "A World Labs environment node"),
     # ... and with only an operation ID the type can't be known either.
     ({"run_id": "wl-run-ghost", "resume_operation_id": "op-1"}, "A World Labs node"),
 ])
@@ -117,7 +117,7 @@ def test_a_a_node_alphas_snapshot_no_longer_names_is_said_by_its_type_from_alpha
         store.commit(catalog)
     recoveries.set(run_id="wl-run-alpha", node_id="n1", resume_operation_id=None, existing_world_id="world-1")
     refused = _press(client, "clear")
-    assert refused.json()["detail"] == f"A World Labs Environment node from “Alpha” {TAIL}"
+    assert refused.json()["detail"] == f"A World Labs environment node from “Alpha” {TAIL}"
 
 
 def test_a_the_open_keeps_the_hold_and_its_line_agrees(app, recoveries):

@@ -1167,119 +1167,6 @@ async def test_kling_o3_end_image_maps_to_end_image_url():
 # ---------------------------------------------------------------------------
 
 
-# --- ltx-video-2 ---
-
-@pytest.mark.asyncio
-async def test_ltx_video2_endpoint_injected():
-    """_ltx_video2_handler injects fal-ai/ltx-2/image-to-video."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(id="ltx2", definitionId="ltx-video-2", params={})
-    node.params.setdefault("endpoint_id", "fal-ai/ltx-2/image-to-video")
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handle_fal_universal(
-                node,
-                {
-                    "image": PortValueDict(type="Image", value="https://example.com/frame.png"),
-                    "prompt": PortValueDict(type="Text", value="animate"),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    assert result["video"]["type"] == "Video"
-    posted_url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args else mock_client.post.call_args.kwargs.get("url", "")
-    assert "ltx-2/image-to-video" in posted_url
-
-
-@pytest.mark.asyncio
-async def test_ltx_video2_image_maps_to_image_url():
-    """ltx-video-2 image port maps to image_url; fps and generate_audio forwarded."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(
-        id="ltx2-params",
-        definitionId="ltx-video-2",
-        params={
-            "endpoint_id": "fal-ai/ltx-2/image-to-video",
-            "duration": "8",
-            "resolution": "1440p",
-            "fps": "50",
-            "generate_audio": True,
-        },
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            await handle_fal_universal(
-                node,
-                {
-                    "image": PortValueDict(type="Image", value="https://example.com/src.png"),
-                    "prompt": PortValueDict(type="Text", value="gentle waves"),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["image_url"] == "https://example.com/src.png"
-    assert payload["duration"] == "8"
-    assert payload["resolution"] == "1440p"
-    assert payload["fps"] == "50"
-    assert payload["generate_audio"] is True
-
-
-@pytest.mark.asyncio
-async def test_ltx_video2_generate_audio_false_omitted_when_empty():
-    """ltx-video-2: when generate_audio is not set, it must not appear in payload."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(
-        id="ltx2-no-audio",
-        definitionId="ltx-video-2",
-        params={"endpoint_id": "fal-ai/ltx-2/image-to-video"},
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            await handle_fal_universal(
-                node,
-                {
-                    "image": PortValueDict(type="Image", value="https://example.com/src.png"),
-                    "prompt": PortValueDict(type="Text", value="slow pan"),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    # generate_audio not in params dict → must not appear in request
-    assert "generate_audio" not in payload
-
-
 # --- ltx-2-3 ---
 
 @pytest.mark.asyncio
@@ -1699,8 +1586,8 @@ async def test_wan26_r2v_single_video_collated():
 
 
 @pytest.mark.asyncio
-async def test_wan26_r2v_duration_is_integer():
-    """R2V duration must be sent as integer (5 or 10), not string '5s'."""
+async def test_wan26_r2v_duration_is_a_plain_string():
+    """fal's Wan 2.6 reference-to-video schema takes duration as "5" or "10", not 5 or "5s"."""
     from execution.sync_runner import get_handler_registry
 
     mock_submit, mock_status, mock_result = _make_video_poll_mocks()
@@ -1735,352 +1622,13 @@ async def test_wan26_r2v_duration_is_integer():
             )
 
     payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["duration"] == 10, f"duration must be integer 10, got {payload.get('duration')!r}"
-    assert payload["duration"] != "10s", "duration must not use '10s' string format"
+    assert payload["duration"] == "10"
     assert "audio" not in payload  # raw port name must not leak into request
 
 
 # ---------------------------------------------------------------------------
 # Luma Ray 2 wrapper structural tests (audit 2026-05-17)
 # ---------------------------------------------------------------------------
-
-
-# --- luma-ray2-t2v ---
-
-@pytest.mark.asyncio
-async def test_luma_ray2_t2v_endpoint_injected():
-    """_luma_ray2_handler injects fal-ai/luma-dream-machine/ray-2."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(id="luma-t2v", definitionId="luma-ray2-t2v", params={})
-    node.params.setdefault("endpoint_id", "fal-ai/luma-dream-machine/ray-2")
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handle_fal_universal(
-                node,
-                {"prompt": PortValueDict(type="Text", value="a cinematic sunrise")},
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    assert result["video"]["type"] == "Video"
-    posted_url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args else mock_client.post.call_args.kwargs.get("url", "")
-    assert "luma-dream-machine/ray-2" in posted_url
-
-
-@pytest.mark.asyncio
-async def test_luma_ray2_t2v_key_params_forwarded():
-    """luma-ray2-t2v: aspect_ratio, duration, resolution, loop all forwarded correctly."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(
-        id="luma-t2v-params",
-        definitionId="luma-ray2-t2v",
-        params={
-            "endpoint_id": "fal-ai/luma-dream-machine/ray-2",
-            "aspect_ratio": "9:16",
-            "duration": "9s",
-            "resolution": "540p",
-            "loop": True,
-        },
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            await handle_fal_universal(
-                node,
-                {"prompt": PortValueDict(type="Text", value="sunset over the ocean")},
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["aspect_ratio"] == "9:16"
-    assert payload["duration"] == "9s"
-    assert payload["resolution"] == "540p"
-    assert payload["loop"] is True
-    assert "endpoint_id" not in payload, "endpoint_id must not be forwarded to FAL"
-
-
-@pytest.mark.asyncio
-async def test_luma_ray2_t2v_ultrawide_aspect_ratios_forwarded():
-    """luma-ray2-t2v accepts 21:9 and 9:21 ultrawide aspect ratios."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(
-        id="luma-t2v-ultrawide",
-        definitionId="luma-ray2-t2v",
-        params={
-            "endpoint_id": "fal-ai/luma-dream-machine/ray-2",
-            "aspect_ratio": "21:9",
-        },
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            await handle_fal_universal(
-                node,
-                {"prompt": PortValueDict(type="Text", value="cinematic widescreen")},
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["aspect_ratio"] == "21:9"
-
-
-# --- luma-ray2-i2v ---
-
-@pytest.mark.asyncio
-async def test_luma_ray2_i2v_endpoint_injected():
-    """_luma_ray2_i2v_handler injects fal-ai/luma-dream-machine/ray-2/image-to-video."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(id="luma-i2v", definitionId="luma-ray2-i2v", params={})
-    node.params.setdefault("endpoint_id", "fal-ai/luma-dream-machine/ray-2/image-to-video")
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handle_fal_universal(
-                node,
-                {
-                    "image": PortValueDict(type="Image", value="https://example.com/frame.png"),
-                    "prompt": PortValueDict(type="Text", value="pan left slowly"),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    assert result["video"]["type"] == "Video"
-    posted_url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args else mock_client.post.call_args.kwargs.get("url", "")
-    assert "luma-dream-machine/ray-2/image-to-video" in posted_url
-
-
-@pytest.mark.asyncio
-async def test_luma_ray2_i2v_image_maps_to_image_url():
-    """luma-ray2-i2v image port maps to image_url; end_image maps to end_image_url."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(
-        id="luma-i2v-img",
-        definitionId="luma-ray2-i2v",
-        params={
-            "endpoint_id": "fal-ai/luma-dream-machine/ray-2/image-to-video",
-            "aspect_ratio": "9:21",
-            "duration": "5s",
-            "resolution": "720p",
-        },
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            await handle_fal_universal(
-                node,
-                {
-                    "image": PortValueDict(type="Image", value="https://example.com/start.jpg"),
-                    "end_image": PortValueDict(type="Image", value="https://example.com/end.jpg"),
-                    "prompt": PortValueDict(type="Text", value="smooth transition"),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["image_url"] == "https://example.com/start.jpg"
-    assert payload["end_image_url"] == "https://example.com/end.jpg"
-    assert payload["aspect_ratio"] == "9:21"
-    assert payload["duration"] == "5s"
-    assert payload["resolution"] == "720p"
-
-
-# --- luma-ray2-flash-modify ---
-
-@pytest.mark.asyncio
-async def test_luma_ray2_flash_modify_endpoint_injected():
-    """_luma_ray2_flash_modify_handler injects fal-ai/luma-dream-machine/ray-2-flash/modify."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(id="luma-fm", definitionId="luma-ray2-flash-modify", params={})
-    node.params.setdefault("endpoint_id", "fal-ai/luma-dream-machine/ray-2-flash/modify")
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handle_fal_universal(
-                node,
-                {
-                    "video": PortValueDict(type="Video", value="https://example.com/clip.mp4"),
-                    "prompt": PortValueDict(type="Text", value="make it cinematic"),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    assert result["video"]["type"] == "Video"
-    posted_url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args else mock_client.post.call_args.kwargs.get("url", "")
-    assert "luma-dream-machine/ray-2-flash/modify" in posted_url
-
-
-@pytest.mark.asyncio
-async def test_luma_ray2_flash_modify_video_maps_to_video_url():
-    """luma-ray2-flash-modify video port maps to video_url; mode param forwarded."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(
-        id="luma-fm-mode",
-        definitionId="luma-ray2-flash-modify",
-        params={
-            "endpoint_id": "fal-ai/luma-dream-machine/ray-2-flash/modify",
-            "mode": "reimagine_2",
-        },
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            await handle_fal_universal(
-                node,
-                {
-                    "video": PortValueDict(type="Video", value="https://example.com/source.mp4"),
-                    "prompt": PortValueDict(type="Text", value="restyle as anime"),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["video_url"] == "https://example.com/source.mp4"
-    assert payload["mode"] == "reimagine_2"
-    # aspect_ratio, resolution, duration must NOT appear — they are not API params
-    assert "aspect_ratio" not in payload, "aspect_ratio must not be sent to flash-modify API"
-    assert "resolution" not in payload, "resolution must not be sent to flash-modify API"
-    assert "duration" not in payload, "duration must not be sent to flash-modify API"
-
-
-@pytest.mark.asyncio
-async def test_luma_ray2_flash_modify_reference_image_maps_to_image_url():
-    """luma-ray2-flash-modify optional reference image port maps to image_url."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(
-        id="luma-fm-ref",
-        definitionId="luma-ray2-flash-modify",
-        params={
-            "endpoint_id": "fal-ai/luma-dream-machine/ray-2-flash/modify",
-            "mode": "flex_1",
-        },
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            await handle_fal_universal(
-                node,
-                {
-                    "video": PortValueDict(type="Video", value="https://example.com/clip.mp4"),
-                    "image": PortValueDict(type="Image", value="https://example.com/style.jpg"),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["video_url"] == "https://example.com/clip.mp4"
-    assert payload["image_url"] == "https://example.com/style.jpg"
-    assert payload["mode"] == "flex_1"
-
-
-@pytest.mark.asyncio
-async def test_luma_ray2_flash_modify_without_prompt_still_works():
-    """luma-ray2-flash-modify prompt is optional — omitting it must not raise."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(
-        id="luma-fm-no-prompt",
-        definitionId="luma-ray2-flash-modify",
-        params={
-            "endpoint_id": "fal-ai/luma-dream-machine/ray-2-flash/modify",
-            "mode": "adhere_1",
-        },
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handle_fal_universal(
-                node,
-                {
-                    "video": PortValueDict(type="Video", value="https://example.com/clip.mp4"),
-                    # no prompt connected
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    assert result["video"]["type"] == "Video"
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["video_url"] == "https://example.com/clip.mp4"
-    assert "prompt" not in payload, "prompt must not appear in payload when not connected"
 
 
 # ---------------------------------------------------------------------------
@@ -3013,39 +2561,6 @@ async def test_flux2_pro_safety_tolerance_max_is_5():
 # seedance-v1-5
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
-async def test_seedance_v1_5_endpoint_injected():
-    """seedance-v1-5 must use fal-ai/bytedance/seedance/v1.5/pro/image-to-video (not the old
-    fal-ai/seedance/v1.5/text-to-video endpoint that the frontend used to have)."""
-    mock_submit, mock_status, mock_result = _make_video_poll_mocks()
-
-    node = GraphNode(id="sd15-ep", definitionId="seedance-v1-5", params={})
-    node.params.setdefault("endpoint_id", "fal-ai/bytedance/seedance/v1.5/pro/image-to-video")
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handle_fal_universal(
-                node,
-                {
-                    "prompt": PortValueDict(type="Text", value="cinematic"),
-                    "image": PortValueDict(type="Image", value="https://example.com/start.png"),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    assert result["video"]["type"] == "Video"
-    posted_url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args \
-        else mock_client.post.call_args.kwargs.get("url", "")
-    assert "bytedance/seedance/v1.5/pro/image-to-video" in posted_url
-
 
 @pytest.mark.asyncio
 async def test_seedance_v1_5_image_maps_to_image_url():
@@ -3412,7 +2927,7 @@ async def test_seedance2_fast_i2v_endpoint_and_ports():
 # ---------------------------------------------------------------------------
 # FAL OpenAI passthrough node tests — audit 2026-05-17
 # Covers: gpt-image-2-fal-generate, gpt-image-2-fal-edit,
-#         gpt-image-1-5, gpt-image-1-5-edit, seedream-4-5
+#         seedream-4-5
 # ---------------------------------------------------------------------------
 
 
@@ -3610,189 +3125,6 @@ async def test_gpt_image_2_fal_edit_image_size_preset_forwarded():
     assert body["image_size"] == "portrait_4_3"
     # WxH string format must not appear — FAL schema uses preset names
     assert body["image_size"] != "768x1024"
-
-
-# ── gpt-image-1-5 ───────────────────────────────────────────────────────────
-
-@pytest.mark.asyncio
-async def test_gpt_image_1_5_endpoint_injection():
-    """Wrapper must inject fal-ai/gpt-image-1.5 and POST to the queue."""
-    mock_submit, mock_status, mock_result = _make_poll_mocks(_image_result())
-
-    node = GraphNode(
-        id="test-gpt15",
-        definitionId="gpt-image-1-5",
-        params={},
-    )
-    node.params.setdefault("endpoint_id", "fal-ai/gpt-image-1.5")
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handle_fal_universal(
-                node,
-                {"prompt": PortValueDict(type="Text", value="a blue sphere")},
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    assert result["image"]["type"] == "Image"
-    posted_url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args \
-        else mock_client.post.call_args.kwargs.get("url", "")
-    assert "fal-ai/gpt-image-1.5" in posted_url
-
-
-@pytest.mark.asyncio
-async def test_gpt_image_1_5_key_params_forwarded():
-    """image_size, quality, background, num_images, output_format all forwarded."""
-    mock_submit, mock_status, mock_result = _make_poll_mocks(_image_result())
-
-    node = GraphNode(
-        id="test-gpt15-params",
-        definitionId="gpt-image-1-5",
-        params={
-            "endpoint_id": "fal-ai/gpt-image-1.5",
-            "image_size": "1024x1024",
-            "quality": "medium",
-            "background": "transparent",
-            "num_images": 3,
-            "output_format": "webp",
-        },
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            await handle_fal_universal(
-                node,
-                {"prompt": PortValueDict(type="Text", value="test")},
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["image_size"] == "1024x1024"
-    assert payload["quality"] == "medium"
-    assert payload["background"] == "transparent"
-    assert payload["num_images"] == 3
-    assert payload["output_format"] == "webp"
-    # Must not send OpenAI-direct param names
-    assert "size" not in payload
-    assert "n" not in payload
-
-
-# ── gpt-image-1-5-edit ──────────────────────────────────────────────────────
-
-@pytest.mark.asyncio
-async def test_gpt_image_1_5_edit_endpoint_injection():
-    """Wrapper must inject fal-ai/gpt-image-1.5/edit and POST to queue."""
-    mock_submit, mock_status, mock_result = _make_poll_mocks(_image_result())
-
-    node = GraphNode(
-        id="test-gpt15-edit",
-        definitionId="gpt-image-1-5-edit",
-        params={},
-    )
-    node.params.setdefault("endpoint_id", "fal-ai/gpt-image-1.5/edit")
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handle_fal_universal(
-                node,
-                {
-                    "prompt": PortValueDict(type="Text", value="add a hat"),
-                    "images": PortValueDict(type="Image", value=["https://example.com/cat.png"]),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    assert result["image"]["type"] == "Image"
-    posted_url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args \
-        else mock_client.post.call_args.kwargs.get("url", "")
-    assert "fal-ai/gpt-image-1.5/edit" in posted_url
-
-
-@pytest.mark.asyncio
-async def test_gpt_image_1_5_edit_images_map_to_image_urls():
-    """Multi-image 'images' port must map to image_urls list in the request body."""
-    mock_submit, mock_status, mock_result = _make_poll_mocks(_image_result())
-
-    node = GraphNode(
-        id="test-gpt15-edit-imgs",
-        definitionId="gpt-image-1-5-edit",
-        params={
-            "endpoint_id": "fal-ai/gpt-image-1.5/edit",
-            "input_fidelity": "high",
-        },
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            await handle_fal_universal(
-                node,
-                {
-                    "prompt": PortValueDict(type="Text", value="make it winter"),
-                    "images": PortValueDict(type="Image", value=[
-                        "https://example.com/a.png",
-                        "https://example.com/b.png",
-                    ]),
-                },
-                {"FAL_KEY": "fal_test"},
-                emit=AsyncMock(),
-            )
-
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["image_urls"] == [
-        "https://example.com/a.png",
-        "https://example.com/b.png",
-    ]
-    assert "image_url" not in payload
-    assert payload["input_fidelity"] == "high"
-
-
-@pytest.mark.asyncio
-async def test_gpt_image_1_5_edit_missing_images_raises():
-    """fal-ai/gpt-image-1.5/edit must raise ValueError when no images provided."""
-    node = GraphNode(
-        id="test-gpt15-edit-no-imgs",
-        definitionId="gpt-image-1-5-edit",
-        params={"endpoint_id": "fal-ai/gpt-image-1.5/edit"},
-    )
-
-    with pytest.raises(ValueError, match="image"):
-        await handle_fal_universal(
-            node,
-            {"prompt": PortValueDict(type="Text", value="add a hat")},
-            {"FAL_KEY": "fal_test"},
-            emit=AsyncMock(),
-        )
 
 
 # ── seedream-4-5 ────────────────────────────────────────────────────────────
@@ -4836,6 +4168,45 @@ async def test_kling_v3_pro_t2v_endpoint():
     assert "kling-video/v3/pro/text-to-video" in url
     payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
     assert "model" not in payload
+
+
+@pytest.mark.asyncio
+async def test_kling_v3_connected_frames_use_image_endpoint_and_documented_fields():
+    from execution.sync_runner import get_handler_registry
+
+    handler = get_handler_registry(emit=AsyncMock())["kling-v3"]
+    mock_submit, mock_status, mock_result = _make_poll_mocks(
+        {"video": {"url": "https://fal.ai/kling-v3-i2v.mp4"}}
+    )
+    node = GraphNode(
+        id="test-kling-v3-i2v",
+        definitionId="kling-v3",
+        params={"model": "pro", "duration": "5"},
+    )
+    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
+        mock_client = AsyncMock()
+        mock_client.post.return_value = mock_submit
+        mock_client.get.side_effect = [mock_status, mock_result]
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+        MockClient.return_value = mock_client
+        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
+            await handler(
+                node,
+                {
+                    "prompt": PortValueDict(type="Text", value="a camera move"),
+                    "image": PortValueDict(type="Image", value="https://example.com/start.png"),
+                    "end_image": PortValueDict(type="Image", value="https://example.com/end.png"),
+                },
+                {"FAL_KEY": "fal_test"},
+            )
+
+    url = mock_client.post.call_args.args[0]
+    payload = mock_client.post.call_args.kwargs["json"]
+    assert "kling-video/v3/pro/image-to-video" in url
+    assert payload["start_image_url"] == "https://example.com/start.png"
+    assert payload["end_image_url"] == "https://example.com/end.png"
+    assert "image_url" not in payload
 
 
 @pytest.mark.asyncio
@@ -6275,103 +5646,6 @@ async def test_recraft_crisp_upscale_endpoint_image_mapping_and_output():
     assert payload["image_url"] == "https://example.com/input.png"
 
 
-# ── pika-i2v ─────────────────────────────────────────────────────────────────
-
-@pytest.mark.asyncio
-async def test_pika_i2v_image_prompt_mapping_and_endpoint():
-    """pika-i2v maps image → image_url, prompt → prompt, routes to pika/v2.2/image-to-video."""
-    from execution.sync_runner import get_handler_registry
-
-    emit = AsyncMock()
-    registry = get_handler_registry(emit=emit)
-    handler = registry["pika-i2v"]
-
-    mock_submit, mock_status, mock_result = _make_poll_mocks(
-        {"video": {"url": "https://fal.ai/pika_i2v.mp4"}}
-    )
-
-    node = GraphNode(
-        id="test-pika-i2v",
-        definitionId="pika-i2v",
-        params={"resolution": "1080p", "duration": 10, "negative_prompt": "blurry"},
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handler(
-                node,
-                {
-                    "prompt": PortValueDict(type="Text", value="a dog running"),
-                    "image": PortValueDict(type="Image", value="https://example.com/dog.png"),
-                },
-                {"FAL_KEY": "fal_test"},
-            )
-
-    assert result["video"]["type"] == "Video"
-    assert result["video"]["value"] == "https://fal.ai/pika_i2v.mp4"
-    url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args else mock_client.post.call_args[0][0]
-    assert "pika/v2.2/image-to-video" in url
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["image_url"] == "https://example.com/dog.png"
-    assert payload["prompt"] == "a dog running"
-    assert payload["resolution"] == "1080p"
-
-
-# ── hunyuan-video ────────────────────────────────────────────────────────────
-
-@pytest.mark.asyncio
-async def test_hunyuan_video_endpoint_and_params():
-    """hunyuan-video routes to fal-ai/hunyuan-video, forwards params, parses video output."""
-    from execution.sync_runner import get_handler_registry
-
-    emit = AsyncMock()
-    registry = get_handler_registry(emit=emit)
-    handler = registry["hunyuan-video"]
-
-    mock_submit, mock_status, mock_result = _make_poll_mocks(
-        {"video": {"url": "https://fal.ai/hunyuan.mp4"}}
-    )
-
-    node = GraphNode(
-        id="test-hunyuan",
-        definitionId="hunyuan-video",
-        params={"resolution": "720p", "aspect_ratio": "16:9", "num_frames": "129", "pro_mode": True},
-    )
-
-    with patch("handlers.fal_universal.httpx.AsyncClient") as MockClient:
-        mock_client = AsyncMock()
-        mock_client.post.return_value = mock_submit
-        mock_client.get.side_effect = [mock_status, mock_result]
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        MockClient.return_value = mock_client
-
-        with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
-            result = await handler(
-                node,
-                {"prompt": PortValueDict(type="Text", value="a beautiful sunset")},
-                {"FAL_KEY": "fal_test"},
-            )
-
-    assert result["video"]["type"] == "Video"
-    assert result["video"]["value"] == "https://fal.ai/hunyuan.mp4"
-    url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args else mock_client.post.call_args[0][0]
-    assert "fal-ai/hunyuan-video" in url
-    payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
-    assert payload["prompt"] == "a beautiful sunset"
-    assert payload["resolution"] == "720p"
-    assert payload["aspect_ratio"] == "16:9"
-    assert payload["num_frames"] == "129"
-    assert payload["pro_mode"] is True
-
-
 # ── elevenlabs-music ─────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
@@ -6762,7 +6036,7 @@ async def test_ltx_2_3_fast_t2v_endpoint_and_params():
     assert "ltx-2.3/text-to-video/fast" in url
     payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
     assert payload["prompt"] == "a rocket launching"
-    assert payload["duration"] == "10"
+    assert payload["duration"] == 10  # fal's schema takes a number here
     assert payload["resolution"] == "1440p"
     assert payload["aspect_ratio"] == "9:16"
     assert payload["fps"] == 24
@@ -6906,8 +6180,9 @@ async def test_seedance_v1_5_model_1_0_routes_to_v1_pro():
 
 
 @pytest.mark.asyncio
-async def test_seedance_v1_5_default_model_routes_to_v1_5():
-    """seedance-v1-5 default model routes to seedance/v1.5/pro/image-to-video (regression)."""
+async def test_seedance_v1_5_default_model_routes_to_2_0_mini():
+    """seedance-v1-5 with no model runs its new default, Seedance 2.0 Mini.
+    (A saved node with no model opens on 1.0 Pro: test_v021_model_refresh.)"""
     from execution.sync_runner import get_handler_registry
 
     emit = AsyncMock()
@@ -6915,11 +6190,11 @@ async def test_seedance_v1_5_default_model_routes_to_v1_5():
     handler = registry["seedance-v1-5"]
 
     mock_submit, mock_status, mock_result = _make_poll_mocks(
-        {"video": {"url": "https://fal.ai/seedance15.mp4"}}
+        {"video": {"url": "https://fal.ai/seedance10.mp4"}}
     )
 
     node = GraphNode(
-        id="test-seedance15-default",
+        id="test-seedance10-default",
         definitionId="seedance-v1-5",
         params={"duration": "5", "resolution": "720p"},
     )
@@ -6944,6 +6219,6 @@ async def test_seedance_v1_5_default_model_routes_to_v1_5():
 
     assert result["video"]["type"] == "Video"
     url = mock_client.post.call_args.args[0] if mock_client.post.call_args.args else mock_client.post.call_args[0][0]
-    assert "seedance/v1.5/pro/image-to-video" in url
+    assert "bytedance/seedance-2.0/mini/image-to-video" in url
     payload = mock_client.post.call_args.kwargs.get("json") or mock_client.post.call_args[1].get("json")
     assert "model" not in payload

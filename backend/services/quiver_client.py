@@ -311,17 +311,18 @@ class QuiverClient:
         stream: bool = True,
     ) -> dict[str, Any]:
         body: dict[str, Any] = {"model": model, "prompt": prompt, "stream": stream}
+        telos = model.endswith("-telos")
         if references:
             body["references"] = list(references)
         if n is not None:
             body["n"] = n
         if instructions:
             body["instructions"] = instructions
-        if temperature is not None:
+        if temperature is not None and not telos:
             body["temperature"] = temperature
-        if top_p is not None:
+        if top_p is not None and not telos:
             body["top_p"] = top_p
-        if presence_penalty is not None:
+        if presence_penalty is not None and not telos:
             body["presence_penalty"] = presence_penalty
         if max_output_tokens is not None:
             body["max_output_tokens"] = max_output_tokens
@@ -345,15 +346,16 @@ class QuiverClient:
             raise ValueError("Exactly one of image_url or image_base64 must be provided")
         image: dict[str, Any] = {"url": image_url} if image_url else {"base64": image_base64}
         body: dict[str, Any] = {"model": model, "image": image, "stream": stream}
+        telos = model.endswith("-telos")
         if auto_crop is not None:
             body["auto_crop"] = auto_crop
         if target_size is not None:
             body["target_size"] = target_size
-        if temperature is not None:
+        if temperature is not None and not telos:
             body["temperature"] = temperature
-        if top_p is not None:
+        if top_p is not None and not telos:
             body["top_p"] = top_p
-        if presence_penalty is not None:
+        if presence_penalty is not None and not telos:
             body["presence_penalty"] = presence_penalty
         if max_output_tokens is not None:
             body["max_output_tokens"] = max_output_tokens

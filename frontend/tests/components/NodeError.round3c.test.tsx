@@ -130,12 +130,12 @@ describe('the canvas card', () => {
 
   function card(data: Partial<NodeData>) {
     const node: Node<NodeData> = { id: 'n1', type: 'model-node', position: { x: 0, y: 0 },
-      data: { definitionId: 'worldlabs-environment', label: 'World', params: {}, state: 'error', outputs: {}, ...data } };
+      data: { definitionId: 'meshy-text-to-3d', label: 'World', params: {}, state: 'error', outputs: {}, ...data } };
     useGraphStore.setState({ nodes: [node], edges: [] });
     return render(<ModelNode {...({ id: 'n1', data: node.data, selected: false } as NodeProps)} />);
   }
 
-  it("a World node's card shows the person's line, never the ids its error keeps for agents", () => {
+  it("a card shows the person's line, never the ids its error keeps for agents", () => {
     const { container } = card({ error: SPECIFIC, errorPerson: PERSON_TEXT, errorCategory: 'unknown' });
     const shown = container.querySelector('.model-node__error')!;
     expect(heading(shown)).toBeNull(); // a failure is one line now, not a heading over a reason

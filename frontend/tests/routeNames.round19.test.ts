@@ -57,7 +57,7 @@ describe('a node on the gateway is named "via" the gateway when its route depend
     expect(fixed).toBeDefined();
     expect(nameOnRoute(fixed, 'krea')).toBe(fixed.displayName);
     expect(nameOnRoute(fixed, null)).toBe(fixed.displayName);
-    expect(nameOnRoute(NODE_DEFINITIONS['gpt-image-1-5'], 'openai')).toBe('GPT Image 1.5');
+    expect(nameOnRoute(NODE_DEFINITIONS['gpt-image-1-generate'], 'openai')).toBe('GPT Image 1');
   });
   it('a named Krea row: “Alt still” · Grok Imagine 2.0 via Krea · price not listed', () => {
     expect(row('Alt still', KREA)).toEqual(['“Alt still”', 'Grok Imagine 2.0 via Krea', 'price not listed']);

@@ -46,7 +46,7 @@ describe('placeholderRunConfirm', () => {
     // muted, with no agent.
     expect(model.rows).toEqual([{ nodeId: 'i', name: '“Hero still”', model: 'Nano Banana Pro · 3 Pro', modelKey: 'Nano Banana Pro · 3 Pro',
       setting: null, price: '$0.12', agent: codex },
-    { nodeId: 'o', name: '“Final”', model: 'Nano Banana 2 · 3.1 Flash', modelKey: 'Nano Banana 2 · 3.1 Flash', setting: null, price: '$0.12', agent: null }]);
+    { nodeId: 'o', name: '“Final”', model: 'Nano Banana 3', modelKey: 'Nano Banana 3', setting: null, price: '$0.12', agent: null }]);
     expect(model.freeLine).toBe('Plus 1 free node.');
     // The whole run: the placeholder and the node after it.
     expect(model.totalLine).toBe('This run could cost up to $0.24 at list prices.');

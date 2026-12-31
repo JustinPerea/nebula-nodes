@@ -200,7 +200,7 @@ export function Inspector({ embedded = false }: InspectorProps) {
 
   // Quiver Arrow dynamic model list (cached for the session). Loaded on
   // first selection of any Quiver node so the `model` enum reflects
-  // models added after this build (arrow-1.2, arrow-2, etc.) without
+  // models added after this build (arrow-3, etc.) without
   // a frontend rebuild. Failure leaves it null and we fall through to
   // the hardcoded options baked into the node definition.
   const [quiverModels, setQuiverModels] = useState<QuiverModel[] | null>(null);
@@ -284,7 +284,7 @@ export function Inspector({ embedded = false }: InspectorProps) {
   const runProps = withKeyLock(lock.act({ title: 'Run this node and its dependencies', kept: 'run' },
     { run: runLocked || runStarting, runTitle: runFinishesLine(RUN_LOCK_VERBS.runIt) }), keyLock, keyLockId);
 
-  // A maker that takes a fixed size list (Ideogram 3, Ideogram 2a, Runway
+  // A maker that takes a fixed size list (Ideogram 3, Runway
   // Gen-4 Image) gets the nearest one on its route, and Seedance 2.5 on
   // BytePlus makes a start-image run in the start image's shape
   // (lib/makerSizes.ts, the backend's rules). Say so under the size or the

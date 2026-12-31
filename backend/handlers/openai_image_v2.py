@@ -19,7 +19,14 @@ DEFAULT_PARTIAL_IMAGES = 0  # Node def no longer exposes this; small/fast jobs n
 
 # GPT Image 2.5 (2026-09-08): Flare is the fast default, Sunburst the most
 # precise. Both add xhigh/max quality and transparent backgrounds.
-GPT_IMAGE_25_MODELS = ("gpt-image-2.5-flare", "gpt-image-2.5-sunburst")
+GPT_IMAGE_25_MODELS = (
+    "gpt-image-2.6-flare",
+    "gpt-image-2.6-sunburst",
+    "gpt-image-2.5-flare",
+    "gpt-image-2.5-sunburst",
+)
+# A node saved with no model keeps the 2.5 price: 2.6 costs more at Low.
+GPT_IMAGE_25_DEFAULT = "gpt-image-2.5-flare"
 GPT_IMAGE_25_QUALITIES = {"auto", "low", "medium", "high", "xhigh", "max"}
 
 
@@ -69,9 +76,9 @@ def build_generate_body(node: GraphNode, prompt_text: str, model: str = "gpt-ima
 
 
 def gpt_image_25_model(node: GraphNode) -> str:
-    model = (node.params or {}).get("model") or GPT_IMAGE_25_MODELS[0]
+    model = (node.params or {}).get("model") or GPT_IMAGE_25_DEFAULT
     if model not in GPT_IMAGE_25_MODELS:
-        raise with_person_line(ValueError(f"GPT Image 2.5 model must be Flare or Sunburst, not {model}"), "Pick Flare or Sunburst in “Model”, then run the node again.")
+        raise with_person_line(ValueError(f"GPT Image model must be Flare or Sunburst, not {model}"), "Pick Flare or Sunburst in “Model”, then run the node again.")
     return model
 
 

@@ -59,12 +59,12 @@ def _png(path: Path) -> str:
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_gpt_image_15_fal_copy_runs_on_openai_and_makes_count_calls():
+async def test_the_fal_copy_runs_on_openai_and_makes_count_calls():
     route = respx.post(GENERATIONS).mock(side_effect=[_sse("gpt-image-2-generate-sse.txt"),
                                                       _sse("gpt-image-2-generate-sse.txt")])
-    params = {**_defaults("gpt-image-1-5"), "image_size": "1536x1024", "quality": "low",
-              "background": "transparent", "output_format": "webp", "num_images": 2}
-    node = GraphNode(id="n", definitionId="gpt-image-1-5", params=params)
+    params = {**_defaults("gpt-image-2-fal-generate"), "image_size": "square_hd", "quality": "low",
+              "output_format": "webp", "num_images": 2}
+    node = GraphNode(id="n", definitionId="gpt-image-2-fal-generate", params=params)
     before = copy.deepcopy(node.params)
     fal = AsyncMock()
     with patch("handlers.fal_universal.handle_fal_universal", fal):
@@ -73,46 +73,35 @@ async def test_gpt_image_15_fal_copy_runs_on_openai_and_makes_count_calls():
     assert node.params == before
     assert route.call_count == 2
     body = json.loads(route.calls[0].request.content)
-    assert body["model"] == "gpt-image-1.5" and body["size"] == "1536x1024" and body["quality"] == "low"
-    assert body["background"] == "transparent" and body["output_format"] == "webp"
+    assert body["model"] == "gpt-image-2" and body["size"] == "1024x1024" and body["quality"] == "low"
+    assert body["output_format"] == "webp"
     assert "n" not in body and "image_size" not in body and "num_images" not in body
     assert route.calls[0].request.headers["authorization"] == "Bearer fixture-openai"
     assert set(result) == {"image"} and result["image"]["type"] == "Image"
 
 
 @pytest.mark.asyncio
-async def test_gpt_image_15_runs_on_fal_without_the_openai_key():
+async def test_the_fal_copy_runs_on_fal_without_the_openai_key():
     fal = AsyncMock(return_value={"image": {"type": "Image", "value": "https://example.com/f.png"}})
-    node = GraphNode(id="n", definitionId="gpt-image-1-5", params=_defaults("gpt-image-1-5"))
+    node = GraphNode(id="n", definitionId="gpt-image-2-fal-edit", params=_defaults("gpt-image-2-fal-edit"))
     with patch("handlers.fal_universal.handle_fal_universal", fal):
         await _run(node, PROMPT, FAL)
     fal.assert_awaited_once()
-    assert fal.await_args.args[0].params["endpoint_id"] == "fal-ai/gpt-image-1.5"
-
-
-@pytest.mark.asyncio
-async def test_gpt_image_15_leaves_openai_on_its_shutdown_date(monkeypatch):
-    monkeypatch.setattr(node_route, "_today", lambda: "2026-12-01")
-    fal = AsyncMock(return_value={"image": {"type": "Image", "value": "https://example.com/f.png"}})
-    node = GraphNode(id="n", definitionId="gpt-image-1-5-edit", params=_defaults("gpt-image-1-5-edit"))
-    with respx.mock, patch("handlers.fal_universal.handle_fal_universal", fal):
-        await _run(node, {**PROMPT, "images": PortValueDict(type="Image", value=["https://example.com/a.png"])},
-                   {**OPENAI, **FAL})
-    fal.assert_awaited_once()
+    assert fal.await_args.args[0].params["endpoint_id"] == "openai/gpt-image-2/edit"
 
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_gpt_image_15_edit_sends_every_reference_and_input_fidelity(tmp_path):
+async def test_the_edit_copy_sends_every_reference(tmp_path):
     route = respx.post(EDITS).mock(return_value=_sse("gpt-image-2-edit-sse.txt"))
-    params = {**_defaults("gpt-image-1-5-edit"), "input_fidelity": "high", "quality": "medium"}
-    node = GraphNode(id="n", definitionId="gpt-image-1-5-edit", params=params)
+    params = {**_defaults("gpt-image-2-fal-edit"), "quality": "medium"}
+    node = GraphNode(id="n", definitionId="gpt-image-2-fal-edit", params=params)
     images = [_png(tmp_path / "a.png"), _png(tmp_path / "b.png")]
     result = await _run(node, {**PROMPT, "images": PortValueDict(type="Image", value=images)}, {**OPENAI, **FAL})
     form = _form(route.calls[0].request)
     assert form.count('name="image[]"') == 2
-    assert 'name="model"\r\n\r\ngpt-image-1.5' in form
-    assert 'name="input_fidelity"\r\n\r\nhigh' in form
+    assert 'name="model"\r\n\r\ngpt-image-2' in form
+    assert 'name="input_fidelity"' not in form
     assert 'name="quality"\r\n\r\nmedium' in form
     assert 'name="size"' not in form  # 'auto' is OpenAI's own default
     assert result["image"]["type"] == "Image"
@@ -176,10 +165,10 @@ def test_translation_refuses_a_size_with_no_openai_equivalent():
 
 @pytest.mark.asyncio
 async def test_a_transparent_jpeg_is_refused_before_any_request():
-    params = {**_defaults("gpt-image-1-5"), "background": "transparent", "output_format": "jpeg"}
-    node = GraphNode(id="n", definitionId="gpt-image-1-5", params=params)
+    params = {"model": "gpt-image-2", "background": "transparent", "output_format": "jpeg"}
+    node = GraphNode(id="n", definitionId="gpt-image-2-fal-generate", params=params)
     with respx.mock, pytest.raises(ValueError, match="PNG or WebP"):
-        await _run(node, PROMPT, {**OPENAI, **FAL})
+        await openai_routes.openai_image_direct()(node, PROMPT, OPENAI)
 
 
 # -- Krea copies -----------------------------------------------------------------
@@ -266,7 +255,7 @@ def test_every_krea_size_is_valid_on_openai_and_keeps_its_ratio():
                 pixels.append(width * height)
             assert pixels == sorted(pixels) and len(set(pixels)) == 3, aspect
     # OpenAI's standard sizes at 1K where the ratio has one.
-    assert {openai_routes.KREA_OPENAI_SIZES[a]["1K"] for a in ("1:1", "3:2", "2:3")} == set(openai_routes.STANDARD_SIZES)
+    assert {openai_routes.KREA_OPENAI_SIZES[a]["1K"] for a in ("1:1", "3:2", "2:3")} == {"1024x1024", "1536x1024", "1024x1536"}
 
 
 def test_krea_size_defaults_when_only_one_is_set():
@@ -283,37 +272,23 @@ def _estimate(node_id, params, keys):
     return model_pricing.estimate_node(PRICING["nodes"].get(node_id), definition, params, provider)
 
 
-def test_openai_route_prices_from_openais_per_image_table():
-    both = {**OPENAI, **FAL}
-    assert _estimate("gpt-image-1-5", {}, both) == {"currency": "usd", "low": 0.133, "high": 0.133}
-    two = _estimate("gpt-image-1-5", {"num_images": 2, "image_size": "1024x1536", "quality": "low"}, both)
-    assert two["low"] == pytest.approx(0.026)
-    edit = _estimate("gpt-image-1-5-edit", {}, both)  # auto size, high quality
-    assert (edit["low"], edit["high"], edit["plus"]) == (0.133, 0.2, "input images")
-    # No fal list price for these copies, so the fal route is unpriced.
-    assert _estimate("gpt-image-1-5", {}, FAL) is None
+def test_the_openai_route_stays_unpriced_where_openai_lists_no_per_image_price():
     # GPT Image 2's defaults (a 1024x768 preset; Krea's unset size) aren't in OpenAI's per-image
     # table, and 2.5 has none, so their OpenAI route stays unpriced.
     for node_id in ("gpt-image-2-fal-generate", "gpt-image-2-fal-edit", "krea-image-openai-gpt-image-2",
                     "krea-image-openai-gpt-image-2-5-flare", "krea-image-openai-gpt-image-2-5-sunburst"):
         assert node_id not in PRICING["nodes"], node_id
+        assert _estimate(node_id, {}, {**OPENAI, **FAL, **KREA}) is None, node_id
 
 
-@pytest.mark.parametrize("keys,route,billed,at_defaults", [
-    ({**OPENAI, **FAL}, "direct", "openai", [0.133, 0.133]),
-    # The fal copy has no fal list price here, so nothing is billed-by yet.
-    (FAL, "fal", None, None),
-])
-def test_describe_node_names_the_openai_route_and_its_price(monkeypatch, keys, route, billed, at_defaults):
+@pytest.mark.parametrize("keys,route", [({**OPENAI, **FAL}, "direct"), (FAL, "fal")])
+def test_describe_node_names_the_openai_route(monkeypatch, keys, route):
     from fastapi.testclient import TestClient
     import main
 
     monkeypatch.setattr(main, "load_settings", lambda: {"apiKeys": keys})
-    body = TestClient(main.app).get("/api/agent/nodes/gpt-image-1-5").json()
+    body = TestClient(main.app).get("/api/agent/nodes/gpt-image-2-fal-generate").json()
     assert body["route"] == route and body["fallback"] == "fal"
-    assert body["price"]["billedBy"] == billed
-    assert set(body["price"]["routes"]) == {"openai"}
-    assert body["price"].get("atDefaultsUsd") == at_defaults
 
 
 # -- review fixes ------------------------------------------------------------------
@@ -340,7 +315,7 @@ async def test_count_keeps_every_paid_image_and_shows_the_first():
     first = base64.b64decode(_ONE_PIXEL_PNG) + b"first"
     second = base64.b64decode(_ONE_PIXEL_PNG) + b"second"
     respx.post(GENERATIONS).mock(side_effect=[_final_only_sse(first), _final_only_sse(second)])
-    node = GraphNode(id="n", definitionId="gpt-image-1-5", params={"model": "gpt-image-1.5", "num_images": 2})
+    node = GraphNode(id="n", definitionId="gpt-image-2-fal-generate", params={"model": "gpt-image-2", "num_images": 2})
     result = await openai_routes.openai_image_direct()(node, PROMPT, OPENAI)
     assert len(result["paths"]) == 2 and len(set(result["paths"])) == 2
     assert [Path(path).read_bytes() for path in result["paths"]] == [first, second]

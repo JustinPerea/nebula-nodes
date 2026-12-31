@@ -11,6 +11,13 @@ stale_after_days: 30
 
 # FAL Seedance Wrappers — Audit Note
 
+> **Changed in v0.2.1 (2026-12-31).** Seedance 1.5 Pro is off. `seedance-v1-5` is
+> now named Seedance I2V and its `model` setting picks Seedance 2.0 Mini
+> (`bytedance/seedance-2.0/mini/image-to-video`, the default) or 1.0 Pro
+> (`fal-ai/bytedance/seedance/v1/pro/image-to-video`), where nodes saved on 1.5
+> run. `seedance-2-t2v` also offers 2.6 and 2.6 Flash. The 1.5 sections below are
+> history.
+
 Covers all six Seedance-via-FAL wrapper nodes in Nebula:
 `seedance-v1-5`, `seedance-2-t2v`, `seedance-2-i2v`, `seedance-2-r2v`,
 `seedance-2-fast-t2v`, and `seedance-2-fast-i2v`.

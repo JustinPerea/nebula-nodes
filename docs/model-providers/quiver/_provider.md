@@ -4,7 +4,7 @@ kind: project-provider-integration
 project: nebula_nodes
 provider: quiver
 status: active
-verified: 2026-06-03
+verified: 2026-12-31
 stale_after_days: 14
 ---
 
@@ -48,24 +48,27 @@ contracts.
 | 429 | Rate limit (post-retry) | `QuiverRateLimitError` -> "QuiverAI rate limit exceeded — retry in a moment" |
 | 500/502/503 | Server / upstream | `QuiverServerError` -> "QuiverAI server error: ..." |
 
-## Models (catalog as of 2026-05-19)
+## Models (catalog checked 2026-12-31)
 
-Fetched from `GET /v1/models`. All three accept text + image inputs,
-emit SVG outputs, and support both `svg_generate` and `svg_vectorize`
-operations. Context + max output length = 131,072 tokens on all variants.
+The Arrow 1.x ids shut down October 16, 2026. The current built-in options
+emit SVG and support `svg_generate` and `svg_vectorize`.
 
-| Model ID | Credits (generate) | Credits (vectorize) | Notes |
-|---|---|---|---|
-| `arrow-1` | 30 | 30 | Legacy |
-| `arrow-1.1` | 20 | 15 | Current default |
-| `arrow-1.1-max` | 25 | 20 | Higher-quality variant |
+| Model ID | Input / output per 1M tokens | Notes |
+|---|---|---|
+| `arrow-2.5` | $4 / $20 | Current default |
+| `arrow-2.5-telos` | $6 / $30 | Omits temperature, top-p and presence penalty |
 
 `/v1/models` also surfaces two operations Quiver has not yet shipped
 endpoints for: `svg_edit` and `svg_animate`. The client is structured
 so adding them later is a single new method + new handler; no provider-
 level refactor.
 
-## Pricing tier reminder (2026)
+API prices are per token since Arrow 2 (https://docs.quiver.ai/developers/pricing,
+read 2026-12-31): Quiver's example of 10,000 input and 2,000 output tokens costs
+$0.08 on Arrow 2.5 and $0.12 on Telos. App plan credits can't be spent through the
+API. The plan table and per-call credits below describe June 2026.
+
+## Pricing tier reminder (June 2026)
 
 ⚠️ DRIFT (2026-06-03): The previous note described an SVG-count model
 (20 / 100 / 250 SVGs per week). The canonical quiver.ai/pricing page

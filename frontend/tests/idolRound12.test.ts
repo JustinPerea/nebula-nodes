@@ -31,14 +31,10 @@ const at = (id: string, definitionId: string, label: string, x: number, params: 
   ({ id, position: { x, y: 0 }, data: { definitionId, label, params } as unknown as NodeData });
 
 describe('"~$0.13 · 1 may cost"', () => {
-  // OpenAI retires gpt-image-1.5 on 2026-12-01 (DIRECT_RETIRES); from then it runs on
-  // fal, which has no list price. tests/setup.ts fixes the day at 2026-11-30, so this
-  // keeps testing the priced chip.
-
   it('is the Run chip for a priced paid run beside Idol with a token', () => {
-    const graph = [at('n', 'gpt-image-1-5', 'Hero', 0), at('i', 'speridlabs-idol', 'Idol', 100)];
+    const graph = [at('n', 'nano-banana', 'Hero', 0, { model: 'gemini-3-pro-image', imageSize: '1K' }), at('i', 'speridlabs-idol', 'Idol', 100)];
     const summary = summarizeRunScope(graph, [], { kind: 'graph' },
-      { pricing: shippedTable as unknown as PricingTable, apiKeys: { OPENAI_API_KEY: 'set', HF_TOKEN: 'hf_fixture' } });
+      { pricing: shippedTable as unknown as PricingTable, apiKeys: { GOOGLE_API_KEY: 'set', HF_TOKEN: 'hf_fixture' } });
     expect(summary.mayCost).toEqual([{ name: 'Idol', account: 'Hugging Face' }]);
     expect(runChipLabel(summary)).toBe('~$0.13 · 1 may cost');
   });

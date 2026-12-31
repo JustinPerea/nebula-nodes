@@ -203,9 +203,11 @@ describe('the Run chip tooltip names each reason', () => {
   });
 
   it('a node priced only on a provider whose key is missing reads as a missing key, not as no listed price (live check)', () => {
-    // Seedream is priced on BytePlus only. With no key at all the run would
+    // Seedream priced on BytePlus only (the shipped file prices fal.ai too since
+    // v0.2.1, so its row is left out here). With no key at all the run would
     // fall back to fal.ai, which has no row, so it read "no listed price".
-    const seedream = { pricing: { currencies: {}, nodes: { ...pricing.nodes, 'seedream-4-5': shipped['seedream-4-5'] } } };
+    const bytedance = { ...shipped['seedream-4-5'], routes: { bytedance: shipped['seedream-4-5'].routes!.bytedance } };
+    const seedream = { pricing: { currencies: {}, nodes: { ...pricing.nodes, 'seedream-4-5': bytedance } } };
     const graph = [priced('a', 'nano-banana'), priced('s', 'cinema-scene', { scene: { shots: [{ id: 's1', prompt: 'a' }] } }, 'Opening'),
       priced('d', 'seedream-4-5', {}, 'Seedream')];
     expect(runChipTitle(summarizeRunScope(graph, [], { kind: 'graph' }, { ...seedream, apiKeys: {} }))).toBe('“Nano Banana”, “Opening” and “Seedream” call '

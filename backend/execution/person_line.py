@@ -464,6 +464,8 @@ _MODEL_NAMES = {
     "grok-imagine-video": "Grok Imagine", "grok-imagine-video-1.5": "Grok Imagine 1.5",
     "grok-imagine-image-2.0": "Grok Imagine 2.0",
     "gpt-image-2": "GPT Image 2", "gpt-image-1.5": "GPT Image 1.5",
+    "gpt-image-2.5-flare": "GPT Image 2.5 Flare", "gpt-image-2.5-sunburst": "GPT Image 2.5 Sunburst",
+    "gpt-image-2.6-flare": "GPT Image 2.6 Flare", "gpt-image-2.6-sunburst": "GPT Image 2.6 Sunburst",
 }
 
 

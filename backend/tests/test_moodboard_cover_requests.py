@@ -54,6 +54,9 @@ def _answer(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, content=PNG, headers={"content-type": "image/png"})
     if request.method == "POST" and url == "https://api.openai.com/v1/images/generations":
         return httpx.Response(200, content=OPENAI_SSE, headers={"content-type": "text/event-stream"})
+    if request.method == "POST" and url.endswith("/v1beta/interactions"):  # Nano Banana 3
+        return httpx.Response(200, json={"output_image": {
+            "mime_type": "image/png", "data": base64.b64encode(PNG).decode()}})
     if request.method == "POST" and url.startswith("https://generativelanguage.googleapis.com/"):
         return httpx.Response(200, json={"candidates": [{"content": {"parts": [
             {"inlineData": {"mimeType": "image/png", "data": base64.b64encode(PNG).decode()}}]}}]})

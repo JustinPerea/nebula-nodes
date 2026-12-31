@@ -33,7 +33,7 @@ function entry(status: ProviderHealthEntry['status'], checkedAt = NOW): Provider
 }
 
 // A Krea copy with no maker route (GPT Image 2 now also runs on OpenAI's API).
-const kreaImage = NODE_DEFINITIONS['krea-image-openai-gpt-image'];
+const kreaImage = NODE_DEFINITIONS['krea-image-meta-muse-image'];
 const kreaVideo = NODE_DEFINITIONS['krea-video-kling-kling-3-0'];
 const dualRoute = NODE_DEFINITIONS['veo-3'];
 
@@ -207,15 +207,16 @@ describe('provider readiness without generation', () => {
     expect(sized.detail).toContain('This recipe sets width, which only Krea takes, so it runs on Krea.');
   });
 
-  it('moves GPT Image 1.5 to fal from OpenAI\'s shutdown date', () => {
-    const definition = NODE_DEFINITIONS['gpt-image-1-5'];
-    const cache = credentials({ apiKeys: { OPENAI_API_KEY: TOKEN, FAL_KEY: TOKEN } });
-    vi.setSystemTime(Date.parse('2026-11-30T12:00:00'));
-    expect(modelReadiness(definition, freeze({}), cache, health()).connectionLabel).toBe('OpenAI API');
-    vi.setSystemTime(Date.parse('2026-12-01T12:00:00'));
-    const ready = modelReadiness(definition, freeze({}), cache, health());
+  it('moves Nano Banana to fal from Google\'s shutdown date', () => {
+    const definition = NODE_DEFINITIONS['nano-banana-fal'];
+    const saved = freeze({ model: 'nano-banana' });
+    const cache = credentials({ apiKeys: { GOOGLE_API_KEY: TOKEN, FAL_KEY: TOKEN } });
+    vi.setSystemTime(Date.parse('2027-03-14T12:00:00'));
+    expect(modelReadiness(definition, saved, cache, health()).connectionLabel).toBe('Google API');
+    vi.setSystemTime(Date.parse('2027-03-15T12:00:00'));
+    const ready = modelReadiness(definition, saved, cache, health());
     expect(ready.connectionLabel).toBe('fal.ai API');
-    expect(ready.detail).toContain('OpenAI retires this model on its own API from 2026-12-01, so it runs on FAL.');
+    expect(ready.detail).toContain('Google retires this model on its own API from 2027-03-15, so it runs on FAL.');
   });
 
   it('keeps a Hailuo duration MiniMax does not sell on Krea and says why', () => {
@@ -401,9 +402,9 @@ describe('provider readiness without generation', () => {
   });
 
   it.each([
-    [undefined, 'FAL_KEY', 'Seedream 4.5'],
-    ['flux-1-dev', 'FAL_KEY', 'Seedream 4.5'],
-    ['seedream-4-5', 'FAL_KEY', 'Seedream 4.5'],
+    [undefined, 'FAL_KEY', 'Seedream'],
+    ['flux-1-dev', 'FAL_KEY', 'Seedream'],
+    ['seedream-4-5', 'FAL_KEY', 'Seedream'],
     ['nano-banana', 'GOOGLE_API_KEY', 'Nano Banana'],
     // Nano Banana's fal copy also runs on the Gemini API (2026-10-14); with
     // no key set, setup points at the maker's key, as for Veo and Meshy.

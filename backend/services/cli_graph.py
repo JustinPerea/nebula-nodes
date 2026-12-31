@@ -160,6 +160,9 @@ class CLIGraph:
         # tabs loaded before the restart reload).
         self.upgraded_on_load = 0
         self.params_advanced_on_load = False
+        # What load() changed that the person should know: retired nodes and
+        # models that moved (services/retired_nodes.py migrate_graph).
+        self.migration_notes_on_load: list[str] = []
         # The ids load gave nodes that didn't have Nebula's ({old: new}).
         self.renumbered_on_load: dict[str, str] = {}
         # A Cinema shot's run media (output, variations, its port's output)
@@ -515,8 +518,8 @@ class CLIGraph:
             taken.add(f"n{counter}")
             return f"n{counter}"
 
-        # Folded Krea nodes move onto their new node first (with any typed
-        # prompt or media on an input node), then retired ones.
+        # Retired nodes move onto their replacement, then folded Krea nodes onto
+        # their new node (with any typed prompt or media on an input node).
         migrated, edges, warnings = migrate_graph(data["nodes"], data["edges"], new_id=next_id)
         for warning in warnings:
             print(f"[cli_graph] {warning}", flush=True)
@@ -577,6 +580,7 @@ class CLIGraph:
         self.upgraded_on_load = upgraded
         self.renumbered_on_load = renumbered
         self.params_advanced_on_load = version < PARAMS_VERSION
+        self.migration_notes_on_load = warnings
 
 
 def _normalized_scene(node: dict[str, Any]) -> dict[str, Any]:

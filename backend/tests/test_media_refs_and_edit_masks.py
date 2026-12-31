@@ -135,7 +135,7 @@ def test_fit_mask_keeps_polarity_and_skips_a_mask_that_fits():
 
 
 def _box_reply() -> dict:
-    return {"model": "jev-1.14.0", "usage": {"input_tokens": 3068, "output_tokens": 36}, "answers": {
+    return {"model": "jev-1.16.0", "usage": {"input_tokens": 3068, "output_tokens": 36}, "answers": {
         "present": {"type": "noul", "noul": 0.95},
         "where": {"type": "box", "box": {"top": 0.25, "bottom": 0.75, "left": 0.5, "right": 0.9},
                   "confidence": 0.92}}}

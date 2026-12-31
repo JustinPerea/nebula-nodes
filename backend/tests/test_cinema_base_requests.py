@@ -93,7 +93,7 @@ async def test_seedream_legacy_singular_image_uses_declared_plural_edit_field():
         "image": PortValueDict(type="Image", value=REFS[0]),
     })
     assert url.endswith("/v4.5/edit")
-    assert body == {"prompt": "Edit this picture", "image_urls": [REFS[0]]}
+    assert body == {"prompt": "Edit this picture", "image_size": "square_hd", "image_urls": [REFS[0]]}
 
 
 @pytest.mark.asyncio
@@ -120,7 +120,7 @@ async def test_seedream_4_5_rejects_retained_auto_3k_before_transport(model, wit
     if with_refs:
         inputs["images"] = PortValueDict(type="Image", value=REFS)
     with patch("handlers.fal_universal.httpx.AsyncClient") as transport:
-        with pytest.raises(ValueError, match="does not support image_size auto_3K"):
+        with pytest.raises(ValueError, match="doesn't take image_size 'auto_3K'"):
             await get_handler_registry(emit=AsyncMock())["seedream-4-5"](node, inputs, {"FAL_KEY": "fixture-key"})
         transport.assert_not_called()
     assert node.params == params

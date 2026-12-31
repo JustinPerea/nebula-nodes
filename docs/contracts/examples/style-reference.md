@@ -21,7 +21,7 @@ oracle:
 
 # Contract exemplar: Style Reference (`style-reference`)
 
-**Utility** glue node — extracts a style-only text descriptor from a reference image (or passes image through). Uses Gemini 2.5 Flash in `auto` mode; **no input ports** (image via `filePath` param).
+**Utility** glue node — extracts a style-only text descriptor from a reference image (or passes image through). Uses Gemini 3.5 Flash-Lite in `auto` mode; **no input ports** (image via `filePath` param).
 
 Not a generative model node — documented here because `apiProvider: google` and it calls `generateContent` internally.
 
@@ -53,7 +53,7 @@ Re-check official links when `pricing_verified` is older than `stale_after_days`
 
 ### Pricing (`auto` mode only)
 
-`auto` mode calls `gemini-2.5-flash` once per run (non-streaming). Bills **input image + output text tokens** at Flash rates from [official pricing](https://ai.google.dev/gemini-api/docs/pricing) as of `pricing_verified`.
+`auto` mode calls `gemini-3.5-flash-lite` once per run (non-streaming). Bills **input image + output text tokens** at Flash-Lite rates from [official pricing](https://ai.google.dev/gemini-api/docs/pricing) as of `pricing_verified`.
 
 | Mode | API cost |
 |------|----------|
@@ -83,7 +83,7 @@ Re-check official links when `pricing_verified` is older than `stale_after_days`
 | `displayName` | Style Reference |
 | `category` | `utility` |
 | `apiProvider` | `google` |
-| `apiEndpoint` | `/v1beta/models/gemini-2.5-flash:generateContent` |
+| `apiEndpoint` | `/v1beta/models/gemini-3.5-flash-lite:generateContent` |
 | `envKeyName` | `GOOGLE_API_KEY` |
 | `executionPattern` | `sync` |
 
@@ -110,9 +110,9 @@ Re-check official links when `pricing_verified` is older than `stale_after_days`
 
 | Field | Value |
 |-------|-------|
-| Model | `gemini-2.5-flash` (not selectable in UI) |
-| `generationConfig.temperature` | `0.4` |
-| `generationConfig.maxOutputTokens` | `200` |
+| Model | `gemini-3.5-flash-lite` (not selectable in UI) |
+| `generationConfig.maxOutputTokens` | `1024` |
+| `generationConfig.thinkingConfig.thinkingLevel` | `minimal` |
 | System prompt | From `_STYLE_PROMPTS[focus]` in handler |
 
 ---
@@ -130,7 +130,7 @@ Re-check official links when `pricing_verified` is older than `stale_after_days`
 ```mermaid
 flowchart LR
     N[style-reference] --> M{mode}
-    M -->|auto| G[Gemini 2.5 Flash generateContent]
+    M -->|auto| G[Gemini 3.5 Flash-Lite generateContent]
     M -->|manual| T[manual_description]
     M -->|passthrough| E[empty text]
     G --> O[image + style_description]
@@ -142,7 +142,7 @@ flowchart LR
 
 | `mode` | API call | `style_description` |
 |--------|----------|---------------------|
-| `auto` | Gemini 2.5 Flash vision | 15–40 word style phrase (focus-dependent) |
+| `auto` | Gemini 3.5 Flash-Lite vision | 15–40 word style phrase (focus-dependent) |
 | `manual` | none | User `manual_description` |
 | `passthrough` | none | Empty string |
 
@@ -153,7 +153,7 @@ flowchart LR
 Internal call only:
 
 ```http
-POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent
 x-goog-api-key: <GOOGLE_API_KEY>
 Content-Type: application/json
 ```
@@ -172,8 +172,8 @@ Content-Type: application/json
     }
   ],
   "generationConfig": {
-    "temperature": 0.4,
-    "maxOutputTokens": 200
+    "maxOutputTokens": 1024,
+    "thinkingConfig": { "thinkingLevel": "minimal" }
   }
 }
 ```
@@ -309,9 +309,9 @@ Style Reference is **glue** — it does not generate pixels.
 | Parameter | Official `generateContent` | Nebula `auto` mode |
 |-----------|---------------------------|-------------------|
 | `contents[].parts` | ✓ | prompt text + `inline_data` image |
-| `generationConfig.temperature` | ✓ | pinned `0.4` |
-| `generationConfig.maxOutputTokens` | ✓ | pinned `200` |
-| Model selection | ✓ | pinned `gemini-2.5-flash` |
+| `generationConfig.maxOutputTokens` | ✓ | pinned `1024` |
+| `generationConfig.thinkingConfig` | ✓ | pinned `minimal` |
+| Model selection | ✓ | pinned `gemini-3.5-flash-lite` |
 | `systemInstruction` | ✓ | embedded in user parts as prompt text |
 | Streaming | ✓ | **not used** (sync) |
 
@@ -338,3 +338,4 @@ Style Reference is **glue** — it does not generate pixels.
 |------|--------|
 | 2026-07-01 | Initial exemplar (partial) |
 | 2026-07-01 | Gold upgrade — full Vol 1–4, pricing, parameter matrix |
+| 2026-12-31 | Auto mode calls `gemini-3.5-flash-lite`, which Google already served for `gemini-2.5-flash`. No temperature, minimal thinking, output cap 1,024 |

@@ -21,6 +21,8 @@ export interface ProviderKeySpec {
   countOnly?: boolean;
   /** Said instead of node names when the node list doesn't explain the key. */
   note?: string;
+  /** Its nodes were retired: the row shows only while a key is saved, so it can be removed. */
+  retired?: boolean;
   /** The longer form of `note`, shown as the row's hover title. */
   noteTitle?: string;
   /** What to know before getting this key (where it's sold, setup it needs).
@@ -105,7 +107,8 @@ export const PROVIDER_KEYS: readonly ProviderKeySpec[] = [
     brand: ['Exa'], note: 'Search the web and read a page' },
   { key: 'TYPESAFE_API_KEY', label: 'TypeSafe', keyLink: 'Open TypeSafe keys', placeholder: 'Your TypeSafe key', url: 'https://console.typesafe.ai/keys',
     brand: ['Jev'], note: 'Typed decisions with Jev', noteTitle: 'Typed judge, classify and pick-best decisions' },
-  { key: 'WORLDLABS_API_KEY', label: 'World Labs', keyLink: 'Open World Labs keys', placeholder: 'wlt_...', url: 'https://platform.worldlabs.ai', brand: ['World Labs'] },
+  { key: 'WORLDLABS_API_KEY', label: 'World Labs', keyLink: 'Open World Labs keys', placeholder: 'wlt_...', url: 'https://platform.worldlabs.ai',
+    retired: true, note: 'No longer used. World Labs shuts down its API on January 8, 2027' },
   // Black Forest Labs' own API (api.bfl.ai, x-key header). Keys come from
   // dashboard.bfl.ai under API -> Keys, scoped to a project; credits are
   // shared by the organization. docs/api-guides/bfl.md.

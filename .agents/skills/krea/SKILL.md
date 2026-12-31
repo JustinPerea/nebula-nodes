@@ -64,7 +64,7 @@ Google route (2026-10-14, `backend/execution/maker_routes_google.py`):
   `resolution: 4K` on Krea (Vertex: Fast is 720p/1080p). Reference images run
   on Vertex only at duration 8, not at 4K and not with start/end frames;
   other combinations are refused before any request.
-- `krea-video-google-gemini-omni-flash-1-1` -> `gemini-omni-1.1-flash` on
+- `krea-video-google-gemini-omni-flash-1-1` -> `gemini-omni-1.2-flash` on
   `GOOGLE_API_KEY`; `duration` -> `response_format.duration` ("8s"); start
   image -> `image_to_video`, references -> `reference_to_video`; both
   together is refused.
@@ -80,8 +80,7 @@ Krea-only and keep a run on Krea), `-2-5-flare` and `-2-5-sunburst`
 2048x1152, 1:1 at 4K = 2880x2880); only one of the two set means 1:1 or 1K.
 References in `image_urls` send the run to `/v1/images/edits` (public https
 URLs are fetched first). Their OpenAI route is unpriced: OpenAI publishes no
-per-image price for these models' default sizes. `krea-image-openai-gpt-image`
-has no maker route (its OpenAI model isn't confirmed).
+per-image price for these models' default sizes.
 
 ## Maker routes (Grok Imagine on your xAI key)
 
@@ -102,14 +101,13 @@ start image with references): `directRoute.accepts` / `rejectsWhen`. The overlay
 ### Ideogram and Runway copies (2026-10-14)
 
 Same rule, other makers (`execution/maker_routes_ideogram_runway.py`):
-`krea-image-ideogram-ideogram-4-5-precise` (`/v2/image/precise-edit/ideogram-4-5`),
-`-ideogram-3` (`/v1/ideogram-v3/generate`, DEFAULT speed, one character ref) and
-`-ideogram-2-turbo` (`/v2/image/generate/ideogram-2a`, turbo) on
+`krea-image-ideogram-ideogram-4-5-precise` (`/v2/image/precise-edit/ideogram-4-5`) and
+`-ideogram-3` (`/v1/ideogram-v3/generate`, DEFAULT speed, one character ref) on
 `IDEOGRAM_API_KEY`; `krea-image-runway-gen-4-image` (`gen4_image`),
 `krea-video-runway-gen-4-5` (`gen4.5`) and `krea-enhance-runway-ruby` (`ruby`,
 `/v1/video_to_hdr`) on `RUNWAY_API_KEY`. On the maker route width/height round
 to the nearest size the maker takes (`backend/services/maker_sizes.py`: Ideogram
-3's 69 resolutions, Ideogram 2a's 15 ratios, gen4_image's 16 sizes);
+3's 69 resolutions, gen4_image's 16 sizes);
 `describe_node` says so in `sizeNote`, and run results carry `notes` with the
 size made. On Krea they are sent as given. Ideogram 3 `style_images` (per-image strength) keep a run on
 Krea, saved or wired. Gen-4.5 stays on Krea at Krea's 672:1584 (not in Runway's
@@ -202,7 +200,7 @@ Catalog: the four endpoints are in `FOLDED` in `scripts/sync-krea-catalog.py`, s
 
 ## Gateway Model Nodes
 
-The public Krea OpenAPI catalog checked **2026-10-09** defines **34 image, 41 video, 5 audio, 18 enhance and 10 3D routes** (108), each a specific first-class Nebula node, except the three FLUX 3 video routes, which are folded into the FLUX 3 nodes (above). Krea 3 (`/generate/image/krea/krea-3`, added 2026-10-15) is likewise the `krea` route of `krea-3`, not a `krea-*` node. Canvas supports the full catalog. Create exposes models compatible with its prompt, image attachments, and simple controls; Runway's tagged references, H3 camera trajectories, and FLUX Video Edit [fast] (`flux-video-edit`) require Canvas. The nodes have model-specific controls and connectable prompt/media ports; JSON fields hold complex parameters, not a model selection UI.
+After v0.2.1 removes the 11 routes Krea shut down, the catalog contains **33 image, 36 video, 5 audio, 15 enhance and 9 3D routes**. Each remaining route is a specific first-class Nebula node, except the three FLUX 3 video routes, which are folded into the FLUX 3 nodes (above). Krea 3 is likewise the `krea` route of `krea-3`, not a `krea-*` node. Canvas supports the full catalog. Create exposes models compatible with its prompt, image attachments, and simple controls; Runway's tagged references, H3 camera trajectories, and FLUX Video Edit [fast] (`flux-video-edit`) require Canvas. The nodes have model-specific controls and connectable prompt/media ports; JSON fields hold complex parameters, not a model selection UI.
 
 Node IDs are `krea-` plus the API path after `/generate/`, with non-alphanumeric characters replaced by hyphens. For example:
 

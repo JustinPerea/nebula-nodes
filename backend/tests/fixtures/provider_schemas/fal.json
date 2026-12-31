@@ -3329,12 +3329,12 @@
     "audio_url"
    ]
   },
-  "fal-ai/bytedance/omnihuman/v2": {
+  "bytedance/omnihuman/v2": {
    "title": "OmniHumanV2Input",
    "properties": {
     "image_url": {
      "title": "Image Url",
-     "description": "The URL of the image used to generate the video. Format: jpeg, png, webp, bmp, tiff, gif, heic or heif. Max size: 30 MB. Aspect ratio (width/height) between 0.4 and 2.5; width and height between 300 and 6000 pixels.",
+     "description": "The URL of the image used to generate the video. Format: jpeg, png, webp, bmp, tiff or gif. Max size: 30 MB. Aspect ratio (width/height) between 0.4 and 2.5; width and height between 300 and 6000 pixels.",
      "type": "string",
      "examples": [
       "https://storage.googleapis.com/falserverless/example_inputs/omnihuman_v15_input_image.png"
@@ -3465,5 +3465,5 @@
    "type": "object"
   }
  },
- "_note": "blackforestlabs/flux-video-upscale (FluxVideoUpscaleInput), krea/v3/text-to-image (V3TextToImageInput) and krea/v3/edit (V3EditInput) added for PR 3 from the same per-endpoint queue OpenAPI, read 2026-10-15, with $refs inlined. fal-ai/flux-2-pro, fal-ai/flux-2-max, fal-ai/flux-2/flash, fal-ai/flux-2-flex, fal-ai/flux-2/klein/9b and fal-ai/flux-2/klein/4b added for PR 4 the same way (read 2026-10-15). fal-ai/bytedance/omnihuman/v1.5, fal-ai/bytedance/omnihuman/v2, fal-ai/kling-video/ai-avatar/v2/standard and fal-ai/kling-video/ai-avatar/v2/pro (the talking-head nodes) added the same way, read 2026-11-04."
+ "_note": "blackforestlabs/flux-video-upscale (FluxVideoUpscaleInput), krea/v3/text-to-image (V3TextToImageInput) and krea/v3/edit (V3EditInput) added for PR 3 from the same per-endpoint queue OpenAPI, read 2026-10-15, with $refs inlined. fal-ai/flux-2-pro, fal-ai/flux-2-max, fal-ai/flux-2/flash, fal-ai/flux-2-flex, fal-ai/flux-2/klein/9b and fal-ai/flux-2/klein/4b added for PR 4 the same way (read 2026-10-15). fal-ai/bytedance/omnihuman/v1.5, bytedance/omnihuman/v2, fal-ai/kling-video/ai-avatar/v2/standard and fal-ai/kling-video/ai-avatar/v2/pro (the talking-head nodes) added the same way, read 2026-11-04; bytedance/omnihuman/v2 read again under its new address 2026-12-31."
 }

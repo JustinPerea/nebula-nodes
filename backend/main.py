@@ -54,6 +54,7 @@ from fastapi.responses import FileResponse, Response, JSONResponse
 load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 
 from services.state_paths import configured_state_dir
+from services.app_version import APP_VERSION
 from models.graph import valid_node_id
 from models import (
     ExecuteRequest,
@@ -105,6 +106,7 @@ from services.settings import (
     hf_token_character_line,
 )
 from services.credential_catalog import CREDENTIAL_PROVIDERS
+from handlers.worldlabs import RECOVERY_FIELD_LABELS
 from services.node_registry import NodeRegistry
 from services.input_file_name import PARAM as INPUT_FILE_NAME_PARAM, file_name_param
 from services.file_param_preview import NO_PREVIEW_DEFINITIONS, follow_file_params
@@ -125,7 +127,10 @@ from services import project_asset_purge, project_cover
 from services.node_result_runs import NodeResultRuns
 from services import graph_file_links, project_size
 from services.cli_graph import OWNER_UNKNOWN, OWNER_UNPROVEN, SHORT_ID_RE, CLIGraph, require_backend_ids
-from services.retired_nodes import folded_entry, migrate_graph, migrate_node, migrate_param_update, migrate_params, retired_message
+from services.retired_nodes import (
+    folded_entry, migrate_graph, migrate_node, migrate_param_update, migrate_params, needs_graph_migration,
+    retired_display_name, retired_message, retired_to_note,
+)
 from services.saved_graph_upgrades import PARAMS_VERSION, request_version, upgrade_flat_nodes, upgrade_project
 from services import project_store as project_store_module
 from services import cli_graph as cli_graph_module
@@ -876,6 +881,13 @@ except Exception as exc:  # noqa: BLE001 - housekeeping at boot never stops it
     print(f"[projects] could not sweep temporary files: {exc}", flush=True)
 
 
+# What loading the live canvas changed that the person should know (a retired
+# node, a model that moved), by the project it belongs to. The canvas is already
+# migrated when they open that project, so the open says these, once.
+_boot_canvas_notes: dict[str, list[str]] = {}
+if isinstance(cli_graph.owner, str) and cli_graph.migration_notes_on_load:
+    _boot_canvas_notes[cli_graph.owner] = list(cli_graph.migration_notes_on_load)
+
 # Not after a failed state.json load: that boot already started from an empty
 # live graph, and nothing here should build on it.
 if not _live_graph_load_failed:
@@ -981,7 +993,7 @@ def _paid_state_person(state: str, *, node: str | None = None, fields: Sequence[
     title (recovery, params); `fields` the labels of the ID fields that hold
     an ID (params). `subject` (a canvas replacement: _held_person_subject)
     is the line's whole subject instead, as placed by the hold's own rules:
-    "“World”", "“World” from “Alpha”" or "A World Labs Environment node"."""
+    "“World”", "“World” from “Alpha”" or "A World Labs environment node"."""
     if state == "active":
         return WORLD_LABS_STARTING_PERSON
     if state == "ambiguity":
@@ -1049,7 +1061,7 @@ def _start_refusal(exc: ProviderStartConflictError, *, own_node: bool = False, r
 
 
 def _recovery_field_labels(nodes: list[dict[str, Any]]) -> list[str]:
-    """The labels (node_definitions.json) of the recovery ID fields `nodes`
+    """The labels (handlers/worldlabs.py) of the recovery ID fields `nodes`
     hold, in policy order: a World node's "Resume Operation ID" and "Existing
     World ID", a World export node's "Resume Export Operation ID"."""
     labels: list[str] = []
@@ -1059,12 +1071,9 @@ def _recovery_field_labels(nodes: list[dict[str, Any]]) -> list[str]:
         if policy is None:
             continue
         operation, resource = recovery_identifiers(definition_id, node.get("params") or {})
-        definition = node_registry.get(definition_id) or {}
-        names = {param.get("key"): param.get("label") for param in definition.get("params") or []
-                 if isinstance(param, dict)}
         for key, value in ((policy.recovery_operation_param, operation), (policy.recovery_resource_param, resource)):
-            label = names.get(key) if key and value else None
-            if isinstance(label, str) and label and label not in labels:
+            label = RECOVERY_FIELD_LABELS.get((definition_id, key)) if key and value else None
+            if label and label not in labels:
                 labels.append(label)
     return labels
 
@@ -1252,7 +1261,8 @@ def _hold_node_name(project: Mapping[str, Any], node_id: str, open_id: Any) -> s
             data = node.get("data") if isinstance(node.get("data"), dict) else {}
             definition_id = str(data.get("definitionId") or "")
             definition = node_registry.get_all().get(definition_id, {})
-            return node_route.node_name(definition, data.get("label"), definition_id or node_id)
+            return node_route.node_name(definition, data.get("label"),
+                                        retired_display_name(definition_id) or definition_id or node_id)
     return None
 
 
@@ -1317,11 +1327,19 @@ def _catalog_project(catalog: Mapping[str, Any], project_id: Any) -> Mapping[str
     return found if isinstance(found, dict) else None
 
 
+# The two nodes were retired in v0.2.1, so the catalog no longer names them.
+# frontend/src/lib/worldLabsWaiting.ts has the same names (pinned by a test).
+WORLD_LABS_NODE_TYPE_NAMES = {
+    "worldlabs-environment": "World Labs environment",
+    "worldlabs-world-export": "World Labs export",
+}
+
+
 def _record_node_type(record: Mapping[str, Any]) -> str | None:
-    """A World Labs record's node type, as the node picker names it
+    """A World Labs record's node type in words
     (design, PR #199): the node type stored with the record's stamp when it
-    is a World Labs one ("World Labs Environment", "World Labs Export"),
-    else "World Labs Environment" for a record holding an Existing World ID
+    is a World Labs one ("World Labs environment", "World Labs export"),
+    else "World Labs environment" for a record holding an Existing World ID
     (a field only that node has), else None ("A World Labs node"). Never
     guessed from a node id."""
     stamp = provider_recovery_store.stamp_of(record.get("runId"), record.get("nodeId")) or {}
@@ -1330,8 +1348,7 @@ def _record_node_type(record: Mapping[str, Any]) -> str | None:
         "worldlabs-environment" if record.get("existingWorldId") else None)
     if definition_id is None:
         return None
-    name = (node_registry.get_all().get(definition_id) or {}).get("displayName")
-    return name if isinstance(name, str) and name.strip() else None
+    return WORLD_LABS_NODE_TYPE_NAMES[definition_id]
 
 
 def _held_node_type(state: str, facts: Mapping[str, Any]) -> str | None:
@@ -1346,7 +1363,7 @@ def _held_person_subject(catalog: Mapping[str, Any], state: str, facts: Mapping[
     """The subject of the person's line for a held recovery or params state
     (design, PR #199): the node by its card title, "“World”", when its
     project is the open one; "“World” from “Alpha”" for another project's
-    record (the design's "from" shape); "A World Labs Environment node" (its
+    record (the design's "from" shape); "A World Labs environment node" (its
     type) when the node's name can't be known, "A World Labs node" when its
     type can't be either. Never a bare type name, never the live canvas's
     node that only shares the id. None for the other states (their lines
@@ -1678,7 +1695,7 @@ if _bootstrap_checkpoints:
             f"paid World Labs admission is blocked in this backend: {exc}",
             flush=True,
         )
-app = FastAPI(title="Nebula Node Backend", version="0.1.0")
+app = FastAPI(title="Nebula Node Backend", version=APP_VERSION)
 # This backend process's id, new on every start (the socket's first graphSync).
 BACKEND_BOOT_ID = uuid4().hex
 # When it started, in microseconds since the epoch (PR #198):
@@ -6220,7 +6237,7 @@ def _named_line(node_id: str, line: str) -> str:
     node = cli_graph.nodes.get(node_id) or {}
     definition_id = str(node.get("definitionId") or "")
     definition = node_registry.get_all().get(definition_id, {})
-    type_name = node_route.node_name(definition, None, definition_id or node_id)
+    type_name = node_route.node_name(definition, None, retired_display_name(definition_id) or definition_id or node_id)
     for opening in (named, _quoted(type_name)):
         if line.startswith(opening):
             return named + line[len(opening):]
@@ -7680,7 +7697,7 @@ async def agent_describe_node(definition_id: str) -> dict[str, Any]:
         result["paramsFallback"] = shown("falParams")
         size_note = maker_sizes.rule_note(definition)
         if size_note:
-            # A maker that takes a fixed size list (Ideogram 3, Ideogram 2a,
+            # A maker that takes a fixed size list (Ideogram 3,
             # Runway Gen-4 Image): width/height round on its route; Seedance
             # 2.5 on BytePlus keeps a start image's shape.
             result["sizeNote"] = size_note
@@ -7780,7 +7797,7 @@ async def health() -> dict:
     # notes it from every health probe and socket hello, with or without a
     # project open, and a new one means the backend restarted. bootStartedAt
     # orders processes (PR #198). Not secrets.
-    return {"status": "ok", "app": "nebula", "version": "0.1.0", "paramsVersion": PARAMS_VERSION,
+    return {"status": "ok", "app": "nebula", "version": APP_VERSION, "paramsVersion": PARAMS_VERSION,
             "bootId": BACKEND_BOOT_ID, "bootStartedAt": BACKEND_BOOT_STARTED_AT}
 
 
@@ -8549,14 +8566,16 @@ def _node_label(node_id: str, graph: CLIGraph | None = None) -> str:
     copy (a proposal's), else the live canvas."""
     node = (graph or cli_graph).nodes.get(node_id) or {}
     definition = node_registry.get_all().get(str(node.get("definitionId", "")), {})
-    return node_route.node_name(definition, node.get("label"), str(node.get("definitionId") or node_id))
+    return node_route.node_name(definition, node.get("label"),
+                                retired_display_name(node.get("definitionId")) or str(node.get("definitionId") or node_id))
 
 
 def _node_model(node_id: str, graph: CLIGraph | None = None) -> str:
     """A node's model as the canvas titles it ("Krea 2"), whatever its label."""
     node = (graph or cli_graph).nodes.get(node_id) or {}
     definition = node_registry.get_all().get(str(node.get("definitionId", "")), {})
-    return node_route.canvas_title(definition) if definition else str(node.get("definitionId") or "")
+    return (node_route.canvas_title(definition) if definition else retired_display_name(node.get("definitionId"))
+            or str(node.get("definitionId") or ""))
 
 
 def _run_node_name(node_id: str, run_nodes: Mapping[str, GraphNode]) -> str:
@@ -8571,13 +8590,14 @@ def _run_node_name(node_id: str, run_nodes: Mapping[str, GraphNode]) -> str:
         if node is None:
             return node_id
         definition = node_registry.get_all().get(node.definition_id) or {}
+        type_name = retired_display_name(node.definition_id) or node_id
         own = getattr(node, "label", None)
         if isinstance(own, str) and own.strip():
             return node_route.node_name(definition, own, node_id)
         live = cli_graph.nodes.get(node_id)
         if isinstance(live, dict) and live.get("definitionId") == node.definition_id:
-            return node_route.node_name(definition, live.get("label"), node_id)
-        return node_route.node_name(definition, None, node_id)
+            return node_route.node_name(definition, live.get("label"), type_name)
+        return node_route.node_name(definition, None, type_name)
     except Exception:  # noqa: BLE001 - a name in a refusal must never turn it into a 500
         return node_id
 
@@ -11325,6 +11345,7 @@ def _stage_proposal(
         }
         for node in spec.nodes
     ]
+    _refuse_new_retired_nodes(raw_nodes)
     raw_nodes, raw_edges, _warnings, _folded = _migrate_ingress(
         raw_nodes, [edge.as_dict() for edge in spec.edges], reference_key="tempId")
     configured_refs: dict[str, str] = {}
@@ -20247,7 +20268,7 @@ def _undo_type_name(definition_id: str) -> str:
     """A card type's display name (the canvas title), for an undo line about a node
     that is gone and whose name the inverse never recorded; "" when unknown."""
     definition = node_registry.get_all().get(definition_id)
-    return node_route.canvas_title(definition) if definition else ""
+    return node_route.canvas_title(definition) if definition else retired_display_name(definition_id)
 
 
 def _undo_key_words(key: str) -> str:
@@ -20756,12 +20777,12 @@ def _migrate_ingress(
     *,
     reference_key: str,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str], set[str]]:
-    """Ingress nodes and edges with folded Krea nodes moved onto their new
-    node (services/retired_nodes.py MERGED): (nodes, edges, warnings, the
-    references of the folded nodes). Runs before staging, so validation sees
-    the new definitions and ports; malformed items pass through for staging
-    to refuse as before."""
-    if not any(isinstance(node, dict) and folded_entry(node.get("definitionId")) for node in raw_nodes):
+    """Ingress nodes and edges with retired and folded nodes moved onto their
+    new node (services/retired_nodes.py RETIRED and MERGED): (nodes, edges,
+    warnings, the references of the folded nodes). Runs before staging, so
+    validation sees the new definitions and ports; malformed items pass
+    through for staging to refuse as before."""
+    if not needs_graph_migration(raw_nodes):
         return raw_nodes, raw_edges, [], set()
     folded = {str(node.get(reference_key)) for node in raw_nodes
               if isinstance(node, dict) and folded_entry(node.get("definitionId"))}
@@ -20771,6 +20792,16 @@ def _migrate_ingress(
         key=reference_key,
     )
     return nodes, edges, warnings, folded
+
+
+def _refuse_new_retired_nodes(raw_nodes: Iterable[Any]) -> None:
+    """400 for a node being added now whose definition was retired with nothing
+    to replace it. A saved one opens as a note; a new one has nothing to keep,
+    and the refusal names what to use."""
+    for node in raw_nodes:
+        definition_id = node.get("definitionId") if isinstance(node, dict) else None
+        if retired_to_note(definition_id):
+            raise HTTPException(status_code=400, detail=retired_message(definition_id))
 
 
 def _folded_billing_baseline(reference: str, folded: set[str]) -> dict[str, Any] | None:
@@ -21405,6 +21436,7 @@ async def add_graph_cluster(body: dict[str, Any]) -> dict:
     raw_edges = _graph_ingress_items(body, "edges")
     with _paid_graph_mutation("add a graph cluster"):
         candidate = cli_graph.clone()
+        _refuse_new_retired_nodes(raw_nodes)
         raw_nodes, raw_edges, _warnings, folded = _migrate_ingress(raw_nodes, raw_edges, reference_key="tempId")
         id_map = _stage_graph_nodes(
             candidate,
@@ -21587,14 +21619,14 @@ _INPUT_DATA_TYPES = {"text": "Text", "image": "Image", "video": "Video"}
 
 
 def _migrate_rf_graph(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
-    """A saved React Flow graph with its folded Krea nodes moved onto their
-    new node (retired_nodes.migrate_graph), still in React Flow shape. Input
-    nodes it adds take the next free ``<node>-<port>`` id; edges, a fresh
-    ``migrated-<n>`` id."""
+    """A saved React Flow graph with its retired and folded nodes moved onto
+    their new node (retired_nodes.migrate_graph), still in React Flow shape.
+    Input nodes it adds take the next free ``<node>-<port>`` id; edges, a
+    fresh ``migrated-<n>`` id."""
     if not all(isinstance(item, dict) for item in (*nodes, *edges)):
         # Unvalidated project file: leave it for staging to refuse as before.
         return nodes, edges, []
-    if not any(isinstance(node.get("data"), dict) and folded_entry(node["data"].get("definitionId")) for node in nodes):
+    if not needs_graph_migration(node.get("data") for node in nodes):
         return nodes, edges, []
     flat: list[dict[str, Any]] = []
     for node in nodes:
@@ -22097,8 +22129,9 @@ def _stage_project_snapshot(snapshot: Any, *, historical: dict[str, str] | None 
 
     A removed definition can still be viewed when it was already in this
     project's history or live canvas. It cannot acquire execution authority
-    from a frontend-supplied definition object. A folded Krea node loads as
-    its new node (_migrate_rf_graph); what that dropped goes in ``warnings``.
+    from a frontend-supplied definition object. A retired or folded node loads
+    as its new node (_migrate_rf_graph); what that changed goes in
+    ``warnings``.
     ``ingress``: the check already ran on this snapshot in a worker thread
     (the project routes do); without it, it runs here.
     ``size_checked``: refuse a snapshot over the save limit (every save).
@@ -25444,6 +25477,9 @@ async def open_saved_project(project_id: str, body: dict[str, Any] | None = None
     # dropped job-output connections, a scene's shot output no shot owns and
     # its connections); the snapshot is saved migrated, so this is said once.
     # `renumbered`: the nodes that got Nebula's ids at this open ({old: new}).
+    if actor is None:
+        # Said to the person, not to an agent that opens it first.
+        warnings = [*_boot_canvas_notes.pop(project_id, []), *warnings]
     return {"project": public_project(project), "workspaceRevision": revision, "canvasRevision": _canvas_revision(),
             "warnings": warnings, "renumbered": copy.deepcopy(renumbered),
             "paramsVersion": PARAMS_VERSION}
@@ -28674,7 +28710,7 @@ def _reader_spend_hold(source: Any, estimate: dict, settings: Mapping[str, Any],
     run, so the chat model's own limits in Settings apply). The hold is split
     per request, so requests that never start are given back. The person's
     reads pass: the Studio asks them itself (PR10). A source Nebula doesn't
-    pay for (``source.priced`` false) has nothing to gate or hold; an Argon
+    pay for (``source.priced`` false) has nothing to gate or hold; a Carbon
     entry with no list price is still priced, and refused under any USD
     limit."""
     from services import moodboard_reader as reader

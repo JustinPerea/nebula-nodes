@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
+from services.credential_catalog import KEYS_OF_RETIRED_NODES
 import services.settings as settings
 from tests.conftest import FORGED_ORIGIN, PERSON
 
@@ -142,7 +143,8 @@ def test_removal_provider_catalog_matches_settings_ui_and_registry_example():
     ui = (root / "frontend/src/lib/providerCatalog.ts").read_text()
     ui_providers = set(re.findall(r"\{ key: '([A-Z0-9_]+)'", ui))
     example_providers = set(json.loads((root / "settings.example.json").read_text())["apiKeys"])
-    assert main._CREDENTIAL_PROVIDER_ALLOWLIST == ui_providers == example_providers
+    # A saved World Labs key can still be removed; the example no longer asks for one.
+    assert main._CREDENTIAL_PROVIDER_ALLOWLIST == ui_providers == example_providers | KEYS_OF_RETIRED_NODES
 
 
 @pytest.mark.parametrize("provider", ["UNKNOWN_PROVIDER", "apiKeys", "synthetic-target-value"])

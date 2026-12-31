@@ -878,7 +878,7 @@ def add_parser(sub) -> None:
     analyze_p.add_argument("--merge-delta-e", dest="merge_delta_e", type=float, metavar="N",
                            help="Colours closer than this merge, dE00 0 to 50 (default 5; dry run only)")
     analyze_p.add_argument("--read-with", dest="read_with", metavar="MODEL",
-                           help="Read the references with a vision model (gemini-4-argon) and print how Analyze "
+                           help="Read the references with a vision model (gemini-4-carbon) and print how Analyze "
                                 "would sort them into looks. Paid; with --dry-run nothing moves")
     analyze_p.add_argument("--only", action="append", default=[], metavar="N,N",
                            help="With --read-with: read only these images (numbers or ids, comma-separated)")

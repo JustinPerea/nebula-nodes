@@ -3,7 +3,7 @@ id: nebula-quiver-arrow-vectorize
 kind: project-model-integration
 project: nebula_nodes
 provider: quiver
-model: arrow-1 / arrow-1.1 / arrow-1.1-max (svg_vectorize)
+model: arrow-2.5 / arrow-2.5-telos (svg_vectorize)
 status: active
 verified: 2026-06-03
 stale_after_days: 14
@@ -14,6 +14,12 @@ stale_after_days: 14
 Endpoint-specific contract for `quiver-arrow-vectorize`. For org-level
 facts (auth, rate limits, error codes, model catalog) see
 [`_provider.md`](./_provider.md).
+
+> **Changed in v0.2.1 (2026-12-31).** Arrow 1, 1.1 and 1.1 Max are gone; saved
+> nodes run `arrow-2.5` and the project says so. The models are `arrow-2.5` (the
+> default) and `arrow-2.5-telos`. Telos takes no `temperature`, `top_p` or
+> `presence_penalty`, and both cap `max_output_tokens` at 65,536
+> (https://docs.quiver.ai/developers/guides/arrow-2-5-migration).
 
 ## Sources
 
@@ -30,14 +36,14 @@ facts (auth, rate limits, error codes, model catalog) see
 
 | Field | Required | Type | Default | Notes |
 |---|---|---|---|---|
-| `model` | yes | string | (UI default `arrow-1.1`) | Enum populated dynamically from `/api/quiver/models` with hardcoded fallback. |
+| `model` | yes | string | (UI default `arrow-2.5`) | Enum populated dynamically from `/api/quiver/models` with hardcoded fallback. |
 | `image` | yes | object | — | Discriminated `{url}` OR `{base64}`. NOT a string. |
 | `auto_crop` | no | bool | false | Auto-crop to dominant subject before tracing. |
 | `target_size` | no | int 128–4096 | (UI default 1024) | Square resize dimension in px applied before tracing. |
-| `temperature` | no | float 0–2 | 1.0 | |
+| `temperature` | no | float 0–2 | 1.0 | Not sent for Telos, like the next two. |
 | `top_p` | no | float 0–1 | 1.0 | |
 | `presence_penalty` | no | float -2–2 | 0.0 | |
-| `max_output_tokens` | no | int 1–131072 | 16384 | |
+| `max_output_tokens` | no | int 1–65536 | 16384 | A higher saved value is sent as 65,536. |
 | `stream` | no | bool | true (handler always streams) | |
 
 ## Image input conversion

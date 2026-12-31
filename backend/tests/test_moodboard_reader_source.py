@@ -4,7 +4,7 @@ The provider call sits behind ``ReadingSource``; the item check, the reason
 trim and strip, the new-look-name check, the retry for missing refs (split
 only when the source reports ``truncated``), Python's sort rules, the trace
 and the templates are shared. These tests run that shared core with a fake
-source as well as with Argon's (tests/test_moodboard_reader.py's FakeGoogle):
+source as well as with Carbon's (tests/test_moodboard_reader.py's FakeGoogle):
 a fake that doesn't stream, one that never reports a cut-off answer, one that
 names a look badly, and one Nebula doesn't pay for. No test calls a paid API.
 """
@@ -20,7 +20,7 @@ import pytest
 from services import agent_spend, moodboard_reader as reader
 from services.moodboard_reader import MoodboardRead
 from tests.test_moodboard_reader import (
-    ARGON,
+    CARBON,
     TODAY,
     FakeGoogle,
     board,
@@ -113,20 +113,20 @@ def line_set(result: dict) -> list[tuple[str, str, str]]:
 
 # -- the interface ------------------------------------------------------------------------------
 
-def test_argon_s_source_has_the_members_the_plan_lists():
-    source = reader.model_source(ARGON, api_key="g-test")
+def test_carbon_s_source_has_the_members_the_plan_lists():
+    source = reader.model_source(CARBON, api_key="g-test")
     assert isinstance(source, reader.GeminiSource) and isinstance(source, reader.ReadingSource)
-    assert source.identity == {"kind": "reader", "id": "reader:gemini-4-argon", "name": "Gemini 4 Argon",
-                               "model": "gemini-4-argon", "provider": "google", "color": "#B49CFF",
+    assert source.identity == {"kind": "reader", "id": "reader:gemini-4-carbon", "name": "Gemini 4 Carbon",
+                               "model": "gemini-4-carbon", "provider": "google", "color": "#B49CFF",
                                "source": "model"}
     assert (source.priced, source.streams, source.thoughts) == (True, True, False)  # summaries "unconfirmed"
-    assert reader.model_source({**ARGON, "thoughtSummaries": True}).thoughts is True
-    assert reader.model_source({**ARGON, "streams": False}).streams is False
-    assert reader.reader_key(source.identity) == "gemini-4-argon"
+    assert reader.model_source({**CARBON, "thoughtSummaries": True}).thoughts is True
+    assert reader.model_source({**CARBON, "streams": False}).streams is False
+    assert reader.reader_key(source.identity) == "gemini-4-carbon"
     assert reader.reader_key(FAKE_IDENTITY) == "agent:test:fake"
 
 
-def test_the_shared_code_builds_the_task_and_argon_sends_exactly_it():
+def test_the_shared_code_builds_the_task_and_carbon_sends_exactly_it():
     b = board(3, frames=[{"id": "f1", "name": "Dither", "kind": "look"}], notes="BOARD-NOTE", send_notes=True,
               image_notes={2: "NOTE-TWO"}, private={1: "PRIVATE-ONE"})
     google = FakeGoogle()
@@ -139,7 +139,7 @@ def test_the_shared_code_builds_the_task_and_argon_sends_exactly_it():
     assert body["systemInstruction"]["parts"][0]["text"] == task.system == reader.SYSTEM_PROMPT
     assert body["contents"][0]["parts"][0]["text"] == task.instructions
     assert body["generationConfig"]["responseFormat"]["text"]["schema"] == task.schema
-    # Every text Argon sends is the task's; the images are the task's images.
+    # Every text Carbon sends is the task's; the images are the task's images.
     assert [p["text"] for p in body["contents"][0]["parts"] if "text" in p] == (
         [task.instructions] + [p["text"] for p in task.parts if "text" in p])
     assert images_of(body) == fake.ids_of(task) == ["img01", "img02", "img03"]
@@ -151,18 +151,18 @@ def test_the_shared_code_builds_the_task_and_argon_sends_exactly_it():
     assert sort_body["generationConfig"]["responseFormat"]["text"]["schema"] == fake.sorts[0].schema
 
 
-def test_argon_s_request_is_the_one_pr4_built_before_the_source():
+def test_carbon_s_request_is_the_one_pr4_built_before_the_source():
     b = board(4, send_notes=True, image_notes={1: "n1"})
     targets = targets_of(b)
     images = [fake_encode(t.path) for t in targets]
-    source = reader.model_source(ARGON, api_key="g-test")
+    source = reader.model_source(CARBON, api_key="g-test")
     task = reader.build_read_task(b, targets, images, batch=1, attempt=1)
     assert source.request_body(task) == reader.gemini_body(
-        ARGON, parts=reader.phase1_parts(b, targets, images), schema=reader.phase1_schema("ABCD"), level="medium",
-        max_output_tokens=reader.batch_cap(ARGON, "medium", 4))
+        CARBON, parts=reader.phase1_parts(b, targets, images), schema=reader.phase1_schema("ABCD"), level="medium",
+        max_output_tokens=reader.batch_cap(CARBON, "medium", 4))
     # A wider retry of one image is the raised cap; the sort's at twice its cap.
     one = reader.build_read_task(b, targets[:1], images[:1], batch=1, attempt=2, wider=True)
-    assert source.request_body(one)["generationConfig"]["maxOutputTokens"] == 2 * reader.batch_cap(ARGON, "medium", 1)
+    assert source.request_body(one)["generationConfig"]["maxOutputTokens"] == 2 * reader.batch_cap(CARBON, "medium", 1)
 
 
 def test_a_source_cannot_change_the_task():
@@ -174,29 +174,29 @@ def test_a_source_cannot_change_the_task():
 
 # -- the shared core with a fake source ---------------------------------------------------------
 
-def test_a_fake_source_that_cannot_stream_gives_argon_s_lines():
+def test_a_fake_source_that_cannot_stream_gives_carbon_s_lines():
     b = board(8, frames=[{"id": "f1", "name": "Dither", "kind": "look"}])
     plan = {"img03": {"look": "Glass", "fit": 0.4}, "img05": {"look": "Glass", "fit": 0.9},
             "img06": {"look": "Painterly", "fit": 0.8, "second": ("Dither", 0.6)}}
-    argon = run_read(b, FakeGoogle(plan))
+    carbon = run_read(b, FakeGoogle(plan))
     fake = run_with(FakeSource(plan), b)
 
-    assert line_set(fake) == line_set(argon)
+    assert line_set(fake) == line_set(carbon)
     assert [line["seq"] for line in fake["trace"]] == list(range(1, len(fake["trace"]) + 1))
     order = [(line["kind"], line["refs"][0]["number"]) for line in fake["trace"] if line["kind"] in ("focus", "reading")]
     for number in range(1, 9):
         assert order.index(("focus", number)) < order.index(("reading", number))
     for key in ("results", "suggestions", "newLooks", "summary"):
-        assert fake[key] == argon[key]
+        assert fake[key] == carbon[key]
 
 
 def test_readings_and_the_result_carry_the_reader():
     b = board(2)
-    argon = run_read(b, FakeGoogle())
-    assert argon["readings"]["img01"]["reader"] == "gemini-4-argon"
-    assert argon["readings"]["img01"]["readerName"] == "Gemini 4 Argon"
-    assert argon["readings"]["img01"]["model"] == "gemini-4-argon"
-    assert argon["reader"]["source"] == "model" and argon["model"] == "gemini-4-argon"
+    carbon = run_read(b, FakeGoogle())
+    assert carbon["readings"]["img01"]["reader"] == "gemini-4-carbon"
+    assert carbon["readings"]["img01"]["readerName"] == "Gemini 4 Carbon"
+    assert carbon["readings"]["img01"]["model"] == "gemini-4-carbon"
+    assert carbon["reader"]["source"] == "model" and carbon["model"] == "gemini-4-carbon"
 
     fake = run_with(FakeSource(), b)
     assert {(r["reader"], r["readerName"], r["model"]) for r in fake["readings"].values()} == {
@@ -384,7 +384,7 @@ def test_a_reading_line_shows_only_a_checked_look_name():
     assert "Ignore" not in shown and "r3" not in shown
 
 
-def test_an_argon_reading_line_shows_only_a_checked_look_name():
+def test_a_carbon_reading_line_shows_only_a_checked_look_name():
     result = run_read(board(1), FakeGoogle({"img01": {"look": "https example", "reason": "flat print"}}))
     line = lines(result, "reading")[0]
     assert line["text"] == "flat print" and "look" not in line and "fit" not in line
@@ -456,7 +456,7 @@ def test_a_bad_look_name_is_dropped_and_its_members_go_to_unsorted():
     assert "#1 Unsorted: its look's name was refused" in [line["text"] for line in lines(result, "result")]
 
 
-def test_argon_s_bad_look_names_meet_the_same_check():
+def test_carbon_s_bad_look_names_meet_the_same_check():
     def sort(body):
         items = [{"ref": "R1", "looks": [{"name": "Image B vibes", "fit": 0.9}]},
                  {"ref": "R2", "looks": [{"name": "Dither", "fit": 0.9}]}]
@@ -487,10 +487,10 @@ def test_an_unpriced_source_gets_no_estimate_maths_and_no_gate(monkeypatch):
     assert reader.gate_items(FakeSource(), est) is None
 
 
-def test_argon_with_no_list_price_is_still_priced_and_refused_under_a_usd_limit():
+def test_carbon_with_no_list_price_is_still_priced_and_refused_under_a_usd_limit():
     from services.node_registry import NodeRegistry
 
-    source = reader.model_source({**ARGON, "prices": None})
+    source = reader.model_source({**CARBON, "prices": None})
     assert source.priced is True
     b = board(2)
     est = reader.read_estimate(source, b, targets_of(b), today=TODAY)
@@ -501,12 +501,12 @@ def test_argon_with_no_list_price_is_still_priced_and_refused_under_a_usd_limit(
     assert refused.refusal and "no list price" in refused.refusal
 
 
-def test_argon_s_estimate_and_gate_are_pr4_s():
+def test_carbon_s_estimate_and_gate_are_pr4_s():
     b = board(7)
-    source = reader.model_source(ARGON)
+    source = reader.model_source(CARBON)
     est = reader.read_estimate(source, b, targets_of(b), today=TODAY)
-    assert est == reader.estimate(b, ARGON, targets=targets_of(b), today=TODAY)
-    assert reader.gate_items(source, est) == reader.spend_check(ARGON, est)
+    assert est == reader.estimate(b, CARBON, targets=targets_of(b), today=TODAY)
+    assert reader.gate_items(source, est) == reader.spend_check(CARBON, est)
 
 
 def test_the_route_s_spend_hold_skips_an_unpriced_source(monkeypatch):
@@ -522,7 +522,7 @@ def test_the_route_s_spend_hold_skips_an_unpriced_source(monkeypatch):
     assert main._reader_spend_hold(FakeSource(), est, {"runCostConfirmUsd": 0.01}, "board1") is None
     monkeypatch.undo()
 
-    unpriced = reader.model_source({**ARGON, "prices": None})
+    unpriced = reader.model_source({**CARBON, "prices": None})
     est = reader.read_estimate(unpriced, b, targets_of(b), today=TODAY)
     monkeypatch.setattr(main, "agent_spend_ledger", agent_spend.SpendLedger(None))
     # An agent's read: the plain 403 (with no agent marker it says
@@ -604,7 +604,7 @@ def test_a_sort_task_carries_only_the_sort_source_s_own_readings():
     targets = targets_of(b)
     own = {"reader": "agent:test:fake", "readerName": "Fake (tests)", "medium": "m", "style": "s", "light": "l",
            "motifs": [], "looks": [{"name": "Dither", "fit": 0.8}], "reason": "r"}
-    other = {**own, "reader": "gemini-4-argon", "readerName": "Gemini 4 Argon"}
+    other = {**own, "reader": "gemini-4-carbon", "readerName": "Gemini 4 Carbon"}
     task = reader.build_sort_task(b, [("R1", targets[0], own), ("R2", targets[1], own)], attempt=1,
                                   reader="agent:test:fake")
     assert task.labels == ("R1", "R2")
@@ -614,7 +614,7 @@ def test_a_sort_task_carries_only_the_sort_source_s_own_readings():
     with pytest.raises(reader.MixedReadersError):
         reader.build_sort_task(b, [("R1", targets[0], {k: v for k, v in own.items() if k != "reader"})],
                                attempt=1, reader="agent:test:fake")
-    # The run's own sort passes the guard, for a fake and for Argon.
+    # The run's own sort passes the guard, for a fake and for Carbon.
     assert run_with(FakeSource(), b)["sortError"] is None
     assert run_read(b, FakeGoogle())["sortError"] is None
 

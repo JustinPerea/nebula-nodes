@@ -1,6 +1,6 @@
 ---
 name: runway
-description: Runway API — Gen-4.5 / Gen-4 Turbo, Veo 3.1 pass-through, Seedance 2.0 / Fast / Mini / 2.5, HappyHorse 1.0, Aleph 2.0, Gen-4 Image, Nano Banana Pro, GPT Image 2, Seedream 5.0 Pro / Lite, Act-Two character performance, Eleven-Labs-backed TTS/STS/dubbing. Activate when the user configures any `runway-*` node or asks about Runway's API. Sourced from the official Python SDK (github.com/runwayml/sdk-python) on 2026-04-17; models, limits and prices re-checked against docs.dev.runwayml.com (openapi.json, guides) on 2026-10-14.
+description: Runway API — Gen-4.5 / Gen-4 Turbo, Veo 3.1 pass-through, Seedance 2.0 / Fast / Mini / 2.5 / 2.6, Kling 3.0 / O3, Muse Video 2, HappyHorse 1.0, Aleph 2.0, Gen-4 Image, Nano Banana Pro / 3, GPT Image 2 / 2.6, Seedream 5.0 Pro / Lite / 5.5 / 5 Flash, Krea Image 3, Muse Image 2, MiniMax H3 Image, Act-Two character performance, Eleven-Labs-backed TTS/STS/dubbing. Activate when the user configures any `runway-*` node or asks about Runway's API. Sourced from the official Python SDK (github.com/runwayml/sdk-python) on 2026-04-17; models, limits and prices re-checked against docs.dev.runwayml.com (openapi.json, guides) on 2026-10-14; v0.2.1's models and prices read on 2026-12-31.
 ---
 
 # Runway Skill
@@ -8,7 +8,7 @@ description: Runway API — Gen-4.5 / Gen-4 Turbo, Veo 3.1 pass-through, Seedanc
 ## When to use
 
 - User configures any `runway-*` node (runway-video, runway-aleph, runway-image, runway-act-two, runway-tts, runway-sts, runway-dubbing)
-- User asks about Runway models: Gen-4.5, Gen-4 Turbo, Aleph 2.0, Gen-4 Image (Turbo), Act-Two, Veo 3.1 (+ Fast), Seedance 2.0 / Fast / Mini / 2.5, HappyHorse 1.0, Nano Banana Pro, GPT Image 2, Gemini 2.5 Flash, Seedream 5.0 Pro / Lite (via Runway)
+- User asks about Runway models: Gen-4.5, Gen-4 Turbo, Aleph 2.0, Gen-4 Image (Turbo), Act-Two, Veo 3.1 (+ Fast), Seedance 2.0 / Fast / Mini / 2.5 / 2.6, Kling 3.0 / O3, Muse Video 2, HappyHorse 1.0, Nano Banana Pro / 3, GPT Image 2 / 2.6, Gemini 2.5 Flash, Seedream 5.0 Pro / Lite / 5.5 / 5 Flash, Krea Image 3, Muse Image 2, MiniMax H3 Image (via Runway)
 - Retired on Runway: Gen-3a Turbo and Gen-4 Aleph (2026-07-30), Veo 3 (gone from the schema). Saved nodes migrate to Gen-4 Turbo, Aleph 2.0 and Veo 3.1.
 - User asks about Runway pricing, ratios, durations, voice presets, or dubbing target languages
 
@@ -26,10 +26,10 @@ description: Runway API — Gen-4.5 / Gen-4 Turbo, Veo 3.1 pass-through, Seedanc
 
 | User wants | Endpoint | Models | Nebula node |
 |---|---|---|---|
-| Animate an image → video | `POST /v1/image_to_video` | gen4.5, gen4_turbo, veo3.1, veo3.1_fast, happyhorse_1_0, seedance2, seedance2_fast, seedance2_mini, seedance2_5 | `runway-video` (with image input) |
-| Generate video from text | `POST /v1/text_to_video` | all of the above but gen4_turbo | `runway-video` (no image) |
+| Animate an image → video | `POST /v1/image_to_video` | gen4.5, gen4_turbo, veo3.1, veo3.1_fast, happyhorse_1_0, seedance2, seedance2_fast, seedance2_mini, seedance2_5, seedance2_6, kling3.0_pro, kling3.0_standard, klingO3_pro, klingO3_standard | `runway-video` (with image input) |
+| Generate video from text | `POST /v1/text_to_video` | all of the above but gen4_turbo, plus muse_video_2 (text only) | `runway-video` (no image) |
 | Restyle / edit a video | `POST /v1/video_to_video` | aleph2 (Seedance v2v not exposed) | `runway-aleph` |
-| Generate image from text (± refs) | `POST /v1/text_to_image` | gen4_image, gen4_image_turbo, gemini_image3_pro, gpt_image_2, gemini_2.5_flash, seedream5_pro, seedream5_lite | `runway-image` |
+| Generate image from text (± refs) | `POST /v1/text_to_image` | gen4_image, gen4_image_turbo, gemini_image3_pro, nano_banana_3, gpt_image_2, gpt_image_2_6_flare, gpt_image_2_6_sunburst, gemini_2.5_flash, seedream5_pro, seedream5_lite, seedream5.5, seedream5_flash, krea_image_3, muse_image_2, minimax_h3_image | `runway-image` |
 | Make character perform a reference video | `POST /v1/character_performance` | act_two | `runway-act-two` |
 | Text → speech | `POST /v1/text_to_speech` | eleven_multilingual_v2 | `runway-tts` |
 | Audio/video → restyled speech | `POST /v1/speech_to_speech` | eleven_multilingual_sts_v2 | `runway-sts` |

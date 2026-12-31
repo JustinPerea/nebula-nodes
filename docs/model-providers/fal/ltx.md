@@ -11,6 +11,10 @@ stale_after_days: 30
 
 # FAL LTX Wrappers — Audit Note
 
+> **Changed in v0.2.1 (2026-12-31).** fal removed LTX Video 2. A saved
+> `ltx-video-2` node opens as `ltx-2-3`, and the project says so. The
+> `ltx-video-2` sections below are history.
+
 Covers the two LTX-via-FAL wrapper nodes in Nebula:
 `ltx-video-2` and `ltx-2-3`.
 

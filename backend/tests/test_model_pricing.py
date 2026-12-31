@@ -82,7 +82,8 @@ def test_real_table_prices_veo_by_model_and_resolution():
         entry, veo, {"model": "veo-3.1-fast-generate-001", "resolution": "4k", "duration": "4"}, "google",
     )
     assert fast_4k["low"] == pytest.approx(1.2)
-    assert model_pricing.estimate_node(entry, veo, {}, "fal") is None
+    on_fal = model_pricing.estimate_node(entry, veo, {}, "fal")
+    assert on_fal == {"currency": "usd", "low": 3.2, "high": 3.2}, "fal lists Veo 3.1 with sound at $0.40 a second"
 
 
 def test_real_table_prices_jev_at_its_context_ceiling():

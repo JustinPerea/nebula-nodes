@@ -737,7 +737,7 @@ def test_every_seedance_id_has_its_name() -> None:
     from tests.test_error_copy_round3c2 import forbidden_in_a_line
 
     ids = [value for name, value in vars(prices).items() if name.startswith("SEEDANCE_") and isinstance(value, str)]
-    assert len(ids) == 7
+    assert len(ids) == 6
     for model in ids:
         name = model_name(model)
         assert name.startswith("Seedance ") and not forbidden_in_a_line(name), (model, name)

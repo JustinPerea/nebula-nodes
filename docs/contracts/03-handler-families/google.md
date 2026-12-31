@@ -146,7 +146,7 @@ Shipped 2026-06-30. Uses the **Interactions API** (not `generateContent` / `pred
 
 | Field | Value |
 |-------|-------|
-| Model id | `gemini-omni-1.1-flash` (pinned on node; the preview id shuts down 2026-10-22) |
+| Model id | `gemini-omni-1.2-flash` (pinned on node) |
 | URL | `POST https://generativelanguage.googleapis.com/v1beta/interactions` |
 | URI delivery | `background: false`; consume URI from the initial creation response |
 | Inline delivery | `background: true`; poll `GET …/interactions/{id}` |

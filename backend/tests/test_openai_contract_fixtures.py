@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from handlers.openai_audio import handle_openai_stt, handle_openai_translate, handle_openai_tts
+from handlers.openai_audio import handle_openai_stt, handle_openai_translate
 from handlers.openai_chat import handle_openai_chat
 from handlers.openai_image import handle_openai_image_generate
 from handlers.openai_image_edit import handle_openai_image_edit
@@ -195,33 +195,6 @@ async def _capture_openai_body(fixture_name: str) -> dict[str, Any]:
                 {"OPENAI_API_KEY": "sk-test"},
             )
             return mock_stream.call_args.kwargs["request_body"]
-
-    if fixture_name == "openai-tts-request.json":
-        mock_resp = MagicMock(status_code=200, content=b"audio")
-        run_dir = Path("/tmp/nebula-openai-tts")
-        run_dir.mkdir(parents=True, exist_ok=True)
-        with patch("handlers.openai_audio.httpx.AsyncClient") as MockClient:
-            inst = AsyncMock()
-            inst.post.return_value = mock_resp
-            inst.__aenter__ = AsyncMock(return_value=inst)
-            inst.__aexit__ = AsyncMock(return_value=False)
-            MockClient.return_value = inst
-            with patch("handlers.openai_audio.get_run_dir", return_value=run_dir):
-                await handle_openai_tts(
-                    GraphNode(
-                        id="fixture-tts",
-                        definitionId="openai-tts",
-                        params={
-                            "model": "tts-1",
-                            "voice": "nova",
-                            "speed": 1.5,
-                            "response_format": "mp3",
-                        },
-                    ),
-                    {"text": PortValueDict(type="Text", value="Hello world")},
-                    {"OPENAI_API_KEY": "sk-test"},
-                )
-            return inst.post.call_args.kwargs["json"]
 
     if fixture_name == "openai-stt-request.json":
         audio = Path("/tmp/nebula-openai-stt.mp3")

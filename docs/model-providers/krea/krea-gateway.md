@@ -21,7 +21,7 @@ This control is Nebula recipe metadata, never a field sent inside Krea's model
 inputs. Workspace reconnection changes the account cache identity; ordinary
 credential refresh preserves it.
 
-Nebula uses the direct Krea REST API at `https://api.krea.ai`. The catalog is generated from Krea's public [OpenAPI 3.1.0 document](https://api.krea.ai/openapi.json), checked **2026-10-09**, with one first-class node per image/video/audio generation route: **34 image, 41 video and 5 audio nodes**. These are static Nebula definitions, selected through its existing model pickers; there is no generic JSON model picker or automatic provider substitution.
+Nebula uses the direct Krea REST API at `https://api.krea.ai`. The catalog is generated from Krea's public [OpenAPI 3.1.0 document](https://api.krea.ai/openapi.json); v0.2.1 removes the 11 routes Krea shut down, leaving **33 image, 36 video and 5 audio nodes**. These are static Nebula definitions, selected through its existing model pickers; there is no generic JSON model picker or automatic provider substitution.
 
 The six legacy Krea 2/style/resource nodes retain their established contracts. The older [Krea 2 wrapper reference](krea-2.md) describes that wrapper's scope; use this document and the current OpenAPI for the new route-specific nodes. Enhancement, 3D, and Krea node-app execution are not included; their inputs and outputs need their own node shapes.
 

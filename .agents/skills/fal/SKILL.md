@@ -16,7 +16,7 @@ description: FAL.ai model catalog access — image, video, audio, 3D, LoRA train
 
 All FAL endpoints (there are 1,312+ models on the platform, 160 curated here) share the same API shape:
 
-- **Auth:** `Authorization: Key <FAL_KEY>` header. Our backend uses `FAL_KEY`. A few nodes are dual-route: they list the maker's key first in `envKeyName` and name it in `directKeyName`, run on the maker's own API when that key is set and fall back to FAL otherwise: `veo-3` (Vertex, then `GOOGLE_API_KEY`), `veo-3-flf` (Vertex), `meshy-text-to-3d`/`meshy-image-to-3d` (`MESHY_API_KEY`), the seven `ideogram-*` nodes (`IDEOGRAM_API_KEY`) and, since 2026-10-14, `nano-banana-fal`/`nano-banana-fal-edit` (`GOOGLE_API_KEY`, Gemini API), plus `gpt-image-1-5`/`gpt-image-1-5-edit` and `gpt-image-2-fal-generate`/`gpt-image-2-fal-edit` (`OPENAI_API_KEY`, OpenAI's Images API; every param reaches both routes, GPT Image 1.5 leaves OpenAI on 2026-12-01, and GPT Image 2's Square and 16:9 presets stay on FAL). Route precedence, the same in the router, pricing, the spend gate, readiness and the cache key (`backend/services/node_route.py`, mirrored by `frontend/src/lib/directRoute.ts`).
+- **Auth:** `Authorization: Key <FAL_KEY>` header. Our backend uses `FAL_KEY`. A few nodes are dual-route: they list the maker's key first in `envKeyName` and name it in `directKeyName`, run on the maker's own API when that key is set and fall back to FAL otherwise: `veo-3` (Vertex, then `GOOGLE_API_KEY`), `veo-3-flf` (Vertex), `meshy-text-to-3d`/`meshy-image-to-3d` (`MESHY_API_KEY`), the seven `ideogram-*` nodes (`IDEOGRAM_API_KEY`) and, since 2026-10-14, `nano-banana-fal`/`nano-banana-fal-edit` (`GOOGLE_API_KEY`, Gemini API), plus `gpt-image-2-fal-generate`/`gpt-image-2-fal-edit` (`OPENAI_API_KEY`, OpenAI's Images API; every param reaches both routes, and GPT Image 2's Square and 16:9 presets stay on FAL). Route precedence, the same in the router, pricing, the spend gate, readiness and the cache key (`backend/services/node_route.py`, mirrored by `frontend/src/lib/directRoute.ts`).
 - **Two base URLs:** `https://fal.run/{endpoint_id}` (sync, for fast models) and `https://queue.fal.run/{endpoint_id}` (queue, for slow/long-running models). Nebula's `fal_universal.py` handler uses queue for everything since most models benefit from async.
 - **Queue flow:**
   1. `POST https://queue.fal.run/{endpoint_id}` with JSON body → returns `{"request_id": "...", "status_url": "...", "response_url": "..."}`
@@ -40,8 +40,6 @@ The source of truth for this routing is `backend/execution/sync_runner.py`. Each
 | `flux-schnell` | `fal-ai/flux/schnell` | Text-to-Image | [`skills/fal-ai__flux__schnell.md`](skills/fal-ai__flux__schnell.md) |
 | `fast-sdxl` | `fal-ai/fast-sdxl` | Text-to-Image | [`skills/fal-ai__fast-sdxl.md`](skills/fal-ai__fast-sdxl.md) |
 | `flux-kontext` | `fal-ai/flux-pro/kontext` | Image Editing | [`skills/fal-ai__flux-pro__kontext.md`](skills/fal-ai__flux-pro__kontext.md) |
-| `gpt-image-1-5` | `fal-ai/gpt-image-1.5` | Text-to-Image | [`skills/fal-ai__gpt-image-1.5.md`](skills/fal-ai__gpt-image-1.5.md) |
-| `gpt-image-1-5-edit` | `fal-ai/gpt-image-1.5/edit` | Image Editing | [`skills/fal-ai__gpt-image-1.5__edit.md`](skills/fal-ai__gpt-image-1.5__edit.md) |
 | `seedream-4-5` | `fal-ai/bytedance/seedream/v4.5/text-to-image` | Text-to-Image | [`skills/fal-ai__bytedance__seedream__v4.5__text-to-image.md`](skills/fal-ai__bytedance__seedream__v4.5__text-to-image.md) |
 | `recraft-v4-raster` | `fal-ai/recraft/v4/text-to-image` | Text-to-Image | [`skills/fal-ai__recraft__v4__text-to-image.md`](skills/fal-ai__recraft__v4__text-to-image.md) |
 | `recraft-v4-svg` | `fal-ai/recraft/v4/text-to-vector` | Text-to-Image (Vector) | — |
@@ -52,13 +50,9 @@ The source of truth for this routing is `backend/execution/sync_runner.py`. Each
 | `wan-2-6-t2v` | `wan/v2.6/text-to-video` | Text-to-Video | [`skills/wan__v2.6__text-to-video.md`](skills/wan__v2.6__text-to-video.md) |
 | `wan-2-6-i2v` | `wan/v2.6/image-to-video` | Image-to-Video | [`skills/wan__v2.6__image-to-video.md`](skills/wan__v2.6__image-to-video.md) |
 | `wan-2-6-r2v` | `wan/v2.6/reference-to-video` | Reference-to-Video | [`skills/wan__v2.6__reference-to-video.md`](skills/wan__v2.6__reference-to-video.md) |
-| `luma-ray2-t2v` | `fal-ai/luma-dream-machine/ray-2` | Text-to-Video | [`skills/fal-ai__luma-dream-machine__ray-2.md`](skills/fal-ai__luma-dream-machine__ray-2.md) |
-| `luma-ray2-i2v` | `fal-ai/luma-dream-machine/ray-2/image-to-video` | Image-to-Video | [`skills/fal-ai__luma-dream-machine__ray-2__image-to-video.md`](skills/fal-ai__luma-dream-machine__ray-2__image-to-video.md) |
-| `luma-ray2-flash-modify` | `fal-ai/luma-dream-machine/ray-2-flash/modify` | Video-to-Video | — |
-| `ltx-video-2` | `fal-ai/ltx-2/image-to-video` | Image-to-Video | [`skills/fal-ai__ltx-2__image-to-video.md`](skills/fal-ai__ltx-2__image-to-video.md) |
 | `ltx-2-3` | `fal-ai/ltx-2.3/image-to-video` | Image-to-Video | [`skills/fal-ai__ltx-2.3__image-to-video.md`](skills/fal-ai__ltx-2.3__image-to-video.md) |
 | `pixverse-v4-5` | `fal-ai/pixverse/v4.5/text-to-video` | Text-to-Video | [`skills/fal-ai__pixverse__v4.5__text-to-video.md`](skills/fal-ai__pixverse__v4.5__text-to-video.md) |
-| `seedance-v1-5` | `fal-ai/bytedance/seedance/v1.5/pro/image-to-video` | Image-to-Video | [`skills/fal-ai__bytedance__seedance__v1.5__pro__image-to-video.md`](skills/fal-ai__bytedance__seedance__v1.5__pro__image-to-video.md) |
+| `seedance-v1-5` | `bytedance/seedance-2.0/mini/image-to-video` or `fal-ai/bytedance/seedance/v1/pro/image-to-video` | Image-to-Video | — |
 | `seedance-2-t2v` | `bytedance/seedance-2.0/text-to-video` | Text-to-Video | [`skills/bytedance__seedance-2.0__text-to-video.md`](skills/bytedance__seedance-2.0__text-to-video.md) |
 | `seedance-2-i2v` | `bytedance/seedance-2.0/image-to-video` | Image-to-Video | [`skills/bytedance__seedance-2.0__image-to-video.md`](skills/bytedance__seedance-2.0__image-to-video.md) |
 | `seedance-2-r2v` | `bytedance/seedance-2.0/reference-to-video` | Reference-to-Video | [`skills/bytedance__seedance-2.0__reference-to-video.md`](skills/bytedance__seedance-2.0__reference-to-video.md) |
@@ -71,6 +65,29 @@ The source of truth for this routing is `backend/execution/sync_runner.py`. Each
 | `remove-background` | `fal-ai/imageutils/rembg` | Transform | [`skills/fal-ai__imageutils__rembg.md`](skills/fal-ai__imageutils__rembg.md) |
 | `seedvr2-upscale` | `fal-ai/seedvr/upscale/image` | Upscaling | [`skills/fal-ai__seedvr__upscale__image.md`](skills/fal-ai__seedvr__upscale__image.md) |
 | `fal-universal` | user-provided slug | Any | route to the matching file under `skills/` |
+
+### Nodes whose Model setting picks the endpoint (v0.2.1)
+
+`backend/execution/fal_model_routes.py` (`PLANNERS`) turns the choice into fal's
+endpoint and request fields. A setting the chosen model hides isn't sent, and a
+choice it doesn't offer stops the run before fal bills it. The first model
+listed is the node's default.
+
+| Node | Models |
+|---|---|
+| `recraft-v4-raster` | Recraft V4.1, V4.1 Pro, V4.1 Flash V2, V4 |
+| `kling-v3` | Kling V3 Standard or Pro; a connected start or end image switches the run to fal's image-to-video endpoint |
+| `kling-motion` | Kling 2.6 Pro, Kling 3 Pro |
+| `wan-2-6-i2v` | Wan 2.7, 2.6 |
+| `wan-2-6-r2v` | Wan 2.6 (deprecated on fal), 2.7 |
+| `pixverse-v4-5` | PixVerse V4.5, V7 (V7 also takes an image) |
+| `seedance-v1-5` | Seedance 2.0 Mini, 1.0 Pro. BytePlus turned off 1.5, so nodes saved on it run 1.0 Pro, which has no sound |
+| `seedance-2-t2v` | Seedance 2.0, 2.6, 2.6 Flash |
+| `ltx-2-3-fast-t2v` | LTX 2.3 Fast, 2.5 Fast, 2.5 Pro |
+| `seedream-4-5` | Seedream 4.5, 5.0 Lite, 5.5, 5 Flash |
+
+`sync-lipsync` picks among Sync 3, Sync Lipsync v2 Pro, VEED Lipsync 2 and VEED
+Lipsync in `sync_runner.py`.
 
 **Routing note:** Dual-route nodes have two handlers (direct + FAL); the configured keys pick one, not a param. Params split into `sharedParams` (both routes), `falParams` (FAL only) and `directParams` (direct only). The router (`backend/execution/maker_routes.py` `dual_route`, or `_ideogram_router`/the Veo router) sends each route only its own params, on a copy of the node; the Inspector and Create show the active route's set. Prices can differ per route: `model_pricing.json` `routes` (e.g. `nano-banana-fal` bills FAL's rate on FAL and Google's on the Gemini API). `seedream-4-5` (and `cinema-scene` through it) runs on BytePlus ModelArk when `BYTEPLUS_API_KEY` is saved, unless `seed` is set or the size is one ModelArk can't render (`square`, `auto_3K` on 4.5, a custom size outside its pixel range); `seed` and `enable_safety_checker` are FAL-only. The Seedance nodes (`seedance-2-t2v`, `-2-i2v`, `-2-r2v`, `-2-fast-t2v`, `-2-fast-i2v`, `seedance-v1-5`, `seedance-1-0-t2v`) also run on BytePlus with that key; `seed` is FAL-only on the 2.0 nodes (a set one keeps the run on FAL) and `enable_safety_checker` on `seedance-1-0-t2v`. See the `byteplus` skill.
 
@@ -86,7 +103,7 @@ Route-table nodes are one node per model with a provider switcher (`_provider`, 
 | `flux-video-edit` | BFL | `blackforestlabs/flux-3/edit-video` | the same model as BFL's FLUX Video Edit [fast] (fal's title, price, limits and fields match) |
 | `flux-video-upscale` | BFL | `blackforestlabs/flux-video-upscale` | `creativity`, `upscale_factor`; prices unconfirmed |
 | `omnihuman-1-5` | ByteDance | `fal-ai/bytedance/omnihuman/v1.5` | `image_url`, `audio_url` (from the `image` and `audio` ports), `prompt`; `fast_mode` goes as `turbo_mode`, plus `resolution`; $0.16/s of audio |
-| `omnihuman-2` | ByteDance | `fal-ai/bytedance/omnihuman/v2` | `image_url`, `audio_url`, `prompt`; $0.105/s of audio, 4 to 300 s |
+| `omnihuman-2` | ByteDance | `bytedance/omnihuman/v2` | `image_url`, `audio_url`, `prompt`; $0.105/s of audio, 4 to 300 s |
 | `kling-ai-avatar-v2` | Kling | `fal-ai/kling-video/ai-avatar/v2/standard` and `/pro` (the `mode` param picks the endpoint) | `image_url`, `audio_url`, `prompt`; $0.0562/s and $0.115/s of audio |
 | `flux-2-pro` (FLUX.2) | BFL | by `model`: `fal-ai/flux-2-pro`, `fal-ai/flux-2-max`, `fal-ai/flux-2/flash`, `fal-ai/flux-2-flex`, `fal-ai/flux-2/klein/9b`, `fal-ai/flux-2/klein/4b` | was a fal-only `sync_runner.py` wrapper; Auto runs it on BFL once `BFL_API_KEY` is set. Option labels are the providers' names: BFL's "FLUX.2 [pro]" ... "FLUX.2 [klein] 4B", and fal's own "FLUX 2 Flash". FLUX 2 Flash is fal only (BFL stops and offers fal). fal-only `enable_safety_checker` (default on; saved off, BFL stops). `num_inference_steps` (2-50) and `guidance_scale` on Flex only, hidden and not sent on the others. Klein drops `safety_tolerance` and stops any value but `"2"`. `model` must be a lowercase enum value, or the run stops. Flash and Klein prices unconfirmed ([`skills/fal-ai__flux-2-pro.md`](skills/fal-ai__flux-2-pro.md)) |
 | `krea-3` | Krea | `krea/v3/text-to-image`, `krea/v3/edit` when images are wired | fal-only `model` berry/jam, `reasoning_level` (high needs references), `image_size`, `negative_prompt`, `output_format`; $0.025/MP (unconfirmed) |

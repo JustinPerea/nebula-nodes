@@ -22,7 +22,6 @@ Rules for nodes with `apiProvider: "openai"` and `envKeyName: "OPENAI_API_KEY"`.
 | `gpt-image-1-generate` | sync | `openai_image.py` |
 | `gpt-image-1-edit` | sync | `openai_image_edit.py` |
 | `gpt-4o-chat` | stream | `openai_chat.py` |
-| `openai-tts` | sync | `openai_audio.py` |
 | `openai-stt` | sync | `openai_audio.py` |
 | `openai-translate` | sync | `openai_audio.py` |
 
@@ -33,7 +32,7 @@ Rules for nodes with `apiProvider: "openai"` and `envKeyName: "OPENAI_API_KEY"`.
 | `gpt-image-2-generate`, `gpt-image-2-edit` | [../examples/gpt-image-2.md](../examples/gpt-image-2.md) | stream (image SSE) |
 | `gpt-image-1-generate`, `gpt-image-1-edit` | [../examples/gpt-image-1.md](../examples/gpt-image-1.md) | sync JSON |
 | `gpt-4o-chat` | [../examples/gpt-4o-chat.md](../examples/gpt-4o-chat.md) | stream (token SSE) |
-| `openai-tts`, `openai-stt`, `openai-translate` | [../examples/openai-audio.md](../examples/openai-audio.md) | sync |
+| `openai-stt`, `openai-translate` | [../examples/openai-audio.md](../examples/openai-audio.md) | sync |
 
 ---
 

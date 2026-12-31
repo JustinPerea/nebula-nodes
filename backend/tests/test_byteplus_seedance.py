@@ -175,15 +175,17 @@ async def test_a_seed_keeps_seedance_2_on_fal(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("choice,model,audio", [("1.5", "seedance-1-5-pro-251215", True),
-                                                ("1.0", "seedance-1-0-pro-250528", None)])
-async def test_seedance_1x_sends_seed_and_camera_and_audio_only_where_documented(monkeypatch, choice, model, audio):
+@pytest.mark.parametrize("choice,model,seed,camera,audio", [
+    ("2.0-mini", "dreamina-seedance-2-0-mini-260615", None, None, True),
+    ("1.0", "seedance-1-0-pro-250528", 42, True, None)])
+async def test_seedance_i2v_sends_seed_and_camera_and_audio_only_where_documented(monkeypatch, choice, model, seed,
+                                                                                  camera, audio):
     ark = ModelArk(monkeypatch)
     params = {**_defaults("seedance-v1-5"), "model": choice, "seed": 42, "camera_fixed": True, "aspect_ratio": "auto"}
     inputs = {**PROMPT, "image": PortValueDict(type="Image", value="https://example.com/a.png")}
     await _run(GraphNode(id="v", definitionId="seedance-v1-5", params=params), inputs, BYTEPLUS)
     body = ark.bodies[0]
-    assert body["model"] == model and body["seed"] == 42 and body["camera_fixed"] is True
+    assert body["model"] == model and body.get("seed") == seed and body.get("camera_fixed") is camera
     assert body["ratio"] == "adaptive" and body["duration"] == 5
     assert body.get("generate_audio") == audio
 
@@ -215,8 +217,8 @@ async def test_the_fal_safety_checker_switched_off_keeps_seedance_1_0_on_fal(mon
 @pytest.mark.asyncio
 @pytest.mark.parametrize("definition_id,params,inputs,expected", [
     # Saved by the CLI or an agent with only the model: the node's own
-    # defaults (5 s, 16:9), not BytePlus's (-1 lets 1.5 pro run up to 12 s).
-    ("seedance-v1-5", {"model": "1.5"}, {"image": PortValueDict(type="Image", value="https://e.com/a.png")},
+    # defaults (5 s, 16:9), not BytePlus's (-1 lets 2.0 Mini run up to 15 s).
+    ("seedance-v1-5", {"model": "2.0-mini"}, {"image": PortValueDict(type="Image", value="https://e.com/a.png")},
      {"duration": 5, "ratio": "16:9", "resolution": "720p", "generate_audio": True}),
     # Seedance 1.0 text-to-video "Does not support adaptive"; -1 isn't a 1.0 duration.
     ("seedance-1-0-t2v", {}, {}, {"duration": 5, "ratio": "16:9", "resolution": "1080p"}),
@@ -230,7 +232,7 @@ async def test_unsaved_settings_use_the_node_defaults_the_price_reads(monkeypatc
     # The spend gate's high bound covers the video BytePlus is asked for.
     estimate = _estimate(definition_id, params, BYTEPLUS)
     model = body["model"]
-    one = prices.video_price(model, body["resolution"], str(body["duration"]), audio=body.get("generate_audio", True))
+    one = prices.video_price(model, body["resolution"], str(body["duration"]))
     assert estimate["high"] >= (one[1] if isinstance(one, list) else one) - 1e-9
 
 
@@ -437,7 +439,7 @@ async def test_a_task_that_never_finishes_times_out_and_is_cancelled(monkeypatch
     (prices.SEEDANCE_2_5, "480p", 0.514), (prices.SEEDANCE_2_5, "720p", 1.156), (prices.SEEDANCE_2_5, "1080p", 2.843),
     (prices.SEEDANCE_2_0, "480p", 0.35), (prices.SEEDANCE_2_0, "720p", 0.76), (prices.SEEDANCE_2_0, "1080p", 1.87),
     (prices.SEEDANCE_2_0, "4k", 3.89), (prices.SEEDANCE_2_0_FAST, "720p", 0.60), (prices.SEEDANCE_2_0_MINI, "720p", 0.38),
-    (prices.SEEDANCE_1_5_PRO, "1080p", 0.58), (prices.SEEDANCE_1_0_PRO, "1080p", 0.61),
+    (prices.SEEDANCE_1_0_PRO, "1080p", 0.61),
     (prices.SEEDANCE_1_0_PRO_FAST, "480p", 0.05),
 ])
 def test_the_token_formula_reproduces_byteplus_examples(model, resolution, expected):
@@ -447,7 +449,10 @@ def test_the_token_formula_reproduces_byteplus_examples(model, resolution, expec
 
 def test_fal_prices_are_the_formula_for_every_choice():
     for node_id in FAL_NODES:
-        assert PRICING[node_id] == {"routes": {"bytedance": seedance.fal_price_entry(DEFINITIONS[node_id])}}, node_id
+        routes = PRICING[node_id]["routes"]
+        assert routes["bytedance"] == seedance.fal_price_entry(DEFINITIONS[node_id]), node_id
+        # fal's own price is only listed for the models added in v0.2.1.
+        assert ("fal" in routes) == (node_id in ("seedance-2-t2v", "seedance-v1-5")), node_id
         assert not model_pricing.validate_pricing({"nodes": {node_id: PRICING[node_id]}}, DEFINITIONS)
 
 
@@ -458,15 +463,21 @@ def _estimate(node_id: str, params: dict[str, Any], keys: dict[str, str], wired=
 
 
 def test_estimates_follow_the_route():
-    # fal's copy has no list price; BytePlus's does.
-    assert _estimate("seedance-2-t2v", {}, FAL) is None
+    # "auto" is priced from the shortest video to the longest, 4 to 15 seconds.
+    on_fal = _estimate("seedance-2-t2v", {}, FAL)
+    assert (on_fal["low"], on_fal["high"]) == (pytest.approx(0.3034 * 4), pytest.approx(0.3034 * 15))
     auto = _estimate("seedance-2-t2v", {}, {**BYTEPLUS, **FAL})
     assert auto["low"] == pytest.approx(921600 * 24 / 1024 * 7.0 / 1e6 * 4)
     assert auto["high"] == pytest.approx(927408 * 24 / 1024 * 7.0 / 1e6 * 15, abs=1e-6)
     five = _estimate("seedance-2-t2v", {"duration": "5"}, BYTEPLUS)
     assert five["low"] == pytest.approx(0.756)
-    silent = _estimate("seedance-v1-5", {"generate_audio": False}, BYTEPLUS)
-    assert silent["low"] == pytest.approx(_estimate("seedance-v1-5", {}, BYTEPLUS)["low"] / 2)
+    mini = _estimate("seedance-v1-5", {}, BYTEPLUS)
+    assert mini["low"] == pytest.approx(921600 * 24 / 1024 * 3.5 / 1e6 * 5)
+    # Sound doesn't change Seedance 2.0 Mini's price, and 1.0 has none.
+    assert _estimate("seedance-v1-5", {"generate_audio": False}, BYTEPLUS) == mini
+    assert _estimate("seedance-v1-5", {}, FAL)["low"] == pytest.approx(0.1547 * 5)
+    assert _estimate("seedance-v1-5", {"model": "1.0"}, FAL)["low"] == pytest.approx(0.054 * 5)
+    assert _estimate("seedance-v1-5", {"model": "1.0"}, BYTEPLUS)["high"] < mini["low"]
     krea = _estimate("krea-video-bytedance-seedance-2", {"duration": 10}, {**BYTEPLUS, **KREA})
     assert krea["low"] == pytest.approx(0.1512 * 10)
     # A reference video bills another rate plus a minimum: unpriced, set or wired.

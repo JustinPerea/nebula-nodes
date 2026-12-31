@@ -16,11 +16,15 @@ CHAT_DEFINITION = "gpt-4o-chat"
 # GPT-6 and GPT-5.6 families (OpenAI model pages, checked 2026-10-16). All are
 # reasoning models on Chat Completions: they take reasoning_effort and Nebula
 # never sends them sampler params. Effort "max" is new with these families.
-# GPT-6 Astra and GPT-6.1 Sol return HTTP 400 for "none" (6.1 Sol also rejects
-# "minimal"); GPT-6 Sol, GPT-6 Luna and the three GPT-5.6 models list none,
+# The Astra models, GPT-6.1 Sol and GPT-6.2 Sol return HTTP 400 for "none" (6.1
+# Sol also rejects "minimal"); GPT-6.1 Terra, GPT-6 Sol, GPT-6 Luna and the three GPT-5.6 models list none,
 # low, medium (default), high, xhigh and max.
 _ALL_EFFORTS = ("none", "low", "medium", "high", "xhigh", "max")
 REASONING_EFFORTS = {
+    "gpt-6.3-astra": ("low", "medium", "high", "xhigh", "max"),
+    "gpt-6.2-astra": ("low", "medium", "high", "xhigh", "max"),
+    "gpt-6.2-sol": ("low", "medium", "high", "xhigh", "max"),
+    "gpt-6.1-terra": _ALL_EFFORTS,
     "gpt-6-astra": ("low", "medium", "high", "xhigh", "max"),
     "gpt-6.1-sol": ("low", "medium", "high", "xhigh", "max"),
     "gpt-6-sol": _ALL_EFFORTS,
@@ -68,7 +72,7 @@ async def handle_openai_chat(
 
     messages = [{"role": "user", "content": content}]
 
-    model = node.params.get("model", "gpt-6.1-sol")
+    model = node.params.get("model", "gpt-6.2-sol")
     request_body: dict[str, Any] = {
         "model": model,
         "messages": messages,

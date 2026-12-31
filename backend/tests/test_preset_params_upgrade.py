@@ -74,7 +74,6 @@ def test_every_upgraded_model(root, model):
     {"params": {**MAIN_PARAMS, "model": ["claude-opus-4-6"]}},  # malformed: must not raise
     {"modelId": None},
     {"modelId": "nano-banana"},
-    {"params": {"max_tokens": 4096}},  # partial: no model
     {"params": {"model": "claude-opus-4-6", "max_tokens": 4096}},  # partial: no thinking
     {"params": {**MAIN_PARAMS}, "paramsVersion": 1},  # a 4,096 saved after the upgrade
 ])
@@ -82,6 +81,12 @@ def test_left_as_stored(root, overrides):
     _write(root, "keep", **overrides)
     expected = overrides.get("params", MAIN_PARAMS)
     assert m.preset_store.get("keep")["params"] == expected
+
+
+def test_a_preset_with_no_model_keeps_the_model_it_ran_on(root):
+    """v0.2.1 moved the default to Opus 5.6; a preset saved without a model ran Opus 5.5."""
+    _write(root, "partial", params={"max_tokens": 4096})
+    assert m.preset_store.get("partial")["params"] == {"max_tokens": 4096, "model": "claude-opus-5-5"}
 
 
 def test_a_malformed_marker_reads_as_version_0(root):

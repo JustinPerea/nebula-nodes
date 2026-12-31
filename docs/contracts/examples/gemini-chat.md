@@ -59,13 +59,13 @@ Rates from [official pricing](https://ai.google.dev/gemini-api/docs/pricing) as 
 
 | Model (registry id) | Typical use |
 |---------------------|-------------|
-| `gemini-4-argon` | Default for new nodes (from 2026-10-16), Thinking Level `medium`. Hardest reasoning; thinking counts against `max_tokens` |
+| `gemini-4-carbon` | Default for new nodes (from v0.2.1), Thinking Level `medium`. Thinking counts against `max_tokens` |
+| `gemini-4-neon` / `gemini-4-hydrogen` / `gemini-helium` | Added in v0.2.1; each also takes Thinking Level `xhigh` |
 | `gemini-3.8-flash` | Newer Flash |
 | `gemini-3.6-flash` | Fast chat (the default before 2026-10-16) |
 | `gemini-3.5-flash-lite` | Cheapest |
-| `gemini-3.5-flash` | Deprecated 2026-10-08; Google routes it to `gemini-3.6-flash`, so it gets no sampling params either (2026-10-16) |
 | `gemini-3.1-pro-preview` | Higher quality reasoning |
-| `gemini-2.5-pro` / `gemini-2.5-flash` | Legacy 2.5 family |
+| `gemini-2.5-flash-lite` | Legacy 2.5 family |
 
 **Nebula params that move the bill**
 
@@ -77,7 +77,7 @@ Rates from [official pricing](https://ai.google.dev/gemini-api/docs/pricing) as 
 | `thinkingLevel` / `thinkingBudget` | Thinking tokens on supported models |
 | `response_format: application/json` | Same token math; may increase output length |
 
-Draft iterations: use `gemini-3.6-flash` or `gemini-3.5-flash-lite` with lower `max_tokens` before Argon or Pro models.
+Draft iterations: use `gemini-3.6-flash` or `gemini-3.5-flash-lite` with lower `max_tokens` before Gemini 4 or Pro models.
 
 ---
 
@@ -122,11 +122,11 @@ Draft iterations: use `gemini-3.6-flash` or `gemini-3.5-flash-lite` with lower `
 
 | `key` | `type` | `default` | Values |
 |-------|--------|-----------|--------|
-| `model` | enum | `gemini-4-argon` | `gemini-4-argon`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-3.1-pro-preview`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite`, `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.5-flash-lite` |
-| `max_tokens` | integer | `65536` (`gemini-4-argon`, the default); `8192` for every other model (`defaultBy`) | 1–65536 → `maxOutputTokens` (every listed model's output limit is 65,536). Argon spends more of the limit on thinking; for standard tasks Google says "Keep the default of 65,536 or don't set any value". The handler caps it at 65,536 on `gemini-4-argon` (Argon's synchronous output limit) |
-| `temperature` | float | `1` | 0–2. Hidden and not sent for `gemini-4-argon`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` and the deprecated `gemini-3.5-flash` |
+| `model` | enum | `gemini-4-carbon` | `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-helium`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite`, `gemini-2.5-flash-lite` |
+| `max_tokens` | integer | `65536` (the Gemini 4 models and `gemini-helium`); `8192` for every other model (`defaultBy`) | 1–65536 → `maxOutputTokens` (every listed model's output limit is 65,536). The handler caps it at 65,536 on the Gemini 4 models and `gemini-helium`, their synchronous output limit |
+| `temperature` | float | `1` | 0–2. Hidden and not sent for `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-helium`, `gemini-3.8-flash`, `gemini-3.6-flash` and `gemini-3.5-flash-lite` |
 | `system` | textarea | `""` | → `systemInstruction.parts[].text` |
-| `thinkingLevel` | enum | `medium` | `""` (Default, sends nothing), `minimal`, `low`, `medium`, `high` → `thinkingConfig.thinkingLevel` on Gemini 3.x and 4. No `minimal` on `gemini-4-argon` or `gemini-3.8-flash` (the handler refuses it before the request). On `gemini-2.5-*` (whose card shows `thinkingBudget` instead) it is sent only when no `thinkingBudget` is set and the level isn't the default `medium`; a new 2.5 node, or a saved one holding exactly `medium`, sends none (2026-10-16). The default was `""` before 2026-10-16; saved nodes keep their value |
+| `thinkingLevel` | enum | `medium` | `""` (Default, sends nothing), `minimal`, `low`, `medium`, `high`, `xhigh` → `thinkingConfig.thinkingLevel` on Gemini 3.x and 4. `xhigh` only on `gemini-4-neon`, `gemini-4-hydrogen` and `gemini-helium`. No `minimal` on the three `gemini-4-*` models or `gemini-3.8-flash` (the handler refuses it before the request). On `gemini-2.5-*` (whose card shows `thinkingBudget` instead) it is sent only when no `thinkingBudget` is set and the level isn't the default `medium`; a new 2.5 node, or a saved one holding exactly `medium`, sends none (2026-10-16). The default was `""` before 2026-10-16; saved nodes keep their value |
 | `thinkingBudget` | integer | unset | Gemini 2.5 only → `thinkingConfig.thinkingBudget` |
 | `top_p` | float | unset | → `generationConfig.topP` when set. Hidden and not sent for the five models in `GEMINI_CHAT_NO_SAMPLING` |
 | `top_k` | integer | unset | → `generationConfig.topK` when set. Same model rule as `top_p` |
@@ -367,3 +367,4 @@ Official reference: [Generate content](https://ai.google.dev/api/generate-conten
 | 2026-10-16 | Default model `gemini-4-argon`, Thinking Level default `medium`; `thinkingLevel` no longer sent to 2.5 models when a `thinkingBudget` is set; handler fallback for a missing `model` is `gemini-4-argon` |
 | 2026-10-16 | Top P, Top K and stop sequences forwarded; Argon `max_tokens` default 65,536 (canvas only; a missing value sends none); max 65,536 |
 | 2026-10-16 | Justin's answers: on 2.5 the default `thinkingLevel` (`medium`) is no longer sent; `gemini-3.5-flash` joins `GEMINI_CHAT_NO_SAMPLING` and hides Temperature / Top P / Top K |
+| 2026-12-31 | Default model `gemini-4-carbon`; Gemini 4 Neon, Gemini 4 Hydrogen and Gemini Helium added, with `xhigh`; Argon, 3.5 Flash, 2.5 Pro and 2.5 Flash removed (saved nodes move, see `services/retired_nodes.py`) |

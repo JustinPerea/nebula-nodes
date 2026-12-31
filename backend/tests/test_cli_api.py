@@ -560,28 +560,19 @@ class TestParamCoercion:
         assert resp.json()["params"]["target_polycount"] == 30000
         assert isinstance(resp.json()["params"]["target_polycount"], int)
 
-    def test_worldlabs_ui_defaults_preserve_optional_blank_seed(self, client):
-        definition = client.get("/api/nodes/worldlabs-environment").json()
-        ui_defaults = {
-            param["key"]: param["default"]
-            for param in definition["params"]
-            if "default" in param
-        }
-
-        # This is the exact payload shape built by graphStore.addNode. The
-        # blank integer seed means "Random"; it is not malformed numeric input.
-        assert ui_defaults["seed"] == ""
+    def test_a_blank_optional_seed_is_kept(self, client):
+        # The blank integer seed means "Random"; it is not malformed numeric input.
         resp = client.post(
             "/api/graph/node",
             json={
-                "definitionId": "worldlabs-environment",
-                "params": ui_defaults,
+                "definitionId": "runway-video",
+                "params": {"seed": ""},
                 "position": {"x": 120, "y": 80},
             },
         )
 
         assert resp.status_code == 200
-        assert resp.json()["definitionId"] == "worldlabs-environment"
+        assert resp.json()["definitionId"] == "runway-video"
         assert resp.json()["params"]["seed"] == ""
 
     def test_required_numeric_param_still_rejects_blank_string(self, client):

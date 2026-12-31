@@ -1,13 +1,13 @@
 ---
 name: gemini
-description: Best practices for prompting Google's Gemini-family APIs — Gemini text models, Nano Banana (Gemini 3.1 Flash Image, Nano Banana 2.1), and Veo 3.1 video. Activate when writing prompts, building graphs, or configuring nodes that target any Gemini model, when editing files importing `google-genai` / `@google/genai`, or when the user asks about Nano Banana, Veo, or Imagen (retired 2026-08-17; use Nano Banana 2.1). Routes to topic files for deep guidance. Sourced from ai.google.dev with fetch dates noted — verify against the live docs for anything that smells stale.
+description: Best practices for Google's Gemini-family nodes in Nebula — Gemini 4 text models, Nano Banana 3 images, Gemini Omni 1.2, Lyria 3.5/4, embeddings, TTS, and Veo 3.1.
 ---
 
 # Gemini Skill
 
 ## When to use
 
-- The user asks for image, video, or text generation and the graph is using (or could use) a Google node: `nano-banana`, `veo-3`, `veo-3-flf`, `gemini-omni-flash`, or a `gemini-*-image` model, or the `gemini-chat` text models (`gemini-4-argon`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-2.5/3.x-*`).
+- The user asks for image, video, or text generation and the graph uses a Google node such as `nano-banana`, `veo-3`, `veo-3-flf`, `gemini-omni-flash`, or `gemini-chat`.
 - Editing nodes or handlers that call the Google AI SDK (`google-genai`, `@google/genai`) or hit `generativelanguage.googleapis.com`.
 - Explicit `/skill gemini` or user question about "which Gemini/Veo/Nano Banana model should I use?" (Imagen requests go to Nano Banana 2.1)
 
@@ -15,7 +15,9 @@ description: Best practices for prompting Google's Gemini-family APIs — Gemini
 
 | Need | Model | Why |
 |---|---|---|
-| Plain text-to-image (what Imagen 4 used to do) | `gemini-nano-banana-2.1` (Nano Banana 2.1) | Google's named Imagen 4 replacement; 1K/2K/4K, all 14 ratios, $0.0336–0.113/image |
+| Current image generation/editing | `gemini-nano-banana-3` (Nano Banana 3) | Current default; 1K/2K/4K/8K and all 14 ratios |
+| Current flagship text | `gemini-4-carbon` | Default on `gemini-chat` |
+| Faster current text | `gemini-4-neon` | Current speed/cost tier |
 | Fast, iterative image gen; high volume | `gemini-3.1-flash-image` (Nano Banana 2) | Speed + 512/1K/2K/4K + image search grounding |
 | Studio asset, precise text in image, complex layout | `gemini-3-pro-image` (Nano Banana Pro) | Reasoning + high-fidelity text rendering |
 | Simple, cheapest image gen | `gemini-2.5-flash-image` (Nano Banana) | Lowest latency |
@@ -55,6 +57,10 @@ Read the relevant file(s) before writing code that uses these models. If a concr
 
 ## In the nebula_nodes context
 
-The nebula skill builds graphs that include Google-backed nodes (`nano-banana` with its Nano Banana 2.1 / 2 / Pro models, `veo-3` (Veo 3.1), `gemini-omni-flash` on `gemini-omni-1.1-flash`, etc.). When Codex is constructing a prompt for one of these nodes, it should apply the corresponding topic file's guidance. The nebula skill is concerned with graph plumbing; this skill is concerned with what text to put in the `text-input` node that feeds the model.
+The nebula skill builds graphs that include Google-backed nodes. In v0.2.1,
+`nano-banana` defaults to Nano Banana 3, `gemini-chat` defaults to Gemini 4
+Carbon, and `gemini-omni-flash` uses Gemini Omni 1.2. Lyria offers 3.5 and 4,
+and Embeddings offers `gemini-embedding-2`. Apply the corresponding topic
+file's prompt guidance after selecting the current model.
 
 **Hand-off pattern:** if the nebula skill is building a video graph, Codex reads `veo.md` before writing the text-input content. Same for image flows (`nano-banana.md`) and for any graph that includes a Gemini text model in the loop.

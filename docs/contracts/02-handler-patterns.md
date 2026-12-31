@@ -49,7 +49,7 @@ Ports must still match Volume 1 schema for graph validation.
 
 ## 3. Sync pattern
 
-**Examples:** `nano-banana`, `openai-tts`, `gpt-image-1-generate` (non-stream path).
+**Examples:** `nano-banana`, `openai-stt`, `gpt-image-1-generate` (non-stream path).
 
 ### Flow
 
@@ -219,7 +219,7 @@ Golden files under `contracts/fixtures/` — web pytest is oracle; Swift/TS port
 | Stream (FAL passthrough) | [examples/gpt-image-2-fal.md](./examples/gpt-image-2-fal.md) |
 | Sync (Google image) | [examples/nano-banana.md](./examples/nano-banana.md) |
 | Stream (Google chat) | [examples/gemini-chat.md](./examples/gemini-chat.md) |
-| Async-poll (FAL) | [examples/nano-banana-fal.md](./examples/nano-banana-fal.md), [examples/gpt-image-1-5.md](./examples/gpt-image-1-5.md) |
+| Async-poll (FAL) | [examples/nano-banana-fal.md](./examples/nano-banana-fal.md) |
 | Async-poll (Google) | [examples/veo-3.md](./examples/veo-3.md), [examples/gemini-omni-flash.md](./examples/gemini-omni-flash.md) |
 
 ---

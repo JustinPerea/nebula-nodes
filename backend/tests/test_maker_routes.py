@@ -36,7 +36,7 @@ MAKER_ROUTED = {
     "identity-edit", "krea-image-google-nano-banana-2-1", "krea-video-google-veo-3-1",
     "krea-video-google-veo-3-1-fast", "krea-video-google-veo-3-1-lite", "krea-video-google-gemini-omni-flash-1-1",
     # OpenAI route (execution/maker_routes_openai.py)
-    "gpt-image-1-5", "gpt-image-1-5-edit", "gpt-image-2-fal-generate", "gpt-image-2-fal-edit",
+    "gpt-image-2-fal-generate", "gpt-image-2-fal-edit",
     "krea-image-openai-gpt-image-2", "krea-image-openai-gpt-image-2-5-flare",
     "krea-image-openai-gpt-image-2-5-sunburst",
     # xAI (execution/maker_routes_xai.py)
@@ -44,7 +44,7 @@ MAKER_ROUTED = {
     "krea-image-xai-grok-imagine-2-edit", "krea-video-xai-grok-video", "krea-video-xai-grok-video-1-5",
     # Ideogram and Runway (tests/test_maker_routes_ideogram_runway.py)
     "krea-image-ideogram-ideogram-4-5-precise", "krea-image-ideogram-ideogram-3",
-    "krea-image-ideogram-ideogram-2-turbo", "krea-image-runway-gen-4-image", "krea-video-runway-gen-4-5",
+    "krea-image-runway-gen-4-image", "krea-video-runway-gen-4-5",
     "krea-enhance-runway-ruby",
     # MiniMax and Meshy copies (tests/test_maker_routes_minimax_meshy.py)
     "krea-video-minimax-hailuo-02", "krea-video-minimax-hailuo-2-3", "krea-video-minimax-hailuo-2-3-fast",

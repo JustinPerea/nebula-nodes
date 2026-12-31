@@ -486,8 +486,8 @@ def test_merged_not_ready_lines_and_the_run_again_ending():
 
 
 @pytest.mark.parametrize("definitions,line", [
-    (["gpt-image-2-generate", "gpt-image-2-generate", "openai-tts"],
-     "Nebula couldn’t start the run. 2 “GPT Image 2” nodes and “OpenAI TTS” need your OpenAI API key. "
+    (["gpt-image-2-generate", "gpt-image-2-generate", "gpt-4o-chat"],
+     "Nebula couldn’t start the run. 2 “GPT Image 2” nodes and “OpenAI Chat” need your OpenAI API key. "
      "Add it in Settings, then run the nodes again."),
     (["gpt-image-2-generate", "gpt-image-2-generate", "claude-chat"],
      "Nebula couldn’t start the run. 2 “GPT Image 2” nodes need your OpenAI API key. Add it in Settings, then run "
@@ -504,7 +504,7 @@ def test_the_agent_log_merges_names_with_one_reason(monkeypatch, agent_log, defi
             prompt = client.post("/api/graph/node", json={"definitionId": "text-input", "params": {"value": "x"}}).json()["id"]
             for definition in definitions:
                 node = client.post("/api/graph/node", json={"definitionId": definition, "params": {}}).json()["id"]
-                handle = {"openai-tts": "text", "claude-chat": "messages"}.get(definition, "prompt")
+                handle = {"gpt-4o-chat": "messages", "claude-chat": "messages"}.get(definition, "prompt")
                 client.post("/api/graph/connect", json={"source": prompt, "sourceHandle": "text",
                                                         "target": node, "targetHandle": handle})
             client.post("/api/graph/run", json={}, headers=MCP)
@@ -533,17 +533,17 @@ def test_a_proposals_not_ready_rows_carry_the_reason_the_bar_merges_by(api, monk
     monkeypatch.setattr(main, "load_settings", lambda: {"apiKeys": {}})
     text = api.graph.add_node("text-input", {"value": "a cat"})
     response = api.client.post("/api/canvas/proposals", headers=CLAUDE, json={
-        "note": "an image and a voice-over",
-        "nodes": [{"ref": "+g", "definitionId": "gpt-image-2-generate"}, {"ref": "+t", "definitionId": "openai-tts"}],
+        "note": "an image and a caption",
+        "nodes": [{"ref": "+g", "definitionId": "gpt-image-2-generate"}, {"ref": "+t", "definitionId": "gpt-4o-chat"}],
         "edges": [{"source": text, "sourceHandle": "text", "target": "+g", "targetHandle": "prompt"},
-                  {"source": text, "sourceHandle": "text", "target": "+t", "targetHandle": "text"}],
+                  {"source": text, "sourceHandle": "text", "target": "+t", "targetHandle": "messages"}],
         "run": ["+g", "+t"]})
     assert response.status_code == 201, response.text
     rows = response.json()["proposal"]["cost"]["notReady"]
     reason = {"one": "needs your OpenAI API key. Add it in Settings.", "many": "need your OpenAI API key. Add it in Settings."}
     assert [(row["person"], row["reason"]) for row in rows] == [
         ("“GPT Image 2” needs your OpenAI API key. Add it in Settings.", reason),
-        ("“OpenAI TTS” needs your OpenAI API key. Add it in Settings.", reason)]
+        ("“OpenAI Chat” needs your OpenAI API key. Add it in Settings.", reason)]
 
 
 def test_a_route_table_node_on_auto_says_its_routes_own_keys():

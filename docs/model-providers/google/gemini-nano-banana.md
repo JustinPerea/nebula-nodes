@@ -59,7 +59,7 @@ The REST examples on the docs page show `/v1/models/gemini-3.1-flash-image:gener
 Google shut down both preview IDs on 2026-06-25. This is a required production migration, not an optional alias cleanup.
 
 **Applied 2026-07-22:**
-- `backend/handlers/google_gemini.py` now defaults to `gemini-3.1-flash-image`.
+- `backend/handlers/google_gemini.py` defaults to `gemini-nano-banana-3`.
 - Backend and frontend node registries now expose `gemini-3.1-flash-image` and `gemini-3-pro-image`.
 - Direct-handler tests and contract examples pin the stable IDs.
 - `backend/cinema/identity.py`: any `"nano-banana"` references tied to model ID strings are fine (these are internal aliases, not sent to the API); only the `handle_nano_banana` default and node-def `value` fields send the model ID to the wire.
@@ -104,7 +104,7 @@ The first pass of this audit (commit `6a30941`) changed two paths based on the p
 | `gemini-embeddings` | Google direct | `GOOGLE_API_KEY` | `/v1beta/models/{model}:embedContent` | sync | Text and multimodal embeddings |
 | `veo-3` | Vertex AI → Google direct → FAL | `GOOGLE_VERTEX_CREDENTIALS`, `GOOGLE_API_KEY`, `FAL_KEY` | `:predictLongRunning` (Vertex `us-central1` or `/v1beta/models/{model}`); fal `fal-ai/veo3.1[/fast]` | async-poll | Video generation, image-to-video, frame interpolation, extension |
 | `veo-3-flf` | Vertex AI → FAL | `GOOGLE_VERTEX_CREDENTIALS`, `FAL_KEY` | Vertex `veo-3.1-generate-001`; fal `fal-ai/veo3.1/first-last-frame-to-video` | async-poll | First + last frame interpolation |
-| `gemini-omni-flash` | Google direct | `GOOGLE_API_KEY` | `/v1beta/interactions` (model `gemini-omni-1.1-flash`) | sync URI / async-poll inline | Conversational video gen/edit (Interactions API) |
+| `gemini-omni-flash` | Google direct | `GOOGLE_API_KEY` | `/v1beta/interactions` (model `gemini-omni-1.2-flash`) | sync URI / async-poll inline | Conversational video gen/edit (Interactions API) |
 | `nano-banana-fal` | FAL | `FAL_KEY` | `fal-ai/nano-banana*` (model enum) | async-poll | FAL-hosted Nano Banana text-to-image |
 | `nano-banana-fal-edit` | FAL | `FAL_KEY` | `fal-ai/nano-banana*/edit` | async-poll | FAL-hosted multi-ref edit (up to 14 refs on NB2); cinema/character base option |
 
@@ -116,11 +116,11 @@ Legacy FAL slugs `fal-ai/gemini-25-flash-image` and `fal-ai/gemini-3-pro-image-p
 
 | Param | Values | Default | Notes |
 |---|---|---|---|
-| `model` | `gemini-4-argon`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.5-flash` (deprecated), `gemini-3.1-pro-preview`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite` (retiring 2027-05-07), `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.5-flash-lite` | `gemini-4-argon` | First four added 2026-10-16. `gemini-3.5-flash` was deprecated 2026-10-08 and Google routes it to `gemini-3.6-flash`; the default moved to `gemini-4-argon` the same day. New nodes only; saved graphs keep their model. |
-| `max_tokens` | 1-65536 | 65536 on `gemini-4-argon` (the default); 8192 on the others | Output token cap (65,536 is every listed model's output limit). Thinking uses the same budget, and for standard tasks Google says "Keep the default of 65,536 or don't set any value", so a new Argon node starts there and switching to or from Argon moves an untouched value (`defaultBy`). For `gemini-4-argon` the handler caps it at Argon's 65,536 sync limit. |
+| `model` | Gemini 4 Carbon, Neon, Hydrogen, Helium, and older choices | `gemini-4-carbon` | `gemini-4-argon`, `gemini-3.5-flash`, `gemini-2.5-pro` and `gemini-2.5-flash` left the menu in v0.2.1 because Google sends them to newer models; saved nodes move to the model Google already runs for them. |
+| `max_tokens` | 1-65536 | 65536 on the Gemini 4 family; 8192 on older choices | Output token cap. Thinking uses the same budget. |
 | `temperature` | 0-2 | 1 | Keep at `1.0` for Gemini 3 models; lower values cause loops. Hidden and not sent for the four 2026-10-16 models and the deprecated `gemini-3.5-flash`, which Google routes to 3.6 Flash (Google ignores sampling params from 3.6 Flash on and says future models will return 400). |
 | `system` | textarea | "" | System instructions / persona. |
-| `thinkingLevel` | `""`, `minimal`, `low`, `medium`, `high` | `medium` | Visible on the Gemini 3.x and 4 models. `minimal` is hidden for `gemini-4-argon` and `gemini-3.8-flash`, which reject it; a saved `minimal` on those is refused before the request. On the 2.5 models (hidden there) it is sent only when no `thinkingBudget` is set and the level isn't the default `medium`, so a new 2.5 node sends none (2026-10-16; the hidden default turned thinking on for 2.5 Flash-Lite). Default was `""` before 2026-10-16. |
+| `thinkingLevel` | `""`, `minimal`, `low`, `medium`, `high`, `xhigh` where supported | `medium` | The card only offers levels supported by the selected model. |
 | `thinkingBudget` | 0-65536 | unset | Visible only on `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.5-flash-lite`. Token-count budget. |
 | `top_p` | 0-1 | unset | Sent as `generationConfig.topP` when set (since 2026-10-16). Hidden and not sent for the four 2026-10-16 models and `gemini-3.5-flash`. |
 | `top_k` | integer | unset | Default 64 in placeholder. Sent as `generationConfig.topK` when set (since 2026-10-16). Hidden and not sent for the four 2026-10-16 models and `gemini-3.5-flash`. |
@@ -134,7 +134,7 @@ Output: `text` (Text).
 
 | Param | Values | Default | Notes |
 |---|---|---|---|
-| `model` | `gemini-nano-banana-2.1`, `gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image`, `gemini-3-pro-image`, `gemini-2.5-flash-image` | `gemini-3.1-flash-image` | Nano Banana 2.1, Nano Banana 2, Nano Banana 2 Lite, Nano Banana Pro, and Nano Banana respectively. 2.1 (added 2026-10-10) runs on the Interactions API and forwards image URLs as `{"type":"image","uri"}` without fetching them. |
+| `model` | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image`, `gemini-3-pro-image`, `gemini-2.5-flash-image` | `gemini-nano-banana-3` | Nano Banana 3 is the default and supports output up to 8K. |
 | `aspect_ratio` | `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `5:4`, `4:5`, `21:9`, plus `1:4`, `4:1`, `1:8`, `8:1` | `1:1` | Extreme ratios are only visible on `gemini-nano-banana-2.1` and `gemini-3.1-flash-image`. |
 | `imageSize` | `512`, `1K`, `2K`, `4K` | `1K` | Visible on the Gemini 3 image models. Flash Lite is limited to `1K`; `512` is exclusive to `gemini-3.1-flash-image`; `2K` and `4K` are available on 2.1, Flash and Pro (2.1 has no `512`); `gemini-2.5-flash-image` is fixed-size. |
 
@@ -278,8 +278,8 @@ When choosing a Gemini-family node:
 
 | Goal | Node | Model |
 |---|---|---|
-| General text / vision Q&A | `gemini-chat` | `gemini-4-argon` (default), or `gemini-3.6-flash` / `gemini-3.8-flash` for faster, cheaper answers |
-| Hardest reasoning / planning | `gemini-chat` | `gemini-4-argon` with `thinkingLevel: high` and `max_tokens` 65536 (or unset) |
+| General text / vision Q&A | `gemini-chat` | `gemini-4-carbon` (default), or `gemini-3.6-flash` / `gemini-3.8-flash` for faster, cheaper answers |
+| Hardest reasoning / planning | `gemini-chat` | `gemini-4-carbon` with `thinkingLevel: high` and `max_tokens` 65536 (or unset) |
 | Cheap bulk classification | `gemini-chat` | `gemini-3.5-flash-lite` with `thinkingLevel: minimal` |
 | Plain text-to-image (was Imagen 4) | `nano-banana` | `gemini-nano-banana-2.1` |
 | Fast image gen for iteration | `nano-banana` | `gemini-3.1-flash-image` at `1K` |

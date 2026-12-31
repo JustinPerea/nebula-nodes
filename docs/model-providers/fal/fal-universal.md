@@ -135,8 +135,8 @@ params — it forwards them as-is after the `None`/`""` filter.
 |--------------|----------------|-------|
 | `prompt` | `prompt` | |
 | `image` | `image_url` | converted via `_to_fal_url` |
-| `images` | `image_urls` | list; multi-image port (gpt-image-1-5-edit, seedance-2-r2v) |
-| `video` | `video_url` | converted via `_to_fal_url` (luma-ray2-flash-modify) |
+| `images` | `image_urls` | list; multi-image port (seedance-2-r2v; `gpt-image-1-5-edit` until v0.2.1) |
+| `video` | `video_url` | converted via `_to_fal_url` (video inputs; `luma-ray2-flash-modify` until v0.2.1) |
 | `audio` | `audio_url` | converted via `_to_fal_url` (ltx-2-3) |
 | `texture_image` | `texture_image_url` | |
 | `end_image` | `end_image_url` | |

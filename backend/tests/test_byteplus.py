@@ -339,8 +339,8 @@ def test_seedream_is_priced_on_byteplus_by_generated_images():
     assert (priced["low"], priced["high"]) == (pytest.approx(0.08), pytest.approx(0.24))
     lite = _estimate("seedream-4-5", {"model": "5.0-lite"}, BYTEPLUS)["priced"]["n"]
     assert lite["low"] == lite["high"] == pytest.approx(0.035)
-    # The fal route has no list price: unpriced, never free.
-    assert "n" not in _estimate("seedream-4-5", {}, FAL)["priced"]
+    on_fal = _estimate("seedream-4-5", {}, FAL)["priced"]["n"]
+    assert (on_fal["low"], on_fal["high"]) == (pytest.approx(0.04), pytest.approx(0.04))
 
 
 def test_krea_seedream_prices_follow_the_route():

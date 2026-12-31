@@ -6,7 +6,7 @@ behind one drop-in surface: drop a reference image, get back the image
 + a style-only text description that any downstream model can consume.
 
 Three modes:
-- `auto` — Gemini 2.5 Flash extracts a 30-40 word visual-style descriptor
+- `auto` — Gemini 3.5 Flash-Lite extracts a 30-40 word visual-style descriptor
   (palette, lighting, medium, mood, era — never subject content). Result
   is deterministic per (image, focus) via ExecutionCache.
 - `manual` — user types the description; no API call.
@@ -35,11 +35,13 @@ from execution.person_line import with_api_status, with_person_line
 
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+# Google already answers gemini-2.5-flash requests with this model
+# (ai.google.dev/gemini-api/docs/deprecations, checked 2026-12-31).
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 _OUTPUTS_URL_PREFIX = "/api/outputs/"
 
 
-# Four fixed system prompts. Kept short — Gemini 2.5 Flash is cheap, but
+# Four fixed system prompts. Kept short — Gemini 3.5 Flash-Lite is cheap, but
 # every word costs and shorter prompts are less likely to drift into
 # describing subject content.
 _STYLE_PROMPTS: dict[str, str] = {
@@ -117,7 +119,9 @@ async def _describe_style(api_key: str, image_path: Path, system_prompt: str) ->
                 ],
             }
         ],
-        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 200},
+        # 3.5 Flash-Lite ignores temperature, and its thinking tokens count
+        # toward the cap.
+        "generationConfig": {"maxOutputTokens": 1024, "thinkingConfig": {"thinkingLevel": "minimal"}},
     }
     url = f"{GEMINI_BASE_URL}/{DEFAULT_GEMINI_MODEL}:generateContent"
     async with httpx.AsyncClient(timeout=60.0) as client:

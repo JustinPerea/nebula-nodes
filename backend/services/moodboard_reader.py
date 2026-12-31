@@ -36,12 +36,12 @@ the opt-in), so a source can't add or drop an instruction, and everything
 after "the model said this" is shared too: the item check (``sink.item``),
 the reason trim and strip, the new-look-name check, the retry for missing
 refs (split only when the source reports ``truncated``), Python's sort rules,
-the trace and its templates. ``GeminiSource`` is Argon's: it wraps
+the trace and its templates. ``GeminiSource`` is Carbon's: it wraps
 ``GeminiTransport``, ``gemini_body`` and the stream parser, reports
 ``truncated`` for ``MAX_TOKENS``, and gives a lone cut-off image (or the
 sort) more room through ``can_widen``. PR10c adds an agent's source and
 changes nothing here. The estimate and the spend gate run only when
-``source.priced`` ("Nebula pays"), which an Argon entry with no list price
+``source.priced`` ("Nebula pays"), which a Carbon entry with no list price
 still is.
 
 Notes follow #18's opt-in in both phases and the retry: board and image notes
@@ -291,7 +291,7 @@ def model_identity(entry: Mapping[str, Any]) -> dict[str, str]:
 
 def reader_key(identity: Mapping[str, Any]) -> str:
     """What a reading's ``reader`` holds (section 4.1): the identity's id
-    without ``reader:``, so ``"gemini-4-argon"`` or ``"agent:<identity id>"``."""
+    without ``reader:``, so ``"gemini-4-carbon"`` or ``"agent:<identity id>"``."""
     return str(identity["id"]).removeprefix("reader:")
 
 
@@ -549,7 +549,7 @@ def gemini_parts(instructions: str, parts: Sequence[Mapping[str, Any]]) -> list[
 
 def phase1_parts(board: Mapping[str, Any], targets: Sequence[Target],
                  images: Sequence[tuple[str, str]] | None) -> list[dict[str, Any]]:
-    """The user turn Argon gets for one batch: the instructions, then each
+    """The user turn Carbon gets for one batch: the instructions, then each
     image as a text part ``Image A`` followed by the image."""
     return gemini_parts(phase1_instructions(board, len(targets)), phase1_image_parts(board, targets, images))
 
@@ -616,7 +616,7 @@ def gemini_body(entry: Mapping[str, Any], *, parts: list[dict[str, Any]], schema
                 level: str, max_output_tokens: int, system: str = SYSTEM_PROMPT) -> dict[str, Any]:
     """A ``generateContent`` body for the reader's model. The schema goes in
     ``responseFormat.text`` (the documented form; key order follows the
-    schema). No temperature: Argon ignores sampling params
+    schema). No temperature: Carbon ignores sampling params
     (``GEMINI_CHAT_NO_SAMPLING``). ``includeThoughts`` only for a model whose
     summaries are confirmed."""
     levels = GEMINI_CHAT_THINKING_LEVELS.get(str(entry["model"]))
@@ -1048,21 +1048,21 @@ class ReadSink:
 
 
 class ReadingSource(abc.ABC):
-    """Who reads the references (section 5.6.2): Argon (``GeminiSource``), or
+    """Who reads the references (section 5.6.2): Carbon (``GeminiSource``), or
     in PR10c the person's agent. A source makes the provider call and nothing
     else: it gets tasks the shared code built and hands every item to the
     sink, and it never writes a trace line.
 
     - ``identity``: ``{kind: "reader", id, name, color, model?, provider,
       source: "model" | "agent"}``.
-    - ``priced``: "Nebula pays". True for Argon even with no list price, so
+    - ``priced``: "Nebula pays". True for Carbon even with no list price, so
       the unpriced-read refusal still applies; false only for an agent,
       which reads on its own plan. The estimate and the spend gate run only
       when it is true (``read_estimate``, ``gate_items``).
     - ``streams``: whether items arrive one by one; ``thoughts``: whether it
       gives thought summaries (an agent never does).
     - ``can_widen(task)``: whether a ``wider`` attempt would be a different
-      request from ``task`` (Argon: a raised output cap). The shared retry
+      request from ``task`` (Carbon: a raised output cap). The shared retry
       sends a lone cut-off image again only when it would be."""
 
     identity: dict[str, Any]
@@ -1146,7 +1146,7 @@ class _Usage:
 
 
 class GeminiSource(ReadingSource):
-    """Argon's source: today's Gemini request (``gemini_body`` through
+    """Carbon's source: today's Gemini request (``gemini_body`` through
     ``GeminiTransport``, read by ``GeminiStreamParser``) under the model's
     time bounds. It reports ``truncated`` for ``finishReason: MAX_TOKENS``,
     asks for thought summaries only when the model file says ``true``, and
@@ -1486,7 +1486,7 @@ class MoodboardRead:
     This is the shared core of section 5.6.2: the tasks, the item check, the
     retry, the sort rules and every line are here, and ``source`` makes the
     provider calls. Without ``source``, ``entry`` and ``api_keys`` make
-    Argon's (``GeminiSource``), with ``level``, ``client`` (the httpx client
+    Carbon's (``GeminiSource``), with ``level``, ``client`` (the httpx client
     requests go through; tests pass a mock transport) and ``today`` (the
     price row the spend is counted at).
 
@@ -1877,7 +1877,7 @@ def check_look_name(name: Any) -> str | None:
     digit, and no ``#n``, batch or sort label (in any case), link or ``@``.
     A frame name is the
     one piece of model text that becomes board data and then shows in
-    update templates, so it is checked for every source, Argon's too."""
+    update templates, so it is checked for every source, Carbon's too."""
     if not isinstance(name, str):
         return None
     name = normalize_look_name(name)

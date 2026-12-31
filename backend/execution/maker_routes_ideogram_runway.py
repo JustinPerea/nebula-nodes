@@ -1,6 +1,6 @@
 """Krea's Ideogram and Runway copies on the makers' own APIs, with the person's key.
 
-The direct halves of six generated Krea nodes (scripts/sync-krea-catalog.py
+The direct halves of five generated Krea nodes (scripts/sync-krea-catalog.py
 ``IDEOGRAM_RUNWAY_DIRECT_ROUTES``), registered in
 execution/maker_routes.py ``KREA_TRANSLATIONS``. maker_routes.dual_route picks
 the route (services/node_route.py: the Krea plan when chosen, else the maker
@@ -171,31 +171,11 @@ def fixed_model(expected: str) -> Callable[[str], Callable[..., Any]]:
 # at 2147483647, and no Ideogram page names a different bound.
 IDEOGRAM_SEED_MAX = 2147483647
 # Ideogram's aspect ratios and Ideogram 3's resolutions: services/maker_sizes.py.
-IDEOGRAM_ASPECT_RATIOS = maker_sizes.IDEOGRAM_ASPECT_RATIOS
 # Precise edit: "reference_images ... (max 4 ...) A request with a `mask` can
 # include at most three" (v2 precise-edit/ideogram-4-5).
 PRECISE_EDIT_MAX_REFS = 4
 PRECISE_EDIT_MAX_REFS_WITH_MASK = 3
 PRECISE_EDIT_QUALITIES = ("very_low", "low", "medium", "high")
-
-
-def ideogram_2a_request(body: Mapping[str, Any]) -> dict[str, Any]:
-    """Krea "Ideogram 2.0A Turbo" -> POST /v2/image/generate/ideogram-2a (JSON).
-
-    rendering_speed "turbo"; width/height -> the nearest aspect_ratio
-    (services/maker_sizes.py; 2a takes a shape, not a size, and the field is
-    "not `auto`: it uses `1x1`" when omitted, so it's always sent); seed ->
-    integer; one image. Nothing Krea takes is dropped."""
-    request: dict[str, Any] = {
-        "prompt": _required_prompt(body),
-        "aspect_ratio": size_snap("krea-ideogram-2a", body).value,
-        "rendering_speed": "turbo",
-        "num_images": 1,
-    }
-    seed = whole_seed(body.get("seed"), IDEOGRAM_SEED_MAX)
-    if seed is not None:
-        request["seed"] = seed
-    return request
 
 
 def ideogram_3_request(body: Mapping[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -282,18 +262,6 @@ async def _ideogram_file(field: str, value: str, what: str):
     from handlers.ideogram import _file_part
 
     return await _file_part(field, media_ref(value, what))
-
-
-async def krea_ideogram_2a(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: dict[str, str]) -> dict[str, Any]:
-    from handlers.ideogram import _post_json, _require_key, _save_first_image
-
-    api_key = _require_key(api_keys)
-    body = await krea_request(node, inputs)
-    request = ideogram_2a_request(body)
-    result = await _post_json("/v2/image/generate/ideogram-2a", api_key, request)
-    path = (await _save_first_image(result))["image"]["value"]
-    _record_made_size(size_snap("krea-ideogram-2a", body), path)
-    return krea_outputs("Image", path)
 
 
 async def krea_ideogram_3(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: dict[str, str]) -> dict[str, Any]:
@@ -501,7 +469,6 @@ async def krea_runway_ruby(node: GraphNode, inputs: dict[str, PortValueDict], ap
 TRANSLATIONS: dict[str, tuple[Callable[..., Any], Callable[[str], Callable[..., Any]]]] = {
     "krea-ideogram-precise-edit": (krea_ideogram_precise_edit, fixed_model("ideogram-4-5")),
     "krea-ideogram-3": (krea_ideogram_3, fixed_model("ideogram-v3")),
-    "krea-ideogram-2a": (krea_ideogram_2a, fixed_model("ideogram-2a")),
     "krea-runway-gen4-image": (krea_runway_gen4_image, fixed_model("gen4_image")),
     "krea-runway-gen4-5": (krea_runway_gen4_5, fixed_model("gen4.5")),
     "krea-runway-ruby": (krea_runway_ruby, fixed_model("ruby")),

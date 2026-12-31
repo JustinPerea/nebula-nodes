@@ -335,7 +335,7 @@ async def test_inside_an_iterator_each_item_is_gated_on_its_own():
 
 def _mock_jev(monkeypatch, noul):
     def answer(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"model": "jev-1.14.0", "answers": {"decide": {"type": "noul", "noul": noul}},
+        return httpx.Response(200, json={"model": "jev-1.16.0", "answers": {"decide": {"type": "noul", "noul": noul}},
                                          "usage": {"input_tokens": 40, "output_tokens": 2}})
 
     monkeypatch.setattr(ts, "_make_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(answer)))

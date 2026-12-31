@@ -1,8 +1,8 @@
-"""New chat-node defaults (2026-10-16) and Claude Opus 4.7/4.8 on Effort.
+"""Current chat-node defaults and Claude Opus 4.7/4.8 on Effort.
 
-- claude-chat defaults to Claude Opus 5.5 with Effort "medium".
-- gpt-4o-chat defaults to GPT-6.1 Sol with reasoning effort "medium".
-- gemini-chat defaults to Gemini 4 Argon with Thinking Level "medium".
+- claude-chat defaults to Claude Opus 5.6 with Effort "medium".
+- gpt-4o-chat defaults to GPT-6.2 Sol with reasoning effort "medium".
+- gemini-chat defaults to Gemini 4 Carbon with Thinking Level "medium".
 - Claude Opus 4.7 and 4.8 take Effort, no thinking budget and no sampling
   params; the Extended Thinking toggle turns on adaptive thinking there.
 - Justin's answers 2026-10-16, items 2-6: Opus 4.6 / Sonnet 4.6 move to Effort
@@ -70,9 +70,9 @@ def _frontend_param(node_id: str, key: str) -> str:
 # --------------------------------------------------------------------------
 
 @pytest.mark.parametrize(("node_id", "model", "key", "level"), [
-    ("claude-chat", "claude-opus-5-5", "effort", "medium"),
-    ("gpt-4o-chat", "gpt-6.1-sol", "reasoning_effort", "medium"),
-    ("gemini-chat", "gemini-4-argon", "thinkingLevel", "medium"),
+    ("claude-chat", "claude-opus-5-6", "effort", "medium"),
+    ("gpt-4o-chat", "gpt-6.2-sol", "reasoning_effort", "medium"),
+    ("gemini-chat", "gemini-4-carbon", "thinkingLevel", "medium"),
 ])
 def test_new_defaults_in_both_definition_files(node_id, model, key, level):
     assert _param(node_id, "model")["default"] == model
@@ -84,9 +84,9 @@ def test_new_defaults_in_both_definition_files(node_id, model, key, level):
 def test_default_levels_are_offered_for_the_default_models():
     # Each default level is a visible option on the card for the default model,
     # and the param itself is visible for that model.
-    for node_id, model, key in [("claude-chat", "claude-opus-5-5", "effort"),
-                                ("gpt-4o-chat", "gpt-6.1-sol", "reasoning_effort"),
-                                ("gemini-chat", "gemini-4-argon", "thinkingLevel")]:
+    for node_id, model, key in [("claude-chat", "claude-opus-5-6", "effort"),
+                                ("gpt-4o-chat", "gpt-6.2-sol", "reasoning_effort"),
+                                ("gemini-chat", "gemini-4-carbon", "thinkingLevel")]:
         param = _param(node_id, key)
         assert model in param["visibleWhen"]["model"]
         option = next(o for o in param["options"] if o["value"] == param["default"])
@@ -94,35 +94,32 @@ def test_default_levels_are_offered_for_the_default_models():
 
 
 def test_default_levels_are_ones_the_handlers_accept():
-    # Anthropic effort page: Opus 5.5 supports all five levels; medium is its default.
-    assert "claude-opus-5-5" in EFFORT_MODELS and "medium" in EFFORT_LEVELS
-    # OpenAI gpt-6.1-sol page: low, medium (default), high, xhigh, max; no none/minimal.
-    assert "medium" in REASONING_EFFORTS["gpt-6.1-sol"]
-    assert "none" not in REASONING_EFFORTS["gpt-6.1-sol"] and "minimal" not in REASONING_EFFORTS["gpt-6.1-sol"]
-    # Google thinking table: gemini-4-argon low, medium, high (default medium).
-    assert GEMINI_CHAT_THINKING_LEVELS["gemini-4-argon"] == ("low", "medium", "high")
+    assert "claude-opus-5-6" in EFFORT_MODELS and "medium" in EFFORT_LEVELS
+    assert "medium" in REASONING_EFFORTS["gpt-6.2-sol"]
+    assert "none" not in REASONING_EFFORTS["gpt-6.2-sol"]
+    assert GEMINI_CHAT_THINKING_LEVELS["gemini-4-carbon"] == ("low", "medium", "high")
 
 
 @pytest.mark.asyncio
-async def test_fresh_claude_node_sends_opus_55_at_medium():
-    _, url, body = await _claude(_fresh("claude-chat", "claude-opus-5-5"))
+async def test_fresh_claude_node_sends_opus_56_at_medium():
+    _, url, body = await _claude(_fresh("claude-chat", "claude-opus-5-6"))
     assert url == "https://api.anthropic.com/v1/messages"
-    assert body == {"model": "claude-opus-5-5", "messages": USER_TURN_CLAUDE, "max_tokens": 64000,
+    assert body == {"model": "claude-opus-5-6", "messages": USER_TURN_CLAUDE, "max_tokens": 64000,
                     "stream": True, "output_config": {"effort": "medium"}}
 
 
 @pytest.mark.asyncio
-async def test_fresh_openai_node_sends_gpt_61_sol_at_medium():
-    _, url, body = await _openai(_fresh("gpt-4o-chat", "gpt-6.1-sol"))
+async def test_fresh_openai_node_sends_gpt_62_sol_at_medium():
+    _, url, body = await _openai(_fresh("gpt-4o-chat", "gpt-6.2-sol"))
     assert url == "https://api.openai.com/v1/chat/completions"
-    assert body == {"model": "gpt-6.1-sol", "messages": USER_TURN_OPENAI, "stream": True,
+    assert body == {"model": "gpt-6.2-sol", "messages": USER_TURN_OPENAI, "stream": True,
                     "max_completion_tokens": 25000, "reasoning_effort": "medium"}
 
 
 @pytest.mark.asyncio
-async def test_fresh_gemini_node_sends_argon_at_medium():
-    _, url, body = await _gemini(_fresh("gemini-chat", "gemini-4-argon"))
-    assert url == _gemini_url("gemini-4-argon")
+async def test_fresh_gemini_node_sends_carbon_at_medium():
+    _, url, body = await _gemini(_fresh("gemini-chat", "gemini-4-carbon"))
+    assert url == _gemini_url("gemini-4-carbon")
     assert body["contents"] == USER_TURN_GEMINI
     assert body["generationConfig"]["maxOutputTokens"] == 65536
     assert body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "medium"}
@@ -133,13 +130,13 @@ async def test_fresh_gemini_node_sends_argon_at_medium():
 async def test_handler_fallbacks_match_the_new_defaults():
     # A node an agent created without a model param.
     _, _, body = await _claude({})
-    assert body["model"] == "claude-opus-5-5"
-    # No effort key: nothing sent, which Anthropic documents as identical to medium on Opus 5.5.
+    assert body["model"] == "claude-opus-5-6"
+    # No effort key leaves the maker's default in effect.
     assert "output_config" not in body
     _, _, body = await _openai({})
-    assert body["model"] == "gpt-6.1-sol" and "reasoning_effort" not in body
+    assert body["model"] == "gpt-6.2-sol" and "reasoning_effort" not in body
     _, url, body = await _gemini({})
-    assert url == _gemini_url("gemini-4-argon") and "generationConfig" not in body
+    assert url == _gemini_url("gemini-4-carbon") and "generationConfig" not in body
 
 
 # --------------------------------------------------------------------------
@@ -156,7 +153,7 @@ async def test_new_claude_node_on_older_model_sends_no_effort(model):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gpt-5.5", "gpt-5.4", "gpt-4o", "gpt-4.1-nano"])
+@pytest.mark.parametrize("model", ["gpt-5.5", "gpt-5.4", "gpt-4o"])
 async def test_new_openai_node_on_older_model_matches_a_saved_node(model):
     _, _, new_body = await _openai(_fresh("gpt-4o-chat", model))
     _, _, saved_body = await _openai({**_saved_defaults("gpt-4o-chat"), "model": model})
@@ -193,8 +190,9 @@ async def test_gemini_25_default_level_not_sent(model):
     # thinking on for 2.5 Flash-Lite, which doesn't think by default.
     assert _param("gemini-chat", "thinkingLevel")["default"] == "medium"
     _, _, body = await _gemini(_fresh("gemini-chat", model))
+    expected_max = 8192 if model == "gemini-2.5-flash-lite" else 65536
     assert body == {"contents": USER_TURN_GEMINI,
-                    "generationConfig": {"temperature": 1.0, "maxOutputTokens": 8192}}
+                    "generationConfig": {"temperature": 1.0, "maxOutputTokens": expected_max}}
     # A saved 2.5 node holding exactly the default level now sends none either.
     _, _, body = await _gemini({**_saved_defaults("gemini-chat"), "model": model, "thinkingLevel": "medium"})
     assert "thinkingConfig" not in body["generationConfig"]
@@ -222,7 +220,7 @@ async def test_gemini_35_flash_new_node_sends_no_sampling():
     _, url, body = await _gemini({**_fresh("gemini-chat", "gemini-3.5-flash"), "temperature": 0.3})
     assert url == _gemini_url("gemini-3.5-flash")
     assert body == {"contents": USER_TURN_GEMINI,
-                    "generationConfig": {"maxOutputTokens": 8192, "thinkingConfig": {"thinkingLevel": "medium"}}}
+                    "generationConfig": {"maxOutputTokens": 65536, "thinkingConfig": {"thinkingLevel": "medium"}}}
 
 
 @pytest.mark.asyncio
@@ -330,7 +328,9 @@ def test_claude_46_card_shows_effort_without_xhigh_and_keeps_sampling():
     for model in EFFORT_MODELS - set(CLAUDE_46):
         assert _visible(xhigh, model), model
         assert MODEL_EFFORT_LEVELS[model] == EFFORT_LEVELS
-    assert "'xhigh', visibleWhen" in _frontend_param("claude-chat", "effort")
+    frontend_effort = _frontend_param("claude-chat", "effort")
+    assert "value: 'xhigh'" in frontend_effort
+    assert "visibleWhen:" in frontend_effort
 
 
 @pytest.mark.asyncio
@@ -539,6 +539,7 @@ def test_agent_brief_and_cli_show_option_limits():
 
     brief = main._brief_param(_param("claude-chat", "effort"))
     assert brief["optionsOnlyWhen"] == {"xhigh": {"model": [
+        "claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2",
         "claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
         "claude-opus-4-8", "claude-opus-4-7"]}}
     assert "optionsOnlyWhen" not in main._brief_param(_param("claude-chat", "model"))

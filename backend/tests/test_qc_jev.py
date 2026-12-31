@@ -103,7 +103,7 @@ def _install(monkeypatch, answers: dict | None = None, *, pass_on_no: tuple[str,
                 body[qid] = {"type": "noul", "noul": 0.04}
             else:
                 body[qid] = _passing(question)
-        return httpx.Response(200, json={"model": "jev-1.14.0", "answers": body,
+        return httpx.Response(200, json={"model": "jev-1.16.0", "answers": body,
                                          "usage": {"input_tokens": 4321, "output_tokens": 9}},
                               headers={ts.REQUEST_ID_HEADER: "req-qc-1"})
 
@@ -126,7 +126,7 @@ def _assert_request_shape(request: httpx.Request, *, images: int) -> dict:
     body = _json_body(request)
     assert request.headers[ts.IMAGES_HEADER] == "true"
     assert ts.LONG_CONTEXT_HEADER.lower() not in request.headers
-    assert body["model"] == "jev-1.14.0"
+    assert body["model"] == "jev-1.16.0"
     assert len(body["assets"]) == images
     # Each frame is in the state exactly once, and questions only name it.
     state_values = list(body["state"].values())
@@ -157,7 +157,7 @@ def test_the_frame_budget_fits_eight_frames_and_a_reference_inside_one_question(
 def test_setup_needs_the_key_and_reads_model_and_confidence():
     with pytest.raises(MissingCredentialError):
         qc_jev.setup({}, {})
-    assert qc_jev.setup({}, KEYS) == qc_jev.Setup("ts-test-key", "jev-1.14.0", 0.5)
+    assert qc_jev.setup({}, KEYS) == qc_jev.Setup("ts-test-key", "jev-1.16.0", 0.5)
     assert qc_jev.setup({"model": "jev-1.13.0", "min_confidence": "0.7"}, KEYS).min_confidence == 0.7
     for bad in ("2", "nan", "x"):
         with pytest.raises(ValueError):
@@ -165,8 +165,8 @@ def test_setup_needs_the_key_and_reads_model_and_confidence():
 
 
 def _run(results: dict[str, tuple[qc_jev.Check, dict]], min_confidence: float = 0.5) -> qc_jev.JevRun:
-    result = ts.parse_response({"model": "jev-1.14.0", "answers": {key: answer for key, (_, answer) in results.items()}},
-                               requested_model="jev-1.14.0")
+    result = ts.parse_response({"model": "jev-1.16.0", "answers": {key: answer for key, (_, answer) in results.items()}},
+                               requested_model="jev-1.16.0")
     frames = qc_jev.Frames(names=("frame_1",), prepared=(), sampled=1, sent=(1,), estimated_tokens=0)
     return qc_jev.JevRun(results={key: qc_jev._read(check, result, min_confidence) for key, (check, _) in results.items()},
                          result=result, frames=frames, min_confidence=min_confidence)
@@ -238,11 +238,11 @@ async def test_loop_safety_asks_three_yes_nos_about_two_frames(short_clip, monke
     assert report["mode"] == "jev" and report["loop_safe"] is True and report["discontinuity_type"] == "none"
     assert report["seam_score"] == pytest.approx(0.95)
     jev = report["jev"]
-    assert jev["verdict"] == "true" and jev["model"] == "jev-1.14.0" and jev["input_tokens"] == 4321
+    assert jev["verdict"] == "true" and jev["model"] == "jev-1.16.0" and jev["input_tokens"] == 4321
     assert jev["request_id"] == "req-qc-1" and jev["images"] == "experimental"
     assert jev["checks"]["camera"]["probabilities"] == {"yes": 0.95, "no": 0.05}
     assert jev["checks"]["camera"]["confidence"] == pytest.approx(0.9)
-    assert report["vision_provider"] == "typesafe" and report["vision_model"] == "jev-1.14.0"
+    assert report["vision_provider"] == "typesafe" and report["vision_model"] == "jev-1.16.0"
     # The heuristic baseline is still there.
     assert set(report["frame_analysis"]) >= {"pixel_similarity", "ssim"}
 

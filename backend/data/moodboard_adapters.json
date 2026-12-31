@@ -36,64 +36,6 @@
       ],
       "checked": "2026-10-20"
     },
-    "gpt-image-1-5": {
-      "channel": "text-only",
-      "textSlot": {
-        "port": "prompt"
-      },
-      "text": "brief",
-      "reason": "Text to image: no image input on this node (GPT Image 1.5 Edit is the node that takes images).",
-      "sources": [
-        {
-          "code": "backend/data/node_definitions.json",
-          "quote": "gpt-image-1-5 inputPorts: prompt, moodboard"
-        }
-      ],
-      "checked": "2026-10-20"
-    },
-    "gpt-image-1-5-edit": {
-      "channel": "refs",
-      "default": "text",
-      "slots": [
-        {
-          "port": "images",
-          "max": 16
-        }
-      ],
-      "needsWired": [
-        "images"
-      ],
-      "textSlot": {
-        "port": "prompt"
-      },
-      "text": "brief",
-      "weight": {
-        "mode": "select",
-        "normalize": "rank"
-      },
-      "order": "weight",
-      "syntax": "Image {n}",
-      "sources": [
-        {
-          "url": "https://developers.openai.com/api/reference/resources/images",
-          "quote": "For GPT image models, you can provide up to 16 images.",
-          "checked": "2026-10-14"
-        },
-        {
-          "code": "backend/execution/maker_routes_openai.py:259",
-          "quote": "OpenAI image edits take up to {MAX_REFERENCE_IMAGES} images (16)"
-        },
-        {
-          "code": "backend/handlers/fal_universal.py:197",
-          "quote": "Multi-image port (gpt-image-1-5-edit, seedance-2-r2v) -> image_urls list"
-        }
-      ],
-      "checked": "2026-10-20",
-      "unconfirmed": [
-        "syntax: how this model reads image numbers in the prompt (PR14's legend writer settles it)",
-        "slots.images.max on the fal route: fal's limit isn't in its schema or the code (16 is OpenAI's)"
-      ]
-    },
     "gpt-image-1-edit": {
       "channel": "text-only",
       "textSlot": {
@@ -533,7 +475,6 @@
       "grok-imagine-image-edit": "PR16",
       "grok-imagine-video": "PR17",
       "higgsfield": "PR17",
-      "hunyuan-video": "PR17",
       "ideogram-character": "PR15",
       "ideogram-edit": "PR15",
       "ideogram-edit-prompt": "PR16",
@@ -567,7 +508,6 @@
       "krea-image-google-nano-banana-2-1": "PR16",
       "krea-image-google-nano-banana-flash-lite": "PR16",
       "krea-image-google-nano-banana-pro": "PR16",
-      "krea-image-ideogram-ideogram-2-turbo": "PR16",
       "krea-image-ideogram-ideogram-3": "PR15",
       "krea-image-ideogram-ideogram-4-5": "PR16",
       "krea-image-ideogram-ideogram-4-5-precise": "PR16",
@@ -576,7 +516,6 @@
       "krea-image-krea-krea-2-medium-turbo": "PR15",
       "krea-image-luma-uni-1": "PR15",
       "krea-image-meta-muse-image": "PR15",
-      "krea-image-openai-gpt-image": "PR16",
       "krea-image-openai-gpt-image-2": "PR16",
       "krea-image-openai-gpt-image-2-5-flare": "PR16",
       "krea-image-openai-gpt-image-2-5-sunburst": "PR16",
@@ -586,7 +525,6 @@
       "krea-image-xai-grok-imagine-2": "PR15",
       "krea-image-xai-grok-imagine-2-edit": "PR16",
       "krea-image-z-image-z-image": "PR15",
-      "krea-video-alibaba-wan-2-1": "PR17",
       "krea-video-alibaba-wan-2-2": "PR17",
       "krea-video-alibaba-wan-2-5": "PR17",
       "krea-video-alibaba-wan-3-0": "PR17",
@@ -598,12 +536,9 @@
       "krea-video-bytedance-seedance-2-mini": "PR17",
       "krea-video-google-gemini-omni-flash": "PR17",
       "krea-video-google-gemini-omni-flash-1-1": "PR17",
-      "krea-video-google-veo-2": "PR17",
-      "krea-video-google-veo-3": "PR17",
       "krea-video-google-veo-3-1": "PR17",
       "krea-video-google-veo-3-1-fast": "PR17",
       "krea-video-google-veo-3-1-lite": "PR17",
-      "krea-video-google-veo-3-fast": "PR17",
       "krea-video-kling-kling-2-5": "PR17",
       "krea-video-kling-kling-2-6": "PR17",
       "krea-video-kling-kling-3-0": "PR17",
@@ -611,7 +546,6 @@
       "krea-video-lightricks-ltx-video-2-3-22b": "PR17",
       "krea-video-lightricks-ltx-video-2-5-fast": "PR17",
       "krea-video-lightricks-ltx-video-2-5-pro": "PR17",
-      "krea-video-luma-ray-2": "PR17",
       "krea-video-minimax-h3-max": "PR17",
       "krea-video-minimax-h3-max-camera-controls": "PR17",
       "krea-video-minimax-h3-max-turbo": "PR17",
@@ -628,10 +562,6 @@
       "ltx-2-3": "PR17",
       "ltx-2-3-fast-t2v": "PR17",
       "ltx-audio-to-video": "PR17",
-      "ltx-video-2": "PR17",
-      "luma-ray2-flash-modify": "PR17",
-      "luma-ray2-i2v": "PR17",
-      "luma-ray2-t2v": "PR17",
       "lyria-3": "PR18",
       "meshy-image-to-image": "PR16",
       "meshy-text-to-image": "PR16",
@@ -639,7 +569,6 @@
       "minimax-s2v": "PR17",
       "minimax-t2v": "PR17",
       "mmaudio-v2": "PR18",
-      "pika-i2v": "PR17",
       "pixverse-v4-5": "PR17",
       "quiver-arrow-generate": "PR16",
       "recraft-v4-raster": "PR15",

@@ -574,13 +574,13 @@ describe('graphStore', () => {
     expect(nodes[0].data.state).toBe('idle');
   });
 
-  it('sends World Labs blank seed default to the backend without adding a local ghost on success', async () => {
+  it('sends a blank number default to the backend without adding a local ghost on success', async () => {
     fetchMock
       .mockResolvedValueOnce(mockResponse({ empty: true, nodes: [], edges: [] }))
-      .mockResolvedValueOnce(mockResponse({ id: 'n1', definitionId: 'worldlabs-environment' }));
+      .mockResolvedValueOnce(mockResponse({ id: 'n1', definitionId: 'video-duration-check' }));
 
     const nodeId = await useGraphStore.getState().addNode(
-      'worldlabs-environment',
+      'video-duration-check',
       { x: 120, y: 80 },
     );
 
@@ -591,14 +591,14 @@ describe('graphStore', () => {
       definitionId: string;
       params: Record<string, unknown>;
     };
-    expect(payload.definitionId).toBe('worldlabs-environment');
-    expect(payload.params.seed).toBe('');
+    expect(payload.definitionId).toBe('video-duration-check');
+    expect(payload.params.requested_duration).toBe('');
     // A successful backend create is hydrated by graphSync; addNode must not
     // independently append the fallback UUID that caused the visible ghost.
     expect(useGraphStore.getState().nodes).toHaveLength(0);
   });
 
-  it('surfaces a World Labs 400 rejection without adding a local ghost', async () => {
+  it('surfaces a backend 400 rejection without adding a local ghost', async () => {
     fetchMock
       .mockResolvedValueOnce(mockResponse({ empty: true, nodes: [], edges: [] }))
       .mockResolvedValueOnce(mockResponse({
@@ -606,7 +606,7 @@ describe('graphStore', () => {
       }, false, 400));
 
     const nodeId = await useGraphStore.getState().addNode(
-      'worldlabs-environment',
+      'gpt-image-1-generate',
       { x: 120, y: 80 },
     );
 
@@ -623,14 +623,14 @@ describe('graphStore', () => {
       .mockResolvedValueOnce(mockResponse({ empty: true, nodes: [], edges: [] }))
       .mockResolvedValueOnce(mockResponse({ detail: 'Paid-start safety journal unavailable' }, false, 503));
 
-    const nodeId = await useGraphStore.getState().addNode('worldlabs-environment', { x: 20, y: 40 });
+    const nodeId = await useGraphStore.getState().addNode('gpt-image-1-generate', { x: 20, y: 40 });
 
     expect(nodeId).toBeNull();
     expect(useGraphStore.getState().nodes).toHaveLength(0);
     // error-copy (design): a 5xx says Nebula didn't respond, whatever its
     // body said; the backend's text stays in the console.
     expect(alertMock).toHaveBeenCalledWith(
-      "Nebula couldn’t add “World Labs Environment” because the server didn’t respond. Try again.",
+      "Nebula couldn’t add “GPT Image 1” because the server didn’t respond. Try again.",
     );
   });
 
@@ -706,8 +706,8 @@ describe('graphStore', () => {
       type: 'model-node',
       position: { x: 10, y: 20 },
       data: {
-        label: 'World Environment',
-        definitionId: 'worldlabs-environment',
+        label: 'GPT Image 1',
+        definitionId: 'gpt-image-1-generate',
         params: { seed: null },
         state: 'idle',
         outputs: {},
@@ -722,13 +722,13 @@ describe('graphStore', () => {
         edges: [],
       }));
 
-    const nodeId = await useGraphStore.getState().addNode('worldlabs-environment', { x: 10, y: 20 });
+    const nodeId = await useGraphStore.getState().addNode('gpt-image-1-generate', { x: 10, y: 20 });
 
     expect(nodeId).toBe('n1');
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(useGraphStore.getState().nodes).toHaveLength(1);
     expect(useGraphStore.getState().nodes[0].id).toBe('n1');
-    expect(useGraphStore.getState().nodes[0].data.definitionId).toBe('worldlabs-environment');
+    expect(useGraphStore.getState().nodes[0].data.definitionId).toBe('gpt-image-1-generate');
     expect(alertMock).not.toHaveBeenCalled();
   });
 
@@ -738,8 +738,8 @@ describe('graphStore', () => {
       .mockRejectedValueOnce(new TypeError('Response connection lost'))
       .mockRejectedValueOnce(new TypeError('Reconciliation unavailable'));
 
-    const firstNodeId = await useGraphStore.getState().addNode('worldlabs-environment', { x: 10, y: 20 });
-    const secondNodeId = await useGraphStore.getState().addNode('worldlabs-environment', { x: 30, y: 40 });
+    const firstNodeId = await useGraphStore.getState().addNode('gpt-image-1-generate', { x: 10, y: 20 });
+    const secondNodeId = await useGraphStore.getState().addNode('gpt-image-1-generate', { x: 30, y: 40 });
 
     expect(firstNodeId).toBeNull();
     expect(secondNodeId).toBeNull();
@@ -761,8 +761,8 @@ describe('graphStore', () => {
         type: 'model-node',
         position: { x: 10, y: 20 },
         data: {
-          label: 'World Environment',
-          definitionId: 'worldlabs-environment',
+          label: 'GPT Image 1',
+          definitionId: 'gpt-image-1-generate',
           params: { seed: null },
           state: 'idle',
           outputs: {},

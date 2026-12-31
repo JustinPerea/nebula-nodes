@@ -1,6 +1,6 @@
 ---
 name: quiver
-description: QuiverAI (Arrow) SVG API — text-to-SVG generation (icons, logos, flat illustrations) and raster-to-SVG vectorization, with reference-image guidance (up to 16), multi-output, sampling controls, and live SSE streaming of draft SVGs. Activate when the user configures a `quiver-arrow-generate` or `quiver-arrow-vectorize` node, or asks about QuiverAI / Arrow / "vectorize" / "text to SVG" / "generate an SVG logo" in Nebula. Sourced 2026-06-04 from the official QuiverAI API docs (docs.quiver.ai) and the Nebula audit guide docs/api-guides/quiver.md, cross-checked against backend/data/node_definitions.json, backend/handlers/quiver.py, and backend/services/quiver_client.py.
+description: QuiverAI (Arrow) SVG API — text-to-SVG generation (icons, logos, flat illustrations) and raster-to-SVG vectorization, with reference-image guidance (up to 14), multi-output, sampling controls, and live SSE streaming of draft SVGs. Activate when the user configures a `quiver-arrow-generate` or `quiver-arrow-vectorize` node, or asks about QuiverAI / Arrow / "vectorize" / "text to SVG" / "generate an SVG logo" in Nebula. Sourced 2026-06-04 from the official QuiverAI API docs (docs.quiver.ai) and the Nebula audit guide docs/api-guides/quiver.md, cross-checked against backend/data/node_definitions.json, backend/handlers/quiver.py, and backend/services/quiver_client.py; models, limits and prices re-read 2026-12-31.
 ---
 
 # QuiverAI (Arrow) Skill
@@ -11,8 +11,8 @@ QuiverAI's **Arrow** models turn a text prompt — or any raster image — into 
 
 - User wants a brand-new **icon, logo, mark, or flat illustration as SVG** from a text description → `quiver-arrow-generate`.
 - User wants to **convert an existing raster image (PNG/JPG logo, screenshot, flat art) into editable SVG** → `quiver-arrow-vectorize`.
-- User wants **style-guided / on-brand variations** steered by reference images (up to 16) and/or free-form instructions, possibly several candidates at once.
-- User configures any `quiver-arrow-*` node, or asks which Arrow model to pick, the per-model reference cap, credit costs, or why an SVG render is streaming in live.
+- User wants **style-guided / on-brand variations** steered by reference images (up to 14) and/or free-form instructions, possibly several candidates at once.
+- User configures any `quiver-arrow-*` node, or asks which Arrow model to pick, the reference limit, prices, or why an SVG render is streaming in live.
 - User mentions "vectorize", "trace this to SVG", "make this scalable", or "resolution-independent vector".
 
 Do **not** reach here for raster image generation (use `gpt-image-2`, `gemini`, `runway`, `fal`, `meshy`) — Arrow only emits SVG.
@@ -36,7 +36,8 @@ Do **not** reach here for raster image generation (use `gpt-image-2`, `gemini`, 
    - absolute local filesystem path under the output root → read, sent as base64.
    Anything else that can't be resolved raises **"Cannot resolve …"** and the node fails. For **references**, base64/data-URI items are wrapped as `{"base64": "<raw b64, no data: prefix>"}`; only an `http(s)` URL may be sent as a bare string (Quiver's schema requires this).
 6. **Key gotchas.**
-   - **Per-model reference cap is enforced by QuiverAI, not the node UI.** The `references` port allows up to **16** connections (the `arrow-1.1-max` ceiling), but `arrow-1` and `arrow-1.1` accept only **4** references at runtime — attaching more returns a server-side **400**. Match references to the chosen model.
+   - **At most 14 reference images.** That is the limit for both Arrow 2.5 models. The `references` port still takes **16** connections, so a canvas saved for Arrow 1.1 Max opens; the handler stops a run with more than 14 before it reaches QuiverAI and says how many are connected.
+   - **Arrow 2.5 Telos takes no sampling settings.** The card hides `temperature`, `top_p` and `presence_penalty` for it and the handler leaves them out of the request.
    - **Output is true SVG markup**, not a raster preview. The final file is written to `OUTPUT_ROOT/<run>/<uuid>.svg` and rewritten to a `/api/outputs/<rel>.svg` URL on the `svg` output port.
    - **Vectorize input is single** (one `image`); **generate references are multiple**. Don't try to fan multiple images into vectorize.
    - **Photos vectorize badly.** Vectorize is built for clean logos / flat art; busy photographic input produces noisy, heavy paths.
@@ -46,42 +47,41 @@ Do **not** reach here for raster image generation (use `gpt-image-2`, `gemini`, 
 
 | Nebula node (id → display name) | Endpoint | Required input | Key params | Use it for |
 |---|---|---|---|---|
-| `quiver-arrow-generate` → **Quiver Arrow Generate** | `POST /v1/svgs/generations` (stream) | `prompt` (Text) | `model`, `n` (1–16), `instructions`, `temperature`, `top_p`, `presence_penalty`, `max_output_tokens`; optional `references` input (Image, up to 16) | Net-new icon / logo / mark / flat illustration as SVG from a written description, optionally steered by reference images. |
+| `quiver-arrow-generate` → **Quiver Arrow Generate** | `POST /v1/svgs/generations` (stream) | `prompt` (Text) | `model`, `n` (1–16), `instructions`, `temperature`, `top_p`, `presence_penalty`, `max_output_tokens`; optional `references` input (Image, up to 14) | Net-new icon / logo / mark / flat illustration as SVG from a written description, optionally steered by reference images. |
 | `quiver-arrow-vectorize` → **Quiver Arrow Vectorize** | `POST /v1/svgs/vectorizations` (stream) | `image` (Image, single) | `model`, `auto_crop`, `target_size` (128–4096 px), `temperature`, `top_p`, `presence_penalty`, `max_output_tokens` | Converting an existing raster (logo, screenshot, flat art) into a clean, editable SVG trace. |
 
 Both nodes are in the **Image Generation** palette category (`category: image-gen`); search "Quiver" or "Arrow". Both emit a single **`svg`** output port (data type `SVG`).
 
 ### Models (shared by both nodes)
 
-The `model` enum is identical on both nodes; only the credit cost differs by operation. Defaults to **`arrow-1.1`**.
+The `model` enum and the token prices are the same on both nodes. Defaults to **`arrow-2.5`**.
 
-| Model value | Label / tier | Generate cost | Vectorize cost | Max references |
+| Model value | Label | Input, per 1M tokens | Output, per 1M tokens | Max references |
 |---|---|---|---|---|
-| `arrow-1.1` | Arrow 1.1 (default) | 20 credits | 15 credits | **4** |
-| `arrow-1.1-max` | Arrow 1.1 max (higher quality) | 25 credits | 20 credits | **16** |
-| `arrow-1` | Arrow 1 (legacy) | 30 credits | 30 credits | **4** |
+| `arrow-2.5` | Arrow 2.5 (default) | $4.00 | $20.00 | **14** |
+| `arrow-2.5-telos` | Arrow 2.5 Telos | $6.00 | $30.00 | **14** |
 
 Selection guidance:
-- **Default to `arrow-1.1`** — cheapest, good quality, fine for ≤4 references.
-- Switch to **`arrow-1.1-max`** when you need **more than 4 reference images** (it's the only model that allows up to 16) or want the higher-quality variant.
-- **`arrow-1`** is legacy and the most expensive — only use it if a result specifically requires the older model's behavior.
-- Credit cost is shown in the model dropdown label so the price is visible before picking.
+- **Default to `arrow-2.5`**, the cheaper of the two.
+- **`arrow-2.5-telos`** costs half as much again per token and takes no sampling settings.
+- Prices are per token (https://docs.quiver.ai, read 2026-12-31), so a run's cost depends on how much SVG it writes. QuiverAI's example: 10,000 input and 2,000 output tokens cost $0.08 on Arrow 2.5 and $0.12 on Telos.
+- Arrow 1, 1.1 and 1.1 Max are gone. Saved nodes run `arrow-2.5` and say so when the project opens. A saved Arrow 2 or Arrow 2 Telos (QuiverAI retires both on January 7, 2027) moves to the matching 2.5 model.
 
 ## Param reference
 
-Both nodes share four sampling params with identical ranges. All params are optional (the handler omits any left blank, so QuiverAI's own defaults apply for blanks; the listed defaults are the node-def defaults shown in the UI).
+Both nodes share `temperature`, `top_p`, `presence_penalty` and `max_output_tokens`, with identical ranges. All params are optional (the handler omits any left blank, so QuiverAI's own defaults apply for blanks; the listed defaults are the node-def defaults shown in the UI).
 
 ### `quiver-arrow-generate`
 
 | Param | Type | Range / options | Default | Notes |
 |---|---|---|---|---|
-| `model` | enum | `arrow-1.1` · `arrow-1.1-max` · `arrow-1` | `arrow-1.1` | See model table. Governs the reference cap. |
+| `model` | enum | `arrow-2.5` · `arrow-2.5-telos` | `arrow-2.5` | See model table. |
 | `n` | integer | 1–16 | 1 | Number of SVG candidates to generate in one run. |
 | `instructions` | textarea | free text | — | Style/formatting guidance applied **separately** from `prompt` (e.g. "thin uniform stroke, no fill, transparent background"). Sent only when non-empty. |
-| `temperature` | float | 0–2 (step 0.1) | 1 | Higher = more variation. |
+| `temperature` | float | 0–2 (step 0.1) | 1 | Higher = more variation. Arrow 2.5 only, like the next two. |
 | `top_p` | float | 0–1 (step 0.05) | 1 | Nucleus sampling. |
 | `presence_penalty` | float | -2–2 (step 0.1) | 0 | |
-| `max_output_tokens` | integer | 1–131072 | 16384 | SVG markup budget; raise for very detailed art. |
+| `max_output_tokens` | integer | 1–65536 | 16384 | SVG markup budget; raise for very detailed art. |
 
 **Input ports:** `prompt` (Text, **required**); `references` (Image, optional, **multiple**, `maxConnections: 16`).
 
@@ -89,13 +89,13 @@ Both nodes share four sampling params with identical ranges. All params are opti
 
 | Param | Type | Range / options | Default | Notes |
 |---|---|---|---|---|
-| `model` | enum | `arrow-1.1` · `arrow-1.1-max` · `arrow-1` | `arrow-1.1` | Vectorize credit costs differ (15 / 20 / 30). |
+| `model` | enum | `arrow-2.5` · `arrow-2.5-telos` | `arrow-2.5` | Same token prices as generate. |
 | `auto_crop` | boolean | true / false | false | Trim to the main subject before tracing. |
 | `target_size` | integer | 128–4096 (px) | 1024 | Working resolution the raster is normalized to before tracing. |
 | `temperature` | float | 0–2 (step 0.1) | 1 | |
 | `top_p` | float | 0–1 (step 0.05) | 1 | |
 | `presence_penalty` | float | -2–2 (step 0.1) | 0 | |
-| `max_output_tokens` | integer | 1–131072 | 16384 | |
+| `max_output_tokens` | integer | 1–65536 | 16384 | |
 
 **Input ports:** `image` (Image, **required**, single).
 
@@ -115,7 +115,7 @@ Arrow responds to `prompt` (what to draw) and `instructions` (how to render it) 
 1. Drop `quiver-arrow-generate`.
 2. Feed `prompt` a subject: *"a minimalist mountain-range logo, single continuous line."* (type into the port or wire a Text node).
 3. In `instructions`: *"uniform 2px stroke, no fill, transparent background."*
-4. Leave `model = arrow-1.1`, `n = 1`. Run. Watch the SVG draw in progressively; the finished vector lands on the `svg` output.
+4. Leave `model = arrow-2.5`, `n = 1`. Run. Watch the SVG draw in progressively; the finished vector lands on the `svg` output.
 
 **Recipe 2 — Raster logo → clean SVG.**
 1. Drop `quiver-arrow-vectorize`.
@@ -124,7 +124,7 @@ Arrow responds to `prompt` (what to draw) and `instructions` (how to render it) 
 4. Run to get an editable SVG trace. Best on clean logos / flat art; skip busy photos.
 
 **Recipe 3 — On-brand variations from references.**
-1. Drop `quiver-arrow-generate` and set `model = arrow-1.1-max` (the only model that allows >4 refs).
+1. Drop `quiver-arrow-generate`.
 2. Wire 2–4 existing brand marks into the `references` input (it accepts multiple connections).
 3. Set `n = 4` for four candidates in one run, nudge `temperature` to ~1.2 for variety, and describe the new asset in `prompt`.
 4. Pick the SVG you like best from the outputs.
@@ -139,7 +139,7 @@ Arrow responds to `prompt` (what to draw) and `instructions` (how to render it) 
 - **Handlers:** `backend/handlers/quiver.py` — `handle_quiver_arrow_generate` and `handle_quiver_arrow_vectorize`. Both delegate to `backend/services/quiver_client.py` (`QuiverClient.generate_stream` / `vectorize_stream`) and share `_consume_quiver_stream` (emits drafts, returns the final `content` SVG) and `_write_svg_to_output`.
 - **Registration:** `backend/execution/sync_runner.py` maps `registry["quiver-arrow-generate"]` and `registry["quiver-arrow-vectorize"]` to those handlers.
 - **Model dropdown source:** `backend/routes/quiver_proxy.py` exposes `GET /api/quiver/models` (prefix `/api/quiver`), a cached proxy over QuiverAI's `GET /v1/models`, hit by the frontend on node drop to populate the model list. It is **not** a user-facing node.
-- **Input ports:** `quiver-arrow-generate` → `prompt` (Text, required) + `references` (Image, multiple, ≤16); `quiver-arrow-vectorize` → `image` (Image, single, required).
+- **Input ports:** `quiver-arrow-generate` → `prompt` (Text, required) + `references` (Image, multiple, at most 14 per run); `quiver-arrow-vectorize` → `image` (Image, single, required).
 - **Output port:** both → `svg` (data type `SVG`). The handler writes `OUTPUT_ROOT/<run>/<uuid>.svg` and the graph store rewrites the absolute path to `/api/outputs/<rel>.svg`.
 - **Chaining rules:** the `svg` port carries an SVG file URL. It can feed any downstream input that accepts an SVG/image URL. To vectorize a generated SVG, route it through an image/raster step first — `quiver-arrow-vectorize` expects a **raster** `image`, not SVG markup.
 - **How outputs render:** during execution, each `draft` event arrives as a `StreamPartialSvgEvent` over the WebSocket (`streamPartialSvg` in `frontend/src/lib/wsClient.ts`), is stored as `streamingSvg` in `graphStore.ts`, and `ModelNode.tsx` shows it live as a `data:image/svg+xml;utf8,…` `<img>` preview. On completion, the final `svg` output (served via `/api/outputs/...`) takes over as the rendered image, with a "Download SVG" affordance.
@@ -152,7 +152,6 @@ Arrow responds to `prompt` (what to draw) and `instructions` (how to render it) 
 - **`GET /v1/models/{id}` (single-model detail)** — implemented as `QuiverClient.get_model` but **not surfaced anywhere** in the UI. No model-detail browser node.
 - **`GET /v1/models` (list models)** — used **only internally** to populate the model dropdown via the `/api/quiver/models` proxy; not exposed as a user-facing model-list/browser node.
 - **`svg_edit` operation** — present in QuiverAI's `supported_operations` schema enum but **unshipped**: no model advertises it, no `/v1/svgs/edits` endpoint exists, and there is **no Nebula edit node**. Any future `svg_animate` is likewise not live. Do not offer SVG editing/animation.
-- **Per-model reference-cap pre-validation** — the node UI lets you attach up to 16 references regardless of model; the 4-ref cap for `arrow-1`/`arrow-1.1` is enforced server-side (400), not pre-checked in the node.
 
 Coverage: both core SVG-creation endpoints (generate + vectorize) are fully wired in Nebula — including streaming, references, multi-output, and all sampling params — which is the entire user-facing surface of the API (~85% of the total surface; the rest is the read-only model-list/detail calls and the unshipped `svg_edit`).
 
@@ -161,6 +160,7 @@ Coverage: both core SVG-creation endpoints (generate + vectorize) are fully wire
 - https://docs.quiver.ai — landing / overview (capabilities: generate + vectorize SVG)
 - https://docs.quiver.ai/api-reference/introduction.md — base URL, auth, endpoint list, rate limits, error codes
 - https://docs.quiver.ai/api-reference/models/list-models.md — model fields and `supported_operations` enum (svg_generate, svg_edit, svg_vectorize)
+- https://docs.quiver.ai/developers/guides/arrow-2-5-migration — Arrow 2 retirement, token limits, Telos sampling rules
 - https://api.quiver.ai/v1/openapi.json — canonical machine-readable OpenAPI spec
 - Nebula audit guide: `docs/api-guides/quiver.md`
 - Ground truth: `backend/data/node_definitions.json`, `backend/handlers/quiver.py`, `backend/services/quiver_client.py`, `backend/routes/quiver_proxy.py`, `backend/execution/sync_runner.py`, `frontend/src/components/nodes/ModelNode.tsx`

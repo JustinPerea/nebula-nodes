@@ -34,8 +34,15 @@
  * Sonnet 4.6, Opus 4.7 or Opus 4.8 with Extended Thinking on, holding Max
  * Tokens 4,096 (the only default before 2026-10-16), becomes 64,000, the
  * current default. A 4,096 set afterwards is kept.
+ *
+ * Version 2 (v0.2.1, 2026-12-31): a value saved without its model keeps the
+ * default that ran before (`PINNED_DEFAULTS`), and a model that is shut down
+ * becomes its replacement (`RETIRED_MODELS`). The backend moves the second kind
+ * with services/retired_nodes.py `migrate_params` when it loads a canvas; drafts
+ * and run recipes kept in the browser don't pass through that. A backend test
+ * keeps both maps equal to the Python ones.
  */
-export const GRAPH_PARAMS_VERSION = 1;
+export const GRAPH_PARAMS_VERSION = 2;
 
 // Version 1. Frozen (not read from the definition) so a later default change
 // can't change what this upgrade did.
@@ -44,6 +51,53 @@ export const CLAUDE_THINKING_MODELS: ReadonlySet<string> = new Set([
 ]);
 export const OLD_MAX_TOKENS = 4096;
 export const UPGRADED_MAX_TOKENS = 64000;
+
+// Version 2. PINNED_DEFAULTS in backend/services/saved_graph_upgrades.py.
+export const PINNED_DEFAULTS: Readonly<Record<string, readonly [string, string]>> = {
+  'claude-chat': ['model', 'claude-opus-5-5'],
+  'gpt-4o-chat': ['model', 'gpt-6.1-sol'],
+  'nano-banana': ['model', 'gemini-3.1-flash-image'],
+  'recraft-v4-raster': ['model', 'v4'],
+  'wan-2-6-i2v': ['model', '2.6'],
+  'seedance-v1-5': ['model', '1.0'],
+  'elevenlabs-tts': ['model_id', 'eleven_multilingual_v2'],
+  'elevenlabs-sfx': ['model_id', 'eleven_text_to_sound_v2'],
+  'elevenlabs-sts': ['model_id', 'eleven_english_sts_v2'],
+  'elevenlabs-music': ['model_id', 'music_v1'],
+  'qc-loop-safety': ['model', 'jev-1.14.0'],
+  'qc-frame-review': ['model', 'jev-1.14.0'],
+  'qc-composited-look': ['model', 'jev-1.14.0'],
+  'qc-camera-geometry': ['model', 'jev-1.14.0'],
+  'jev-decide': ['model', 'jev-1.14.0'],
+  'jev-pick-best': ['model', 'jev-1.14.0'],
+  'jev-box': ['model', 'jev-1.14.0'],
+};
+
+// Version 2. What backend/services/retired_nodes.py `migrate_params` does to a
+// saved model that is already off.
+export const RETIRED_MODELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'quiver-arrow-generate': { 'arrow-1': 'arrow-2.5', 'arrow-1.1': 'arrow-2.5', 'arrow-1.1-max': 'arrow-2.5' },
+  'quiver-arrow-vectorize': { 'arrow-1': 'arrow-2.5', 'arrow-1.1': 'arrow-2.5', 'arrow-1.1-max': 'arrow-2.5' },
+  'gpt-image-1-generate': {
+    'gpt-image-1': 'gpt-image-2.5-flare', 'gpt-image-1.5': 'gpt-image-2.5-flare',
+    'gpt-image-1-mini': 'gpt-image-2.5-flare',
+  },
+  'gpt-image-1-edit': {
+    'gpt-image-1': 'gpt-image-2.5-sunburst', 'gpt-image-1.5': 'gpt-image-2.5-sunburst',
+    'gpt-image-1-mini': 'gpt-image-2.5-sunburst',
+  },
+  'gpt-4o-chat': { 'gpt-4.1-nano': 'gpt-6-luna' },
+  'gemini-chat': {
+    'gemini-4-argon': 'gemini-4-carbon', 'gemini-2.5-pro': 'gemini-3.8-flash',
+    'gemini-2.5-flash': 'gemini-3.5-flash-lite', 'gemini-3.5-flash': 'gemini-3.6-flash',
+  },
+  'gemini-embeddings': { 'gemini-embedding-2-preview': 'gemini-embedding-2' },
+  'elevenlabs-stt': { 'scribe_v1': 'scribe_v3' },
+  'seedance-v1-5': { '1.5': '1.0' },
+  'meshy-text-to-3d': { 'meshy-7': 'meshy-7.1' },
+  'meshy-image-to-3d': { 'meshy-7': 'meshy-7.1' },
+  'meshy-multi-image-to-3d': { 'meshy-7': 'meshy-7.1' },
+};
 
 function isOldMaxTokens(value: unknown): boolean {
   if (typeof value === 'number') return value === OLD_MAX_TOKENS;
@@ -58,14 +112,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function upgradeSavedParams(
   definitionId: unknown, params: unknown, version: number,
 ): Record<string, unknown> | null {
-  if (version >= 1 || definitionId !== 'claude-chat' || !isRecord(params)) return null;
-  const model = params.model;
-  // Same truthiness the backend handler uses for the toggle.
-  if (typeof model === 'string' && CLAUDE_THINKING_MODELS.has(model) && params.extended_thinking
-    && isOldMaxTokens(params.max_tokens)) {
-    return { ...params, max_tokens: UPGRADED_MAX_TOKENS };
+  if (version >= GRAPH_PARAMS_VERSION || !isRecord(params)) return null;
+  const upgraded = { ...params };
+  if (version < 1 && definitionId === 'claude-chat') {
+    const model = upgraded.model;
+    // Same truthiness the backend handler uses for the toggle.
+    if (typeof model === 'string' && CLAUDE_THINKING_MODELS.has(model) && upgraded.extended_thinking
+      && isOldMaxTokens(upgraded.max_tokens)) {
+      upgraded.max_tokens = UPGRADED_MAX_TOKENS;
+    }
   }
-  return null;
+  if (version < 2 && typeof definitionId === 'string') {
+    const pinned = Object.hasOwn(PINNED_DEFAULTS, definitionId) ? PINNED_DEFAULTS[definitionId] : undefined;
+    if (pinned && (upgraded[pinned[0]] ?? '') === '') upgraded[pinned[0]] = pinned[1];
+    const retired = Object.hasOwn(RETIRED_MODELS, definitionId) ? RETIRED_MODELS[definitionId] : {};
+    for (const key of ['model', 'model_id', 'ai_model']) {
+      const saved = upgraded[key];
+      if (typeof saved === 'string' && Object.hasOwn(retired, saved)) {
+        upgraded[key] = retired[saved];
+        // The GPT-4 models never reasoned, so the moved node keeps reasoning off.
+        if (definitionId === 'gpt-4o-chat') upgraded.reasoning_effort = 'none';
+      }
+    }
+  }
+  return Object.keys(upgraded).some((key) => upgraded[key] !== params[key]) ? upgraded : null;
 }
 
 /** The part of a run recipe (runHistory.ts RunGraphSnapshot) an upgrade reads. */

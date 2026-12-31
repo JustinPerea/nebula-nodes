@@ -129,9 +129,16 @@ def _gemini(params):
     return _run(handle_gemini_chat, "gemini-chat", params, "GOOGLE_API_KEY", _gemini_lines("hi"))
 
 
-REASONING = ["gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]
+REASONING = [
+    "gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra",
+    "gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-luna",
+    "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
+]
 GPT5_OLD = ["gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano"]
-CLAUDE_5 = ["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+CLAUDE_5 = [
+    "claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2",
+    "claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
+]
 # Keep Max Tokens 4096 for new nodes (2026-10-16, Justin's items 3 and 5 moved
 # Opus 4.6-4.8 and Sonnet 4.6 to the 64,000 default).
 CLAUDE_4096 = ["claude-fable-5", "claude-haiku-4-5-20251001"]
@@ -148,41 +155,49 @@ USER_TURN_GEMINI = [{"role": "user", "parts": [{"text": "Say hi"}]}]
 def test_claude_menu_lists_new_models_first_and_keeps_every_old_value():
     values = [o["value"] for o in _options("claude-chat", "model")]
     assert values == [
+        "claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2",
         "claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
         "claude-fable-5", "claude-opus-4-8", "claude-sonnet-4-6", "claude-haiku-4-5-20251001",
         "claude-opus-4-7", "claude-opus-4-6",
     ]
     labels = {o["value"]: o["label"] for o in _options("claude-chat", "model")}
-    assert labels["claude-fable-5-1"] == "Claude Fable 5.1 · flagship"
+    assert labels["claude-opus-5-6"] == "Claude Opus 5.6"
+    assert labels["claude-sonnet-5-6"] == "Claude Sonnet 5.6"
+    assert labels["claude-fable-5-2"] == "Claude Fable 5.2 · flagship"
+    assert labels["claude-fable-5-1"] == "Claude Fable 5.1"
     assert labels["claude-opus-5-5"] == "Claude Opus 5.5"
     assert labels["claude-sonnet-5-5"] == "Claude Sonnet 5.5"
     assert labels["claude-haiku-5-5"] == "Claude Haiku 5.5"
     assert labels["claude-fable-5"] == "Claude Fable 5"
-    assert _param("claude-chat", "model")["default"] == "claude-opus-5-5"
+    assert _param("claude-chat", "model")["default"] == "claude-opus-5-6"
 
 
 def test_openai_menu_lists_gpt6_first_with_retirement_notes():
     options = _options("gpt-4o-chat", "model")
     values = [o["value"] for o in options]
     assert values == [
+        "gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra",
         "gpt-6-astra", "gpt-6.1-sol", "gpt-6-sol", "gpt-6-luna",
         "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
         "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano",
-        "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini", "gpt-4.1-nano",
+        "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini",
     ]
     labels = {o["value"]: o["label"] for o in options}
-    assert labels["gpt-6-astra"] == "GPT-6 Astra · flagship"
+    assert labels["gpt-6.3-astra"] == "GPT-6.3 Astra · flagship"
+    assert labels["gpt-6.2-astra"] == "GPT-6.2 Astra"
+    assert labels["gpt-6.2-sol"] == "GPT-6.2 Sol"
+    assert labels["gpt-6.1-terra"] == "GPT-6.1 Terra"
+    assert labels["gpt-6-astra"] == "GPT-6 Astra"
     assert labels["gpt-6.1-sol"] == "GPT-6.1 Sol"
     assert labels["gpt-6-sol"] == "GPT-6 Sol"
     assert labels["gpt-6-luna"] == "GPT-6 Luna"
     assert labels["gpt-5.6-sol"] == "GPT-5.6 Sol"
     assert labels["gpt-5.6-terra"] == "GPT-5.6 Terra"
     assert labels["gpt-5.6-luna"] == "GPT-5.6 Luna"
-    assert labels["gpt-4.1-nano"].endswith("shuts down October 23, 2026")
     for value in ("gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini"):
         assert labels[value].endswith("shuts down January 14, 2027")
     assert labels["gpt-5.4-nano"].endswith("shuts down April 1, 2027")
-    assert _param("gpt-4o-chat", "model")["default"] == "gpt-6.1-sol"
+    assert _param("gpt-4o-chat", "model")["default"] == "gpt-6.2-sol"
 
 
 def test_openai_effort_options_follow_each_model():
@@ -190,8 +205,9 @@ def test_openai_effort_options_follow_each_model():
     assert set(effort["visibleWhen"]["model"]) == set(REASONING) | set(GPT5_OLD)
     by_value = {o["value"]: o for o in effort["options"]}
     none_models = set(by_value["none"]["visibleWhen"]["model"])
-    assert "gpt-6-astra" not in none_models and "gpt-6.1-sol" not in none_models
-    assert {"gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"} | set(GPT5_OLD) == none_models
+    no_none = {"gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6-astra", "gpt-6.1-sol"}
+    assert not no_none & none_models
+    assert set(REASONING) - no_none | set(GPT5_OLD) == none_models
     assert set(by_value["max"]["visibleWhen"]["model"]) == set(REASONING)
     assert effort["default"] == "medium"
 
@@ -199,29 +215,36 @@ def test_openai_effort_options_follow_each_model():
 def test_gemini_menu_lists_new_models_first():
     options = _options("gemini-chat", "model")
     values = [o["value"] for o in options]
-    assert values[:5] == ["gemini-4-argon", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash"]
+    assert values[:7] == [
+        "gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium",
+        "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite",
+    ]
     assert {"gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-3.1-flash-lite",
-            "gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"} <= set(values)
+            "gemini-2.5-flash-lite"} <= set(values)
     labels = {o["value"]: o["label"] for o in options}
-    assert labels["gemini-4-argon"] == "Gemini 4 Argon"
+    assert labels["gemini-4-carbon"] == "Gemini 4 Carbon"
+    assert labels["gemini-4-neon"] == "Gemini 4 Neon"
+    assert labels["gemini-4-hydrogen"] == "Gemini 4 Hydrogen"
+    assert labels["gemini-helium"] == "Gemini Helium"
     assert labels["gemini-3.5-flash-lite"] == "Gemini 3.5 Flash-Lite"
-    assert "deprecated" in labels["gemini-3.5-flash"]
     assert labels["gemini-3.1-flash-lite"].endswith("shuts down May 7, 2027")
-    assert _param("gemini-chat", "model")["default"] == "gemini-4-argon"
+    assert _param("gemini-chat", "model")["default"] == "gemini-4-carbon"
 
 
 def test_gemini_minimal_hidden_for_argon_and_38_flash():
     level = _param("gemini-chat", "thinkingLevel")
-    assert {"gemini-4-argon", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"} <= set(level["visibleWhen"]["model"])
+    assert {"gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium",
+            "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"} <= set(level["visibleWhen"]["model"])
     minimal = next(o for o in level["options"] if o["value"] == "minimal")
-    assert "gemini-4-argon" not in minimal["visibleWhen"]["model"]
-    assert "gemini-3.8-flash" not in minimal["visibleWhen"]["model"]
+    for model in ("gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-3.8-flash"):
+        assert model not in minimal["visibleWhen"]["model"]
+    assert "gemini-helium" in minimal["visibleWhen"]["model"]
     # Google's "Controlling thinking" table: gemini-3.1-pro-preview takes low, medium, high.
     assert "gemini-3.1-pro-preview" not in minimal["visibleWhen"]["model"]
     for key in ("temperature", "top_p", "top_k"):
         visible = set(_param("gemini-chat", key)["visibleWhen"]["model"])
-        assert not visible & {"gemini-4-argon", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite",
-                              "gemini-3.5-flash"}
+        assert not visible & {"gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium",
+                              "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"}
         assert "gemini-2.5-pro" in visible
 
 
@@ -230,7 +253,7 @@ def test_gemini_minimal_hidden_for_argon_and_38_flash():
 # --------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"])
+@pytest.mark.parametrize("model", CLAUDE_5)
 async def test_claude_5_body_drops_sampling_and_thinking_budget(model):
     params = {**_saved_defaults("claude-chat"), "model": model, "temperature": 0.4, "top_p": 0.5,
               "extended_thinking": True, "thinkingBudget": 20000}
@@ -311,7 +334,7 @@ async def test_claude_fable_5_body_unchanged():
 # --------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gpt-6-astra", "gpt-6.1-sol", "gpt-6-luna"])
+@pytest.mark.parametrize("model", ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"])
 async def test_gpt6_body_sends_effort_and_no_samplers(model):
     params = {**_saved_defaults("gpt-4o-chat"), "model": model, "temperature": 0.3, "top_p": 0.9,
               "frequency_penalty": 0.5, "presence_penalty": 0.5}
@@ -323,14 +346,14 @@ async def test_gpt6_body_sends_effort_and_no_samplers(model):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gpt-6-astra", "gpt-6.1-sol", "gpt-6-luna"])
+@pytest.mark.parametrize("model", ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"])
 async def test_gpt6_accepts_max_effort(model):
     _, _, body = await _openai({**_saved_defaults("gpt-4o-chat"), "model": model, "reasoning_effort": "max"})
     assert body["reasoning_effort"] == "max"
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gpt-6-astra", "gpt-6.1-sol"])
+@pytest.mark.parametrize("model", ["gpt-6.3-astra", "gpt-6.2-sol"])
 async def test_gpt6_none_effort_refused_where_rejected(model):
     with pytest.raises(ValueError, match="isn't available"):
         await _openai({**_saved_defaults("gpt-4o-chat"), "model": model, "reasoning_effort": "none"})
@@ -383,7 +406,10 @@ def _gemini_url(model: str) -> str:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gemini-4-argon", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])
+@pytest.mark.parametrize("model", [
+    "gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium",
+    "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite",
+])
 async def test_new_gemini_body_drops_temperature(model):
     params = {**_saved_defaults("gemini-chat"), "model": model, "temperature": 0.2, "thinkingLevel": "high"}
     result, url, body = await _gemini(params)
@@ -401,7 +427,7 @@ async def test_gemini_node_saved_on_36_flash_body_unchanged():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gemini-4-argon", "gemini-3.8-flash"])
+@pytest.mark.parametrize("model", ["gemini-4-carbon", "gemini-3.8-flash"])
 async def test_minimal_thinking_refused_where_rejected(model):
     with pytest.raises(ValueError, match="isn't available"):
         await _gemini({**_saved_defaults("gemini-chat"), "model": model, "thinkingLevel": "minimal"})
@@ -415,8 +441,8 @@ async def test_minimal_thinking_kept_where_supported(model):
 
 
 @pytest.mark.asyncio
-async def test_argon_max_output_capped_at_sync_limit():
-    _, _, body = await _gemini({**_saved_defaults("gemini-chat"), "model": "gemini-4-argon", "max_tokens": 200000})
+async def test_carbon_max_output_capped_at_sync_limit():
+    _, _, body = await _gemini({**_saved_defaults("gemini-chat"), "model": "gemini-4-carbon", "max_tokens": 200000})
     assert body["generationConfig"]["maxOutputTokens"] == 65536
 
 
@@ -471,11 +497,20 @@ def test_max_token_defaults_by_model():
     assert claude["max"] == 128000  # the synchronous output cap of every Claude model but Haiku 4.5 (64K)
     gpt = _param("gpt-4o-chat", "max_completion_tokens")
     assert gpt["default"] == 25000
-    assert gpt["defaultBy"] == {"model": {m: 4096 for m in _model_values("gpt-4o-chat") if m not in REASONING}}
+    legacy_gpt_defaults = {
+        m: 4096 for m in _model_values("gpt-4o-chat") if m not in REASONING
+    }
+    assert gpt["defaultBy"] == {"model": legacy_gpt_defaults}
     assert gpt["max"] == 128000
     gemini = _param("gemini-chat", "max_tokens")
     assert gemini["default"] == 65536
-    assert gemini["defaultBy"] == {"model": {m: 8192 for m in _model_values("gemini-chat") if m != "gemini-4-argon"}}
+    old_gemini = {
+        "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite",
+        "gemini-3.1-pro-preview", "gemini-3-flash-preview",
+        "gemini-3.1-flash-lite",
+        "gemini-2.5-flash-lite",
+    }
+    assert gemini["defaultBy"] == {"model": {m: 8192 for m in old_gemini}}
     assert gemini["max"] == 65536
     for node_id, key, expected in [("claude-chat", "max_tokens", 64000),
                                    ("gpt-4o-chat", "max_completion_tokens", 25000),
@@ -510,10 +545,10 @@ def test_listed_default_lookup():
     assert param_default("claude-chat", "max_tokens", {"model": "claude-sonnet-4-6"}) == 64000
     assert param_default("claude-chat", "max_tokens", {}) == 64000
     assert param_default("gemini-chat", "max_tokens", {"model": "gemini-3.6-flash"}) == 8192
-    assert param_default("gemini-chat", "max_tokens", {"model": "gemini-4-argon"}) == 65536
+    assert param_default("gemini-chat", "max_tokens", {"model": "gemini-4-carbon"}) == 65536
     # Off the menu: no default, so the Claude handler keeps its old 4096.
     assert param_default("claude-chat", "max_tokens", {"model": "claude-opus-4-1"}) is None
-    assert listed_default("gemini-chat", "max_tokens", {"model": "gemini-4-argon"}) is None
+    assert listed_default("gemini-chat", "max_tokens", {"model": "gemini-4-carbon"}) is None
     assert listed_default("claude-chat", "temperature", {"model": "claude-opus-5-5"}) is None
 
 
@@ -582,19 +617,19 @@ def test_openai_labels_use_openai_spelling():
     assert labels["gpt-5.4-nano"] == "GPT-5.4 nano · shuts down April 1, 2027"
     assert labels["gpt-4o-mini"] == "GPT-4o Mini · shuts down January 14, 2027"
     assert labels["gpt-4.1-mini"] == "GPT-4.1 Mini · shuts down January 14, 2027"
-    assert labels["gpt-4.1-nano"] == "GPT-4.1 nano · shuts down October 23, 2026"
+    assert "gpt-4.1-nano" not in labels
 
 
 @pytest.mark.asyncio
-async def test_fresh_argon_node_body():
-    _, url, body = await _gemini(_fresh("gemini-chat", "gemini-4-argon"))
-    assert url == _gemini_url("gemini-4-argon")
+async def test_fresh_carbon_node_body():
+    _, url, body = await _gemini(_fresh("gemini-chat", "gemini-4-carbon"))
+    assert url == _gemini_url("gemini-4-carbon")
     assert body == {"contents": USER_TURN_GEMINI, "generationConfig": {
         "maxOutputTokens": 65536, "thinkingConfig": {"thinkingLevel": "medium"}}}
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gemini-4-argon", "gemini-3.6-flash"])
+@pytest.mark.parametrize("model", ["gemini-4-carbon", "gemini-3.6-flash"])
 @pytest.mark.parametrize("unset", ["missing", None, ""])
 async def test_gemini_missing_max_tokens_sends_no_cap(model, unset):
     # No generationConfig at all: Google applies the model's own default.
@@ -620,12 +655,16 @@ async def test_gemini_sampling_and_stops_sent_to_older_models(model):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["gemini-4-argon", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite",
-                                   "gemini-3.5-flash"])
+@pytest.mark.parametrize("model", [
+    "gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium",
+    "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite",
+])
 async def test_gemini_new_models_get_stops_but_no_sampling(model):
     params = {**_fresh("gemini-chat", model), "top_p": 0.8, "top_k": 40, "stop_sequences": "END"}
     _, _, body = await _gemini(params)
-    expected_max = 65536 if model == "gemini-4-argon" else 8192
+    expected_max = 65536 if model in {
+        "gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium",
+    } else 8192
     assert body == {"contents": USER_TURN_GEMINI,
                     "generationConfig": {"maxOutputTokens": expected_max, "stopSequences": ["END"],
                                          "thinkingConfig": {"thinkingLevel": "medium"}}}
@@ -656,5 +695,5 @@ def test_agent_brief_and_cli_show_per_model_defaults():
     assert brief["default"] == 64000 and brief["max"] == 128000
     assert brief["defaultBy"] == {"model": {m: 4096 for m in CLAUDE_4096}}
     detail = format_node_detail(DEFS["gemini-chat"])
-    others = [m for m in _model_values("gemini-chat") if m != "gemini-4-argon"]
+    others = list(_param("gemini-chat", "max_tokens")["defaultBy"]["model"])
     assert f"(default by model: 8192 for {', '.join(others)})" in detail

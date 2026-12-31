@@ -294,5 +294,8 @@ def test_every_literal_output_key_is_declared_by_some_definition() -> None:
         for path in sources
         for line, handle in _port_keys(ast.parse(path.read_text()))
         if handle not in ALL_DECLARED
+        # World Labs Export was retired in v0.2.1; its handler stays with the
+        # recovery code for saved paid runs.
+        and (path.name, handle) != ("worldlabs.py", "format")
     ]
     assert not undeclared, "\n".join(undeclared)

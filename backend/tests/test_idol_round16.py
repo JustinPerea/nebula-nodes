@@ -19,7 +19,7 @@ from tests.test_cli_run_errors import agent_log  # noqa: F401 - fixture
 HEADING = "Nebula couldn’t start the run."
 MCP = {"X-Nebula-Agent": "Claude Code"}
 CLI = {"X-Nebula-Agent": "Claude Code", "X-Nebula-Surface": "cli"}
-TTS = "openai-tts"
+CHAT = "gpt-4o-chat"
 GPT = "gpt-image-2-generate"
 
 
@@ -44,7 +44,7 @@ def _refused(monkeypatch, definitions: list[str], headers: dict[str, str],
             ids = []
             for definition in definitions:
                 node = client.post("/api/graph/node", json={"definitionId": definition, "params": {}}).json()["id"]
-                handle = "text" if definition == TTS else "prompt"
+                handle = "messages" if definition == CHAT else "prompt"
                 client.post("/api/graph/connect", json={"source": prompt, "sourceHandle": "text",
                                                         "target": node, "targetHandle": handle})
                 ids.append(node)
@@ -56,12 +56,12 @@ def _refused(monkeypatch, definitions: list[str], headers: dict[str, str],
 
 
 CASES = [
-    ([GPT, TTS], f"{HEADING} “GPT Image 2” and “OpenAI TTS” need your OpenAI API key. "
+    ([GPT, CHAT], f"{HEADING} “GPT Image 2” and “OpenAI Chat” need your OpenAI API key. "
                  "Add it in Settings, then run the nodes again."),
-    ([GPT, GPT, TTS], f"{HEADING} 2 “GPT Image 2” nodes and “OpenAI TTS” need your OpenAI API key. "
+    ([GPT, GPT, CHAT], f"{HEADING} 2 “GPT Image 2” nodes and “OpenAI Chat” need your OpenAI API key. "
                       "Add it in Settings, then run the nodes again."),
     # Design: the count inside the reason's sentence from 4.
-    ([GPT, GPT, GPT, TTS], f"{HEADING} 4 nodes need your OpenAI API key. Add it in Settings, then run the "
+    ([GPT, GPT, GPT, CHAT], f"{HEADING} 4 nodes need your OpenAI API key. Add it in Settings, then run the "
                            "nodes again."),
 ]
 CASE_IDS = ["two-names-one-reason", "same-name-group", "counted-from-4"]
@@ -91,19 +91,19 @@ def test_the_cursor_still_points_at_the_first_node_with_its_own_line(monkeypatch
         await original(data, **kwargs)
 
     monkeypatch.setattr(main.manager, "broadcast_raw", heard)
-    _, ids, _ = _refused(monkeypatch, [GPT, TTS], MCP, [])
+    _, ids, _ = _refused(monkeypatch, [GPT, CHAT], MCP, [])
     [event] = [e for e in sent if e.get("type") == "agentPresence"]
     assert event["target"] == {"nodeId": ids[0]}
     assert event["say"] == "“GPT Image 2” can’t run. Add an OpenAI API key in Settings to run this node."
-    assert event["log"] == (f"{HEADING} “GPT Image 2” and “OpenAI TTS” need your OpenAI API key. "
+    assert event["log"] == (f"{HEADING} “GPT Image 2” and “OpenAI Chat” need your OpenAI API key. "
                             "Add it in Settings, then run the nodes again.")
 
 
 def test_a_refused_run_with_no_agent_name_goes_to_an_in_app_chat_turn_once(monkeypatch, agent_log):  # noqa: F811
     """No cursor to carry it (a caller with no agent name): the chat turn's
     log gets it, still once."""
-    _, _, said = _refused(monkeypatch, [GPT, TTS], {}, agent_log)
-    assert said == [f"{HEADING} “GPT Image 2” and “OpenAI TTS” need your OpenAI API key. "
+    _, _, said = _refused(monkeypatch, [GPT, CHAT], {}, agent_log)
+    assert said == [f"{HEADING} “GPT Image 2” and “OpenAI Chat” need your OpenAI API key. "
                          "Add it in Settings, then run the nodes again."]
 
 

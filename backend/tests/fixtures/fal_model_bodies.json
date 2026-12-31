@@ -1,0 +1,143 @@
+{
+  "recraft-v4-raster": {
+    "v4.1": {
+      "bare": {"endpoint": "fal-ai/recraft/v4.1/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd"}},
+      "full": {"endpoint": "fal-ai/recraft/v4.1/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd", "enable_safety_checker": true}}
+    },
+    "v4.1-pro": {
+      "bare": {"endpoint": "fal-ai/recraft/v4.1/pro/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd"}},
+      "full": {"endpoint": "fal-ai/recraft/v4.1/pro/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd", "enable_safety_checker": true}}
+    },
+    "v4.1-flash-v2": {
+      "bare": {"endpoint": "recraft/v4.1/flash/v2/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd"}},
+      "full": {"endpoint": "recraft/v4.1/flash/v2/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd", "enable_safety_checker": true}}
+    },
+    "v4": {
+      "bare": {"endpoint": "fal-ai/recraft/v4/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd"}},
+      "full": {"endpoint": "fal-ai/recraft/v4/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd", "enable_safety_checker": true}}
+    }
+  },
+  "kling-v3": {
+    "standard": {
+      "bare": {"endpoint": "fal-ai/kling-video/v3/standard/text-to-video", "body": {"prompt": "a kite", "duration": "5"}},
+      "full": {"endpoint": "fal-ai/kling-video/v3/standard/image-to-video", "body": {"prompt": "a kite", "duration": "5", "negative_prompt": "blur, distort, and low quality", "shot_type": "customize", "generate_audio": true, "cfg_scale": 0.5, "start_image_url": "https://x.test/a.png", "end_image_url": "https://x.test/a.png"}}
+    },
+    "pro": {
+      "bare": {"endpoint": "fal-ai/kling-video/v3/pro/text-to-video", "body": {"prompt": "a kite", "duration": "5"}},
+      "full": {"endpoint": "fal-ai/kling-video/v3/pro/image-to-video", "body": {"prompt": "a kite", "duration": "5", "negative_prompt": "blur, distort, and low quality", "shot_type": "customize", "generate_audio": true, "cfg_scale": 0.5, "start_image_url": "https://x.test/a.png", "end_image_url": "https://x.test/a.png"}}
+    }
+  },
+  "kling-motion": {
+    "v3-pro": {
+      "bare": {"endpoint": "fal-ai/kling-video/v3/pro/motion-control", "body": {"image_url": "https://x.test/a.png", "video_url": "https://x.test/a.mp4", "character_orientation": "video"}},
+      "full": {"endpoint": "fal-ai/kling-video/v3/pro/motion-control", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "video_url": "https://x.test/a.mp4", "character_orientation": "video", "keep_original_sound": true}}
+    },
+    "v2.6-pro": {
+      "bare": {"endpoint": "fal-ai/kling-video/v2.6/pro/motion-control", "body": {"image_url": "https://x.test/a.png", "video_url": "https://x.test/a.mp4", "character_orientation": "video"}},
+      "full": {"endpoint": "fal-ai/kling-video/v2.6/pro/motion-control", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "video_url": "https://x.test/a.mp4", "character_orientation": "video", "keep_original_sound": true}}
+    }
+  },
+  "wan-2-6-i2v": {
+    "2.7": {
+      "bare": {"endpoint": "fal-ai/wan/v2.7/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": 5, "resolution": "720p"}},
+      "full": {"endpoint": "fal-ai/wan/v2.7/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": 5, "resolution": "720p", "enable_prompt_expansion": true, "enable_safety_checker": true}}
+    },
+    "2.6": {
+      "bare": {"endpoint": "wan/v2.6/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": "5", "resolution": "720p"}},
+      "full": {"endpoint": "wan/v2.6/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": "5", "resolution": "720p", "aspect_ratio": "16:9", "generate_audio": true, "enable_prompt_expansion": true, "multi_shots": false, "enable_safety_checker": true}}
+    }
+  },
+  "wan-2-6-r2v": {
+    "2.7": {
+      "bare": {"endpoint": "fal-ai/wan/v2.7/reference-to-video", "body": {"prompt": "a kite", "duration": 5, "resolution": "1080p", "reference_video_urls": ["https://x.test/a.mp4"]}},
+      "full": {"endpoint": "fal-ai/wan/v2.7/reference-to-video", "body": {"prompt": "a kite", "duration": 5, "resolution": "1080p", "aspect_ratio": "16:9", "multi_shots": true, "enable_safety_checker": true, "reference_video_urls": ["https://x.test/a.mp4", "https://x.test/a.mp4", "https://x.test/a.mp4"]}}
+    },
+    "2.6": {
+      "bare": {"endpoint": "wan/v2.6/reference-to-video", "body": {"prompt": "a kite", "duration": "5", "resolution": "1080p", "video_urls": ["https://x.test/a.mp4"]}},
+      "full": {"endpoint": "wan/v2.6/reference-to-video", "body": {"prompt": "a kite", "duration": "5", "resolution": "1080p", "aspect_ratio": "16:9", "enable_prompt_expansion": true, "multi_shots": true, "enable_safety_checker": true, "video_urls": ["https://x.test/a.mp4", "https://x.test/a.mp4", "https://x.test/a.mp4"]}}
+    }
+  },
+  "pixverse-v4-5": {
+    "v7": {
+      "bare": {"endpoint": "pixverse/v7/text-to-video", "body": {"prompt": "a kite", "duration": 5, "resolution": "720p", "generate_audio_switch": true}},
+      "full": {"endpoint": "pixverse/v7/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": 5, "resolution": "720p", "generate_audio_switch": true}}
+    },
+    "v4.5": {
+      "bare": {"endpoint": "fal-ai/pixverse/v4.5/text-to-video", "body": {"prompt": "a kite", "duration": "5", "resolution": "720p"}}
+    }
+  },
+  "seedance-v1-5": {
+    "2.0-mini": {
+      "bare": {"endpoint": "bytedance/seedance-2.0/mini/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": "5", "resolution": "720p"}},
+      "full": {"endpoint": "bytedance/seedance-2.0/mini/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "end_image_url": "https://x.test/a.png", "duration": "5", "aspect_ratio": "16:9", "resolution": "720p", "generate_audio": true}}
+    },
+    "1.0": {
+      "bare": {"endpoint": "fal-ai/bytedance/seedance/v1/pro/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": "5", "resolution": "720p"}},
+      "full": {"endpoint": "fal-ai/bytedance/seedance/v1/pro/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "end_image_url": "https://x.test/a.png", "duration": "5", "aspect_ratio": "16:9", "resolution": "720p", "camera_fixed": false}}
+    }
+  },
+  "seedance-2-t2v": {
+    "2.6": {
+      "bare": {"endpoint": "bytedance/seedance-2.6/text-to-video", "body": {"prompt": "a kite", "duration": "5", "resolution": "720p"}},
+      "full": {"endpoint": "bytedance/seedance-2.6/text-to-video", "body": {"prompt": "a kite", "aspect_ratio": "auto", "duration": "5", "resolution": "720p", "generate_audio": true}}
+    },
+    "2.6-flash": {
+      "bare": {"endpoint": "bytedance/seedance-2.6/flash/text-to-video", "body": {"prompt": "a kite", "duration": "5", "resolution": "720p"}},
+      "full": {"endpoint": "bytedance/seedance-2.6/flash/text-to-video", "body": {"prompt": "a kite", "aspect_ratio": "auto", "duration": "5", "resolution": "720p", "generate_audio": true}}
+    },
+    "2.0": {
+      "bare": {"endpoint": "bytedance/seedance-2.0/text-to-video", "body": {"prompt": "a kite", "duration": "auto", "resolution": "720p"}},
+      "full": {"endpoint": "bytedance/seedance-2.0/text-to-video", "body": {"prompt": "a kite", "aspect_ratio": "auto", "duration": "auto", "resolution": "720p", "generate_audio": true}}
+    }
+  },
+  "ltx-2-3-fast-t2v": {
+    "2.5-fast": {
+      "bare": {"endpoint": "lightricks/ltx-2.5/text-to-video/fast", "body": {"prompt": "a kite", "duration": 6, "resolution": "1080p"}},
+      "full": {"endpoint": "lightricks/ltx-2.5/text-to-video/fast", "body": {"prompt": "a kite", "duration": 6, "resolution": "1080p", "aspect_ratio": "16:9", "fps": 25, "generate_audio": true}}
+    },
+    "2.5-pro": {
+      "bare": {"endpoint": "lightricks/ltx-2.5/text-to-video/pro", "body": {"prompt": "a kite", "duration": 6, "resolution": "1080p"}},
+      "full": {"endpoint": "lightricks/ltx-2.5/text-to-video/pro", "body": {"prompt": "a kite", "duration": 6, "resolution": "1080p", "aspect_ratio": "16:9", "fps": 25, "generate_audio": true}}
+    },
+    "2.3-fast": {
+      "bare": {"endpoint": "fal-ai/ltx-2.3/text-to-video/fast", "body": {"prompt": "a kite", "duration": 6, "resolution": "1080p"}},
+      "full": {"endpoint": "fal-ai/ltx-2.3/text-to-video/fast", "body": {"prompt": "a kite", "duration": 6, "resolution": "1080p", "aspect_ratio": "16:9", "fps": 25, "generate_audio": true}}
+    }
+  },
+  "seedream-4-5": {
+    "5.5": {
+      "bare": {"endpoint": "bytedance/seedream/v5.5/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd"}},
+      "full": {"endpoint": "bytedance/seedream/v5.5/edit", "body": {"prompt": "a kite", "image_urls": ["https://x.test/a.png"], "image_size": "square_hd", "num_images": 1, "enable_safety_checker": true}}
+    },
+    "5-flash": {
+      "bare": {"endpoint": "bytedance/seedream/v5/flash/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd"}},
+      "full": {"endpoint": "bytedance/seedream/v5/flash/edit", "body": {"prompt": "a kite", "image_urls": ["https://x.test/a.png"], "image_size": "square_hd", "num_images": 1, "enable_safety_checker": true}}
+    },
+    "4.5": {
+      "bare": {"endpoint": "fal-ai/bytedance/seedream/v4.5/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd"}},
+      "full": {"endpoint": "fal-ai/bytedance/seedream/v4.5/edit", "body": {"prompt": "a kite", "image_urls": ["https://x.test/a.png"], "image_size": "square_hd", "num_images": 1, "max_images": 1, "enable_safety_checker": true}}
+    },
+    "5.0-lite": {
+      "bare": {"endpoint": "fal-ai/bytedance/seedream/v5/lite/text-to-image", "body": {"prompt": "a kite", "image_size": "square_hd"}},
+      "full": {"endpoint": "fal-ai/bytedance/seedream/v5/lite/edit", "body": {"prompt": "a kite", "image_urls": ["https://x.test/a.png"], "image_size": "square_hd", "num_images": 1, "max_images": 1, "enable_safety_checker": true}}
+    }
+  },
+  "sync-lipsync": {
+    "sync-3": {
+      "bare": {"endpoint": "fal-ai/sync-lipsync/v3", "body": {"video_url": "https://x.test/a.mp4", "audio_url": "https://x.test/a.mp3"}},
+      "full": {"endpoint": "fal-ai/sync-lipsync/v3", "body": {"video_url": "https://x.test/a.mp4", "audio_url": "https://x.test/a.mp3", "sync_mode": "cut_off"}}
+    },
+    "sync-lipsync-v2-pro": {
+      "bare": {"endpoint": "fal-ai/sync-lipsync/v2/pro", "body": {"video_url": "https://x.test/a.mp4", "audio_url": "https://x.test/a.mp3"}},
+      "full": {"endpoint": "fal-ai/sync-lipsync/v2/pro", "body": {"video_url": "https://x.test/a.mp4", "audio_url": "https://x.test/a.mp3", "sync_mode": "cut_off"}}
+    },
+    "veed-lipsync-v2": {
+      "bare": {"endpoint": "veed/lipsync/v2", "body": {"video_url": "https://x.test/a.mp4", "audio_url": "https://x.test/a.mp3"}},
+      "full": {"endpoint": "veed/lipsync/v2", "body": {"video_url": "https://x.test/a.mp4", "audio_url": "https://x.test/a.mp3"}}
+    },
+    "veed-lipsync": {
+      "bare": {"endpoint": "veed/lipsync", "body": {"video_url": "https://x.test/a.mp4", "audio_url": "https://x.test/a.mp3"}},
+      "full": {"endpoint": "veed/lipsync", "body": {"video_url": "https://x.test/a.mp4", "audio_url": "https://x.test/a.mp3"}}
+    }
+  }
+}

@@ -46,7 +46,7 @@ def fake_reader(output=None, error=None):
     async def run(png, palette, fewshots, *, vocab, **kw):
         calls.append({"palette": palette, "fewshots": fewshots})
         data = output if output is not None else good_output(len(palette))
-        return reader.ReaderResult(structured=None if error else data, raw=json.dumps(data), model="claude-opus-5-5",
+        return reader.ReaderResult(structured=None if error else data, raw=json.dumps(data), model="claude-opus-5-6",
                                    duration_ms=5, event_types=["system", "assistant", "result"], error=error)
 
     run.calls = calls
@@ -61,7 +61,7 @@ async def test_analyzes_one_item_and_records_versions(store):
     eff = effective(store, aid)
     assert eff["fields"]["layout"]["value"] == "freeform"
     assert eff["analysis"]["prompt_version"] == reader.PROMPT_VERSION
-    assert eff["analysis"]["model_id"] == "claude-opus-5-5"
+    assert eff["analysis"]["model_id"] == "claude-opus-5-6"
     assert records.meter_today(store)["calls"] == 1 and w.budget_used == 1
     assert await w.run_once() == "idle"
 
@@ -101,7 +101,7 @@ async def test_the_reader_sees_a_transparent_reference_over_the_commons_tile(sto
     async def run(png, palette, fewshots, *, vocab, **kw):
         seen.append(png)
         data = good_output(len(palette))
-        return reader.ReaderResult(structured=data, raw=json.dumps(data), model="claude-opus-5-5", duration_ms=5,
+        return reader.ReaderResult(structured=data, raw=json.dumps(data), model="claude-opus-5-6", duration_ms=5,
                                    event_types=["result"], error=None)
 
     w = AnalysisWorker(store, reader=run, load_avg=lambda: 1.0, budget=5)
@@ -216,7 +216,7 @@ def test_command_is_sealed():
     for flag in ("--restricted", "--no-session-persistence", "--strict-mcp-config"):
         assert flag in cmd
     assert cmd[cmd.index("--tools") + 1] == ""
-    assert cmd[cmd.index("--model") + 1] == "claude-opus-5-5"
+    assert cmd[cmd.index("--model") + 1] == "claude-opus-5-6"
     assert json.loads(cmd[cmd.index("--settings") + 1]) == {"autoMemoryEnabled": False}
     env = reader.child_env()
     assert env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"
@@ -235,7 +235,7 @@ def test_message_never_asks_for_hex_and_lists_palette_indices():
 @pytest.mark.asyncio
 async def test_read_image_parses_stream_json():
     lines = [
-        {"type": "system", "subtype": "init", "model": "claude-opus-5-5", "tools": ["StructuredOutput"]},
+        {"type": "system", "subtype": "init", "model": "claude-opus-5-6", "tools": ["StructuredOutput"]},
         {"type": "result", "subtype": "success", "is_error": False, "result": "{}", "structured_output": {"a": 1}},
     ]
 
@@ -253,7 +253,7 @@ async def test_read_image_parses_stream_json():
         return proc
 
     res = await reader.read_image(b"png", [], [], vocab=load_vocabulary(), spawn=spawn)
-    assert res.structured == {"a": 1} and res.model == "claude-opus-5-5" and res.error is None
+    assert res.structured == {"a": 1} and res.model == "claude-opus-5-6" and res.error is None
     assert spawn.kwargs["cwd"] and "hook_started" not in res.event_types
 
 

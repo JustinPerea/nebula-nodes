@@ -480,7 +480,7 @@ def test_the_moodboard_reader_sends_a_transparent_reference_over_the_card() -> N
 
 def test_a_clear_reference_is_never_sent_or_priced() -> None:
     from services import moodboard_reader as reader
-    from tests.test_moodboard_reader import ARGON, FakeGoogle, fake_encode, run_read
+    from tests.test_moodboard_reader import CARBON, FakeGoogle, fake_encode, run_read
 
     folder = OUTPUT_ROOT / "alpha-tests"
     folder.mkdir(parents=True, exist_ok=True)
@@ -494,7 +494,7 @@ def test_a_clear_reference_is_never_sent_or_priced() -> None:
                     for n, p in enumerate(paths, 1)]}
     targets = reader.select_targets(b, resolve=lambda url: Path(url))
     assert reader.clear_targets(targets) == {"img2"}
-    est = reader.estimate(b, ARGON, targets=targets, today=date(2026, 10, 20))
+    est = reader.estimate(b, CARBON, targets=targets, today=date(2026, 10, 20))
     assert est["count"] == 2 and est["transparent"] == [2] and est["targets"] == 3
 
     from tests.test_moodboard_reader_source import FakeSource
@@ -621,7 +621,7 @@ def test_the_summary_counts_in_a_real_plural() -> None:
 def test_the_cli_estimate_names_clear_references(capsys) -> None:
     from cli.commands import moodboard as moodboard_cmd
 
-    moodboard_cmd._print_estimate({"reader": {"name": "Argon"}, "thinkingLevel": "low", "count": 2, "batches": 1,
+    moodboard_cmd._print_estimate({"reader": {"name": "Carbon"}, "thinkingLevel": "low", "count": 2, "batches": 1,
                                    "low": 0.01, "high": 0.02, "transparent": [2]})
     out = capsys.readouterr().out
     assert "  Image 2 wasn’t read because it’s too transparent.\n" in out  # Design
@@ -632,7 +632,7 @@ def test_the_cli_estimate_follows_the_readers_person_line_for_a_missing_key(caps
     from cli.commands import moodboard as moodboard_cmd
 
     def said(key_name):
-        moodboard_cmd._print_estimate({"reader": {"name": "Argon", "keyName": key_name}, "thinkingLevel": "low",
+        moodboard_cmd._print_estimate({"reader": {"name": "Carbon", "keyName": key_name}, "thinkingLevel": "low",
                                        "count": 2, "batches": 1, "low": 0.01, "high": 0.02, "available": False})
         return capsys.readouterr().out
 
@@ -1191,10 +1191,10 @@ def test_the_reader_routes_work_out_clear_references_off_the_loop(tmp_path, monk
         return real(path)
 
     monkeypatch.setattr(reader, "_path_is_clear", watched)
-    est = client.post(f"/api/moodboards/{board_id}/read/estimate", json={"model": "gemini-4-argon"})
+    est = client.post(f"/api/moodboards/{board_id}/read/estimate", json={"model": "gemini-4-carbon"})
     assert est.status_code == 200, est.text
     assert est.json()["transparent"] == [3] and est.json()["count"] == 2
-    result = client.post(f"/api/moodboards/{board_id}/read?dryRun=1", json={"model": "gemini-4-argon"})
+    result = client.post(f"/api/moodboards/{board_id}/read?dryRun=1", json={"model": "gemini-4-carbon"})
     assert result.status_code == 200, result.text
     assert calls and not any(on_loop for _, on_loop in calls)
     assert sorted(name for name, _ in calls) == sorted([_file_of(sprite).name, _file_of(gone).name] * 2)

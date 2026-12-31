@@ -1003,7 +1003,7 @@ def test_a_failure_before_sending_names_no_provider() -> None:
     # handlers/worldlabs.py refuses a saved model it doesn't list before any
     # request: nothing reached World Labs, so the card says "open Details".
     card = card_line(ValueError("Unknown World Labs model 'x'; pick one of the node's models"),
-                     "worldlabs-environment", {"model": "x"}, {"WORLDLABS_API_KEY": "fixture"})
+                     "runway-video", {"model": "x"}, {"RUNWAY_API_KEY": "fixture"})
     assert card.person is None
     assert card.provider is None
     assert card_line(TypeError("bad"), "runway-image", {}, {"RUNWAY_API_KEY": "fixture"}).provider is None
@@ -1015,16 +1015,16 @@ def test_a_failure_the_provider_answered_names_the_route() -> None:
     from execution.person_line import as_job_failure, with_api_status, with_provider_line
     from execution.provider_status import card_line
 
-    keys = {"WORLDLABS_API_KEY": "fixture"}
-    answered = with_api_status(RuntimeError("World Labs generate failed (400): bad world"), 400)
-    assert card_line(answered, "worldlabs-environment", {}, keys).provider == "World Labs"
-    job = as_job_failure(RuntimeError("World Labs job failed: model crashed"))
-    assert card_line(job, "worldlabs-environment", {}, keys).provider == "World Labs"
-    said = with_provider_line(RuntimeError("World Labs said no"), "World Labs turned this down.")
-    assert card_line(said, "worldlabs-environment", {}, keys).provider == "World Labs"
+    keys = {"RUNWAY_API_KEY": "fixture"}
+    answered = with_api_status(RuntimeError("Runway generate failed (400): bad world"), 400)
+    assert card_line(answered, "runway-image", {}, keys).provider == "Runway"
+    job = as_job_failure(RuntimeError("Runway job failed: model crashed"))
+    assert card_line(job, "runway-image", {}, keys).provider == "Runway"
+    said = with_provider_line(RuntimeError("Runway said no"), "Runway turned this down.")
+    assert card_line(said, "runway-image", {}, keys).provider == "Runway"
     # A download's own error (raise_for_status) is Nebula's, not the provider's
     # answer (provider_status docstring, 3): no provider, "open Details".
     request = httpx.Request("GET", "https://example.com/result.glb")
     download = httpx.HTTPStatusError("Server error '500'", request=request,
                                      response=httpx.Response(500, request=request))
-    assert card_line(download, "worldlabs-environment", {}, keys).provider is None
+    assert card_line(download, "runway-image", {}, keys).provider is None

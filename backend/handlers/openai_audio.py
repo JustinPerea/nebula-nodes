@@ -2,21 +2,15 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
 
 import httpx
 
 from models.graph import GraphNode, PortValueDict
 from services.file_access import require_allowed_path
-from services.output import get_run_dir
 from execution.missing_credential import MissingCredentialError
 from execution.person_line import missing_file_line, with_api_status, with_person_line
 
 OPENAI_AUDIO_BASE = "https://api.openai.com/v1/audio"
-
-# All formats the TTS endpoint can return. Used to derive the saved file
-# extension. Anything outside this set falls back to "mp3" defensively.
-_TTS_VALID_FORMATS = {"mp3", "opus", "aac", "flac", "wav", "pcm"}
 
 
 async def handle_openai_stt(
@@ -132,59 +126,3 @@ async def handle_openai_translate(
         text = response.text
 
     return {"text": {"type": "Text", "value": text}}
-
-
-async def handle_openai_tts(
-    node: GraphNode,
-    inputs: dict[str, PortValueDict],
-    api_keys: dict[str, str],
-) -> dict[str, Any]:
-    text_input = inputs.get("text")
-    if not text_input or not text_input.value:
-        raise with_person_line(ValueError("Text input is required for TTS"), "Connect text to this node, then run it again.")
-
-    api_key = api_keys.get("OPENAI_API_KEY")
-    if not api_key:
-        raise MissingCredentialError("OPENAI_API_KEY is required")
-
-    model = node.params.get("model", "tts-1")
-    voice = node.params.get("voice", "alloy")
-    speed = float(node.params.get("speed", 1.0))
-    response_format = node.params.get("response_format", "mp3")
-
-    body: dict[str, Any] = {
-        "model": model,
-        "input": str(text_input.value),
-        "voice": voice,
-        "speed": speed,
-        "response_format": response_format,
-    }
-
-    # instructions is only supported by gpt-4o-mini-tts; tts-1/tts-1-hd ignore it
-    instructions = node.params.get("instructions")
-    if instructions:
-        body["instructions"] = str(instructions)
-
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        response = await client.post(
-            f"{OPENAI_AUDIO_BASE}/speech",
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            json=body,
-        )
-        if response.status_code != 200:
-            raise with_api_status(
-                RuntimeError(f"OpenAI TTS error {response.status_code}: {response.text}"), response.status_code)
-
-    run_dir = get_run_dir()
-    # Use the selected format as the file extension. Defensively fall back to
-    # "mp3" only for values outside the known format set (should never happen
-    # given the registry enums, but guards against future registry drift).
-    ext = response_format if response_format in _TTS_VALID_FORMATS else "mp3"
-    filename = f"{uuid4().hex[:12]}.{ext}"
-    file_path = run_dir / filename
-    file_path.write_bytes(response.content)
-
-    return {"audio": {"type": "Audio", "value": str(file_path)}}

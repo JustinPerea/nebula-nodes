@@ -58,9 +58,9 @@ Use `claude-chat` or another LLM node when you need words back (captions, critiq
 
 ## Models
 
-- Default and recommended: **`jev-1.14.0`** (pinned). `jev-1.13.0` is also pinned.
+- Default and recommended: **`jev-1.16.0`** (pinned). `jev-1.14.0` and `jev-1.13.0` are also pinned.
 - `jev-latest` and `jev-preview` are aliases that move to new versions; thresholds tuned on one version can shift. Pin a version for anything repeatable.
-- Box questions need Jev 1.14 (`jev-1.14.0` or `jev-preview`).
+- Box questions need Jev 1.14 or later (`jev-1.16.0`, `jev-1.14.0` or `jev-preview`).
 
 ## Images are experimental
 
