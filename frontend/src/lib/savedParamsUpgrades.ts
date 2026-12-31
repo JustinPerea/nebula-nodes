@@ -37,7 +37,8 @@
  *
  * Version 2 (v0.2.1, 2026-12-31): a value saved without its model keeps the
  * default that ran before (`PINNED_DEFAULTS`), and a model that is shut down
- * becomes its replacement (`RETIRED_MODELS`). The backend moves the second kind
+ * becomes its replacement (`RETIRED_MODELS`, and Seedance 1.0 Pro Fast for a
+ * silent Seedance 1.5 Pro node). The backend moves the second kind
  * with services/retired_nodes.py `migrate_params` when it loads a canvas; drafts
  * and run recipes kept in the browser don't pass through that. A backend test
  * keeps both maps equal to the Python ones.
@@ -118,6 +119,9 @@ function moveGeminiThinking(params: Record<string, unknown>, lowest: string): vo
   params.thinkingLevel = off || level === 'minimal' ? lowest : level;
 }
 
+/** `_OFF` in retired_nodes.py. */
+const OFF = new Set(['false', '0', 'no', 'off']);
+
 function isOldMaxTokens(value: unknown): boolean {
   if (typeof value === 'number') return value === OLD_MAX_TOKENS;
   return typeof value === 'string' && value.trim() === String(OLD_MAX_TOKENS);
@@ -131,9 +135,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** The params a value saved at `version` should hold now, or null if unchanged. */
+/** The params a value saved at `version` should hold now, or null if unchanged.
+ * `endImage`: the node has an end image connected, which Seedance 1.0 Pro Fast
+ * can't take. Drafts and presets never have one. */
 export function upgradeSavedParams(
-  definitionId: unknown, params: unknown, version: number,
+  definitionId: unknown, params: unknown, version: number, endImage = false,
 ): Record<string, unknown> | null {
   if (version >= GRAPH_PARAMS_VERSION || !isRecord(params)) return null;
   const upgraded = { ...params };
@@ -151,9 +157,13 @@ export function upgradeSavedParams(
     const retired = own(RETIRED_MODELS, definitionId) ?? {};
     for (const key of ['model', 'model_id', 'ai_model']) {
       const saved = upgraded[key];
-      const next = typeof saved === 'string' ? own(retired, saved) : undefined;
+      const next = own(retired, String(saved));
       if (next) {
         upgraded[key] = next;
+        // Seedance 1.5 Pro made sound unless it was switched off (`_seedance_1_params`).
+        if (definitionId === 'seedance-v1-5' && !endImage && OFF.has(String(upgraded.generate_audio).trim().toLowerCase())) {
+          upgraded.model = '1.0-fast';
+        }
         // The GPT-4 models never reasoned, so the moved node keeps reasoning off.
         if (definitionId === 'gpt-4o-chat') upgraded.reasoning_effort = 'none';
         if (saved === 'gemini-2.5-pro') moveGeminiThinking(upgraded, 'low');
@@ -168,7 +178,8 @@ export function upgradeSavedParams(
 
 /** The part of a run recipe (runHistory.ts RunGraphSnapshot) an upgrade reads. */
 interface UpgradableSnapshot {
-  nodes: ReadonlyArray<{ definitionId: unknown; params: unknown }>;
+  nodes: ReadonlyArray<{ id?: string; definitionId: unknown; params: unknown }>;
+  edges?: ReadonlyArray<{ target: string; targetHandle?: string | null }>;
 }
 
 /** A run recipe saved at `version` as it should run now. Never mutates its
@@ -182,7 +193,8 @@ export function upgradeRunSnapshot<T extends UpgradableSnapshot>(snapshot: T, ve
   if (version >= GRAPH_PARAMS_VERSION) return snapshot;
   let changed = false;
   const nodes = snapshot.nodes.map((node) => {
-    const params = upgradeSavedParams(node.definitionId, node.params, version);
+    const params = upgradeSavedParams(node.definitionId, node.params, version,
+      snapshot.edges?.some((edge) => edge.target === node.id && edge.targetHandle === 'end_image'));
     if (!params) return node;
     changed = true;
     return { ...node, params };

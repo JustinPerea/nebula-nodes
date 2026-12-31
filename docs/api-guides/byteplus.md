@@ -87,6 +87,7 @@ Runway's Seedance options (`runway-video`) aren't routed: Runway resells them on
 | Seedance 2.0 Fast I2V | `seedance-2-fast-i2v` | fal | `dreamina-seedance-2-0-fast-260128` | `seed` is set |
 | Seedance I2V (model 2.0 Mini) | `seedance-v1-5` | fal | `dreamina-seedance-2-0-mini-260615` | never (all settings map) |
 | Seedance I2V (model 1.0) | `seedance-v1-5` | fal | `seedance-1-0-pro-250528` | never |
+| Seedance I2V (model 1.0 Pro Fast) | `seedance-v1-5` | fal | `seedance-1-0-pro-fast-251015` | never. An end image is refused before the run, on fal too |
 | Seedance 1.0 Text-to-Video | `seedance-1-0-t2v` | fal | `seedance-1-0-pro-250528` | `enable_safety_checker` switched off (ModelArk always runs its own filter; left on, it isn't sent) |
 | Krea Seedance 1.0 Pro | `krea-video-bytedance-seedance-1-0-pro` | Krea | `seedance-1-0-pro-250528` | Krea plan; `start_video` or `reference_images` set; a ratio or duration ModelArk lacks |
 | Krea Seedance 1.0 Pro Fast | `krea-video-bytedance-seedance-1-0-pro-fast` | Krea | `seedance-1-0-pro-fast-251015` | Krea plan; `start_video` set; a ratio or duration ModelArk lacks |
@@ -162,7 +163,7 @@ In a sequential batch, images that failed (`data[].error`) are skipped and the r
 
 ## Seedance 1.5 Pro is off (2026-12-31)
 
-BytePlus turned off Seedance 1.5 Pro and names Seedance 2.0 Mini as its replacement. Mini costs more than 1.5 did, so a saved node doesn't move to it: the node keeps its settings, runs Seedance 1.0 Pro, and the project says so when it opens. Seedance 1.0 makes video without sound. Pick Seedance 2.0 Mini in "Model" to get sound back. New Seedance I2V nodes start on 2.0 Mini.
+BytePlus turned off Seedance 1.5 Pro and names Seedance 2.0 Mini as its replacement. Mini costs more than 1.5 did, so a saved node doesn't move to it. The node keeps its settings, and the project says what it moved to when it opens. A node with sound switched off runs Seedance 1.0 Pro Fast, which costs less than 1.5 did. If it has an end image, which Pro Fast can't take, it runs Seedance 1.0 Pro. A node with sound on, or never set, also runs 1.0 Pro. Seedance 1.0 makes video without sound. Pick Seedance 2.0 Mini in "Model" to get sound back. New Seedance I2V nodes start on 2.0 Mini.
 
 ## Not confirmed yet
 

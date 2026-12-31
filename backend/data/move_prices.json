@@ -678,6 +678,24 @@
    "sources": ["https://docs.byteplus.com/en/docs/ModelArk/1544106", "https://fal.ai/models/fal-ai/bytedance/seedance/v1/pro/text-to-video"]
   },
   {
+   "nodes": ["seedance-v1-5"],
+   "from": "1.5",
+   "to": "1.0-fast",
+   "unit": "second",
+   "before": [
+    {"when": {"resolution": "480p"}, "price": [ 0.01152, 0.01205 ]},
+    {"when": {"resolution": "720p"}, "price": [ 0.02592, 0.02608 ]},
+    {"when": {"resolution": "1080p"}, "price": [ 0.05832, 0.05869 ]}
+   ],
+   "after": [
+    {"when": {"resolution": "480p"}, "price": [ 0.00936, 0.00972 ]},
+    {"when": {"resolution": "720p"}, "price": [ 0.02059, 0.02256 ]},
+    {"when": {"resolution": "1080p"}, "price": [ 0.04733, 0.04896 ]}
+   ],
+   "defaults": {"resolution": "720p"},
+   "sources": ["https://docs.byteplus.com/en/docs/ModelArk/1544106", "https://fal.ai/models/fal-ai/bytedance/seedance/v1/pro/fast/image-to-video"]
+  },
+  {
    "nodes": ["quiver-arrow-generate", "quiver-arrow-vectorize"],
    "from": "arrow-1",
    "to": "arrow-2.5",

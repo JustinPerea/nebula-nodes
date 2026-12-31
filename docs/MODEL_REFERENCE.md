@@ -3940,7 +3940,7 @@ No settings.
 
 | Parameter | Type | Default | Options/Range |
 |-----------|------|---------|---------------|
-| Model | enum | 2.0-mini | Seedance 2.0 Mini, Seedance 1.0 Pro |
+| Model | enum | 2.0-mini | Seedance 2.0 Mini, Seedance 1.0 Pro, Seedance 1.0 Pro Fast |
 | Duration | enum | 5 | 4 seconds, 5 seconds, 6 seconds, 7 seconds, 8 seconds, 9 seconds, 10 seconds, 11 seconds, … |
 | Aspect ratio | enum | 16:9 | 16:9, 9:16, 1:1, 21:9, 4:3, 3:4, Auto |
 | Resolution | enum | 720p | 480p, 720p, 1080p |

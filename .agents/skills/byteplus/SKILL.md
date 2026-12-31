@@ -55,7 +55,7 @@ Same three-step route order. Runway's Seedance options (`runway-video`) are not 
 |---|---|---|
 | `seedance-2-t2v`, `-2-i2v`, `-2-r2v` | `dreamina-seedance-2-0-260128` | `seed` set; on `seedance-2-t2v` also `model` 2.6 or 2.6 Flash, or a setting 2.0 on BytePlus doesn't take |
 | `seedance-2-fast-t2v`, `-2-fast-i2v` | `dreamina-seedance-2-0-fast-260128` | `seed` set |
-| `seedance-v1-5` (`model` 2.0 Mini / 1.0) | `dreamina-seedance-2-0-mini-260615` / `seedance-1-0-pro-250528` | never |
+| `seedance-v1-5` (`model` 2.0 Mini / 1.0 / 1.0-fast) | `dreamina-seedance-2-0-mini-260615` / `seedance-1-0-pro-250528` / `seedance-1-0-pro-fast-251015` | never |
 | `seedance-1-0-t2v` | `seedance-1-0-pro-250528` | `enable_safety_checker` switched off (ModelArk always filters; left on, it isn't sent) |
 | `krea-video-bytedance-seedance-1-0-pro` | `seedance-1-0-pro-250528` | `start_video` or `reference_images` set |
 | `krea-video-bytedance-seedance-1-0-pro-fast` | `seedance-1-0-pro-fast-251015` | `start_video` set |
@@ -74,7 +74,7 @@ Hard facts:
 - A setting the recipe never saved uses the node's own default (the value its price reads), not BytePlus's: an unsaved `duration` on `seedance-v1-5` / `seedance-1-0-t2v` is 5 s, never `-1`, and an unsaved ratio is 16:9 (1.0 text-to-video doesn't take `adaptive`).
 - Tasks are async: create, poll every 5 s, save `video_url` at once (valid 24 h). Nebula sends `watermark: false` and `execution_expires_after: 3600`. DELETE cancels only a queued task; a running one finishes and is billed. A 5xx or network error on a poll is retried (2/4/8/16 s, `execution/poll_retry.py`); a 4xx or a retry that runs out fails the run and sends the DELETE.
 - Price: tokens = (input video s + output s) x width x height x 24 / 1024, times the per-million rate (2.5 10.70 / 11.7 at 1080p; 2.0 7.0 / 7.7 / 4.0 at 4K; 2.0 fast 5.6; mini 3.5; 1.0 pro 2.5; 1.0 pro fast 1). Runs with reference videos are unpriced. Code: `backend/execution/byteplus_seedance_prices.py`.
-- BytePlus switched 1.5 pro off, so v0.2.1 removed it. A saved 1.5 choice moves to 1.0 Pro, the one that costs no more; the message says 1.0 has no sound, and that 2.0 Mini has sound and costs more. New nodes start on 2.0 Mini.
+- BytePlus switched 1.5 pro off, so v0.2.1 removed it. A saved 1.5 choice moves to 1.0 Pro Fast when its sound was off, which costs less, unless an end image is connected: Pro Fast can't take one, so that node moves to 1.0 Pro. A choice with sound on, or never set, moves to 1.0 Pro at about the same price; the message says 1.0 has no sound and names 2.0 Mini, which does. New nodes start on 2.0 Mini.
 
 Code: `backend/execution/maker_routes_byteplus_seedance.py` (translations, handlers), `backend/handlers/byteplus.py` (`run_video_task`).
 

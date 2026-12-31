@@ -24,15 +24,20 @@ Range = tuple[float, float] | None
 
 
 @lru_cache(maxsize=1)
-def _moves() -> dict[tuple[str, str | None], dict[str, Any]]:
-    moves = json.loads(_PRICES.read_text(encoding="utf-8"))["moves"]
-    return {(node, move["from"]): move for move in moves for node in move["nodes"]}
+def _moves() -> dict[tuple[str, str | None], list[dict[str, Any]]]:
+    moves: dict[tuple[str, str | None], list[dict[str, Any]]] = {}
+    for move in json.loads(_PRICES.read_text(encoding="utf-8"))["moves"]:
+        for node in move["nodes"]:
+            moves.setdefault((node, move["from"]), []).append(move)
+    return moves
 
 
-def move_entry(definition_id: str, old: str | None) -> dict[str, Any] | None:
+def move_entry(definition_id: str, old: str | None, new: Any = None) -> dict[str, Any] | None:
     """The prices for a move: ``old`` is the retired model value, None for a
-    node retired whole."""
-    return _moves().get((definition_id, old))
+    node retired whole. ``new`` picks the entry where one model moves to two
+    (Seedance 1.5 Pro)."""
+    entries = _moves().get((definition_id, old), [])
+    return next((move for move in entries if move["to"] == new), entries[0] if entries else None)
 
 
 def _text(value: Any) -> str:
@@ -125,7 +130,7 @@ def cost_sentence(
     """The cost of a move, for the line the person reads: None when it costs the
     same or less. ``before`` and ``after`` are the node's params on each side of
     the move."""
-    move = move_entry(definition_id, old)
+    move = move_entry(definition_id, old, after.get("model"))
     if move is None:
         return "It may cost more."
     why, unit = move.get("why"), move["unit"]

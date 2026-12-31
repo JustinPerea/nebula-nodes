@@ -177,7 +177,8 @@ async def test_a_seed_keeps_seedance_2_on_fal(monkeypatch):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("choice,model,seed,camera,audio", [
     ("2.0-mini", "dreamina-seedance-2-0-mini-260615", None, None, True),
-    ("1.0", "seedance-1-0-pro-250528", 42, True, None)])
+    ("1.0", "seedance-1-0-pro-250528", 42, True, None),
+    ("1.0-fast", "seedance-1-0-pro-fast-251015", 42, True, None)])
 async def test_seedance_i2v_sends_seed_and_camera_and_audio_only_where_documented(monkeypatch, choice, model, seed,
                                                                                   camera, audio):
     ark = ModelArk(monkeypatch)

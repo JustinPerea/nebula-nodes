@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ArrowUpRight, Check, ChevronRight, ImageIcon, Pencil, Plus, RotateCcw, Search, Settings, Trash2, X } from 'lucide-react';
 import { backendAssetUrlSync } from '../../lib/backend';
-import { coverImages, type CatalogRestore, type CoverChoices, type ProjectCover, type SavedCanvas } from '../../lib/projects';
+import { coverImages } from '../../lib/projectCover';
+import type { CatalogRestore, CoverChoices, ProjectCover, SavedCanvas } from '../../lib/projects';
 import { editsRecoveredToast, filedCopyLine, OPEN_RECENTLY_DELETED, restoreCopyFallback, SAVE_AS_A_PROJECT } from './restoreCopyCore';
 import type { CanvasLimit, CanvasLimitContext, NoticeNow } from './catalogRestoreCopy';
 import { ProjectCounts } from './projectFacts';

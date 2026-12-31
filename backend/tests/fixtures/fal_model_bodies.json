@@ -74,6 +74,10 @@
     "1.0": {
       "bare": {"endpoint": "fal-ai/bytedance/seedance/v1/pro/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": "5", "resolution": "720p"}},
       "full": {"endpoint": "fal-ai/bytedance/seedance/v1/pro/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "end_image_url": "https://x.test/a.png", "duration": "5", "aspect_ratio": "16:9", "resolution": "720p", "camera_fixed": false}}
+    },
+    "1.0-fast": {
+      "bare": {"endpoint": "fal-ai/bytedance/seedance/v1/pro/fast/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": "5", "resolution": "720p"}},
+      "full": {"endpoint": "fal-ai/bytedance/seedance/v1/pro/fast/image-to-video", "body": {"prompt": "a kite", "image_url": "https://x.test/a.png", "duration": "5", "aspect_ratio": "16:9", "resolution": "720p", "camera_fixed": false}}
     }
   },
   "seedance-2-t2v": {

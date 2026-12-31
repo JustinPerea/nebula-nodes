@@ -536,7 +536,7 @@ def _price_values(entry: Mapping[str, Any], definition: Mapping[str, Any], param
     plus the price variables read from the wired ports."""
     priced = priced_keys(entry)
     # Price what will run: a retired value is replaced before the run (retired_nodes).
-    params = migrate_params(str(definition.get("id") or ""), dict(params or {}))
+    params = migrate_params(str(definition.get("id") or ""), dict(params or {}), wired)
     # A param the handler strips sends nothing when it's only whitespace.
     for key in entry.get("whitespaceUnset") or []:
         if isinstance(params.get(key), str) and not params[key].strip():

@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from execution import fal_model_routes
+from execution.person_line import person_line
 from execution.sync_runner import get_handler_registry
 from handlers.openai_image_v2 import build_25_body
 from handlers.runway import handle_runway_image, handle_runway_video
@@ -95,6 +96,8 @@ def test_gpt_image_26_body_uses_selected_model_and_extended_size() -> None:
 # saved and every port wired. Checked against fal's OpenAPI schema for each
 # endpoint on 2026-12-31 (fal.ai/api/openapi/queue/openapi.json?endpoint_id=...).
 FAL_BODIES = json.loads((ROOT / "backend/tests/fixtures/fal_model_bodies.json").read_text())
+# The ports a model on the node can't take; "full" leaves them unwired.
+NOT_TAKEN = {("seedance-v1-5", "1.0-fast"): {"end_image"}}
 MEDIA = {"Text": "a kite", "Image": "https://x.test/a.png", "Video": "https://x.test/a.mp4",
          "Audio": "https://x.test/a.mp3"}
 
@@ -140,8 +143,18 @@ def test_every_fal_model_has_a_checked_body() -> None:
 ])
 async def test_each_fal_model_sends_its_own_endpoint_and_fields(node_id: str, model: str, kind: str) -> None:
     params = {"model": model} if kind == "bare" else _defaults(node_id, model)
-    sent = await _fal_request(node_id, params, _wire(node_id, required_only=kind == "bare"))
+    wired = {port: value for port, value in _wire(node_id, required_only=kind == "bare").items()
+             if port not in NOT_TAKEN.get((node_id, model), ())}
+    sent = await _fal_request(node_id, params, wired)
     assert sent == FAL_BODIES[node_id][model][kind]
+
+
+@pytest.mark.asyncio
+async def test_seedance_fast_refuses_an_end_image_before_fal_is_called() -> None:
+    """fal's Fast endpoint has no end image field, so it would drop the image and still charge."""
+    with pytest.raises(ValueError, match="start image only") as refused:
+        await _fal_request("seedance-v1-5", {"model": "1.0-fast"}, _wire("seedance-v1-5"))
+    assert "Disconnect the end image" in person_line(refused.value)
 
 
 @pytest.mark.asyncio
@@ -245,6 +258,8 @@ async def test_runway_nano_banana_3_request_body() -> None:
     ("seedance-2-t2v", {"model": "2.0", "resolution": "1080p", "duration": "5"}, 3.41, 3.41),
     ("seedance-2-t2v", {"model": "2.6", "resolution": "720p", "duration": "auto"}, 2.02176, 15.1632),
     ("seedance-v1-5", {"model": "1.0", "resolution": "1080p", "duration": "5"}, 0.62, 0.62),
+    ("seedance-v1-5", {"model": "1.0-fast", "resolution": "1080p", "duration": "5"}, 0.243, 0.243),
+    ("seedance-v1-5", {"model": "1.0-fast", "resolution": "720p", "duration": "5"}, 0.108, 0.108),
     ("seedream-4-5", {"model": "4.5", "num_images": 2, "max_images": 1}, 0.08, 0.08),
     ("seedream-4-5", {"model": "5.0-lite", "num_images": 1, "max_images": 3}, 0.035, 0.105),
 ])

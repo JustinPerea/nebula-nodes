@@ -72,6 +72,9 @@ def test_every_move_has_prices():
 def test_the_prices_name_the_model_the_move_lands_on():
     for node, key, value in _model_moves():
         assert retired_nodes.migrate_params(node, {key: value})[key] == move_costs.move_entry(node, value)["to"], (node, value)
+    # The one model that moves to two, by its sound.
+    assert [move["to"] for (node, old), moves in move_costs._moves().items() for move in moves[1:]] == ["1.0-fast"]
+    assert retired_nodes.migrate_params("seedance-v1-5", {"model": "1.5", "generate_audio": False})["model"] == "1.0-fast"
 
 
 def _rate(rows, settings):
@@ -82,9 +85,9 @@ def test_a_dearer_move_says_so():
     """Worked out here from the raw prices, not with the sentence's own verdict."""
     dearer = []
     for node, key, value in _model_moves():
-        move = move_costs.move_entry(node, value)
-        for settings in _settings(move):
+        for settings in _settings(move_costs.move_entry(node, value)):
             before = {**settings, key: value}
+            move = move_costs.move_entry(node, value, retired_nodes.migrate_params(node, before)[key])
             line = retired_nodes._param_notice(node, before)
             if isinstance(move["before"], dict):
                 more = any(move["after"][meter] > price for meter, price in move["before"].items()) or "why" in move
@@ -121,7 +124,7 @@ def test_the_new_prices_match_the_price_table():
     """``after`` repeats rates the run estimate also holds; they can't drift apart."""
     registry, pricing = NodeRegistry(), load_pricing()
     checked = 0
-    for (node, old), move in move_costs._moves().items():
+    for node, old, move in [(*moved, move) for moved, moves in move_costs._moves().items() for move in moves]:
         target = retired_nodes.RETIRED[node]["replacement"] if old is None else node
         entry, definition = pricing["nodes"].get(target), registry.get(target)
         if entry is None or not isinstance(move["after"], list) or move["unit"] in ("run", "hour", "minute"):
@@ -155,7 +158,6 @@ def test_the_new_prices_match_the_price_table():
 
 
 @pytest.mark.parametrize("node, params, words", [
-    ("seedance-v1-5", {"model": "1.5", "generate_audio": False}, "It costs more: $0.051 to $0.056 a second instead of $0.026."),
     ("meshy-image-to-3d", {"ai_model": "meshy-6"}, "With a fal key, a textured model costs more: $1.20 instead of $0.80."),
     ("meshy-text-to-3d", {"ai_model": "meshy-6", "mode": "full"}, "With a fal key, a textured model costs more: $1.20 instead of $0.80."),
     ("seedance-v1-5", {"model": "1.5"}, "It may cost more: $0.051 to $0.056 a second instead of $0.052."),
@@ -165,6 +167,13 @@ def test_the_new_prices_match_the_price_table():
 ])
 def test_the_words(node, params, words):
     assert words in retired_nodes._param_notice(node, params)
+
+
+def test_a_silent_seedance_node_kept_on_pro_by_its_end_image_says_it_costs_more():
+    silent = {"model": "1.5", "generate_audio": False}
+    line = retired_nodes._param_notice("seedance-v1-5", silent, ["prompt", "image", "end_image"])
+    assert "It costs more: $0.051 to $0.056 a second instead of $0.026." in line
+    assert "$" not in retired_nodes._param_notice("seedance-v1-5", silent, ["prompt", "image"])
 
 
 @pytest.mark.parametrize("node, params", [

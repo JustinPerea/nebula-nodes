@@ -6307,6 +6307,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         options: [
           { label: 'Seedance 2.0 Mini', value: '2.0-mini' },
           { label: 'Seedance 1.0 Pro', value: '1.0' },
+          { label: 'Seedance 1.0 Pro Fast', value: '1.0-fast' },
         ],
       },
       {
@@ -6352,7 +6353,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         options: [
           { label: '480p', value: '480p' },
           { label: '720p', value: '720p' },
-          { label: '1080p', value: '1080p', visibleWhen: { model: ['1.0'] } },
+          { label: '1080p', value: '1080p', visibleWhen: { model: ['1.0', '1.0-fast'] } },
         ],
       },
       {
@@ -6365,7 +6366,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'camera_fixed',
-        visibleWhen: { model: ['1.0'] },
+        visibleWhen: { model: ['1.0', '1.0-fast'] },
         label: 'Camera fixed',
         type: 'boolean',
         required: false,
@@ -6373,7 +6374,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
       {
         key: 'seed',
-        visibleWhen: { model: ['1.0'] },
+        visibleWhen: { model: ['1.0', '1.0-fast'] },
         label: 'Seed',
         type: 'integer',
         required: false,

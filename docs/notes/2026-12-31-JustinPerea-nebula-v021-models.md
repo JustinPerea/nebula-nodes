@@ -37,7 +37,7 @@ from an archived copy or a dated listing, named in `move_prices.json`.
 
 | From | To | Change |
 |---|---|---|
-| Seedance 1.5 Pro, sound off | Seedance 1.0 Pro | about double |
+| Seedance 1.5 Pro, sound off, with an end image | Seedance 1.0 Pro | about double |
 | Seedance 1.5 Pro, sound on | Seedance 1.0 Pro | up to about 8% more, depending on size and provider |
 | Hailuo 2.3 Fast, text to video | Hailuo 2.3 | $0.28 a clip instead of $0.19 |
 | LTX Video 2 | LTX 2.3 | $0.08 a second at 1080p instead of $0.06 |
@@ -66,12 +66,19 @@ from an archived copy or a dated listing, named in `move_prices.json`.
 - Became a sticky note: OpenAI TTS (it names ElevenLabs TTS and Gemini TTS),
   World Labs Environment and Export, Luma Ray 2 (three nodes), Pika 2.2,
   HunyuanVideo, and eleven Krea nodes.
-- Seedance 1.5 Pro is off, and its node stays as "Seedance I2V". A saved 1.5 or
-  unset node moves to Seedance 1.0 Pro. That costs about double what 1.5 cost with
-  sound off, and slightly more than 1.5 with sound on. 1.0 Pro makes no sound; the
-  message says so, gives both prices and names 2.0 Mini, which has sound. fal
-  marks 1.0 Pro as deprecated, with no date. Which model this move should land on
-  is still open. New nodes start on 2.0 Mini.
+- Seedance 1.5 Pro is off, and its node stays as "Seedance I2V". Where a saved
+  1.5 or unset node goes depends on its sound (Justin, December 31, 2026):
+  - Sound switched off: Seedance 1.0 Pro Fast, a new choice on the node. A
+    5-second 720p clip costs about $0.11 instead of $0.13. Pro Fast takes every
+    length, size, shape, seed and fixed camera the node offers, on fal and on
+    BytePlus, but no end image. A node with an end image connected goes to 1.0
+    Pro, which costs about double, and the message says why.
+  - Sound on, or never set: Seedance 1.0 Pro, at about the same price. v0.2.0 made
+    sound unless it was switched off. 1.0 Pro makes none; the message says so and
+    names 2.0 Mini, which has sound.
+
+  fal marks both 1.0 models as deprecated, with no date; BytePlus lists neither as
+  retiring. New nodes start on 2.0 Mini.
 - Meshy 5 moves to Meshy 6 Lite, as Meshy advises. Both take the same settings and
   cost the same credits. 6 Lite makes 2K textures only, so HD Texture is turned off.
 
@@ -102,8 +109,8 @@ from an archived copy or a dated listing, named in `move_prices.json`.
   never removes one that an open message names, so there can be more for a while.
   They are all deleted when the project is deleted for good. If a file can't be
   deleted then, Nebula tries again later.
-- If a copy can't be saved, for example on a full disk, the project still opens
-  and the message says there is no copy. A temporary file left by a crash is
+- If a copy can't be saved, for example on a full disk or because Nebula can't
+  read the folder, the project still opens and the message says there is no copy. A temporary file left by a crash is
   deleted at the next start.
 - From January 28, 2027, a node saved with Meshy 6 gets a message with fal's new
   price for a textured model. A Meshy node saved with another choice, such as
@@ -171,6 +178,10 @@ Seedance 2.0 text-to-video.
 - The new choices put the frontend's startup set 628 bytes (gzip) over its
   budget. Runway Image's sizes are now built by a helper, which saved about 830
   bytes, so the limit didn't change.
+- The Seedance split and the update message later put it 83 bytes over again. The
+  project requests (`lib/projects.ts`) now load with the project store's flows
+  instead of at startup; the one function Projects home draws with moved to
+  `lib/projectCover.ts`. The limit is still the same.
 - The app version comes from one constant (`backend/services/app_version.py`),
   including the version sent to agents.
 

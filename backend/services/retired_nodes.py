@@ -596,10 +596,24 @@ def _openai_chat_params(params: dict[str, Any]) -> dict[str, Any]:
     return params if migrated is params else {**migrated, "reasoning_effort": "none"}
 
 
-def _seedance_1_params(params: dict[str, Any]) -> dict[str, Any]:
+# What v0.2.0 read as off where it stored a setting (main._to_bool), except a blank,
+# which its fal and BytePlus requests left out or sent as the default.
+_OFF = ("false", "0", "no", "off")
+
+
+def _seedance_1_params(params: dict[str, Any], wired: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """Seedance 1.5 Pro made sound unless "Generate audio" was switched off: with the
+    setting unset, BytePlus was sent true and fal's own default is true. A silent
+    node goes to 1.0 Pro Fast, which costs less than 1.5 did, and one with sound to
+    1.0 Pro, which costs about the same (Justin, 2026-12-31). Neither makes sound.
+
+    Fast takes a start image only, on both providers, so a node with an end image
+    connected stays on 1.0 Pro. It takes every length, size, shape, seed and fixed
+    camera this node offers (fal's schema; BytePlus's model catalog; read 2026-12-31)."""
     if str(params.get("model")) != "1.5":
         return params
-    return {**params, "model": "1.0"}
+    silent = str(params.get("generate_audio")).strip().lower() in _OFF
+    return {**params, "model": "1.0-fast" if silent and "end_image" not in wired else "1.0"}
 
 
 _QUIVER_MODELS = {"arrow-1": "arrow-2.5", "arrow-1.1": "arrow-2.5", "arrow-1.1-max": "arrow-2.5"}
@@ -707,18 +721,35 @@ RETIRED_PARAMS: dict[str, Any] = {
 }
 
 
-def migrate_params(definition_id: str, params: dict[str, Any] | None) -> dict[str, Any]:
+# The fixes above that also depend on which of the node's inputs are connected.
+_READS_CONNECTIONS = frozenset({"seedance-v1-5"})
+
+
+def wired_ports(connections: Iterable[tuple[Any, Any]]) -> dict[str, frozenset[str]]:
+    """{node: its connected input ports} from (target, target port) pairs."""
+    ports: dict[str, set[str]] = {}
+    for target, port in connections:
+        ports.setdefault(str(target), set()).add(str(port))
+    return {target: frozenset(held) for target, held in ports.items()}
+
+
+def migrate_params(
+    definition_id: str, params: dict[str, Any] | None, wired: Iterable[str] = (),
+) -> dict[str, Any]:
     """``params`` with any retired option values replaced (``RETIRED_PARAMS``).
+    ``wired`` names the node's connected input ports, where the caller knows them.
 
     Staging runs this through ``migrate_node``; run requests, node creation and
     param updates, and price estimates run it too, so a canvas opened before a
     shutdown date and run after it sends the replacement, not the dead value."""
-    fix = RETIRED_PARAMS.get(definition_id)
-    return fix(dict(params or {})) if fix else dict(params or {})
+    fix, held = RETIRED_PARAMS.get(definition_id), dict(params or {})
+    if fix is None:
+        return held
+    return fix(held, frozenset(wired)) if definition_id in _READS_CONNECTIONS else fix(held)
 
 
 def migrate_param_update(
-    definition_id: str, before: dict[str, Any] | None, update: dict[str, Any],
+    definition_id: str, before: dict[str, Any] | None, update: dict[str, Any], wired: Iterable[str] = (),
 ) -> dict[str, Any]:
     """A partial param update with retired values replaced.
 
@@ -726,7 +757,7 @@ def migrate_param_update(
     lowpoly clamps the polycount) sees the stored ones, and returns the
     updated keys plus any stored key the fix changed."""
     before = dict(before or {})
-    merged = migrate_params(definition_id, {**before, **update})
+    merged = migrate_params(definition_id, {**before, **update}, wired)
     return {k: v for k, v in merged.items() if k in update or before.get(k, _MISSING) != v}
 
 
@@ -894,7 +925,7 @@ _MODEL_NAMES = {
     "latest": "Meshy’s latest model",
     "gemini-2.5-flash-image": "Nano Banana (2.5 Flash)", "gemini-3.1-flash-lite-image": "Nano Banana 2 Lite",
     "meshy-6-lite": "Meshy 6 Lite", "lowpoly": "Low Poly", "smart-topology": "Smart Topology",
-    "1.5": "Seedance 1.5 Pro", "1.0": "Seedance 1.0 Pro",
+    "1.5": "Seedance 1.5 Pro", "1.0": "Seedance 1.0 Pro", "1.0-fast": "Seedance 1.0 Pro Fast",
     "veo-3.0-generate-001": "Veo 3", "veo-3.0-fast-generate-001": "Veo 3 Fast", "veo-2.0-generate-001": "Veo 2",
     "veo-3.1-generate-001": "Veo 3.1", "veo-3.1-fast-generate-001": "Veo 3.1 Fast",
     "gen3a_turbo": "Gen-3 Alpha Turbo", "gen4_turbo": "Gen-4 Turbo", "veo3": "Veo 3", "veo3.1": "Veo 3.1",
@@ -902,15 +933,22 @@ _MODEL_NAMES = {
     "MiniMax-Hailuo-2.3-Fast": "Hailuo 2.3 Fast", "MiniMax-Hailuo-2.3": "Hailuo 2.3",
 }
 _MODEL_KEYS = ("model", "model_id", "ai_model", "model_type")
-# What else changes in a move, by node id and old model. Cost never goes here:
-# services/move_costs.py works it out.
-_MOVE_DETAILS = {
-    ("seedance-v1-5", "1.5"): "Seedance 1.0 Pro makes video without sound. For sound, pick Seedance 2.0 Mini in “Model”.",
-}
+
 # Why a node moved, where its old model is still on sale but can't run on it.
 _MOVE_REASONS = {
     ("minimax-t2v", "MiniMax-Hailuo-2.3-Fast"): "Hailuo 2.3 Fast only makes video from an image",
 }
+
+
+def _seedance_detail(before: dict[str, Any], after: dict[str, Any]) -> str | None:
+    """What else changes on a moved Seedance 1.5 Pro node (``_seedance_1_params``).
+    Its cost is never said here: services/move_costs.py works it out."""
+    if str(before.get("model")) != "1.5" or after.get("model") != "1.0":
+        return None
+    if _seedance_1_params(before)["model"] == "1.0":
+        return "Seedance 1.0 Pro makes video without sound. For sound, pick Seedance 2.0 Mini in “Model”."
+    return ("Seedance 1.0 Pro Fast costs less but can’t use an end image. To switch to it, disconnect the end image "
+            "and pick it in “Model”.")
 
 
 def _thinking_detail(before: dict[str, Any], after: dict[str, Any]) -> str | None:
@@ -926,22 +964,24 @@ def _thinking_detail(before: dict[str, Any], after: dict[str, Any]) -> str | Non
     return None
 
 
-def _param_notice(definition_id: Any, params: Any) -> str | None:
+def _param_notice(definition_id: Any, params: Any, wired: Iterable[str] = ()) -> str | None:
     """"now uses …" for a node whose saved model ``migrate_params`` replaces,
     else None. ``params`` is unvalidated saved data."""
     if not isinstance(definition_id, str) or definition_id not in RETIRED_PARAMS or not isinstance(params, dict):
         return None
-    migrated = migrate_params(definition_id, params)
+    migrated = migrate_params(definition_id, params, wired)
     for key in _MODEL_KEYS:
         before, after = params.get(key), migrated.get(key)
+        if isinstance(before, float):
+            before = str(before)  # Seedance's "1.5", as an agent can save it
         if not isinstance(before, str) or before == after or before not in _MODEL_NAMES or after not in _MODEL_NAMES:
             continue
         return " ".join(filter(None, (
             f"now uses {_MODEL_NAMES[after]}, because "
             + _MOVE_REASONS.get((definition_id, before), f"{_MODEL_NAMES[before]} is no longer available") + ".",
-            _MOVE_DETAILS.get((definition_id, before)),
             "Its textures are now 2K." if params.get("hd_texture") and migrated.get("hd_texture") is False else None,
             cost_sentence(definition_id, before, params, migrated),
+            _seedance_detail(params, migrated) if definition_id == "seedance-v1-5" else None,
             _thinking_detail(params, migrated),
         )))
     return None
@@ -1077,7 +1117,11 @@ def _migrate_retired_graph(
     replacement with its connections on the new port ids. One with no
     replacement becomes a sticky note that lists what it held (``_kept_in_note``);
     a note has no ports, so its connections go. Every retired node and
-    every node on a retired model gets a line."""
+    every node on a retired model gets a line. A node whose connections change its
+    replacement model gets that model here, because ``migrate_node``, which staging
+    runs next, doesn't see them."""
+    ports = wired_ports((edge.get("target"), edge.get("targetHandle")) for edge in edges if isinstance(edge, dict))
+    moved: dict[int, dict[str, Any]] = {}
     retiring: dict[str, dict[str, Any]] = {}
     names: dict[str, str] = {}
     notices: list[tuple[str, str]] = []
@@ -1092,8 +1136,13 @@ def _migrate_retired_graph(
         if retired is not None:
             retiring[ref] = retired
             notices.append((name, _retired_notice(node["definitionId"], retired, node.get("params"))))
-        elif what := _param_notice(node.get("definitionId"), node.get("params")):
+        elif what := _param_notice(node.get("definitionId"), node.get("params"), ports.get(ref, ())):
             notices.append((name, what))
+            params = migrate_params(node["definitionId"], node["params"], ports.get(ref, ()))
+            if params != migrate_params(node["definitionId"], node["params"]):
+                moved[id(node)] = {**node, "params": params}
+    if moved:
+        nodes = [moved.get(id(node), node) for node in nodes]
     if not retiring:
         return nodes, edges, _notice_lines(notices)
 

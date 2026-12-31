@@ -325,6 +325,39 @@ def test_a_copy_that_couldnt_be_saved_is_said(tmp_path, monkeypatch):
     assert "from before one of the changes" in kept.waiting("p1")["copyNote"] and len(kept.waiting("p1")["copies"]) == 1
 
 
+@pytest.mark.unprivileged
+def test_a_project_opens_when_its_copies_cant_be_read(tmp_path):
+    kept, snapshot = ProjectUpdates(tmp_path), {"nodes": NODES, "edges": []}
+    kept.note("p1", ["one"], kept.keep_copy("p1", "Film", snapshot, 1))
+    folder = tmp_path / "projects" / "before-update"
+    folder.chmod(0)
+    try:
+        assert kept.keep_copy("p1", "Film", snapshot, 1) is False
+        assert "copies" not in kept.waiting("p1")
+        kept.adopt("p1", "p2")
+        assert kept.waiting("p2")["lines"] == ["one"]
+        assert kept.forget(["p1"]) == {"p1"}  # tried again later
+    finally:
+        folder.chmod(0o700)
+    assert kept.forget(["p1"]) == set() and list(folder.iterdir()) == []
+
+
+@pytest.mark.unprivileged
+def test_nebula_starts_and_opens_a_project_when_the_copies_folder_cant_be_read(tmp_path):
+    nebula = Nebula(tmp_path)
+    nebula.leave_open(NODES, EDGES)
+    folder = nebula.state / "projects" / "before-update"
+    folder.mkdir()
+    folder.chmod(0)
+    try:
+        [project] = nebula.start(LOAD)
+    finally:
+        folder.chmod(0o700)
+    notice = project["updateNotice"]
+    assert "“Transcript”: now uses Scribe v3" in "\n".join(notice["lines"])
+    assert "copies" not in notice and notice["copyNote"].startswith("Nebula couldn’t save a copy of this project")
+
+
 def test_a_full_disk_at_start_is_said_and_a_crashs_temporary_file_goes(tmp_path):
     nebula = Nebula(tmp_path)
     nebula.leave_open(NODES, EDGES)

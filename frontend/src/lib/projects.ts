@@ -25,16 +25,6 @@ export interface ProjectSummary {
   /** Set when an agent made the project. */
   createdBy?: { kind: 'agent'; name: string };
 }
-/** The pictures a card shows: one image, or up to four input references as
- * a mosaic when the project has made nothing yet. */
-export function coverImages(project: Pick<ProjectSummary, 'cover' | 'thumbnail'>): { images: string[]; mosaic: boolean } {
-  const cover = project.cover;
-  if (cover && cover.images.length > 0) {
-    const mosaic = cover.source === 'references' && cover.images.length > 1;
-    return { images: mosaic ? cover.images.slice(0, 4) : cover.images.slice(0, 1), mosaic };
-  }
-  return { images: project.thumbnail ? [project.thumbnail] : [], mosaic: false };
-}
 export interface CoverChoice { url: string; kind: 'output' | 'reference' }
 export interface CoverChoices {
   images: CoverChoice[]; pinned: string | null; cover: ProjectCover | null;
@@ -49,7 +39,8 @@ export interface ProjectSnapshot {
   createDraft?: CreateDraft | null;
 }
 /** What an update changed in a project, until the person closes it (backend
- * services/project_updates.py). `copy`: the path of the project from before. */
+ * services/project_updates.py). `copies`: the paths of the project from before each
+ * change. `copyNote`: how to open them, or that one couldn't be saved. */
 export interface UpdateNotice { id: string; lines: string[]; copies?: string[]; copyNote?: string }
 export interface SavedProject extends ProjectSummary { snapshot: ProjectSnapshot; updateNotice?: UpdateNotice }
 export interface TrashedProject extends ProjectSummary {

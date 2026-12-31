@@ -211,8 +211,14 @@ def pixverse(node: GraphNode, inputs: Inputs) -> Plan:
 
 def seedance_i2v(node: GraphNode, inputs: Inputs) -> Plan:
     model, params = _settings(node)
+    if model == "1.0-fast" and _wired(inputs, "end_image"):
+        raise with_person_line(
+            ValueError("Seedance 1.0 Pro Fast takes a start image only, not an end image"),
+            "Seedance 1.0 Pro Fast can’t use an end image. Disconnect the end image or pick another model in “Model”, "
+            "then run the node again.")
     endpoint = {
         "1.0": "fal-ai/bytedance/seedance/v1/pro/image-to-video",
+        "1.0-fast": "fal-ai/bytedance/seedance/v1/pro/fast/image-to-video",
         "2.0-mini": "bytedance/seedance-2.0/mini/image-to-video",
     }[model]
     return _plan(node, endpoint, params, inputs)

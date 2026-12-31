@@ -171,6 +171,7 @@ ALREADY_OFF = [
     ("gemini-embeddings", {"model": "gemini-embedding-2-preview"}, {"model": "gemini-embedding-2"}),
     ("elevenlabs-stt", {"model_id": "scribe_v1"}, {"model_id": "scribe_v3"}),
     ("seedance-v1-5", {"model": "1.5"}, {"model": "1.0"}),
+    ("seedance-v1-5", {"model": "1.5", "generate_audio": False}, {"model": "1.0-fast", "generate_audio": False}),
     ("meshy-text-to-3d", {"ai_model": "meshy-7"}, {"ai_model": "meshy-7.1"}),
     ("meshy-retexture", {"ai_model": "meshy-5"}, {"ai_model": "meshy-6-lite"}),
     ("minimax-t2v", {"model": "MiniMax-Hailuo-2.3-Fast"}, {"model": "MiniMax-Hailuo-2.3"}),
@@ -232,13 +233,108 @@ def test_a_model_with_a_date_ahead_moves_on_that_date(
     _assert_moves_and_says_so(node_id, params, expected)
 
 
-def test_a_saved_seedance_15_node_is_told_that_10_has_no_sound() -> None:
-    saved = [{"id": "n1", "definitionId": "seedance-v1-5", "params": {"model": "1.5"}}]
-    line = retired_nodes.migrate_graph(saved, [])[2][0]
-    assert "Seedance 1.0 Pro makes video without sound" in line
-    assert "It may cost more" in line
-    saved[0]["params"]["generate_audio"] = False
-    assert "It costs more" in retired_nodes.migrate_graph(saved, [])[2][0]
+def _seedance(params: dict, *ports: str) -> tuple[dict, str]:
+    """A saved Seedance 1.5 Pro node with ``ports`` connected: (its settings once loaded, its line)."""
+    saved = [{"id": "n0", "definitionId": "image-input", "params": {}},
+             {"id": "n1", "definitionId": "seedance-v1-5", "label": "Shot", "params": params}]
+    edges = [{"id": f"e-{port}", "source": "n0", "sourceHandle": "image", "target": "n1", "targetHandle": port}
+             for port in ports]
+    nodes, kept, lines = retired_nodes.migrate_graph(saved, edges)
+    assert kept == edges and len(lines) == 1
+    # Staging runs migrate_node next, which doesn't see the connections, on every load.
+    for _ in range(2):
+        nodes = [{**node, "params": retired_nodes.migrate_node(node["definitionId"], node["params"])[1]} for node in nodes]
+    assert retired_nodes.migrate_graph(nodes, edges)[2] == []
+    _assert_valid(nodes[1])
+    return nodes[1]["params"], lines[0]
+
+
+@pytest.mark.parametrize("sound", [{}, {"generate_audio": None}, {"generate_audio": ""}, {"generate_audio": True}])
+@pytest.mark.parametrize("ports", [("image",), ("image", "end_image")])
+def test_a_seedance_15_node_with_sound_moves_to_pro_and_is_told_it_is_silent(sound: dict, ports: tuple) -> None:
+    """v0.2.0 made sound unless it was switched off, so a node that never set it had sound."""
+    params, line = _seedance({"model": "1.5", **sound}, *ports)
+    assert params["model"] == "1.0"
+    assert "now uses Seedance 1.0 Pro, because Seedance 1.5 Pro is no longer available." in line
+    assert "Seedance 1.0 Pro makes video without sound. For sound, pick Seedance 2.0 Mini in “Model”." in line
+    assert "It may cost more: $0.051 to $0.056 a second instead of $0.052." in line
+
+
+def test_a_silent_seedance_15_node_moves_to_pro_fast_which_costs_less() -> None:
+    params, line = _seedance({"model": "1.5", "generate_audio": False, "resolution": "1080p", "duration": "12"}, "image")
+    assert params == {"model": "1.0-fast", "generate_audio": False, "resolution": "1080p", "duration": "12"}
+    assert line == "“Shot”: now uses Seedance 1.0 Pro Fast, because Seedance 1.5 Pro is no longer available."
+
+
+def test_a_silent_seedance_15_node_with_an_end_image_stays_on_pro_and_is_told_why() -> None:
+    """Pro Fast has no end image, on fal or on BytePlus."""
+    params, line = _seedance({"model": "1.5", "generate_audio": False}, "image", "end_image")
+    assert params["model"] == "1.0"
+    assert "Seedance 1.0 Pro Fast costs less but can’t use an end image." in line
+    # The cost comes straight after the model it is about, so "It" can't mean Pro Fast.
+    assert line.index("It costs more") < line.index("Seedance 1.0 Pro Fast costs less")
+    assert "It costs more: $0.051 to $0.056 a second instead of $0.026." in line
+    assert "For sound" not in line
+
+
+def test_the_end_image_of_another_node_doesnt_count() -> None:
+    nodes = [{"id": ref, "definitionId": "seedance-v1-5", "params": {"model": "1.5", "generate_audio": False}}
+             for ref in ("a", "b")]
+    edges = [{"source": "x", "sourceHandle": "image", "target": "a", "targetHandle": "end_image"}]
+    moved = [retired_nodes.migrate_node(node["definitionId"], node["params"])[1]["model"]
+             for node in retired_nodes.migrate_graph(nodes, edges)[0]]
+    assert moved == ["1.0", "1.0-fast"]
+
+
+def test_changing_a_setting_on_a_stored_seedance_15_node_counts_its_end_image() -> None:
+    before = {"model": "1.5", "generate_audio": False}
+    assert retired_nodes.migrate_param_update("seedance-v1-5", before, {"duration": "8"})["model"] == "1.0-fast"
+    assert retired_nodes.migrate_param_update("seedance-v1-5", before, {"duration": "8"}, ["end_image"])["model"] == "1.0"
+
+
+# What a saved node sends once moved, on each provider: (model, end image).
+FAL_V1 = "https://queue.fal.run/fal-ai/bytedance/seedance/v1/pro"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["fal", "byteplus"])
+@pytest.mark.parametrize(("sound", "ports", "fast"), [
+    ({}, ("image",), False), ({"generate_audio": True}, ("image",), False),
+    ({"generate_audio": False}, ("image",), True), ({"generate_audio": False}, ("image", "end_image"), False),
+])
+async def test_a_moved_seedance_node_sends_the_model_it_was_told(
+    monkeypatch: pytest.MonkeyPatch, provider: str, sound: dict, ports: tuple, fast: bool,
+) -> None:
+    """The provider isn't saved on the node: the person's keys pick it, so each case has to work on both."""
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from execution.engine import _with_current_params
+    from execution.sync_runner import get_handler_registry
+    from models.graph import GraphNode, PortValueDict
+    from tests.test_byteplus_seedance import ModelArk
+
+    node = _with_current_params(
+        GraphNode(id="n1", definitionId="seedance-v1-5", params={"model": "1.5", "resolution": "720p", **sound}), ports)
+    inputs = {"prompt": PortValueDict(type="Text", value="a kite"),
+              **{port: PortValueDict(type="Image", value=f"https://x.test/{port}.png") for port in ports}}
+    if provider == "byteplus":
+        ark = ModelArk(monkeypatch)
+        await get_handler_registry(AsyncMock())["seedance-v1-5"](node, inputs, {"BYTEPLUS_API_KEY": "test"})
+        [body] = ark.bodies
+        assert body["model"] == ("seedance-1-0-pro-fast-251015" if fast else "seedance-1-0-pro-250528")
+        assert "generate_audio" not in body
+        assert ("last_frame" in json.dumps(body)) == ("end_image" in ports)
+        return
+    response = MagicMock(status_code=200)
+    response.json.return_value = {}
+    with patch("handlers.fal_universal.httpx.AsyncClient") as client_class:
+        client = AsyncMock()
+        client.post.return_value = response
+        client_class.return_value.__aenter__.return_value = client
+        await get_handler_registry(AsyncMock())["seedance-v1-5"](node, inputs, {"FAL_KEY": "test"})
+    assert client.post.call_args.args[0] == f"{FAL_V1}/{'fast/' if fast else ''}image-to-video"
+    body = client.post.call_args.kwargs["json"]
+    assert "generate_audio" not in body and ("end_image_url" in body) == ("end_image" in ports)
 
 
 @pytest.mark.parametrize("case", MOVED_SETTINGS, ids=lambda case: f"{case['node']}-{'-'.join(map(str, case['before'].values()))}")
@@ -322,6 +418,8 @@ def test_the_canvas_moves_the_same_retired_models() -> None:
         for old, new in models.items():
             assert retired_nodes.migrate_params(node_id, {key: old})[key] == new
     for node_id, params, expected in ALREADY_OFF:
+        if expected.get("model") == "1.0-fast":
+            continue  # decided by the sound setting; both copies run MOVED_SETTINGS
         assert moved[node_id][next(iter(params.values()))] == next(iter(expected.values()))
 
 

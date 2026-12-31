@@ -13355,6 +13355,10 @@
           {
             "label": "Seedance 1.0 Pro",
             "value": "1.0"
+          },
+          {
+            "label": "Seedance 1.0 Pro Fast",
+            "value": "1.0-fast"
           }
         ]
       },
@@ -13460,7 +13464,8 @@
             "value": "1080p",
             "visibleWhen": {
               "model": [
-                "1.0"
+                "1.0",
+                "1.0-fast"
               ]
             }
           }
@@ -13482,7 +13487,8 @@
         "key": "camera_fixed",
         "visibleWhen": {
           "model": [
-            "1.0"
+            "1.0",
+            "1.0-fast"
           ]
         },
         "label": "Camera fixed",
@@ -13494,7 +13500,8 @@
         "key": "seed",
         "visibleWhen": {
           "model": [
-            "1.0"
+            "1.0",
+            "1.0-fast"
           ]
         },
         "label": "Seed",

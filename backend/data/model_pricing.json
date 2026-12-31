@@ -19030,9 +19030,306 @@
                 1.41984,
                 1.4688
               ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "4"
+              },
+              "price": [
+                0.03744,
+                0.03888
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "5"
+              },
+              "price": [
+                0.0468,
+                0.0486
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "6"
+              },
+              "price": [
+                0.05616,
+                0.05832
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "7"
+              },
+              "price": [
+                0.06552,
+                0.06804
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "8"
+              },
+              "price": [
+                0.07488,
+                0.07776
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "9"
+              },
+              "price": [
+                0.08424,
+                0.08748
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "10"
+              },
+              "price": [
+                0.0936,
+                0.0972
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "11"
+              },
+              "price": [
+                0.10296,
+                0.10692
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "12"
+              },
+              "price": [
+                0.11232,
+                0.11664
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "4"
+              },
+              "price": [
+                0.082368,
+                0.09024
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "5"
+              },
+              "price": [
+                0.10296,
+                0.1128
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "6"
+              },
+              "price": [
+                0.123552,
+                0.13536
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "7"
+              },
+              "price": [
+                0.144144,
+                0.15792
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "8"
+              },
+              "price": [
+                0.164736,
+                0.18048
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "9"
+              },
+              "price": [
+                0.185328,
+                0.20304
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "10"
+              },
+              "price": [
+                0.20592,
+                0.2256
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "11"
+              },
+              "price": [
+                0.226512,
+                0.24816
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "12"
+              },
+              "price": [
+                0.247104,
+                0.27072
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "4"
+              },
+              "price": [
+                0.189312,
+                0.19584
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "5"
+              },
+              "price": [
+                0.23664,
+                0.2448
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "6"
+              },
+              "price": [
+                0.283968,
+                0.29376
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "7"
+              },
+              "price": [
+                0.331296,
+                0.34272
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "8"
+              },
+              "price": [
+                0.378624,
+                0.39168
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "9"
+              },
+              "price": [
+                0.425952,
+                0.44064
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "10"
+              },
+              "price": [
+                0.47328,
+                0.4896
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "11"
+              },
+              "price": [
+                0.520608,
+                0.53856
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "12"
+              },
+              "price": [
+                0.567936,
+                0.58752
+              ]
             }
           ],
-          "notes": "BytePlus ModelArk online price for runs on the person's BYTEPLUS_API_KEY (dreamina-seedance-2-0-mini-260615, seedance-1-0-pro-250528), from BytePlus's token estimate at 24 fps: width x height x 24 / 1024 tokens a second, times the duration. Each price spans the documented output sizes for that resolution (a set ratio sits inside it); a duration of auto spans the model's shortest to longest video. BytePlus bills the usage.completion_tokens it reports, which can differ a little, and doesn't bill failed runs.",
+          "notes": "BytePlus ModelArk online price for runs on the person's BYTEPLUS_API_KEY (dreamina-seedance-2-0-mini-260615, seedance-1-0-pro-250528, seedance-1-0-pro-fast-251015), from BytePlus's token estimate at 24 fps: width x height x 24 / 1024 tokens a second, times the duration. Each price spans the documented output sizes for that resolution (a set ratio sits inside it); a duration of auto spans the model's shortest to longest video. BytePlus bills the usage.completion_tokens it reports, which can differ a little, and doesn't bill failed runs.",
           "sources": [
             {
               "url": "https://docs.byteplus.com/en/docs/ModelArk/model-pricing",
@@ -19041,6 +19338,10 @@
             {
               "url": "https://docs.byteplus.com/en/docs/ModelArk/model-pricing",
               "quote": "seedance-1-0-pro-250528 | 2.5"
+            },
+            {
+              "url": "https://docs.byteplus.com/en/docs/ModelArk/model-pricing",
+              "quote": "seedance-1-0-pro-fast-251015 | 1"
             },
             {
               "url": "https://docs.byteplus.com/en/docs/ModelArk/model-pricing",
@@ -19099,9 +19400,30 @@
                 "resolution": "1080p"
               },
               "price": 0.124
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p"
+              },
+              "price": 0.00972
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p"
+              },
+              "price": 0.0216
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p"
+              },
+              "price": 0.0486
             }
           ],
-          "notes": "Seedance on fal, per second of output; Mini costs the same with sound. 1.0 Pro at 1080p is fal's 5-second figure; its 480p and 720p rows are fal's token price at 24 fps and 16:9 (864x480, 1280x720).",
+          "notes": "Seedance on fal, per second of output; Mini costs the same with sound. 1.0 Pro and 1.0 Pro Fast at 1080p are fal's 5-second figures; their 480p and 720p rows are fal's token price at 24 fps and 16:9 (864x480, 1280x720).",
           "sources": [
             {
               "url": "https://fal.ai/models/bytedance/seedance-2.0/mini/image-to-video",
@@ -19110,6 +19432,10 @@
             {
               "url": "https://fal.ai/models/fal-ai/bytedance/seedance/v1/pro/image-to-video",
               "quote": "Each 1080p 5 second video costs roughly $0.62. For other resolutions, 1 million video tokens costs $2.50. tokens(video) = (height x width x FPS x duration) / 1024."
+            },
+            {
+              "url": "https://fal.ai/models/fal-ai/bytedance/seedance/v1/pro/fast/image-to-video",
+              "quote": "Each 1080p 5 second video costs roughly $0.243. For other resolutions, 1 million video tokens costs $1.00."
             }
           ],
           "checked": "2026-12-31"

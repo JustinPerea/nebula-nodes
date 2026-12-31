@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { upgradeSavedParams } from '../../src/lib/savedParamsUpgrades';
+import { upgradeRunSnapshot, upgradeSavedParams } from '../../src/lib/savedParamsUpgrades';
 import moved from '../../../backend/tests/fixtures/moved_settings.json';
 
 describe('chat nodes saved before v0.2.1', () => {
@@ -23,6 +23,17 @@ describe('settings that change with a retired model', () => {
   });
   it('moves a Seedance or Gemini node that never saved its model, as the backend does', () => {
     expect(upgradeSavedParams('seedance-v1-5', {}, 1)).toEqual({ model: '1.0' });
+    expect(upgradeSavedParams('seedance-v1-5', { generate_audio: false }, 1)).toEqual({ model: '1.0-fast', generate_audio: false });
     expect(upgradeSavedParams('gemini-chat', {}, 1)).toEqual({ model: 'gemini-4-carbon' });
+  });
+  it('replays a silent Seedance run on 1.0 Pro when it had an end image, which Pro Fast can’t take', () => {
+    const shot = (id: string) => ({ id, definitionId: 'seedance-v1-5', params: { model: '1.5', generate_audio: false } });
+    const replay = upgradeRunSnapshot({
+      nodes: [shot('a'), shot('b')],
+      edges: [
+        { source: 'x', target: 'a', targetHandle: 'end_image' }, { source: 'x', target: 'b', targetHandle: 'image' },
+      ],
+    }, 1);
+    expect(replay.nodes.map((node) => node.params.model)).toEqual(['1.0', '1.0-fast']);
   });
 });

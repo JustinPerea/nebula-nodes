@@ -401,6 +401,8 @@ export const DEFERRED_MODULES: readonly string[] = [
   'components/askPlaceholderRun.tsx',
   // The project store's flows (PR #199): store/projectFlowsLoader.ts.
   'store/projectFlows.ts',
+  // The project requests: only the flows, the Studios and the notices send them.
+  'lib/projects.ts',
   'components/panels/AgentLog.tsx',
   'components/agent-notes/AgentNotesCorner.tsx',
   'components/agent-notes/AgentNoteCard.tsx',

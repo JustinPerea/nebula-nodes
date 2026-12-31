@@ -142,7 +142,7 @@ class ProjectUpdates:
         if entry is None:
             return None
         paths = [str(path) for name in entry["copies"]
-                 if self._copies is not None and (path := self._copies / name).is_file()]
+                 if self._copies is not None and os.path.isfile(path := self._copies / name)]
         words = [MORE_COPIES if len(paths) > 1 else ONE_COPY] if paths else []
         if entry["copyFailed"]:
             words.append(A_COPY_MISSING if paths else NO_COPY)
@@ -168,7 +168,8 @@ class ProjectUpdates:
                 print(f"[project_updates] could not delete {path}: {exc}", flush=True)
 
     def copies_of(self, project_id: str | None) -> list[Path]:
-        """This project's copies, oldest first."""
+        """This project's copies, oldest first. Raises OSError when the folder
+        can't be read."""
         key = _key(project_id) or "canvas"
         if self._copies is None or not self._copies.is_dir():
             return []
@@ -190,10 +191,12 @@ class ProjectUpdates:
         changed since it was made), None when there is nothing to keep, or False
         when it couldn't be saved. The project still opens."""
         version = stored_version(params_version)
-        path = self._next_copy(project_id)
-        if path is None or not changes_on_load(snapshot, version):
+        if not changes_on_load(snapshot, version):
             return None
         try:
+            path = self._next_copy(project_id)
+            if path is None:
+                return None
             held = self.copies_of(project_id)
             if held and _holds(held[-1], snapshot, version):
                 return held[-1].name
@@ -229,7 +232,12 @@ class ProjectUpdates:
             return
         entry = self._entries.pop(_key(old), None)
         moved: dict[str, str] = {}
-        for path in self.copies_of(old):
+        try:
+            held = self.copies_of(old)
+        except OSError as exc:
+            print(f"[project_updates] could not move the copies of {_key(old) or '(unfiled)'}: {exc}", flush=True)
+            held = []
+        for path in held:
             target = self._next_copy(new)
             if target is None:
                 break
@@ -249,7 +257,13 @@ class ProjectUpdates:
         for project_id in filter(None, project_ids):
             if self._entries.pop(_key(project_id), None) is not None:
                 self._save()
-            for path in self.copies_of(project_id):
+            try:
+                held = self.copies_of(project_id)
+            except OSError as exc:
+                print(f"[project_updates] could not list the copies of {project_id}: {exc}", flush=True)
+                left.add(project_id)
+                continue
+            for path in held:
                 try:
                     path.unlink()
                 except OSError as exc:

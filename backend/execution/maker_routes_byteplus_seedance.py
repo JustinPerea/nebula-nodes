@@ -11,7 +11,7 @@ computed from (tests/test_byteplus_seedance.py recomputes every row).
 Which runs come here is decided by services/node_route.py ``select_route``:
 
 - fal: ``seedance-2-t2v`` / ``-i2v`` / ``-r2v``, ``seedance-2-fast-t2v`` /
-  ``-i2v``, ``seedance-v1-5`` (its 2.0 Mini and 1.0 options) and
+  ``-i2v``, ``seedance-v1-5`` (2.0 Mini, 1.0 Pro and Pro Fast) and
   ``seedance-1-0-t2v``, with BYTEPLUS_API_KEY set. On the 2.x nodes a saved
   ``seed`` keeps the run on fal (``directRoute.blockedBy``): BytePlus lists
   seed for Seedance 1.5 pro, 1.0 pro and 1.0 pro fast only.
@@ -73,7 +73,9 @@ FAL_NODE_MODELS: dict[str, str] = {
     "seedance-2-fast-t2v": SEEDANCE_2_0_FAST, "seedance-2-fast-i2v": SEEDANCE_2_0_FAST,
     "seedance-1-0-t2v": SEEDANCE_1_0_PRO,
 }
-FAL_I2V_MODELS: dict[str, str] = {"2.0-mini": SEEDANCE_2_0_MINI, "1.0": SEEDANCE_1_0_PRO}
+FAL_I2V_MODELS: dict[str, str] = {
+    "2.0-mini": SEEDANCE_2_0_MINI, "1.0": SEEDANCE_1_0_PRO, "1.0-fast": SEEDANCE_1_0_PRO_FAST,
+}
 
 _SERIES_2 = {SEEDANCE_2_5, SEEDANCE_2_0, SEEDANCE_2_0_FAST, SEEDANCE_2_0_MINI}
 _SERIES_1 = {SEEDANCE_1_0_PRO, SEEDANCE_1_0_PRO_FAST}
@@ -253,7 +255,7 @@ def fal_to_byteplus(node: GraphNode, inputs: dict[str, PortValueDict]) -> tuple[
     """A fal Seedance node's params -> one ModelArk video task.
 
     - model: FAL_NODE_MODELS by node; seedance-v1-5 by its model param
-      ('2.0-mini' -> 2.0 mini, '1.0' -> 1.0 pro).
+      ('2.0-mini' -> 2.0 mini, '1.0' -> 1.0 pro, '1.0-fast' -> 1.0 pro fast).
     - aspect_ratio 'auto' -> ratio 'adaptive' (BytePlus: "automatically
       selects an aspect ratio based on the task type and input"); others as is.
     - duration 'auto' -> -1 (the model picks a whole-second length in its

@@ -11,6 +11,7 @@ import { GRAPH_PARAMS_VERSION } from '../lib/savedParamsUpgrades';
 import { getProjectContext, setProjectContext } from '../lib/projectContext';
 import { backendParamsVersion, reloadPage } from '../lib/paramsOutdated';
 import * as api from '../lib/projects';
+export { listCoverChoices } from '../lib/projects';
 import { recoveredCopyFallbackName } from '../lib/recoveredNames';
 import { wsClient } from '../lib/wsClient';
 import type { CutOffSave } from '../lib/savingCutOff';

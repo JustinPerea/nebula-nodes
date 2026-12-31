@@ -130,7 +130,7 @@ from services import graph_file_links, project_size
 from services.cli_graph import OWNER_UNKNOWN, OWNER_UNPROVEN, SHORT_ID_RE, CLIGraph, require_backend_ids
 from services.retired_nodes import (
     folded_entry, migrate_graph, migrate_node, migrate_param_update, migrate_params, needs_graph_migration,
-    retired_display_name, retired_message, retired_to_note,
+    retired_display_name, retired_message, retired_to_note, wired_ports,
 )
 from services.saved_graph_upgrades import PARAMS_VERSION, request_version, upgrade_flat_nodes, upgrade_project
 from services import project_store as project_store_module
@@ -4018,17 +4018,23 @@ def _normalize_cli_graph_output_refs() -> None:
         cli_graph._maybe_persist()
 
 
-def _normalize_execute_nodes(nodes: list[GraphNode]) -> list[GraphNode]:
+def _normalize_execute_nodes(nodes: list[GraphNode], edges: list[GraphEdge]) -> list[GraphNode]:
     """Normalize request-scoped nodes before validation/execution."""
     normalized: list[GraphNode] = []
+    ports = wired_ports((edge.target, edge.target_handle) for edge in edges)
     for node in nodes:
         # A canvas opened before a shutdown date and run after it still holds
         # the retired value; send the replacement (services/retired_nodes.py).
-        params = migrate_params(node.definition_id, node.params)
+        params = migrate_params(node.definition_id, node.params, ports.get(node.id, ()))
         if node.definition_id == "image-input":
             params = _normalize_image_input_params(params)
         normalized.append(node if params == node.params else node.model_copy(update={"params": params}))
     return normalized
+
+
+def _wired_inputs(graph: CLIGraph, node_id: str) -> list[str]:
+    """The input ports of a canvas node that have a connection."""
+    return [edge["targetHandle"] for edge in graph.edges if edge["target"] == node_id]
 
 
 def _end_node_ids(nodes: list[GraphNode], edges: list[GraphEdge]) -> list[str]:
@@ -11347,7 +11353,8 @@ def _stage_proposal(
         if uses_durable_recovery(definition_id, provider="worldlabs"):
             raise HTTPException(status_code=400, detail=f"World Labs nodes can't be changed by {what}; add a new node instead")
         _validate_params(definition_id, change.params)
-        update = migrate_param_update(definition_id, node.get("params"), _coerce_params(definition_id, change.params))
+        update = migrate_param_update(definition_id, node.get("params"), _coerce_params(definition_id, change.params),
+                                      _wired_inputs(candidate, change.node_id))
         model_key = universal_ports.MODEL_PARAM.get(definition_id)
         if models is not None and model_key and model_key in change.params:
             full, reason = universal_ports.agent_update(definition_id, node.get("params") or {}, update, models)
@@ -15071,7 +15078,7 @@ async def execute(request: ExecuteRequest) -> dict:
     _note_run(run_id)
     settings = load_settings()
     api_keys = settings.get("apiKeys", {})
-    nodes = _normalize_execute_nodes(request.nodes)
+    nodes = _normalize_execute_nodes(request.nodes, request.edges)
     _note_run_nodes(run_id, nodes)
     requested_nodes, requested_edges = nodes, request.edges
     nodes, edges, skips, ready = await _skip_placeholders(run_id, nodes, request.edges)
@@ -15253,7 +15260,7 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
     _note_run(run_id)
     settings = load_settings()
     api_keys = settings.get("apiKeys", {})
-    nodes = _normalize_execute_nodes(request.nodes)
+    nodes = _normalize_execute_nodes(request.nodes, request.edges)
     submitted = _submitted_params(nodes)
 
     # Compute the subgraph: target node + all its ancestors
@@ -15910,7 +15917,7 @@ async def generate_cinema_shot(request: GenerateShotRequest) -> dict:
     _note_run(run_id)
     settings = load_settings()
     api_keys = settings.get("apiKeys", {})
-    nodes = _normalize_execute_nodes(request.nodes)
+    nodes = _normalize_execute_nodes(request.nodes, request.edges)
 
     target = next((n for n in nodes if n.id == request.node_id), None)
     if target is None:
@@ -18095,7 +18102,8 @@ async def update_graph_node(request: Request, node_id: str, body: dict[str, Any]
                                       _coerce_params(node.get("definitionId", ""), params,
                                                      strict_scenes=_scene_writes_strict(),
                                                      reserved_shot_ids=cinema_scene_spec.shot_port_ids(
-                                                         node.get("outputs"))))
+                                                         node.get("outputs"))),
+                                      _wired_inputs(cli_graph, node_id))
         _check_asset_refs(str(node.get("definitionId") or ""), params, node_id, before=params_before)
         _refuse_agent_billing_change([(node_id, str(node.get("definitionId") or ""), params_before,
                                             {**params_before, **params})])

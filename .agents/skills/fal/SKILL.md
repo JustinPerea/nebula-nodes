@@ -81,7 +81,7 @@ listed is the node's default.
 | `wan-2-6-i2v` | Wan 2.7, 2.6 |
 | `wan-2-6-r2v` | Wan 2.6 (deprecated on fal), 2.7 |
 | `pixverse-v4-5` | PixVerse V4.5, V7 (V7 also takes an image) |
-| `seedance-v1-5` | Seedance 2.0 Mini, 1.0 Pro. BytePlus turned off 1.5, so nodes saved on it run 1.0 Pro, which has no sound |
+| `seedance-v1-5` | Seedance 2.0 Mini, 1.0 Pro, 1.0 Pro Fast (no end image). BytePlus turned off 1.5: nodes saved on it with sound off and no end image run 1.0 Pro Fast, and the rest 1.0 Pro. Neither has sound |
 | `seedance-2-t2v` | Seedance 2.0, 2.6, 2.6 Flash |
 | `ltx-2-3-fast-t2v` | LTX 2.3 Fast, 2.5 Fast, 2.5 Pro |
 | `seedream-4-5` | Seedream 4.5, 5.0 Lite, 5.5, 5 Flash |
