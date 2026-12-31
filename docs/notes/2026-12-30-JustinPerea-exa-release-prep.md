@@ -202,3 +202,7 @@ non-success response keeps at most a 16 KiB diagnostic excerpt and stops
 reading once that boundary is reached. The line limit is checked from byte
 indexes before slicing a chunk, and non-output events use only their separate
 per-event limit so completion and error details do not consume output capacity.
+
+The Exa Search and Exa Contents additions bring the catalog to 314 nodes.
+Regenerate the not-ready-reasons fixture so its distinct Exa API-key reason is
+represented by the first sorted matching node, Exa Contents.
