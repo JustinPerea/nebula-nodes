@@ -23,6 +23,25 @@ _SECRET_KEY_RE = re.compile(
     r"(^|[_-])(api[_-]?key|authorization|bearer|credential|password|secret|token)([_-]|$)",
     re.IGNORECASE,
 )
+# On the note a retired node became (services/retired_nodes.py), which writes what
+# the node held as text for the person. Agents read outputs as available or not and
+# links without their query (it can be a signature), so the same goes for the note.
+RETIRED_NOTE = "_retiredNote"
+NOTE_TEXTS = "\n\nText it made:\n"
+NOTE_RESULTS = "\n\nSaved results:\n"
+_LINK_QUERY = re.compile(r"(https?://[^\s?#\"'<>]+)[?#][^\s\"'<>]*")
+
+
+def _retired_note_text(content: str) -> str:
+    kept = content
+    for heading in (NOTE_TEXTS, NOTE_RESULTS):
+        kept = kept.split(heading, 1)[0]
+    hidden = "\n\nThe person can read what it made in this note." if kept != content else ""
+    return _LINK_QUERY.sub(r"\1", kept) + hidden
+
+
+def is_secret_key(key: str) -> bool:
+    return _SECRET_KEY_RE.search(key) is not None
 
 
 def _utc_now() -> str:
@@ -56,6 +75,8 @@ def _safe_value(value: Any, *, key: str = "", depth: int = 0) -> Any:
     if depth >= 3:
         return "<nested value omitted>"
     if isinstance(value, dict):
+        if value.get(RETIRED_NOTE) and isinstance(value.get("content"), str):
+            value = {**value, "content": _retired_note_text(value["content"])}
         result: dict[str, Any] = {}
         for index, (child_key, child_value) in enumerate(value.items()):
             if index >= MAX_COLLECTION_ITEMS:

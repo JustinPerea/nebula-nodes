@@ -26446,11 +26446,14 @@ def _purge_noted_assets(catalog: dict[str, Any]) -> dict[str, list[dict[str, Any
     if not project_asset_purge.pending(catalog):
         return {}
     try:
+        # First, and whatever the stores below can finish: the copy from before an update.
+        left = project_updates.forget(
+            set(project_asset_purge.pending(catalog)) - project_asset_purge.known_projects(catalog))
         done, removed = project_asset_purge.finish(catalog, state_dir=_catalog_folder())
+        done = [project_id for project_id in done if project_id not in left]
         if done:
             project_asset_purge.clear(catalog, done)
             project_store.commit(catalog)
-            project_updates.forget(set(done) - project_asset_purge.known_projects(catalog))
     except Exception as exc:  # noqa: BLE001 - retried by the next purge, listing or start
         logging.getLogger(__name__).warning("Files of projects deleted for good not removed yet: %s",
                                             type(exc).__name__)

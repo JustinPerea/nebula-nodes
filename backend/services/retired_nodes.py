@@ -119,6 +119,7 @@ from datetime import date
 from typing import Any, Callable, Iterable
 
 from services.move_costs import cost_sentence
+from services.selection_context import NOTE_RESULTS, NOTE_TEXTS, RETIRED_NOTE, is_secret_key
 
 
 def _today() -> date:
@@ -206,11 +207,12 @@ def _retirement_note(message: str):
         settings = [
             f"{_NOTE_NAMES.get(key) or _key_name(key)}: {text}"
             for key, value in old.items()
-            if isinstance(key, str) and key != "prompt" and not key.startswith("_") and (text := _setting_text(value))
+            if isinstance(key, str) and key != "prompt" and not key.startswith("_") and not is_secret_key(key)
+            and (text := _setting_text(value))
         ]
         if settings:
             content += "\n\nIts settings were:\n" + "\n".join(settings)
-        return {"content": content, "color": "yellow"}
+        return {"content": content, "color": "yellow", RETIRED_NOTE: True}
     return params
 
 
@@ -1012,9 +1014,9 @@ def _kept_in_note(content: str, node: dict[str, Any], ref: str, edges: list[Any]
         content += "\n\nIt was connected to:\n" + "\n".join(connections)
     results, texts = _saved_output(node.get("outputs"))
     if texts := [text for text in texts if text != world_id]:  # the note names the world's id
-        content += "\n\nText it made:\n" + "\n\n".join(texts)
+        content += NOTE_TEXTS + "\n\n".join(texts)
     if results:
-        content += "\n\nSaved results:\n" + "\n".join(results[:_NOTE_RESULTS])
+        content += NOTE_RESULTS + "\n".join(results[:_NOTE_RESULTS])
         if len(results) > _NOTE_RESULTS:
             content += f"\nand {len(results) - _NOTE_RESULTS} more, which are not listed here"
     return content

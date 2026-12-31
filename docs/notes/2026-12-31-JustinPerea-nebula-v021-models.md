@@ -86,11 +86,15 @@ from an archived copy or a dated listing, named in `move_prices.json`.
 - A note lists what its node held: settings, typed links, text and file results,
   and each connection with the port and the other node's name. It lists up to 200
   results and says how many it left out.
+- Agents read such a note without its text and file results, and its links without
+  their query, as they read any other node. A setting named like a key or
+  password isn't written to the note.
 - Before a project's first change, Nebula saves an untouched copy in
   `projects/before-update/<id>.nebula` in its state folder. The message gives the
   path. Load graph opens the copy, but this version makes the same changes to it,
   so the full original is only readable in the file or in v0.2.0. The copy is
-  written once per project, and deleted when the project is deleted for good.
+  written once per project, and deleted when the project is deleted for good. If
+  the file can't be deleted then, Nebula tries again later.
 - An old World Labs run that Nebula was still protecting (an unfinished run, or an
   existing World ID on the node) keeps blocking a switch to another project, as in
   v0.2.0, until the person chooses Forget ID in Run history. The note keeps the ID.

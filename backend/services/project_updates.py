@@ -167,8 +167,10 @@ class ProjectUpdates:
             self._save()
             self.note(new, entry["lines"])
 
-    def forget(self, project_ids: Iterable[str]) -> None:
-        """These projects were deleted for good."""
+    def forget(self, project_ids: Iterable[str]) -> set[str]:
+        """These projects were deleted for good. Returns the ones whose copy
+        couldn't be deleted, to try again."""
+        left: set[str] = set()
         for project_id in project_ids:
             if self._entries.pop(_key(project_id), None) is not None:
                 self._save()
@@ -177,6 +179,8 @@ class ProjectUpdates:
                     path.unlink()
                 except OSError as exc:
                     print(f"[project_updates] could not delete {path}: {exc}", flush=True)
+                    left.add(project_id)
+        return left
 
 
 def changes_on_load(snapshot: Any, version: int) -> bool:

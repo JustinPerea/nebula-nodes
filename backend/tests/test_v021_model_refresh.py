@@ -444,3 +444,21 @@ def test_a_line_about_two_nodes_is_plural():
     _, _, warnings = retired_nodes.migrate_graph(nodes, [])[:3]
     assert warnings == ["“Shot 1” and “Shot 2”: fal removed Pika 2.2. Each is now a note that lists what it held, "
                         "and its connections were removed."]
+
+
+def test_agents_dont_read_a_notes_results_or_the_signed_part_of_its_links() -> None:
+    """The person sees everything the node held. Agents read what they could read before it was a note."""
+    from services.selection_context import _safe_value
+
+    [note], _, _ = retired_nodes.migrate_graph([{
+        "id": "n1", "definitionId": "luma-ray2-i2v", "params": {
+            "prompt": "x", "api_key": "k-123", "image_url": "https://a.example/in.png?sig=IN"},
+        "outputs": {"video": {"type": "Video", "value": "https://a.example/v.mp4?sig=OUT"},
+                    "text": {"type": "Text", "value": "a caption"}},
+    }], [])
+    person = note["params"]["content"]
+    assert "sig=IN" in person and "sig=OUT" in person and "a caption" in person
+    assert "k-123" not in person
+    agent = _safe_value(note["params"], key="params")["content"]
+    assert "https://a.example/in.png" in agent and "sig=" not in agent
+    assert "a caption" not in agent and "v.mp4" not in agent
