@@ -250,7 +250,7 @@ export function proposalMayCostSentence(view: ProposalView): string | null {
   return mayCostSentence(mayCostRows(view));
 }
 
-const REASON_KINDS = new Set<string>(['noPrice', 'cantRun', 'awaitingInput', 'sizeUnreadable', 'plan']);
+const REASON_KINDS = new Set<string>(['noPrice', 'cantRun', 'awaitingInput', 'sizeUnreadable', 'plan', 'unconfirmed']);
 
 /** A node's reason from the backend (model_pricing.estimate_run reasons) as
  * the Run chip records it (runScope UnpricedReason). A kind this build

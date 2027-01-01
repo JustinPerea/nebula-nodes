@@ -18,7 +18,7 @@ import {
 import { cleanPending, pendingIncludedLine, runSkips, skipSummaryOf, type PendingSkipSummary } from './pendingNodes';
 import {
   AUDIO_UNREADABLE, AWAITING_AUDIO, AWAITING_INPUT, LEFT_OUT, LEFT_OUT_OTHER, MISSING_KEY, MISSING_KEY_UNNAMED, NO_LISTED_PRICE,
-  ON_KREA_PLAN, PAID_AND, PAID_NO_LISTED_PRICE, ROUTE_CANT_RUN, SIZE_UNREADABLE,
+  ON_KREA_PLAN, PAID_AND, PAID_NO_LISTED_PRICE, ROUTE_CANT_RUN, SIZE_UNREADABLE, UNCONFIRMED_RATE,
 } from './unpricedCopy';
 
 /** Why a paid node in a run adds to the "+ unpriced" chip (design, PR #198):
@@ -32,10 +32,11 @@ import {
  * - `awaitingInput`: priced from its input's size, not known yet;
  * - `sizeUnreadable`: priced from its input's size, which can't be read;
  * - `leftOut`: priced, with a cost its price entry's `plus` names;
+ * - `unconfirmed`: the provider has not confirmed this rate;
  * - `plan`: runs on the person's Krea plan (also in `plan`), never paid and
  *   never in the figure: its own line (design, PR #203). */
 export type UnpricedReason =
-  | { kind: 'noPrice' | 'cantRun' | 'plan' }
+  | { kind: 'noPrice' | 'cantRun' | 'plan' | 'unconfirmed' }
   | { kind: 'awaitingInput' | 'sizeUnreadable'; audio?: boolean }
   | { kind: 'missingKey'; key: string | null }
   | { kind: 'leftOut'; plus: string };
@@ -534,7 +535,10 @@ export function summarizeRunScope(
     if (estimate.plus) {
       because(name, { kind: 'leftOut', plus: estimate.plus });
       needsReview(`the estimate excludes ${estimate.plus}`);
-    } else if (estimate.unconfirmed) needsReview('the provider hasn’t confirmed the rate');
+    } else if (estimate.unconfirmed) {
+      because(name, { kind: 'unconfirmed' });
+      needsReview('the provider hasn’t confirmed the rate');
+    }
   }
   if (pricing && free.length > 0 && paid.length === 0 && plan.length === 0 && mayCost.length === 0) cost.sourcedZero = true;
   const summary: RunScopeSummary = pricing ? { total: included.length, paid, cost } : { total: included.length, paid };
@@ -552,7 +556,8 @@ export function summarizeRunScope(
 /** Whether a run's chip is open: part of it has no known price, or a
  * priced node's estimate leaves a cost out, so the real total can be higher. */
 function costOpen(cost: RunCost): boolean {
-  return cost.unpriced.length > 0 || cost.plus.length > 0;
+  return cost.unpriced.length > 0 || cost.plus.length > 0
+    || Boolean(cost.reasons?.some(({ reason }) => reason.kind === 'unconfirmed'));
 }
 
 /** The same run done `passes` times (a Cinema shot's variations, each a
@@ -708,6 +713,7 @@ function reasonGroups(reasons: NonNullable<RunCost['reasons']>): ReasonGroup[] {
         // Nodes leaving out the same cost are one sentence (design).
         id = `leftOut:${reason.plus}`;
         break;
+      case 'unconfirmed': id = 'unconfirmed'; line = UNCONFIRMED_RATE; break;
       case 'noPrice': id = 'noPrice'; line = NO_LISTED_PRICE; break;
       case 'cantRun': id = 'cantRun'; line = ROUTE_CANT_RUN; break;
       case 'awaitingInput':

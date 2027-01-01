@@ -29,7 +29,8 @@ without a sourced price is shown as unpriced, never guessed.
   second show $37.17.
   - "~$0.16" for one estimated amount.
   - "$0.04–0.43" when a setting such as `auto` quality only resolves at run time.
-  - " + unpriced" when part of the run has no list price.
+  - " + unpriced" when part of the run has no list price, a charge is
+    excluded or the provider hasn’t confirmed a rate.
   - "N paid" when nothing in the run is priced.
   - "Priced when its input is known" in the tooltip for a node priced from its input file whose file doesn't exist yet.
   - "Nebula can't read the size of its input" in the tooltip when that file exists but Nebula can't measure it (a file on another host, never downloaded to price it, or one it can't read).

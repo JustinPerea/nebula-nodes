@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Edge, Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
 import type { PricingTable } from '../src/lib/pricing';
+import { runChipLabel, runChipTitle, summarizeRunScope } from '../src/lib/runScope';
+import { entryReason } from '../src/lib/canvasProposalsBar';
 import { captureRunSnapshotForTest as captureRunSnapshot, useGraphStore } from '../src/store/graphStore';
 import { usePricingStore } from '../src/store/pricingStore';
 import { useUIStore } from '../src/store/uiStore';
@@ -152,4 +154,15 @@ it.each([
   expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(reason));
   expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('subtotal'));
   expect(send.mock.calls.filter(([url]) => url === '/api/execute')).toHaveLength(0);
+});
+
+it('flags an unconfirmed rate in the Run and proposal tooltips before the cost question', () => {
+  const pricing: PricingTable = { currencies: {}, nodes: {
+    'krea-image-google-nano-banana-3': { per: 'request', currency: 'usd', rows: [{ price: 0.17, unconfirmed: true }] },
+  } };
+  const summary = summarizeRunScope([prompt, image], [wire], { kind: 'graph' },
+    { pricing, apiKeys: useUIStore.getState().settingsCache.apiKeys });
+  expect(runChipLabel(summary)).toBe('$0.17 + unpriced');
+  expect(runChipTitle(summary)).toMatch(/“Book cover” has an unconfirmed rate/i);
+  expect(entryReason({ kind: 'unconfirmed' })).toEqual({ kind: 'unconfirmed' });
 });

@@ -119,3 +119,18 @@ def test_a_person_using_quick_still_reviews_the_exact_unpriced_request(review):
     assert other.status_code == 409 and not review.ran
     ok = send(inputs={"prompt": "Mist"}, costReviewId=other.json()["detail"]["reviewId"])
     assert ok.status_code == 200 and len(review.ran) == 1
+
+
+def test_proposal_names_an_unconfirmed_rate_and_marks_the_amount_as_a_subtotal():
+    from cli.formatter import _cost_line
+    from services import canvas_proposals, model_pricing
+
+    card = {"id": "fixture", "apiProvider": "fal", "displayName": "Cover"}
+    entry = {"currency": "usd", "rows": [{"price": 0.17, "unconfirmed": True}]}
+    estimate = model_pricing.estimate_run(
+        [{"id": "i", "definitionId": "fixture"}], {"nodes": {"fixture": entry}}, {"fixture": card}, {})
+    assert estimate["reasons"].get("i") == {"kind": "unconfirmed"}
+    cost = canvas_proposals.summarize_cost(
+        [{"ref": "i", "kind": "paid", "reason": estimate["reasons"]["i"]}], up_to=False, estimate=estimate)
+    assert cost["estimate"]["open"] is True
+    assert "listed subtotal $0.17" in _cost_line(cost)

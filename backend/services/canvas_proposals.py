@@ -719,7 +719,7 @@ def summarize_cost(
             "currency": estimate.get("currency", "usd"),
             "low": estimate["low"],
             "high": estimate["high"],
-            "open": bool(estimate.get("unpriced") or estimate.get("plus")),
+            "open": bool(estimate.get("unpriced") or estimate.get("plus") or estimate.get("unconfirmed")),
             "unpriced": list(estimate.get("unpriced") or []),
             "plan": list(estimate.get("plan") or []),
             "plus": list(estimate.get("plus") or []),

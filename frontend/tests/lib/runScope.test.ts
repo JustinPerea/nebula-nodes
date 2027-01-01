@@ -501,7 +501,8 @@ describe('a run priced from its input file (cases shared with the backend)', () 
     expect(summary.cost!.sizeRefs).toEqual([]);
     expect(summary.cost!.lines).toEqual([{ name: 'Upscale', low: 0.004, high: 0.004, runs: [1, 1], nodeId: 'up' }]);
     // Design, PR #198: a chip never shows a sub-cent figure; the detail lines do.
-    expect(runChipLabel(summary)).toBe('<$0.01');
+    expect(runChipLabel(summary)).toBe('<$0.01 + unpriced');
+    expect(runChipTitle(summary)).toContain('“Upscale” has an unconfirmed rate.');
   });
 
   it('never measures an input made in the same run', () => {

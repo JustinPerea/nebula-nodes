@@ -1016,10 +1016,10 @@ def estimate_run(
 
     ``reasons`` maps each node that leaves the total open to why, in the
     kinds the Run chip's tooltip uses (runScope UnpricedReason): noPrice,
-    cantRun, awaitingInput, missingKey with the ``keys`` it needs, and
-    leftOut with the ``plus`` its price leaves out, and plan for a run on
-    the Krea plan, so the proposal bar's Accept chip writes the same reason
-    lines (design, PR #203).
+    cantRun, awaitingInput, missingKey with the ``keys`` it needs, leftOut
+    with the ``plus`` its price leaves out, unconfirmed for an assumed rate,
+    and plan for a run on the Krea plan. The proposal bar's Accept chip
+    writes the same reason lines (design, PR #203).
 
     ``classes`` maps every node that calls a provider to its cost class
     (cost_class: paid, plan, mayCost or free); ``free`` lists the sourced $0
@@ -1144,6 +1144,7 @@ def estimate_run(
         high += line["high"]
         if estimate.get("unconfirmed"):
             unconfirmed.append(node_id)
+            reasons[node_id] = {"kind": "unconfirmed"}
         if estimate.get("plus") and estimate["plus"] not in plus:
             plus.append(estimate["plus"])
         if estimate.get("plus"):

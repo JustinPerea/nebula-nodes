@@ -417,6 +417,12 @@ Catalog lookups now keep the same six places as run estimates. CLI prices
 and proposals round maximums up at display time. An incomplete proposal
 calls the listed amount a subtotal. No provider rate changed.
 
+An input measurement resolves the quantity only. If the rate remains
+unconfirmed, both the Run and proposal tooltips name the card and explain
+why the total is open. A quick run of SeedVR2 at a known size now shows
+the estimated subtotal and asks for a proposal even below the limit.
+The threshold tests cover the same amount with a confirmed fixture rate.
+
 Rechecked January 1, 2027 on the published rate pages.
 [fal Kling 4](https://fal.ai/models/kling/v4/text-to-video/llms.txt)
 lists $0.235 per second at 1080p.

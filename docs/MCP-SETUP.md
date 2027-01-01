@@ -194,7 +194,7 @@ The server exposes these tools for building and running (see
   `get_proposal`, `list_proposals` and `nebula proposals` already read the
   keys set at each call. A proposal's cost entries carry `reason` for a
   paid node that leaves the total open (`noPrice`, `cantRun`,
-  `awaitingInput`, `missingKey` with its `keys`, `leftOut` with its
+  `awaitingInput`, `unconfirmed`, `missingKey` with its `keys`, `leftOut` with its
   `plus`), the reason the canvas's Accept chip prints. Every node that
   calls a provider has one cost class (`model_pricing.cost_class`): `paid`,
   `plan` (a run on the person's Krea plan: entry `kind: "plan"`, label "on
@@ -3018,9 +3018,10 @@ skip some of them. `cost.estimate` adds up list prices in USD from
 `backend/data/model_pricing.json`, where every price cites the vendor page it
 came from: `{currency, low, high, open, unpriced, plan, plus}`. `low` and
 `high` differ when a setting such as `auto` quality only resolves at run time
-or a batch repeats a node. `open` is true when some paid node has no list
-price (`unpriced`) or has a cost the vendor doesn't price up front (`plus`,
-e.g. input images), so the real total can be higher. Krea runs billed to a
+or a batch repeats a node. `open` is true when a paid node lacks a list
+price (`unpriced`), the estimate excludes a charge (`plus`) or the provider
+hasn’t confirmed a rate (`reason.kind` is `unconfirmed` on the affected node).
+The CLI calls the amount a listed subtotal. Krea runs billed to a
 Krea account's plan are listed in `plan`. `estimate` is `null` when no node
 in the run has a list price. Each entry in `cost.nodes` carries its own
 `price` ({low, high} or null). A node priced from its input file's size is

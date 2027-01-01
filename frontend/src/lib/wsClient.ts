@@ -311,7 +311,7 @@ export interface ProposalCost {
  * reasons), in the Run chip's kinds (runScope UnpricedReason): the Accept
  * chip writes the same reason lines (design, PR #203). */
 export type ProposalCostReason =
-  | { kind: 'noPrice' | 'cantRun' | 'awaitingInput' | 'sizeUnreadable' | 'plan' }
+  | { kind: 'noPrice' | 'cantRun' | 'awaitingInput' | 'sizeUnreadable' | 'plan' | 'unconfirmed' }
   | { kind: 'missingKey'; keys?: string[] }
   | { kind: 'leftOut'; plus?: string };
 

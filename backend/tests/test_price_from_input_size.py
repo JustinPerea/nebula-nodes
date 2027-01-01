@@ -189,8 +189,8 @@ def test_two_wires_into_the_sized_port_are_not_guessed(tmp_path):
 SEEDVR = "seedvr2-upscale"
 
 
-def _decide(items, edges, sizes, settings):
-    return agent_spend.decide(items, edges, settings={"apiKeys": {"FAL_KEY": "set"}, **settings}, pricing=PRICING,
+def _decide(items, edges, sizes, settings, *, pricing=PRICING):
+    return agent_spend.decide(items, edges, settings={"apiKeys": {"FAL_KEY": "set"}, **settings}, pricing=pricing,
                               definitions=REGISTRY, spent=agent_spend.Spent(), how_to_ask="ASK.", sizes=sizes)
 
 
@@ -205,10 +205,18 @@ def test_an_unknown_input_size_is_refused_with_what_to_do():
     assert "`nebula quick seedvr2-upscale --input image=<file>`" in refusal
 
 
+def _confirmed_table():
+    # Isolate the threshold math from the separate rate confirmation.
+    # Keep the same measured dimensions, multiplier and rate as the real card.
+    nodes = PRICING["nodes"]
+    return {**PRICING, "nodes": {**nodes, SEEDVR: {**nodes[SEEDVR], "unconfirmed": False}}}
+
+
 @pytest.mark.parametrize(("cap", "allowed"), [(0.005, True), (0.0041, True), (0.004, False), (0.003, False)])
 def test_the_limit_checks_the_computed_price(cap, allowed):
     settings = {"agentSpend": {"models": {SEEDVR: {"perRunUsd": cap}}}}
-    decision = _decide(UP, [("in", "up", "image")], {"up": {"width": 1000, "height": 1000}}, settings)
+    decision = _decide(UP, [("in", "up", "image")], {"up": {"width": 1000, "height": 1000}}, settings,
+                       pricing=_confirmed_table())
     assert (decision.refusal is None) is allowed
     assert decision.charge == {SEEDVR: pytest.approx(0.004)}
     if not allowed:
@@ -252,9 +260,23 @@ def test_nebula_quick_prices_seedvr2_from_the_file(client, tmp_path):
     main.execute_graph.assert_not_awaited()
 
 
-def test_nebula_quick_under_the_limit_goes_ahead(client, tmp_path):
+def test_quick_needs_the_person_below_the_limit_when_only_the_input_size_is_known(client, tmp_path):
     import main
 
+    path = _png(tmp_path / "quick-uncertain.png", 1000, 1000)
+    _limit(client, 0.005)
+    response = client.post("/api/quick", json={"definitionId": SEEDVR, "inputs": {"image": str(path)}, "params": {}})
+    assert response.status_code == 403
+    detail = response.json()["detail"]
+    assert "SeedVR2 Upscale" in detail and "unconfirmed" in detail
+    assert "subtotal" in detail and "$0.004" in detail
+    main.execute_graph.assert_not_awaited()
+
+
+def test_nebula_quick_under_the_limit_goes_ahead_with_a_confirmed_price(client, tmp_path, monkeypatch):
+    import main
+
+    monkeypatch.setattr(model_pricing, "load_pricing", _confirmed_table)
     path = _png(tmp_path / "quick-ok.png", 1000, 1000)
     _limit(client, 0.005)
     client.post("/api/quick", json={"definitionId": SEEDVR, "inputs": {"image": str(path)}, "params": {}})

@@ -1751,7 +1751,9 @@ def decide(
                             plan_charge=plan_charge, definitions=definitions)
         return Decision(wait.refusal(how_to_ask), by_model, per_node, plan_charge, plan_per_node, wait=wait)
 
-    if estimate["unpriced"]:
+    # Optional account billing is already refused at the call for agents
+    # (Idol above). A partial or unconfirmed dollar figure needs a proposal.
+    if model_pricing.open_costs(estimate, include_account=False):
         awaiting = [node_id for node_id in estimate["unpriced"] if node_id in (estimate.get("awaitingInput") or [])]
         unlisted = [node_id for node_id in estimate["unpriced"] if node_id not in awaiting]
         reasons = []
@@ -1762,14 +1764,15 @@ def decide(
         if awaiting:
             reasons.extend(_awaiting_reasons(awaiting, size_reasons or {}, labels, definition_of, pricing,
                                               definitions, size_inputs))
+        if uncertain := estimate.get("unconfirmed"):
+            reasons.append(f"The rate for {_names(uncertain, labels)} is unconfirmed.")
+        for node_id, why in estimate["reasons"].items():
+            if why["kind"] == "leftOut":
+                reasons.append(f"The estimate for {_names([node_id], labels)} excludes {why['plus']}.")
+        if estimate["priced"]:
+            reasons.append(f"The listed subtotal is {money.usd_upper(run_total)}. The full cost may be higher.")
         return refuse(" ".join(reasons))
 
-    # Optional account billing is already refused at the call for agents
-    # (Idol above). A partial or unconfirmed dollar figure needs a proposal.
-    incomplete = model_pricing.open_costs(estimate, include_account=False)
-    if incomplete:
-        return refuse(f"Nebula can’t confirm the full cost for {_names(sorted(incomplete), labels)}. "
-                      "The listed subtotal may leave out charges.")
     if not usd_limited and not any(budget.plan_runs is not None for budget in finer):
         return decision(None)
 

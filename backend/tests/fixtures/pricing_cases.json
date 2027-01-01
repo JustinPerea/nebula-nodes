@@ -2465,7 +2465,9 @@
         "high": 0.035,
         "unavailable": false,
         "plan": false,
-        "reason": null
+        "reason": {
+          "kind": "unconfirmed"
+        }
       }
     },
     {
@@ -3716,7 +3718,9 @@
         "low": 0.004,
         "high": 0.004,
         "awaitingInput": false,
-        "reason": null
+        "reason": {
+          "kind": "unconfirmed"
+        }
       }
     },
     {
@@ -3755,7 +3759,9 @@
         "low": 0.003,
         "high": 0.003,
         "awaitingInput": false,
-        "reason": null
+        "reason": {
+          "kind": "unconfirmed"
+        }
       }
     },
     {
@@ -3777,7 +3783,9 @@
         "low": 0.012,
         "high": 0.012,
         "awaitingInput": false,
-        "reason": null
+        "reason": {
+          "kind": "unconfirmed"
+        }
       }
     },
     {
@@ -3798,7 +3806,9 @@
         "low": 0.1115136,
         "high": 0.1115136,
         "awaitingInput": false,
-        "reason": null
+        "reason": {
+          "kind": "unconfirmed"
+        }
       }
     },
     {
@@ -3859,7 +3869,9 @@
         "low": 1.8432,
         "high": 1.8432,
         "awaitingInput": false,
-        "reason": null
+        "reason": {
+          "kind": "unconfirmed"
+        }
       }
     },
     {
