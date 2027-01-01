@@ -82,7 +82,7 @@ const VALID_PORT_TYPES = new Set([
 const VALID_PARAM_TYPES = new Set(['string', 'integer', 'float', 'boolean', 'enum', 'textarea', 'file', 'palette', 'moodboard', 'character']);
 const PARAM_GROUPS = ['params', 'sharedParams', 'falParams', 'directParams'];
 // A route-table node's routes (definition `routes`, docs/PROVIDER-ROUTES.md).
-const ROUTE_HANDLERS = new Set(['bfl', 'fal', 'replicate-model', 'openrouter-images', 'openrouter-videos', 'krea',
+const ROUTE_HANDLERS = new Set(['bfl', 'fal', 'ideogram', 'replicate-model', 'openrouter-images', 'openrouter-videos', 'krea',
   'hf-space']);
 const ROUTE_FIELDS = new Set(['id', 'provider', 'maker', 'keys', 'optionalKeys', 'plan', 'handler', 'endpoint', 'endpointWhen',
   'params', 'sendDefaults', 'rename', 'valueMap', 'rules', 'paramVisibleWhen', 'pricing', 'note', 'missingKeyLine', 'mayBillWithKey']);

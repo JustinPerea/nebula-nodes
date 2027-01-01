@@ -24,7 +24,21 @@ description: >-
 
 API param details and route tables: `docs/api-guides/ideogram.md`. FAL dialect notes: `.agents/skills/fal/SKILL.md`.
 
-## Universal rules
+## Ideogram 4.6
+
+Use `ideogram-4-6` for a prompt or edits with up to five images. The first
+is the source. `ideogram-4-6-precise` takes an image, prompt, optional mask
+(black edits) and up to four references, three with a mask. Nebula handles
+the inversion on Krea. `ideogram-4-6-layerize` takes an image and returns
+`image` for the background, `images` for all layers in paint order, and
+`details` for placement. All three offer Ideogram or Krea.
+
+`ideogram-4-6-remix` uses Ideogram only. Tell the person Ideogram saves
+the source to their account. More references can change the rate.
+Prices and controls are in `docs/model-providers/ideogram/4-6.md`.
+Layerize and the three Krea routes are unpriced. Never treat them as free.
+
+## Earlier Ideogram nodes
 
 1. **Dual route.** `IDEOGRAM_API_KEY` → direct `api.ideogram.ai`; else `FAL_KEY` → FAL slugs. Inspector shows the param set for the active route.
 2. **Mask polarity: BLACK = edit** (both routes). On `mask-painter`, set **Painted Area Means → Black = edit (Ideogram)**. Painted strokes are stored white-on-black in `_maskData`; the engine inverts at export for Ideogram.

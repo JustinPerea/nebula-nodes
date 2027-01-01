@@ -4127,6 +4127,417 @@
     ]
    }
   },
+  "ideogram-4-6": {
+   "routes": [
+    {
+     "id": "ideogram",
+     "provider": "ideogram",
+     "maker": true,
+     "keys": [
+      "IDEOGRAM_API_KEY"
+     ],
+     "handler": "ideogram",
+     "paramKeys": [
+      "background"
+     ],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "quality": "very_low",
+         "resolution": "4K"
+        },
+        "label": "4K with Very low quality"
+       },
+       {
+        "match": {
+         "preserve_source_size": true,
+         "images": "(unset)"
+        },
+        "label": "Match first image size without an image"
+       }
+      ],
+      "ports": {
+       "images": {
+        "max": 5
+       }
+      }
+     }
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "quality": "very_low",
+         "resolution": "4K"
+        },
+        "label": "4K with Very low quality"
+       },
+       {
+        "match": {
+         "preserve_source_size": true,
+         "images": "(unset)"
+        },
+        "label": "Match first image size without an image"
+       }
+      ],
+      "ports": {
+       "images": {
+        "max": 5
+       }
+      },
+      "accepts": {
+       "aspect_ratio": {
+        "values": [
+         "1:1",
+         "4:3",
+         "3:2",
+         "16:9",
+         "2.4:1",
+         "4:5",
+         "2:3",
+         "9:16"
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "quality",
+    "preserve_source_size",
+    "resolution",
+    "aspect_ratio",
+    "skip_prompt_expansion",
+    "seed",
+    "background"
+   ],
+   "routeParams": {
+    "ideogram": [
+     {
+      "key": "quality",
+      "options": [
+       "very_low",
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     {
+      "key": "preserve_source_size"
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "2K",
+       "4K"
+      ],
+      "visibleWhen": {
+       "preserve_source_size": [
+        false
+       ]
+      }
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "auto",
+       "1:1",
+       "4:3",
+       "3:2",
+       "16:9",
+       "2.4:1",
+       "4:5",
+       "2:3",
+       "9:16"
+      ],
+      "visibleWhen": {
+       "preserve_source_size": [
+        false
+       ]
+      }
+     },
+     {
+      "key": "skip_prompt_expansion"
+     },
+     {
+      "key": "seed",
+      "min": 0,
+      "max": 2147483647
+     },
+     {
+      "key": "background",
+      "options": [
+       "auto",
+       "transparent",
+       "opaque"
+      ]
+     }
+    ],
+    "krea": [
+     {
+      "key": "quality",
+      "options": [
+       "very_low",
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     {
+      "key": "preserve_source_size"
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "2K",
+       "4K"
+      ],
+      "visibleWhen": {
+       "preserve_source_size": [
+        false
+       ]
+      }
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "1:1",
+       "4:3",
+       "3:2",
+       "16:9",
+       "2.4:1",
+       "4:5",
+       "2:3",
+       "9:16"
+      ],
+      "visibleWhen": {
+       "preserve_source_size": [
+        false
+       ]
+      }
+     },
+     {
+      "key": "skip_prompt_expansion"
+     },
+     {
+      "key": "seed",
+      "min": 0,
+      "max": 2147483647
+     }
+    ]
+   }
+  },
+  "ideogram-4-6-layerize": {
+   "routes": [
+    {
+     "id": "ideogram",
+     "provider": "ideogram",
+     "maker": true,
+     "keys": [
+      "IDEOGRAM_API_KEY"
+     ],
+     "handler": "ideogram",
+     "paramKeys": [
+      "instructions",
+      "resolution_tier"
+     ]
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "instructions",
+    "resolution_tier"
+   ],
+   "routeParams": {
+    "ideogram": [
+     {
+      "key": "instructions"
+     },
+     {
+      "key": "resolution_tier",
+      "options": [
+       "auto",
+       "1k",
+       "2k",
+       "source"
+      ]
+     }
+    ],
+    "krea": []
+   }
+  },
+  "ideogram-4-6-precise": {
+   "routes": [
+    {
+     "id": "ideogram",
+     "provider": "ideogram",
+     "maker": true,
+     "keys": [
+      "IDEOGRAM_API_KEY"
+     ],
+     "handler": "ideogram",
+     "paramKeys": [
+      "context_window"
+     ],
+     "rules": {
+      "ports": {
+       "references": {
+        "max": 4,
+        "of": [
+         "mask",
+         "reference_images"
+        ],
+        "label": "references including a mask"
+       }
+      }
+     }
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": [],
+     "rules": {
+      "ports": {
+       "references": {
+        "max": 4,
+        "of": [
+         "mask",
+         "reference_images"
+        ],
+        "label": "references including a mask"
+       }
+      }
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "quality",
+    "seed",
+    "context_window"
+   ],
+   "routeParams": {
+    "ideogram": [
+     {
+      "key": "quality",
+      "options": [
+       "very_low",
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     {
+      "key": "seed",
+      "min": 0,
+      "max": 2147483647
+     },
+     {
+      "key": "context_window",
+      "options": [
+       "auto",
+       "none"
+      ]
+     }
+    ],
+    "krea": [
+     {
+      "key": "quality",
+      "options": [
+       "very_low",
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     {
+      "key": "seed",
+      "min": 0,
+      "max": 2147483647
+     }
+    ]
+   }
+  },
+  "ideogram-4-6-remix": {
+   "routes": [
+    {
+     "id": "ideogram",
+     "provider": "ideogram",
+     "maker": true,
+     "keys": [
+      "IDEOGRAM_API_KEY"
+     ],
+     "handler": "ideogram",
+     "paramKeys": [],
+     "rules": {
+      "ports": {
+       "reference_images": {
+        "max": 4
+       }
+      }
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "quality",
+    "resolution",
+    "image_weight"
+   ],
+   "routeParams": {
+    "ideogram": [
+     {
+      "key": "quality",
+      "options": [
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "2K",
+       "4K"
+      ]
+     },
+     {
+      "key": "image_weight",
+      "min": 1,
+      "max": 100
+     }
+    ]
+   }
+  },
   "ideogram-character": {
    "routes": [
     {
@@ -8974,66 +9385,6 @@
      }
     ]
    }
-  },
-  "krea-image-ideogram-ideogram-4-6": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "seed",
-    "quality",
-    "preserve_source_size",
-    "skip_prompt_expansion",
-    "aspect_ratio",
-    "resolution",
-    "image_urls"
-   ]
-  },
-  "krea-image-ideogram-ideogram-4-6-layerize": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "image_url"
-   ]
-  },
-  "krea-image-ideogram-ideogram-4-6-precise": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "seed",
-    "quality",
-    "image_url",
-    "mask_url",
-    "reference_images"
-   ]
   },
   "krea-image-krea-krea-2-large": {
    "routes": [

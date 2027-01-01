@@ -68,6 +68,9 @@ python3 scripts/sync-krea-catalog.py --refresh # Fetch the public OpenAPI and re
 | `/generate/video/kling/kling-4-5-preview` | `kling-v4-5-preview` | None |
 | `/generate/video/alibaba/happywan` | `happy-wan` | None |
 | `/generate/video/alibaba/happywan-prime` | `happy-wan-prime` | None |
+| `/generate/image/ideogram/ideogram-4.6` | `ideogram-4-6` | None |
+| `/generate/image/ideogram/ideogram-4.6-precise` | `ideogram-4-6-precise` | None |
+| `/generate/image/ideogram/ideogram-4.6-layerize` | `ideogram-4-6-layerize` | None |
 | `/generate/image/krea/krea-3` | `krea-3` | none (new; see `krea-3.md`) |
 
 `--openapi /path/to/openapi.json` refreshes from a supplied local document. None of these commands submits a provider job or uses a token. Regenerate `docs/MODEL_REFERENCE.md` through its existing script after changing the node registry.

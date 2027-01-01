@@ -2695,6 +2695,18 @@
     }
   ],
   "shippedRouteCases": [
+    {"name": "Ideogram 4.6 starts on Medium at 2K", "nodeId": "ideogram-4-6", "params": {}, "wired": [], "expected": {"ideogram": 0.06, "krea": null}},
+    {"name": "Ideogram 4.6 Very Low at 2K", "nodeId": "ideogram-4-6", "params": {"quality": "very_low"}, "wired": [], "expected": {"ideogram": 0.008, "krea": null}},
+    {"name": "Ideogram 4.6 Very Low is unavailable at 4K", "nodeId": "ideogram-4-6", "params": {"quality": "very_low", "resolution": "4K"}, "wired": [], "expected": {"ideogram": null, "krea": null}},
+    {"name": "Ideogram 4.6 4K High with no source", "nodeId": "ideogram-4-6", "params": {"quality": "high", "resolution": "4K"}, "wired": [], "expected": {"ideogram": 0.2, "krea": null}},
+    {"name": "Ideogram 4.6 4K High with a source", "nodeId": "ideogram-4-6", "params": {"quality": "high", "resolution": "4K"}, "wired": ["images"], "expected": {"ideogram": 0.6, "krea": null}},
+    {"name": "Ideogram 4.6 4K Medium with a source", "nodeId": "ideogram-4-6", "params": {"resolution": "4K"}, "wired": ["images"], "expected": {"ideogram": 0.2, "krea": null}},
+    {"name": "Ideogram 4.6 matching the source covers both possible price tiers", "nodeId": "ideogram-4-6", "params": {"preserve_source_size": true, "quality": "high"}, "wired": ["images"], "expected": {"ideogram": [0.22, 0.6], "krea": null}},
+    {"name": "Ideogram 4.6 Precise starts with the Medium edit range", "nodeId": "ideogram-4-6-precise", "params": {}, "wired": ["image"], "expected": {"ideogram": [0.06, 0.2], "krea": null}},
+    {"name": "Ideogram 4.6 Precise is billed by the source even with a mask", "nodeId": "ideogram-4-6-precise", "params": {"quality": "high"}, "wired": ["image", "mask"], "expected": {"ideogram": [0.22, 0.6], "krea": null}},
+    {"name": "Ideogram 4.6 Remix costs less without additional references", "nodeId": "ideogram-4-6-remix", "params": {}, "wired": ["image"], "expected": {"ideogram": 0.1}},
+    {"name": "Ideogram 4.6 Remix 4K with an extra reference", "nodeId": "ideogram-4-6-remix", "params": {"resolution": "4K"}, "wired": ["image", "reference_images"], "expected": {"ideogram": 0.6}},
+    {"name": "Ideogram 4.6 Layerize is unpriced on both providers", "nodeId": "ideogram-4-6-layerize", "params": {}, "wired": ["image"], "expected": {"ideogram": null, "krea": null}},
     {"name": "Happy-Wan defaults to five seconds at 720p on both APIs", "nodeId": "happy-wan", "params": {}, "wired": [], "expected": {"fal": 0.5, "krea": 0.5}},
     {"name": "Happy-Wan can finish on an image at no extra cost", "nodeId": "happy-wan", "params": {"duration": 45, "resolution": "1080p", "generate_audio": false}, "wired": ["end_image"], "expected": {"fal": 9, "krea": 9}},
     {"name": "Happy-Wan with audio and image references keeps its output rate", "nodeId": "happy-wan", "params": {"duration": 10, "resolution": "480p"}, "wired": ["reference_audios", "reference_images"], "expected": {"fal": 0.5, "krea": 0.5}},

@@ -13465,7 +13465,11 @@
       ],
       "jsonParams": [
         "image_urls"
-      ]
+      ],
+      "foldedInto": "ideogram-4-6",
+      "portFields": {
+        "images": "image_urls"
+      }
     },
     "krea-image-google-nano-banana-3-layers": {
       "endpoint": "/generate/image/google/nano-banana-3/layers",
@@ -25354,7 +25358,12 @@
       ],
       "jsonParams": [
         "reference_images"
-      ]
+      ],
+      "foldedInto": "ideogram-4-6-precise",
+      "portFields": {
+        "image": "image_url",
+        "mask": "mask_url"
+      }
     },
     "krea-image-ideogram-ideogram-4-6-layerize": {
       "endpoint": "/generate/image/ideogram/ideogram-4.6-layerize",
@@ -25382,7 +25391,11 @@
           "required": false
         }
       ],
-      "jsonParams": []
+      "jsonParams": [],
+      "foldedInto": "ideogram-4-6-layerize",
+      "portFields": {
+        "image": "image_url"
+      }
     },
     "krea-image-birefnet-remove-background": {
       "endpoint": "/generate/image/birefnet/remove-background",

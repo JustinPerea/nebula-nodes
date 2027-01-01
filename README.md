@@ -12,6 +12,10 @@ Drop nodes, connect their inputs and outputs, and run a creative pipeline using 
 
 ## Recently added
 
+### Ideogram 4.6
+
+[Generate, Precise Edit, Remix and Layerize](docs/model-providers/ideogram/4-6.md) let you make an image, paint the area to change, make a variation or split a design into PNG layers. Choose Ideogram or Krea for all except Remix, which uses Ideogram.
+
 ### Happy-Wan
 
 [Happy-Wan and Prime](docs/model-providers/fal/happy-wan.md) can generate, edit or extend video on fal or Krea. Start from a prompt, a start or end frame, or a mix of image, video and audio references. Prime also offers 4K HDR.

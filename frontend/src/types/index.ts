@@ -218,7 +218,7 @@ export interface ModelNodeDefinition {
 }
 
 /** Which client runs a route (backend execution/route_clients.py). */
-export type RouteHandler = 'bfl' | 'fal' | 'replicate-model' | 'openrouter-images' | 'openrouter-videos' | 'krea'
+export type RouteHandler = 'bfl' | 'fal' | 'ideogram' | 'replicate-model' | 'openrouter-images' | 'openrouter-videos' | 'krea'
   | 'hf-space';
 
 /** One provider route of a route-table node (ModelNodeDefinition.routes;

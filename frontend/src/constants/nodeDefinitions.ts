@@ -17355,6 +17355,807 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ]
   },
 
+  // Ideogram 4.6 on Ideogram and Krea.
+  'ideogram-4-6': {
+    "id": "ideogram-4-6",
+    "displayName": "Ideogram 4.6",
+    "description": "Generate an image or edit the first image with up to four references.",
+    "category": "image-gen",
+    "apiProvider": "ideogram",
+    "apiEndpoint": "/v2/image/generate/ideogram-4-6",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "IDEOGRAM_API_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "directKeyName": [
+      "IDEOGRAM_API_KEY"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "images",
+        "label": "Images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 5
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "image",
+        "label": "Image",
+        "dataType": "Image",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "Ideogram",
+            "value": "ideogram"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "quality",
+        "label": "Quality",
+        "type": "enum",
+        "required": false,
+        "default": "medium",
+        "options": [
+          {
+            "label": "Very low",
+            "value": "very_low"
+          },
+          {
+            "label": "Low",
+            "value": "low"
+          },
+          {
+            "label": "Medium",
+            "value": "medium"
+          },
+          {
+            "label": "High",
+            "value": "high"
+          }
+        ]
+      },
+      {
+        "key": "preserve_source_size",
+        "label": "Match first image size",
+        "type": "boolean",
+        "required": false,
+        "default": false
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "2K",
+        "options": [
+          {
+            "label": "2K",
+            "value": "2K"
+          },
+          {
+            "label": "4K",
+            "value": "4K"
+          }
+        ],
+        "visibleWhen": {
+          "preserve_source_size": [
+            false
+          ]
+        }
+      },
+      {
+        "key": "aspect_ratio",
+        "label": "Aspect ratio",
+        "type": "enum",
+        "required": false,
+        "default": "1:1",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "1:1",
+            "value": "1:1"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          },
+          {
+            "label": "3:2",
+            "value": "3:2"
+          },
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "2.4:1",
+            "value": "2.4:1"
+          },
+          {
+            "label": "4:5",
+            "value": "4:5"
+          },
+          {
+            "label": "2:3",
+            "value": "2:3"
+          },
+          {
+            "label": "9:16",
+            "value": "9:16"
+          }
+        ],
+        "visibleWhen": {
+          "preserve_source_size": [
+            false
+          ]
+        }
+      },
+      {
+        "key": "skip_prompt_expansion",
+        "label": "Keep prompt wording",
+        "type": "boolean",
+        "required": false,
+        "default": false
+      },
+      {
+        "key": "seed",
+        "label": "Seed",
+        "type": "integer",
+        "required": false,
+        "min": 0,
+        "max": 2147483647,
+        "step": 1
+      }
+    ],
+    "routes": [
+      {
+        "id": "ideogram",
+        "provider": "ideogram",
+        "maker": true,
+        "keys": [
+          "IDEOGRAM_API_KEY"
+        ],
+        "handler": "ideogram",
+        "endpoint": "/v2/image/generate/ideogram-4-6",
+        "sendDefaults": true,
+        "params": [
+          {
+            "key": "background",
+            "label": "Background",
+            "type": "enum",
+            "required": false,
+            "default": "auto",
+            "options": [
+              {
+                "label": "Auto",
+                "value": "auto"
+              },
+              {
+                "label": "Transparent",
+                "value": "transparent"
+              },
+              {
+                "label": "Opaque",
+                "value": "opaque"
+              }
+            ]
+          }
+        ],
+        "rename": {
+          "skip_prompt_expansion": "magic_prompt"
+        },
+        "valueMap": {
+          "skip_prompt_expansion": {
+            "false": "auto",
+            "true": "off"
+          }
+        },
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "quality": "very_low",
+                "resolution": "4K"
+              },
+              "label": "4K with Very low quality"
+            },
+            {
+              "match": {
+                "preserve_source_size": true,
+                "images": "(unset)"
+              },
+              "label": "Match first image size without an image"
+            }
+          ],
+          "ports": {
+            "images": {
+              "max": 5
+            }
+          }
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/image/ideogram/ideogram-4.6",
+        "sendDefaults": true,
+        "params": [],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "quality": "very_low",
+                "resolution": "4K"
+              },
+              "label": "4K with Very low quality"
+            },
+            {
+              "match": {
+                "preserve_source_size": true,
+                "images": "(unset)"
+              },
+              "label": "Match first image size without an image"
+            }
+          ],
+          "ports": {
+            "images": {
+              "max": 5
+            }
+          },
+          "accepts": {
+            "aspect_ratio": {
+              "values": [
+                "1:1",
+                "4:3",
+                "3:2",
+                "16:9",
+                "2.4:1",
+                "4:5",
+                "2:3",
+                "9:16"
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  'ideogram-4-6-precise': {
+    "id": "ideogram-4-6-precise",
+    "displayName": "Ideogram 4.6 Precise Edit",
+    "description": "Paint the area to edit in black. Connect up to three references with a mask or four without one.",
+    "category": "image-gen",
+    "apiProvider": "ideogram",
+    "apiEndpoint": "/v2/image/precise-edit/ideogram-4-6",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "IDEOGRAM_API_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "directKeyName": [
+      "IDEOGRAM_API_KEY"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "image",
+        "label": "Image",
+        "dataType": "Image",
+        "required": true
+      },
+      {
+        "id": "mask",
+        "label": "Mask · edit black",
+        "dataType": "Mask",
+        "required": false
+      },
+      {
+        "id": "reference_images",
+        "label": "Reference images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 4
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "image",
+        "label": "Image",
+        "dataType": "Image",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "Ideogram",
+            "value": "ideogram"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "quality",
+        "label": "Quality",
+        "type": "enum",
+        "required": false,
+        "default": "medium",
+        "options": [
+          {
+            "label": "Very low",
+            "value": "very_low"
+          },
+          {
+            "label": "Low",
+            "value": "low"
+          },
+          {
+            "label": "Medium",
+            "value": "medium"
+          },
+          {
+            "label": "High",
+            "value": "high"
+          }
+        ]
+      },
+      {
+        "key": "seed",
+        "label": "Seed",
+        "type": "integer",
+        "required": false,
+        "min": 0,
+        "max": 2147483647,
+        "step": 1
+      }
+    ],
+    "routes": [
+      {
+        "id": "ideogram",
+        "provider": "ideogram",
+        "maker": true,
+        "keys": [
+          "IDEOGRAM_API_KEY"
+        ],
+        "handler": "ideogram",
+        "endpoint": "/v2/image/precise-edit/ideogram-4-6",
+        "sendDefaults": true,
+        "params": [
+          {
+            "key": "context_window",
+            "label": "Edit area",
+            "type": "enum",
+            "required": false,
+            "default": "auto",
+            "options": [
+              {
+                "label": "Auto",
+                "value": "auto"
+              },
+              {
+                "label": "Whole image",
+                "value": "none"
+              }
+            ]
+          }
+        ],
+        "rules": {
+          "ports": {
+            "references": {
+              "max": 4,
+              "of": [
+                "mask",
+                "reference_images"
+              ],
+              "label": "references including a mask"
+            }
+          }
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/image/ideogram/ideogram-4.6-precise",
+        "sendDefaults": true,
+        "params": [],
+        "rules": {
+          "ports": {
+            "references": {
+              "max": 4,
+              "of": [
+                "mask",
+                "reference_images"
+              ],
+              "label": "references including a mask"
+            }
+          }
+        }
+      }
+    ]
+  },
+  'ideogram-4-6-remix': {
+    "id": "ideogram-4-6-remix",
+    "displayName": "Ideogram 4.6 Remix",
+    "description": "Make a variation that keeps the shape of the source image. Ideogram saves the source image to your account.",
+    "category": "image-gen",
+    "apiProvider": "ideogram",
+    "apiEndpoint": "/v2/image/remix/ideogram-4-6",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "IDEOGRAM_API_KEY"
+    ],
+    "directKeyName": [
+      "IDEOGRAM_API_KEY"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "image",
+        "label": "Image",
+        "dataType": "Image",
+        "required": true
+      },
+      {
+        "id": "reference_images",
+        "label": "Reference images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 4
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "image",
+        "label": "Image",
+        "dataType": "Image",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "Ideogram",
+            "value": "ideogram"
+          }
+        ],
+        "hidden": true
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "quality",
+        "label": "Quality",
+        "type": "enum",
+        "required": false,
+        "default": "high",
+        "options": [
+          {
+            "label": "Low",
+            "value": "low"
+          },
+          {
+            "label": "Medium",
+            "value": "medium"
+          },
+          {
+            "label": "High",
+            "value": "high"
+          }
+        ]
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "2K",
+        "options": [
+          {
+            "label": "2K",
+            "value": "2K"
+          },
+          {
+            "label": "4K",
+            "value": "4K"
+          }
+        ]
+      },
+      {
+        "key": "image_weight",
+        "label": "Image weight",
+        "type": "integer",
+        "required": false,
+        "min": 1,
+        "max": 100,
+        "step": 1
+      }
+    ],
+    "routes": [
+      {
+        "id": "ideogram",
+        "provider": "ideogram",
+        "maker": true,
+        "keys": [
+          "IDEOGRAM_API_KEY"
+        ],
+        "handler": "ideogram",
+        "endpoint": "/v2/image/remix/ideogram-4-6",
+        "sendDefaults": true,
+        "params": [],
+        "rules": {
+          "ports": {
+            "reference_images": {
+              "max": 4
+            }
+          }
+        }
+      }
+    ]
+  },
+  'ideogram-4-6-layerize': {
+    "id": "ideogram-4-6-layerize",
+    "displayName": "Ideogram 4.6 Layerize",
+    "description": "Separate an image into PNG layers. Layers run from the background to the front. Layer details include their positions.",
+    "category": "image-gen",
+    "apiProvider": "ideogram",
+    "apiEndpoint": "/v2/design/layerize/ideogram-4-6",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "IDEOGRAM_API_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "directKeyName": [
+      "IDEOGRAM_API_KEY"
+    ],
+    "inputPorts": [
+      {
+        "id": "image",
+        "label": "Image",
+        "dataType": "Image",
+        "required": true
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "image",
+        "label": "Background",
+        "dataType": "Image",
+        "required": true
+      },
+      {
+        "id": "images",
+        "label": "Layers",
+        "dataType": "Array",
+        "required": true
+      },
+      {
+        "id": "details",
+        "label": "Layer details",
+        "dataType": "Any",
+        "required": false
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "Ideogram",
+            "value": "ideogram"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [],
+    "routes": [
+      {
+        "id": "ideogram",
+        "provider": "ideogram",
+        "maker": true,
+        "keys": [
+          "IDEOGRAM_API_KEY"
+        ],
+        "handler": "ideogram",
+        "endpoint": "/v2/design/layerize/ideogram-4-6",
+        "sendDefaults": true,
+        "params": [
+          {
+            "key": "instructions",
+            "label": "Instructions",
+            "type": "textarea",
+            "required": false
+          },
+          {
+            "key": "resolution_tier",
+            "label": "Resolution",
+            "type": "enum",
+            "required": false,
+            "default": "auto",
+            "options": [
+              {
+                "label": "Auto",
+                "value": "auto"
+              },
+              {
+                "label": "1K",
+                "value": "1k"
+              },
+              {
+                "label": "2K",
+                "value": "2k"
+              },
+              {
+                "label": "Match image",
+                "value": "source"
+              }
+            ]
+          }
+        ],
+        "rename": {
+          "instructions": "prompt"
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/image/ideogram/ideogram-4.6-layerize",
+        "sendDefaults": true,
+        "params": []
+      }
+    ]
+  },
+
   // BEGIN GENERATED KREA CATALOG (scripts/sync-krea-catalog.py)
   'krea-image-krea-krea-2-medium': {
     "id": "krea-image-krea-krea-2-medium",
@@ -37515,196 +38316,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       ]
     }
   },
-  'krea-image-ideogram-ideogram-4-6': {
-    "id": "krea-image-ideogram-ideogram-4-6",
-    "displayName": "Ideogram 4.6 (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/ideogram/ideogram-4.6",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image_urls",
-        "label": "Image URLs",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 5
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "integer",
-        "min": 0,
-        "max": 2147483647,
-        "step": 1
-      },
-      {
-        "key": "quality",
-        "label": "Quality",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Very low",
-            "value": "very_low"
-          },
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "Medium",
-            "value": "medium"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          }
-        ],
-        "default": "high"
-      },
-      {
-        "key": "preserve_source_size",
-        "label": "Preserve source size",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "skip_prompt_expansion",
-        "label": "Skip prompt expansion",
-        "required": false,
-        "type": "boolean",
-        "default": false
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "3:2",
-            "value": "3:2"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "2.4:1",
-            "value": "2.4:1"
-          },
-          {
-            "label": "4:5",
-            "value": "4:5"
-          },
-          {
-            "label": "2:3",
-            "value": "2:3"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          }
-        ],
-        "default": "1:1"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "2K",
-            "value": "2K"
-          },
-          {
-            "label": "4K",
-            "value": "4K"
-          }
-        ],
-        "default": "2K"
-      },
-      {
-        "key": "image_urls",
-        "label": "Image URLs · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   'krea-image-google-nano-banana-3-layers': {
     "id": "krea-image-google-nano-banana-3-layers",
     "displayName": "Nano Banana 3 Layers (Krea)",
@@ -42487,218 +43098,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "type": "textarea",
         "placeholder": "JSON array or object matching this model",
         "default": "[]"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-image-ideogram-ideogram-4-6-precise': {
-    "id": "krea-image-ideogram-ideogram-4-6-precise",
-    "displayName": "Ideogram 4.6 Precise (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/ideogram/ideogram-4.6-precise",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image_url",
-        "label": "Image URL",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "mask_url",
-        "label": "Mask URL",
-        "dataType": "Mask",
-        "required": false
-      },
-      {
-        "id": "reference_images",
-        "label": "Reference images",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 4
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "seed",
-        "label": "Seed",
-        "required": false,
-        "type": "integer",
-        "min": 0,
-        "max": 2147483647,
-        "step": 1
-      },
-      {
-        "key": "quality",
-        "label": "Quality",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Very low",
-            "value": "very_low"
-          },
-          {
-            "label": "Low",
-            "value": "low"
-          },
-          {
-            "label": "Medium",
-            "value": "medium"
-          },
-          {
-            "label": "High",
-            "value": "high"
-          }
-        ],
-        "default": "high"
-      },
-      {
-        "key": "image_url",
-        "label": "Image URL",
-        "required": true,
-        "type": "string"
-      },
-      {
-        "key": "mask_url",
-        "label": "Mask URL",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "reference_images",
-        "label": "Reference images · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
-        "default": "[]"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-image-ideogram-ideogram-4-6-layerize': {
-    "id": "krea-image-ideogram-ideogram-4-6-layerize",
-    "displayName": "Ideogram 4.6 Layerize (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/ideogram/ideogram-4.6-layerize",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "image_url",
-        "label": "Image URL",
-        "dataType": "Image",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "image_url",
-        "label": "Image URL",
-        "required": true,
-        "type": "string"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"

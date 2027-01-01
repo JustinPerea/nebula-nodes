@@ -916,6 +916,10 @@ ENDPOINT_PARAMS = {
     for suffix, mode in [("", "quality"), ("-fast", "fast")]
 }
 FOLDED = {
+    "/generate/image/ideogram/ideogram-4.6": ("ideogram-4-6", "krea", {"images": "image_urls"}),
+    "/generate/image/ideogram/ideogram-4.6-precise": (
+        "ideogram-4-6-precise", "krea", {"image": "image_url", "mask": "mask_url"}),
+    "/generate/image/ideogram/ideogram-4.6-layerize": ("ideogram-4-6-layerize", "krea", {"image": "image_url"}),
     "/generate/video/alibaba/happywan": ("happy-wan", "krea", {}),
     "/generate/video/alibaba/happywan-prime": ("happy-wan-prime", "krea", {}),
     "/generate/image/kling/kling-4-image": ("kling-v4-image", "krea", {"images": "image_urls"}),

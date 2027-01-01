@@ -4976,6 +4976,355 @@
         }
       }
     },
+    "ideogram-4-6": {
+      "routes": {
+        "ideogram": {
+          "currency": "usd",
+          "per": "image",
+          "rows": [
+            {
+              "match": {
+                "quality": "very_low",
+                "resolution": "2K",
+                "preserve_source_size": false,
+                "(wired images)": "no"
+              },
+              "price": 0.008
+            },
+            {
+              "match": {
+                "quality": "low",
+                "resolution": "2K",
+                "preserve_source_size": false,
+                "(wired images)": "no"
+              },
+              "price": 0.03
+            },
+            {
+              "match": {
+                "quality": "low",
+                "resolution": "4K",
+                "preserve_source_size": false,
+                "(wired images)": "no"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "quality": "medium",
+                "resolution": "2K",
+                "preserve_source_size": false,
+                "(wired images)": "no"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "quality": "medium",
+                "resolution": "4K",
+                "preserve_source_size": false,
+                "(wired images)": "no"
+              },
+              "price": 0.12
+            },
+            {
+              "match": {
+                "quality": "high",
+                "resolution": "2K",
+                "preserve_source_size": false,
+                "(wired images)": "no"
+              },
+              "price": 0.1
+            },
+            {
+              "match": {
+                "quality": "high",
+                "resolution": "4K",
+                "preserve_source_size": false,
+                "(wired images)": "no"
+              },
+              "price": 0.2
+            },
+            {
+              "match": {
+                "quality": "very_low",
+                "preserve_source_size": true,
+                "(wired images)": "yes"
+              },
+              "price": 0.008
+            },
+            {
+              "match": {
+                "quality": "very_low",
+                "resolution": "2K",
+                "preserve_source_size": false,
+                "(wired images)": "yes"
+              },
+              "price": 0.008
+            },
+            {
+              "match": {
+                "quality": "low",
+                "preserve_source_size": true,
+                "(wired images)": "yes"
+              },
+              "price": [
+                0.03,
+                0.06
+              ]
+            },
+            {
+              "match": {
+                "quality": "low",
+                "resolution": "2K",
+                "preserve_source_size": false,
+                "(wired images)": "yes"
+              },
+              "price": 0.03
+            },
+            {
+              "match": {
+                "quality": "low",
+                "resolution": "4K",
+                "preserve_source_size": false,
+                "(wired images)": "yes"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "quality": "medium",
+                "preserve_source_size": true,
+                "(wired images)": "yes"
+              },
+              "price": [
+                0.06,
+                0.2
+              ]
+            },
+            {
+              "match": {
+                "quality": "medium",
+                "resolution": "2K",
+                "preserve_source_size": false,
+                "(wired images)": "yes"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "quality": "medium",
+                "resolution": "4K",
+                "preserve_source_size": false,
+                "(wired images)": "yes"
+              },
+              "price": 0.2
+            },
+            {
+              "match": {
+                "quality": "high",
+                "preserve_source_size": true,
+                "(wired images)": "yes"
+              },
+              "price": [
+                0.22,
+                0.6
+              ]
+            },
+            {
+              "match": {
+                "quality": "high",
+                "resolution": "2K",
+                "preserve_source_size": false,
+                "(wired images)": "yes"
+              },
+              "price": 0.22
+            },
+            {
+              "match": {
+                "quality": "high",
+                "resolution": "4K",
+                "preserve_source_size": false,
+                "(wired images)": "yes"
+              },
+              "price": 0.6
+            }
+          ],
+          "notes": "When the source sets the size, the range covers both sizes. Images over 2,048 × 2,048 total pixels cost the 4K rate.",
+          "sources": [
+            {
+              "url": "https://ideogram.ai/pricing/api/?pricing_tab=api",
+              "quote": "Generate, up to 2K/4K. Very low $0.008 up to 2K. Low $0.03/$0.06, Medium $0.06/$0.12, High $0.10/$0.20. With sources, Low $0.03/$0.06, Medium $0.06/$0.20, High $0.22/$0.60."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
+    },
+    "ideogram-4-6-precise": {
+      "routes": {
+        "ideogram": {
+          "currency": "usd",
+          "per": "image",
+          "rows": [
+            {
+              "match": {
+                "quality": "very_low"
+              },
+              "price": 0.008
+            },
+            {
+              "match": {
+                "quality": "low"
+              },
+              "price": [
+                0.03,
+                0.06
+              ]
+            },
+            {
+              "match": {
+                "quality": "medium"
+              },
+              "price": [
+                0.06,
+                0.2
+              ]
+            },
+            {
+              "match": {
+                "quality": "high"
+              },
+              "price": [
+                0.22,
+                0.6
+              ]
+            }
+          ],
+          "notes": "When the source sets the size, the range covers both sizes. Images over 2,048 × 2,048 total pixels cost the 4K rate.",
+          "sources": [
+            {
+              "url": "https://ideogram.ai/pricing/api/?pricing_tab=api",
+              "quote": "Precise Edit, up to 2K/4K. Very low $0.008 up to 2K. Low $0.03/$0.06, Medium $0.06/$0.20, High $0.22/$0.60."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
+    },
+    "ideogram-4-6-remix": {
+      "routes": {
+        "ideogram": {
+          "currency": "usd",
+          "per": "image",
+          "rows": [
+            {
+              "match": {
+                "quality": "low",
+                "resolution": "2K",
+                "(wired reference_images)": "no"
+              },
+              "price": 0.03
+            },
+            {
+              "match": {
+                "quality": "low",
+                "resolution": "4K",
+                "(wired reference_images)": "no"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "quality": "medium",
+                "resolution": "2K",
+                "(wired reference_images)": "no"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "quality": "medium",
+                "resolution": "4K",
+                "(wired reference_images)": "no"
+              },
+              "price": 0.12
+            },
+            {
+              "match": {
+                "quality": "high",
+                "resolution": "2K",
+                "(wired reference_images)": "no"
+              },
+              "price": 0.1
+            },
+            {
+              "match": {
+                "quality": "high",
+                "resolution": "4K",
+                "(wired reference_images)": "no"
+              },
+              "price": 0.2
+            },
+            {
+              "match": {
+                "quality": "low",
+                "resolution": "2K",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.03
+            },
+            {
+              "match": {
+                "quality": "low",
+                "resolution": "4K",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "quality": "medium",
+                "resolution": "2K",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "quality": "medium",
+                "resolution": "4K",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.2
+            },
+            {
+              "match": {
+                "quality": "high",
+                "resolution": "2K",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.22
+            },
+            {
+              "match": {
+                "quality": "high",
+                "resolution": "4K",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.6
+            }
+          ],
+          "sources": [
+            {
+              "url": "https://ideogram.ai/pricing/api/?pricing_tab=api",
+              "quote": "Remix, up to 2K/4K. Low $0.03/$0.06, Medium $0.06/$0.12, High $0.10/$0.20. With extra references, Low $0.03/$0.06, Medium $0.06/$0.20, High $0.22/$0.60."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
+    },
     "jev-box": {
       "currency": "usd",
       "per": "request",

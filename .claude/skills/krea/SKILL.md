@@ -12,7 +12,7 @@ description: Krea API in Nebula — generate images with Krea's own Krea 2 model
 - User wants to **train a custom LoRA style/object/character** on Krea and reuse its `style_id`.
 - User wants to **search the Krea style library** to find a `style_id` to plug into a generation.
 - User asks which Krea model/param to pick, about `KREA_API_TOKEN`, or about chaining styles into a generation.
-- **Boundary check:** if the user asks for Krea *video*, *image editing / image-to-image*, *upscaling*, *Krea 2 Turbo*, or any third-party model behind Krea's gateway (Flux, Imagen, Ideogram, Nano Banana, etc.), this older Krea 2 skill doesn't cover them. Since 2026-10-03 the Krea gateway catalog nodes do (video, editing, enhance, 3D), and since 2026-10-15 Krea 3 and FLUX 3 video are routes on the `krea-3` and FLUX 3 nodes: use `.agents/skills/krea/SKILL.md` for those.
+- **Boundary check:** if the user asks for Krea *video*, *image editing / image-to-image*, *upscaling*, *Krea 2 Turbo*, or any third-party model behind Krea's gateway (Flux, Imagen, Ideogram, Nano Banana, etc.), this older Krea 2 skill doesn't cover them. Since 2026-10-03 the Krea gateway catalog nodes do (video, editing, enhance, 3D), and since 2026-10-15 Krea 3 and FLUX 3 video are routes on the `krea-3` and FLUX 3 nodes: use `.agents/skills/krea/SKILL.md` for those. The December 31 catalog has 147 routes. Look up the shared FLUX 3.1, Kling 4, Happy-Wan and Ideogram 4.6 nodes in `docs/PROVIDER-ROUTES.md`.
 
 ## Universal rules
 

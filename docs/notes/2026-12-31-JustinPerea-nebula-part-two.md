@@ -141,3 +141,26 @@ points. fal's temporary 50% discount isn't built into an estimate that
 will outlast it. An input video adds a charge and keeps the estimate
 unpriced. The 44 request, file limit, combination and pricing tests and
 the shared price cases failed before adding these nodes.
+
+## Ideogram 4.6
+
+[Request fields, prices and release dates](../model-providers/ideogram/4-6.md)
+were checked on December 31. The four new nodes use the v2 API. Older
+Ideogram nodes still use their original endpoints. All but Remix have a
+Krea route. Generate and Precise Edit start at Medium on both providers.
+Remix starts at High. The description explains that Ideogram saves the
+source image to the account. Layerize requests private output. No public
+sharing option is offered.
+
+The canvas uses black for the area to edit. Krea expects the opposite
+polarity, so only its request inverts the mask. Layer details use local
+image references and the same pixel boxes across providers. Fixed output
+sizes use multiples of 32 and stay within their listed billing tier.
+When a source determines the size, show the published range. Layerize
+and Krea's three Ideogram 4.6 prices were not found.
+
+The 24 local tests first failed on the missing nodes, requests or layer
+coordinates. The shared price cases failed in both languages before the
+tables existed. The cross-provider test now covers multipart uploads
+and the draft-only input as well as the new JSON schemas. The catalog
+ends at 147 Krea routes, 130 standalone and 17 on shared nodes.

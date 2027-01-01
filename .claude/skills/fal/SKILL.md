@@ -7,19 +7,30 @@ description: "FAL.ai model catalog access in Nebula for image, video, audio, 3D,
 
 ## When to use
 
-- The user configures or builds with any of the 52 FAL-backed Nebula nodes (full list in **Pick the right node**).
+- The user configures or builds with a FAL-backed Nebula node.
 - The user asks "which FAL model for X" or mentions a specific `fal-ai/*`, `bytedance/*`, `wan/*`, or `openai/gpt-image-2` slug.
 - The user wants to reach a FAL catalog model Nebula has no dedicated node for (use the `fal-universal` escape-hatch node).
 - Claude is building a graph with a FAL node and needs exact input ports, param names, valid ranges, and output ports.
 - The user asks whether Nebula can do something with FAL that it actually **cannot** (audio/TTS, LLM/vision, LoRA training) — see **Capability boundaries**.
 
+## Kling and Happy-Wan
+
+`kling-v4`, `kling-v4-flash`, `kling-v4-image` and `kling-v4-5-preview`
+offer fal and Krea. To finish a 480p draft on Preview, connect only
+the draft ID and use the same provider and account. Check
+`docs/model-providers/fal/kling-4.md` before quoting a price.
+
+`happy-wan` and `happy-wan-prime` use the first video as the source in
+Edit or Extend. An input video adds to the bill. See
+`docs/model-providers/fal/happy-wan.md` for the two providers' rates.
+
 ## Universal rules
 
-These describe how Nebula's single shared handler (`backend/handlers/fal_universal.py`) talks to FAL. Every one of the 52 nodes routes through it.
+These describe how Nebula's single shared handler (`backend/handlers/fal_universal.py`) talks to FAL. Route-table nodes also adapt their inputs in `backend/execution/route_clients.py`.
 
 1. **Auth header + Settings.** `Authorization: Key <FAL_KEY>`. Enter the key in Nebula **Settings → FAL** and save; it is persisted under `apiKeys.FAL_KEY` in project-root `settings.json` and takes effect without a restart. Missing key → `ValueError("FAL_KEY is required")` at run time. Dual-route nodes use the maker's own API when its key is set and only fall back to FAL when it is not: `meshy-text-to-3d`/`meshy-image-to-3d` (`MESHY_API_KEY`), the `ideogram-*` nodes (`IDEOGRAM_API_KEY`), `veo-3`/`veo-3-flf` (Vertex / `GOOGLE_API_KEY`) and, since 2026-10-14, `nano-banana-fal`/`nano-banana-fal-edit` (`GOOGLE_API_KEY`, Gemini API; `seed` and `output_format` are FAL-only), plus `gpt-image-2-fal-generate`/`gpt-image-2-fal-edit` (`OPENAI_API_KEY`, OpenAI's Images API; every param reaches both routes, and GPT Image 2's Square and 16:9 presets stay on FAL). Each route gets only its own params (`backend/execution/maker_routes.py`); route precedence, the same in the router, pricing, the spend gate, readiness and the cache key (`backend/services/node_route.py`, mirrored by `frontend/src/lib/directRoute.ts`).
 2. **Base URL.** Always `https://queue.fal.run/{endpoint_id}` (the queue transport). The handler never uses the synchronous `https://fal.run/...` host, even for "fast" models. `{endpoint_id}` is the slug from the **Pick the right node** table, injected per-node by `sync_runner.py` via `node.params.setdefault("endpoint_id", ...)`.
-3. **Execution pattern (confirmed from the handler):** **queue submit → poll → fetch result** for 50 of 52 nodes. The two exceptions are the GPT Image 2 nodes (`gpt-image-2-fal-generate` and `gpt-image-2-fal-edit`), which use **SSE streaming** (`POST {endpoint}/stream`, `Accept: text/event-stream`) for progressive image preview. Queue flow:
+3. **Execution pattern (confirmed from the handler):** **queue submit → poll → fetch result** for the queue endpoints. The two exceptions are the GPT Image 2 nodes (`gpt-image-2-fal-generate` and `gpt-image-2-fal-edit`), which use **SSE streaming** (`POST {endpoint}/stream`, `Accept: text/event-stream`) for progressive image preview. Queue flow:
    1. `POST https://queue.fal.run/{endpoint_id}` with the JSON body → `{"request_id", "status_url", "response_url"}`.
    2. Poll `GET {status_url}` every **2s, up to 300 times** (~10 min cap) until `"status": "COMPLETED"`. States: `IN_QUEUE`, `IN_PROGRESS`, `COMPLETED`, `FAILED`, `CANCELLED`.
    3. `GET {response_url}` to fetch the result, then parse (`_parse_fal_output`).
@@ -54,7 +65,7 @@ These describe how Nebula's single shared handler (`backend/handlers/fal_univers
 
 ## Pick the right node
 
-All 52 nodes below carry `apiProvider: "fal"` in `backend/data/node_definitions.json`. Endpoint = the slug injected as `endpoint_id`. The right-most column links the matching per-model spec file under `skills/` where one exists (use it for pricing + deep param notes).
+The nodes below carry `apiProvider: "fal"` in `backend/data/node_definitions.json`. Endpoint = the slug injected as `endpoint_id`. The right-most column links the matching per-model spec file under `skills/` where one exists (use it for pricing + deep param notes).
 
 | Nebula node id | Display name | Category | FAL endpoint | Key inputs → ports | Per-model file |
 |---|---|---|---|---|---|
@@ -199,7 +210,7 @@ Types, defaults, ranges, and enums below come straight from `backend/data/node_d
 - **Chaining rules:** connect an upstream `image` output to a downstream `image` input for i2v / edit / 3D / upscale chains; `mesh` outputs feed 3D-consuming nodes; `video` outputs feed `wan-2-6-r2v` (its `video1`/`video2`/`video3` ports). Multi-image ports (`gpt-image-2-fal-edit`, `seedance-2-r2v` `images`) accept a list; `gpt-image-2-fal-edit` **errors if no image is provided**.
 - **How outputs render:** the handler returns a signed FAL URL per output port. Nebula downloads it locally and serves it via `/api/outputs/…`; images render in the canvas image preview, videos in the video player, meshes via the GLB/`model-viewer` preview, SVG inline. URLs are time-limited, so render/download promptly.
 
-### Capability boundaries (what FAL's API can do that these 52 Nebula nodes CANNOT)
+### Capability boundaries (what FAL's API can do that these Nebula nodes CANNOT)
 
 State these plainly when a user asks — do not over-promise.
 

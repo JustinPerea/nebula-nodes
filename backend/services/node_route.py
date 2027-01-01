@@ -2174,7 +2174,7 @@ def price_row_problems(definition: Mapping[str, Any], route_key: str, rows: Any,
     return problems[:5]
 
 # The clients a route can name (execution/route_clients.py ROUTE_CLIENTS).
-ROUTE_HANDLERS = ("bfl", "fal", "replicate-model", "openrouter-images", "openrouter-videos", "krea", "hf-space")
+ROUTE_HANDLERS = ("bfl", "fal", "ideogram", "replicate-model", "openrouter-images", "openrouter-videos", "krea", "hf-space")
 _ROUTE_FIELDS = {"id", "provider", "maker", "keys", "optionalKeys", "plan", "handler", "endpoint", "endpointWhen",
                  "params", "sendDefaults", "rename", "valueMap", "rules", "paramVisibleWhen", "pricing", "note", "missingKeyLine",
                  "mayBillWithKey"}

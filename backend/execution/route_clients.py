@@ -984,6 +984,13 @@ async def run_openrouter_videos(node: GraphNode, inputs: dict[str, PortValueDict
     return as_output(definition, path)
 
 
+async def run_ideogram(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: dict[str, str], *,
+                       route: Mapping[str, Any], emit: Any = None, endpoint: Any = None) -> dict[str, Any]:
+    from handlers import ideogram_46
+
+    return await ideogram_46.run(node, inputs, api_keys, str(endpoint or route.get("endpoint")))
+
+
 # -- Krea catalog (handlers/krea_gateway.py) -----------------------------------
 
 
@@ -1012,6 +1019,11 @@ async def run_krea(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: 
     if output_port(definition)[1] == "Video" and node.definition_id not in {"happy-wan", "happy-wan-prime"}:
         # Only Happy-Wan offers a last frame on its own.
         refuse_end_alone(inputs, where_for(node, route, f"Krea's {key}"))
+    if node.definition_id == "ideogram-4-6-precise" and port_values(inputs, "mask"):
+        from handlers.ideogram_46 import krea_mask
+
+        mask = one_value(inputs, "mask", where_for(node, route, key))
+        inputs = {**inputs, "mask": PortValueDict(type="Mask", value=await krea_mask(str(mask)))}
     preview = node.definition_id == "kling-v4-5-preview"
     if preview:
         where = where_for(node, route, key)
@@ -1021,6 +1033,11 @@ async def run_krea(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: 
         elif not (prompt_of(inputs) or "").strip():
             raise refuse(where, "needs a prompt or a draft ID", "needs a prompt or a draft ID. Connect one to run it.")
     result = await handle_krea_catalog(key, node, krea_inputs(catalog_models()[key], inputs), api_keys, emit=emit)
+    if node.definition_id == "ideogram-4-6-layerize":
+        from handlers.ideogram_46 import krea_details
+
+        details = krea_details(result["job"]["value"], result["images"]["value"])
+        result["details"] = {"type": "Any", "value": details}
     if preview and node.params.get("resolution") == "480p":
         job_id = result["job"]["value"].get("job_id")
         if job_id:
@@ -1063,6 +1080,7 @@ async def run_hf_space(node: GraphNode, inputs: dict[str, PortValueDict], api_ke
 ROUTE_CLIENTS: dict[str, RouteClient] = {
     "bfl": RouteClient(run_bfl),
     "fal": RouteClient(run_fal),
+    "ideogram": RouteClient(run_ideogram),
     "replicate-model": RouteClient(run_replicate_model),
     "openrouter-images": RouteClient(run_openrouter_images),
     "openrouter-videos": RouteClient(run_openrouter_videos),
