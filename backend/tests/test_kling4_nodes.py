@@ -101,7 +101,7 @@ async def test_draft_returns_an_id_that_the_same_provider_can_finish(monkeypatch
     ])
     out = await registry_handler(PREVIEW)(node(PREVIEW, _provider=provider, resolution="480p"),
                                           ports(prompt=P), dict(KEYS))
-    assert out["draft_job_id"] == {"type": "Text", "value": DRAFT}
+    assert out["draft_job_id"] == {"type": "Text", "value": DRAFT, "draftProvider": provider, "draftPlan": False}
     assert out["video"]["type"] == "Video" and len(hosts.sent("POST", ".*")) == 1
 
 

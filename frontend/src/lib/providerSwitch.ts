@@ -11,6 +11,7 @@ import {
   awaitsInput, entryForRoute, estimateRoutes, formatUsdRange, pricedKeys, routePriceUnconfirmed, wiredKey, type PricingTable,
 } from './pricing';
 import type { ProviderSetupTarget } from './providerReadiness';
+import { draftMismatch, draftPrice, draftRoute, type Draft } from './previewDrafts';
 import { credentialNounFor } from './credentialNoun';
 
 /**
@@ -30,6 +31,7 @@ export interface SwitchContext {
   apiKeys: Readonly<Record<string, string | undefined>>;
   /** The Krea plan's sign-in (settingsCache.kreaConnection is 'connected'). */
   kreaSignedIn: boolean;
+  draft?: Draft;
   pricing?: PricingTable | null;
   /** Wired input ports, with how many edges reach each (runScope.nodeWiredCounts). */
   wired?: ReadonlyMap<string, number>;
@@ -262,21 +264,24 @@ function price(definition: ModelNodeDefinition, route: RouteSpec, estimates: Ret
 export function providerSwitchState(definition: ModelNodeDefinition, params: Params | undefined, context: SwitchContext): SwitchState {
   const saved = params ?? {};
   const wired = context.wired ?? new Map<string, number>();
-  const routed = withWiredBlockers(definition, saved, wired);
+  const routed = withWiredBlockers(definition, draftRoute(saved, context.draft), wired);
   const choice = providerChoice(saved);
-  const estimates = estimateRoutes(definition, saved, wired, context.pricing);
+  const mismatch = draftMismatch(choice, context.draft);
+  const priced = draftPrice(saved, wired, context.draft);
+  const estimates = estimateRoutes(definition, priced.params, priced.wired, context.pricing);
   const wiredPorts = [...wired.keys()];
   const unavailable = routeUnavailable(definition, routed, context.apiKeys, context.name);
   const route = selectRoute(definition, routed, context.apiKeys);
-  const autoRoute = selectRoute(definition, { ...routed, [PROVIDER_PARAM]: AUTO }, context.apiKeys);
-  const autoUnavailable = routeUnavailable(definition, { ...routed, [PROVIDER_PARAM]: AUTO }, context.apiKeys);
+  const autoParams = draftRoute({ ...routed, [PROVIDER_PARAM]: AUTO }, context.draft);
+  const autoRoute = selectRoute(definition, autoParams, context.apiKeys);
+  const autoUnavailable = routeUnavailable(definition, autoParams, context.apiKeys);
   const autoSpec = autoRoute.routeId ? routeById(definition, autoRoute.routeId) : undefined;
   const isSpace = (spec: RouteSpec | undefined) => Boolean(spec && isKeylessRoute(spec) && spec.handler === 'hf-space');
   const autoName = autoRoute.kind === 'plan' ? 'Krea plan' : providerLabel(autoSpec?.provider);
 
   const rows: ProviderRow[] = [{
     id: AUTO, routeId: null, plan: false,
-    label: autoUnavailable ? autoLabel(definition, autoUnavailable, { ...routed, [PROVIDER_PARAM]: AUTO })
+    label: autoUnavailable ? autoLabel(definition, autoUnavailable, autoParams)
       // Design, PR #203: a keyless Space route (Idol's) reads "Auto ·
       // free" without its token and plain "Auto" with it.
       : isSpace(autoSpec)
@@ -290,7 +295,7 @@ export function providerSwitchState(definition: ModelNodeDefinition, params: Par
   }];
   for (const spec of routesOf(definition)) {
     const block = routeBlock(definition, spec, routed);
-    const note = block ? rowBlock(definition, spec, block, routed) : null;
+    const note = draftMismatch(spec.id, context.draft) ?? (block ? rowBlock(definition, spec, block, routed) : null);
     const keyless = isKeylessRoute(spec);
     const setupKey = keyless ? spec.optionalKeys?.[0] : spec.keys[0];
     const keyed = (keyless ? spec.optionalKeys ?? [] : spec.keys).some((key) => isSet(context.apiKeys, key));
@@ -344,12 +349,12 @@ export function providerSwitchState(definition: ModelNodeDefinition, params: Par
       : 'Auto')
     : routeById(definition, choice)
       ? (route.kind === 'plan' ? 'Krea plan' : name(runsOn(shownSpec, shownProvider))) : 'Unknown');
-  const blocked = Boolean(unavailable) || signInNeeded;
+  const blocked = Boolean(mismatch || unavailable) || signInNeeded;
   const chipName = named(providerLabel);
   const autoTitle = `Auto runs it ${autoRoute.kind === 'plan' ? 'on your Krea plan'
     : isSpace(autoSpec) ? (autoRoute.key ? 'on Hugging Face with your token' : 'free on Hugging Face')
       : `on ${providerLabel(autoSpec?.provider)}`}. Change provider`;
-  const message = unavailable?.message ?? (signInNeeded ? kreaSignInLine(definition, routed, route.routeId ?? null, context) : null);
+  const message = mismatch ?? unavailable?.message ?? (signInNeeded ? kreaSignInLine(definition, routed, route.routeId ?? null, context) : null);
   const title = blocked ? message ?? undefined
     : choice === AUTO ? (autoRoute.routeId ? autoTitle : 'Change provider')
       : `Runs on ${chipName}. Change provider`;
@@ -360,7 +365,8 @@ export function providerSwitchState(definition: ModelNodeDefinition, params: Par
     title,
     blocked,
     message,
-    alternatives: (unavailable?.alternatives ?? []).map((routeId) => ({
+    alternatives: (mismatch && context.draft ? [context.draft.provider] : unavailable?.alternatives ?? [])
+      .filter((routeId) => !draftMismatch(routeId, context.draft)).map((routeId) => ({
       routeId, label: routeDisplayName(routeById(definition, routeId)),
       writes: billingWrites(definition, routeId, false),
     })),

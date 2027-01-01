@@ -2,6 +2,7 @@ import type { Edge, Node } from '@xyflow/react';
 import { NODE_DEFINITIONS } from '../constants/nodeDefinitions';
 import type { NodeData } from '../types';
 import { batchSizeCap, parseBatchItems } from './batch';
+import { connectedDrafts, draftMismatch, draftPrice, draftRoute } from './previewDrafts';
 import { classCounts, costChip, costClass } from './costClass';
 import {
   envKeyNames, hasRoutes, isDefaultTitle, keyBillingAccount, keyPhrase, nameOnRoute, renamedLabel, routePriceKey, routeUnavailable,
@@ -368,13 +369,15 @@ export function summarizeRunScope(
   // upstream Batch, and a cluster run sends only its own nodes and edges.
   const multipliers = pricing ? runMultipliers(included, edges) : null;
   const wired = wiredPorts(included, edges);
+  const drafts = connectedDrafts(included, edges, costContext?.apiKeys ?? {});
   const behindGates = nodesBehindGates(included, edges);
   const gated: string[] = [];
   const routes: Record<string, string> = {};
   for (const node of included) {
     at = node.position && Number.isFinite(node.position.x) && Number.isFinite(node.position.y) ? node.position : undefined;
     let definition = node.data?.definitionId ? NODE_DEFINITIONS[node.data.definitionId] : undefined;
-    let params = (node.data?.params ?? {}) as Record<string, unknown>;
+    const draft = drafts.get(node.id);
+    let params = draftRoute(node.data?.params ?? {}, draft);
     let calls = 1;
     let noPrice = false;
     let ports: ReadonlyMap<string, number> = wired.get(node.id) ?? new Map();
@@ -443,7 +446,9 @@ export function summarizeRunScope(
     // priced on BytePlus only, fell back to fal.ai with no key at all).
     let keyUnset = false;
     if (hasRoutes(definition)) {
-      const missing = routeUnavailable(definition, routed, costContext.apiKeys, renamedLabel(definition, node.data?.label));
+      const mismatch = draft && draftMismatch(String(params._provider), draft);
+      const missing = mismatch ? { message: mismatch, missing: [], block: {} }
+        : routeUnavailable(definition, routed, costContext.apiKeys, renamedLabel(definition, node.data?.label));
       if (missing) {
         cost.unpriced.push(name);
         ids.unpriced.push(node.id);
@@ -474,7 +479,8 @@ export function summarizeRunScope(
       if (size === undefined) cost.sizeRefs.push({ ref, kind });
       break;
     }
-    const estimate = estimateNode(entry, definition, params, priceKey, ports.keys(), size);
+    const priced = draftPrice(params, ports, draft);
+    const estimate = estimateNode(entry, definition, priced.params, priceKey, priced.wired.keys(), size);
     if (costClass(definition, routed, apiKeys, estimate) === 'free') {
       // A sourced $0 is free (design, PR #203): never paid, never in
       // the figure; a run of only these is a sourced "$0".

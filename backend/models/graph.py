@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator
 
@@ -14,11 +14,19 @@ class PortValueDict(BaseModel):
     value: str | list[Any] | dict[str, Any] | None = None
 
 
+class DraftIDValue(PortValueDict):
+    """Only Draft ID outputs carry provenance. Ordinary text keeps its old shape."""
+    type: Literal["Text"]
+    value: str
+    draftProvider: Literal["fal", "krea"]
+    draftPlan: bool = False
+
+
 class GraphNode(BaseModel):
     id: str
     definition_id: str = Field(alias="definitionId")
     params: dict[str, Any] = Field(default_factory=dict)
-    outputs: dict[str, PortValueDict] = Field(default_factory=dict)
+    outputs: dict[str, DraftIDValue | PortValueDict] = Field(default_factory=dict)
     # Execution-local proof of Cinema runtime produced by this handler. It is
     # never accepted from JSON or serialized into graph/recipe history.
     _cinema_produced_outputs: dict[str, Any] = PrivateAttr(default_factory=dict)

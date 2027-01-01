@@ -6345,7 +6345,7 @@
           "multiplyBy": [
             "duration"
           ],
-          "notes": "A draft ID uses the original duration. Finishing it costs the 1080p rate and stays unpriced.",
+          "notes": "Finishing costs the 1080p rate for the original duration. Only a connected 480p draft supplies a known length.",
           "sources": [
             {
               "url": "https://fal.ai/models/kling/v4.5-preview/text-to-video/llms.txt",
@@ -6364,7 +6364,7 @@
               "quote": "1080p conversion $0.246 per second of the original draft."
             }
           ],
-          "checked": "2026-12-31"
+          "checked": "2027-01-01"
         },
         "krea": {
           "currency": "usd",
@@ -6388,14 +6388,14 @@
           "multiplyBy": [
             "duration"
           ],
-          "notes": "A draft ID uses the original duration. Finishing it costs the 1080p rate and stays unpriced.",
+          "notes": "Finishing costs the 1080p rate for the original duration. Only a connected 480p draft supplies a known length.",
           "sources": [
             {
               "url": "https://www.krea.ai/docs/api-reference/video/kling-45-preview.md",
               "quote": "480p $0.0528/s, 1080p $0.1968/s."
             }
           ],
-          "checked": "2026-12-31"
+          "checked": "2027-01-01"
         }
       }
     },

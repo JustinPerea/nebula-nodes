@@ -365,3 +365,14 @@ arrived. Both Commons navigation tests now wait for the canvas they
 assert on. They keep React Flow’s provider for the Updates panel and
 start with the saved cost preference. All nine cases passed. These
 changes affect tests and documentation only.
+
+## January 1, 2027 review fixes
+
+[Preview draft routing and billing](../model-providers/fal/kling-4.md)
+follow a direct Draft ID connection or a chain of Reroutes. A provider
+mismatch stops validation and the engine before the first paid step.
+Auto uses a run-specific copy, so the saved provider and duration stay
+unchanged. A restored draft output also carries the provider for the
+router to check. Only a 480p source in this run supplies a known length.
+The regression tests reproduced the wrong provider and missing length
+before the change, with both providers simulated.

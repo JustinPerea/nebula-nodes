@@ -38,6 +38,7 @@ import { ProviderSwitcher } from '../nodes/ProviderSwitcher';
 import { InspectorFoot } from './InspectorFoot';
 import { FilePreviewFrame } from './FilePreviewFrame';
 import { useProviderNoteStore } from '../../store/providerNoteStore';
+import { connectedDrafts, draftRoute, PREVIEW } from '../../lib/previewDrafts';
 import { snapHidden } from '../../lib/providerSwitch';
 import { skippedLabel } from '../../lib/gating';
 import { nodeStateWord } from '../../lib/valueLabel';
@@ -285,8 +286,11 @@ export function Inspector({ embedded = false }: InspectorProps) {
   // A Krea-only input that arrives by wire keeps the run on the copy
   // (withWiredBlockers, as the backend router reads it), so show that route's params.
   const settingsCache = useUIStore((s) => s.settingsCache);
-  const nodeParams = nodeData?.params;
   const renderNodeId = renderNode?.id;
+  const draft = useMemo(() => definition?.id === PREVIEW && renderNodeId
+    ? connectedDrafts(nodes, edges, settingsCache.loaded ? settingsCache.apiKeys : {}).get(renderNodeId) : undefined,
+  [definition, nodes, edges, settingsCache.loaded, settingsCache.apiKeys, renderNodeId]);
+  const nodeParams = useMemo(() => draft ? draftRoute(nodeData?.params ?? {}, draft) : nodeData?.params, [draft, nodeData?.params]);
   // A scene with a shot rendering can't be deleted yet (design, PR #198).
   const sceneHeld = useGraphStore((s) => (renderNodeId ? sceneDeleteDisabledTitle(s, [renderNodeId]) : null));
   // This tab's own run locks Run, Duplicate and Delete, and its line wins
@@ -1444,7 +1448,7 @@ export function Inspector({ embedded = false }: InspectorProps) {
       </div>
 
       {definition && switchable && (
-        <ProviderSwitcher definition={definition} params={activeNodeData.params} variant="inspector" wired={wiredCounts}
+        <ProviderSwitcher definition={definition} params={activeNodeData.params} variant="inspector" wired={wiredCounts} draft={draft}
           label={activeNodeData.label}
           onPick={(next, notes) => {
             updateNodeData(activeNode.id, { params: next });

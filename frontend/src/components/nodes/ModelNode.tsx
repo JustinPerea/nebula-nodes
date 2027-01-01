@@ -12,6 +12,7 @@ import { PORT_COLORS } from '../../lib/portCompatibility';
 import { drawsMediaOrText, jevResultFor, spatialOutputOf, worldOutputOf } from '../../lib/resultViews';
 import { getReferenceRole } from '../../lib/referenceRoles';
 import { CATEGORY_COLORS } from '../../constants/ports';
+import { connectedDrafts, PREVIEW } from '../../lib/previewDrafts';
 import { useUIStore } from '../../store/uiStore';
 import { usesKreaAccount } from '../../lib/kreaConnection';
 import { canvasTitle, routeSwitch } from '../../lib/directRoute';
@@ -136,6 +137,9 @@ function ModelNodeComponent({ id, data, selected }: NodeProps) {
     const [port, count] = part.split('=');
     return [port, Number(count)] as const;
   }) : []), [wiredKey]);
+  const draftKeys = useUIStore((s) => definition?.id === PREVIEW && s.settingsCache.loaded ? s.settingsCache.apiKeys : undefined);
+  const draft = useGraphStore(useShallow((s) => definition?.id === PREVIEW
+    ? connectedDrafts(s.nodes, s.edges, draftKeys ?? {}).get(id) : undefined));
   const providerNote = useProviderNoteStore((s) => s.notes[id]);
   const onProviderPick = useCallback((next: Record<string, unknown>, notes: string[]) => {
     updateNodeData(id, { params: next });
@@ -499,7 +503,7 @@ function ModelNodeComponent({ id, data, selected }: NodeProps) {
           {/* One indicator on these nodes: the chip replaces the missing-key badge. */}
           {switchable && (
             <ProviderSwitcher definition={definition} params={nodeData.params} variant="chip"
-              wired={wiredCounts} label={nodeData.label} onPick={onProviderPick} />
+              wired={wiredCounts} draft={draft} label={nodeData.label} onPick={onProviderPick} />
           )}
         </NodeWaitSwap>
         {isSlavaSkin && downloadableOutput && (

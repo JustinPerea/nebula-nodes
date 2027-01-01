@@ -988,6 +988,7 @@ def estimate_run(
     multipliers: Mapping[str, tuple[int, int]] | None = None,
     wired: Mapping[str, Iterable[str] | Mapping[str, int]] | None = None,
     sizes: Mapping[str, Mapping[str, Any]] | None = None,
+    *, links: Iterable[tuple[str, str | None, str, str | None]] = (),
 ) -> dict[str, Any]:
     """USD estimate for a set of nodes, each {id, definitionId, params, name}.
 
@@ -1021,8 +1022,9 @@ def estimate_run(
     (cost_class: paid, plan, mayCost or free); ``free`` lists the sourced $0
     nodes, which are neither priced nor paid (design, PR #203), and
     ``sourcedZero`` is whether they are the run's only provider calls."""
-    from services import node_route
+    from services import node_route, preview_drafts
 
+    drafts = preview_drafts.connected(items, links, definitions.get(preview_drafts.MODEL) or {}, api_keys)
     nodes_pricing = pricing.get("nodes") or {}
     low = high = 0.0
     priced: dict[str, dict[str, float]] = {}
@@ -1039,6 +1041,9 @@ def estimate_run(
         node_id = str(item["id"])
         definition = definitions.get(str(item.get("definitionId") or "")) or {}
         params = item.get("params") or {}
+        draft = drafts.get(node_id)
+        if draft:
+            params = draft.routed(params)
         calls = 1
         if definition and str(item.get("definitionId")) == CINEMA_SCENE:
             nested = cinema_scene_base(params)
@@ -1105,6 +1110,11 @@ def estimate_run(
             key_unset = route.kind == node_route.UNSET
         entry = nodes_pricing.get(definition.get("id") or item.get("definitionId"))
         size = (sizes or {}).get(node_id) if str(item.get("definitionId")) != CINEMA_SCENE else None
+        # Route on the real wires, then price the original length at 1080p.
+        # Never use the finishing card’s duration or one supplied by a pasted ID.
+        if draft and draft.seconds and not draft.mismatch(params):
+            params = {**params, "resolution": "1080p", "duration": draft.seconds}
+            ports = set(ports) - {preview_drafts.PORT}
         estimate = estimate_node(entry, definition, params, price_key, ports, size)
         if estimate is None or estimate["currency"] != "usd":
             unpriced.append(node_id)

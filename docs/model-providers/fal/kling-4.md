@@ -39,7 +39,14 @@ Use a prompt with a start image and optional end image, or connect up to
 nine references. A 480p run returns the video and a draft ID. To finish
 within 14 days, connect only the ID to another 4.5 Preview node on the
 same account at 1080p. This bills separately for the original duration.
-The estimate stays unpriced because an ID doesn't tell Nebula the length.
+Auto follows the provider and connection of the 480p card, including
+through Reroute. The finishing card shows where the draft will go. A
+different provider stops the run before either card starts. Nebula uses
+the original card's length for the estimate. A pasted ID alone leaves
+the length unknown and the finish unpriced.
+
+Rechecked January 1, 2027 against the [fal draft conversion guide](https://fal.ai/models/kling/v4.5-preview/draft-to-video/llms.txt)
+and [Krea's Preview reference](https://www.krea.ai/docs/api-reference/video/kling-45-preview.md).
 
 USD per second of output with no video input. Krea lists the rates for
 [4](https://www.krea.ai/docs/api-reference/video/kling-40.md),

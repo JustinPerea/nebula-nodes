@@ -7,6 +7,7 @@ import { applyFix, applyProviderPick, providerSwitchState, setupButtonWords, typ
 import type { RouteFix } from '../../lib/directRoute';
 import type { ProviderSetupTarget } from '../../lib/providerReadiness';
 import { useUIStore } from '../../store/uiStore';
+import type { Draft } from '../../lib/previewDrafts';
 import { useSwitchContext } from '../../hooks/useSwitchContext';
 import { floatingBottomLimit } from '../../lib/bottomBar';
 import { useCanvasLock } from '../../lib/canvasLock';
@@ -39,6 +40,7 @@ type Params = Record<string, unknown>;
 export type PickHandler = (next: Params, notes: string[]) => void;
 
 interface ProviderSwitcherProps {
+  draft?: Draft;
   definition: ModelNodeDefinition;
   params: Params;
   variant: 'inspector' | 'chip' | 'pill';
@@ -51,10 +53,10 @@ interface ProviderSwitcherProps {
 
 const NO_WIRES: ReadonlyMap<string, number> = new Map();
 
-export function ProviderSwitcher({ definition, params, variant, onPick, wired = NO_WIRES, label }: ProviderSwitcherProps) {
+export function ProviderSwitcher({ definition, params, variant, onPick, wired = NO_WIRES, label, draft }: ProviderSwitcherProps) {
   const shared = useSwitchContext(wired);
   const name = renamedLabel(definition, label);
-  const context = useMemo(() => (name ? { ...shared, name } : shared), [shared, name]);
+  const context = useMemo(() => ({ ...shared, name, draft }), [shared, name, draft]);
   const state = useMemo(() => providerSwitchState(definition, params, context), [definition, params, context]);
   const pick = useCallback((row: Pick<ProviderRow, 'writes' | 'routeId'>) => {
     const result = applyProviderPick(definition, params, row, context);

@@ -11836,7 +11836,10 @@ def _estimate_proposal_run(
     # leaves it out for every caller.
     # Measured from the file the run would get: an upload, or an ancestor's
     # output that already exists (it isn't in the run: see _proposal_cost).
-    return model_pricing.estimate_run(items, pricing, definitions, api_keys, multipliers, wired, measured.sizes)
+    return model_pricing.estimate_run(
+        items, pricing, definitions, api_keys, multipliers, wired, measured.sizes,
+        links=((str(e.get("source")), e.get("sourceHandle"), str(e.get("target")), e.get("targetHandle"))
+               for e in graph_edges))
 
 
 def _node_order(node_id: str) -> tuple[int, str]:
@@ -14809,8 +14812,9 @@ def _run_estimate(nodes: list[GraphNode], edges: list[GraphEdge], *, passes: int
     items = [{"id": node.id, "definitionId": node.definition_id, "params": node.params or {}} for node in nodes]
     multipliers = model_pricing.run_multipliers(items, [(edge.source, edge.target) for edge in edges])
     wired = model_pricing.wired_counts(items, [(edge.source, edge.target, edge.target_handle) for edge in edges])
-    estimate = model_pricing.estimate_run(items, pricing, node_registry.get_all(), keys, multipliers, wired,
-                                          sizes=sizes)
+    estimate = model_pricing.estimate_run(
+        items, pricing, node_registry.get_all(), keys, multipliers, wired, sizes=sizes,
+        links=((e.source, e.source_handle, e.target, e.target_handle) for e in edges))
     times = max(1, int(passes or 1))
     priced = estimate.get("priced") or {}
     lines = {node_id: {"low": float(line["low"]) * times, "high": float(line["high"]) * times}

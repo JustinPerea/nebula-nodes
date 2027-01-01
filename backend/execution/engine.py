@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Iterable, Mapping
 from uuid import uuid4
 
-from models.graph import GraphNode, GraphEdge, PortValueDict
+from models.graph import DraftIDValue, GraphNode, GraphEdge, PortValueDict
 from models.spatial import (
     SPATIAL_VALUE_MODELS,
     canonicalize_world_value_v1,
@@ -23,6 +23,7 @@ from models.spatial import (
     iter_local_asset_references,
     parse_spatial_value,
 )
+from services import preview_drafts
 from services.cache import ExecutionCache
 from services.file_access import require_allowed_path, validate_file_references
 from services.image_input import is_remote_or_data_uri
@@ -866,6 +867,27 @@ def _renamed(node: GraphNode, definition: Mapping[str, Any], name_of: Callable[[
     return own if own and own != node_route.node_name(definition, None, node.id) else None
 
 
+def _bind_preview_drafts(nodes: list[GraphNode], edges: list[GraphEdge], api_keys: dict[str, str]
+                         ) -> tuple[list[GraphNode], list[ValidationErrorDetail]]:
+    if not any(edge.target_handle == preview_drafts.PORT for edge in edges):
+        return nodes, []
+    drafts = preview_drafts.connected(
+        ({"id": n.id, "definitionId": n.definition_id, "params": n.params} for n in nodes),
+        ((e.source, e.source_handle, e.target, e.target_handle) for e in edges),
+        _node_def_for(preview_drafts.MODEL) or {}, api_keys,
+    )
+    errors = []
+    bound = []
+    for node in nodes:
+        if draft := drafts.get(node.id):
+            if line := draft.mismatch(node.params):
+                errors.append(ValidationErrorDetail(node_id=node.id, port_id=preview_drafts.PORT,
+                                                    message=line, person=line).marked("reason"))
+            node = node.model_copy(update={"params": draft.routed(node.params)})
+        bound.append(node)
+    return bound, errors
+
+
 def validate_graph(
     nodes: list[GraphNode],
     edges: list[GraphEdge],
@@ -885,7 +907,7 @@ def validate_graph(
     ]
     if gone:
         return gone
-    errors: list[ValidationErrorDetail] = []
+    nodes, errors = _bind_preview_drafts(nodes, edges, api_keys)
     # Each node's missing key (key names), for its one combined card line
     # (_combine_needs; design, PR #203).
     errors.extend(unchosen_model_errors(nodes, edges, api_keys, name_of=name_of))
@@ -1116,6 +1138,9 @@ async def execute_graph(
     # saved before a shutdown date never reaches the provider after it.
     ports = wired_ports((edge.target, edge.target_handle) for edge in edges)
     nodes = [_with_current_params(node, ports.get(node.id, ())) for node in nodes]
+    nodes, draft_errors = _bind_preview_drafts(nodes, edges, api_keys)
+    if draft_errors:
+        raise ValueError(draft_errors[0].message)
     iterator_errors = _iterator_validation_errors(nodes, edges)
     if iterator_errors:
         raise ValueError(iterator_errors[0].message)
@@ -1303,7 +1328,8 @@ async def _execute_graph(
         shown_withheld[nid] = held if previous is None else {
             port: reason for port, reason in previous.items() if port in held
         }
-        typed = {key: PortValueDict(type=value.get("type", "Any"), value=value.get("value"))
+        typed = {key: (DraftIDValue.model_validate(value) if "draftProvider" in value
+                       else PortValueDict(type=value.get("type", "Any"), value=value.get("value")))
                  for key, value in snapshot.items()}
         scope = variant_scope(nid, context)
         invocation_outputs.setdefault(nid, {})[context] = typed
@@ -1688,7 +1714,7 @@ async def _execute_graph(
                 elif node.definition_id == "reroute":
                     input_val = resolved_inputs.get("input")
                     if input_val and input_val.value is not None:
-                        node_outputs = {"output": {"type": input_val.type, "value": input_val.value}}
+                        node_outputs = {"output": input_val.model_dump()}
                     else:
                         node_outputs = {}
                 else:

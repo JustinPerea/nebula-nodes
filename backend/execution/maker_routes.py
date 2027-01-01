@@ -33,8 +33,8 @@ from typing import Any, Awaitable, Callable, Mapping
 
 from execution import maker_routes_elevenlabs
 from execution.missing_credential import MissingCredentialError
-from models.graph import GraphNode, PortValueDict
-from services import node_route
+from models.graph import DraftIDValue, GraphNode, PortValueDict
+from services import node_route, preview_drafts
 from execution.person_line import as_person_line, count_field, key_line, key_phrase, with_call_facts, with_person_line
 
 Handler = Callable[[GraphNode, dict[str, PortValueDict], dict[str, str]], Awaitable[dict[str, Any]]]
@@ -165,6 +165,13 @@ def multi_route(clients: Mapping[str, Handler]) -> Handler:
 
     async def _route(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: dict[str, str]) -> dict[str, Any]:
         definition = definition_for(node.definition_id)
+        preview = node.definition_id == preview_drafts.MODEL
+        draft_id = inputs.get(preview_drafts.PORT)
+        if preview and isinstance(draft_id, DraftIDValue):
+            draft = preview_drafts.Draft(draft_id.draftProvider, draft_id.draftPlan, None)
+            if line := draft.mismatch(node.params):
+                raise as_person_line(ValueError(line))
+            node = node.model_copy(update={"params": draft.routed(node.params)})
         routed_params = node_route.with_wired_blockers(definition, node.params, node_route.filled_counts(inputs))
         route = node_route.select_route(definition, routed_params, api_keys)
         if route.kind == node_route.UNSET:
@@ -197,7 +204,10 @@ def multi_route(clients: Mapping[str, Handler]) -> Handler:
         routed = route_node(node, allowed)
         routed = routed.model_copy(update={"params": {**translate_params(spec, routed.params), **(extra or {})}})
         endpoint = node_route.route_endpoint(definition, spec, routed_params)
-        return await client(routed, dict(inputs), api_keys, endpoint=endpoint)
+        result = await client(routed, dict(inputs), api_keys, endpoint=endpoint)
+        if preview and preview_drafts.PORT in result:
+            result[preview_drafts.PORT].update(draftProvider=route.route_id, draftPlan=route.kind == node_route.PLAN)
+        return result
 
     _route.multi_route = True  # type: ignore[attr-defined]  # a route-table node's router
     _route.dual_route = True  # type: ignore[attr-defined]  # so the router walks in tests find it too
