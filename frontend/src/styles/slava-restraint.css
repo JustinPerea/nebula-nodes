@@ -47,6 +47,7 @@ body.app-slava-restraint {
   /* Glass surfaces — transparent enough that the canvas shows through
    * with the backdrop-filter blur. */
   --sr-glass: rgba(22, 22, 24, 0.66);
+  --sr-inspector-surface: #161618;
   --sr-glass-raised: rgba(28, 28, 31, 0.78);
   --sr-glass-strong: rgba(36, 36, 40, 0.86);
 
@@ -285,7 +286,7 @@ body.app-slava-restraint {
   --sr-node-text-inner-padding: 10px 0;
 
   --sr-node-image-pad-top: 70px;
-  --sr-node-image-header-offset: -28px;
+  --sr-node-image-header-gap: 6px;
   --sr-node-image-header-min-height: 22px;
   --sr-node-image-header-padding: 0 2px;
   --sr-node-mesh-height: 172px;
@@ -702,9 +703,8 @@ body.app-slava-restraint .node-library__browser {
 
 body.app-slava-restraint .node-inspector-popover {
   z-index: calc(var(--sr-layer-panel) + 2);
-  background: var(--sr-glass);
-  backdrop-filter: var(--sr-blur-panel);
-  -webkit-backdrop-filter: var(--sr-blur-panel);
+  /* Node text sits directly behind the fields, even without blur support. */
+  background: var(--sr-inspector-surface);
   border: 1px solid var(--sr-edge);
   border-radius: var(--sr-radius-panel);
   color: var(--sr-ink);
@@ -4033,7 +4033,8 @@ body.app-slava-restraint .model-node--image-surface.model-node--selected .model-
 
 body.app-slava-restraint .model-node--image-surface .model-node__header {
   position: absolute;
-  top: var(--sr-node-image-header-offset);
+  /* An extra title line grows away from the preview. */
+  bottom: calc(100% + var(--sr-node-image-header-gap));
   left: 0;
   right: 0;
   z-index: var(--sr-layer-node-image-header);

@@ -28,6 +28,14 @@
   text-overflow: ellipsis;
 }
 
+/* Keep full catalog names readable beside the provider and status. */
+.model-node__label[data-model-name] {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
 .model-node__label-input {
   min-width: 0;
   margin: 0;

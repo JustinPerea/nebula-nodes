@@ -119,3 +119,21 @@ describe('desktop and compact left-dock clearance', () => {
     expect(narrowActionsBand).toMatch(/\.toolbar__button--actions \.toolbar__label\s*\{[\s\S]*clip-path:\s*inset\(50%\);/);
   });
 });
+
+describe('reading a run on a phone', () => {
+  it('keeps the unpriced warning intact when the actions menu shares its row', () => {
+    const mobile = mediaBlock(toolbarCss, '@media (max-width: 640px)');
+    const chip = mediaBlock(mobile, '.toolbar__run-paid {');
+    expect(chip).not.toMatch(/ellipsis|overflow:\s*hidden/);
+    expect(chip).toMatch(/white-space:\s*normal/);
+    expect(chip).toMatch(/min-width:\s*min-content/);
+    // The accessible Canvas actions label remains in the button.
+    expect(toolbarCss).toMatch(/@media \(max-width: 480px\)[\s\S]*\.toolbar__button--actions \.toolbar__label[^}]*clip-path:\s*inset\(50%\)/);
+  });
+
+  it('keeps the inspector legible even when the browser drops backdrop-filter', () => {
+    const panel = mediaBlock(slavaCss, 'body.app-slava-restraint .node-inspector-popover {');
+    expect(panel).toMatch(/background:\s*var\(--sr-inspector-surface\)/);
+    expect(slavaCss).toMatch(/--sr-inspector-surface:\s*#[\da-f]{6};/i);
+  });
+});

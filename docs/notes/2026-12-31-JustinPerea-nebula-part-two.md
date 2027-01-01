@@ -448,3 +448,11 @@ metadata before the first fal upload. A repeated clip counts each time,
 even when uploaded once. Remote links are never fetched for this check,
 and missing metadata stays unknown. The inspector lists the limits on
 the active route. Header values are never used to approve a price.
+
+At phone width the cost label wraps between words. With a cost on Run,
+the Canvas actions menu keeps its icon and accessible name. The inspector
+uses an opaque surface so that text behind its fields cannot show through
+in a build that drops a blur declaration. Long default names wrap within
+the existing card. Over an image preview the header grows upward. A
+custom label still has the model name in its rename hint. No labels,
+node widths or positions are rewritten in saved projects.
