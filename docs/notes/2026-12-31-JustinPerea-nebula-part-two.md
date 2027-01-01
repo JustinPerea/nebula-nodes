@@ -423,3 +423,11 @@ second for Sound Effects v2 and Qwen Image 3.5 starting at $0.012 for 1K
 and $0.024 for 2K. The [Krea schema](https://api.krea.ai/openapi.json)
 sets the sound clip range at 0.5 to 22 seconds. A publication date for
 each rate was not found.
+
+Search, History, run proposals and graph actions now wait for the canvas
+to mount. A loaded script can still fail while drawing the workspace, so
+the check lasts until React has committed the canvas. A second check at
+submission covers a run paused for input or a price decision. Other studios
+continue to work without the canvas renderer. In production Chrome, a held
+then rejected import blocked all four Search and History attempts. After
+Try again, the keyboard shortcut completed one local Text Input run.

@@ -1,3 +1,4 @@
+import { CANVAS_WAIT, isCanvasReady } from './canvasReady';
 import { apiFetch, rewriteBackendAssetUrls } from './backend';
 import { reviewedStart, type CostReview } from './runCostReview';
 import { apiRequest } from './apiRequest';
@@ -171,9 +172,14 @@ export async function deleteProviderRecovery(
 async function startRequest(heading: string, path: string, body: object, review?: CostReview): Promise<Response> {
   let response: Response;
   const payload = JSON.stringify(body);
-  const send = (json: string) => apiFetch(path, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json,
-  });
+  const send = (json: string) => {
+    // The canvas could have unmounted while an input was being read or
+    // while the person was deciding about an incomplete estimate.
+    if (!isCanvasReady()) throw new ExecutionStartRejectedError(CANVAS_WAIT, 409, { heading });
+    return apiFetch(path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json,
+    });
+  };
   try {
     response = await send(payload);
     if (response.status === 409) {

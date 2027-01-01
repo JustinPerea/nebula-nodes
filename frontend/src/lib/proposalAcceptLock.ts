@@ -1,3 +1,4 @@
+import { CANVAS_WAIT, isCanvasReady } from './canvasReady';
 import type { Edge, Node } from '@xyflow/react';
 import type { NodeData } from '../types';
 import { runsNothing, withAncestors } from './canvasProposals';
@@ -55,8 +56,11 @@ export function proposalAcceptLock(
   values: ProposalPersonValues | undefined,
   canvas: CanvasGraph,
   settings: LockSettings,
+  canvasReady = isCanvasReady(),
 ): string | null {
-  if (!settings.loaded || view.run.length === 0 || runsNothing(view)) return null;
+  if (view.run.length === 0 || runsNothing(view)) return null;
+  if (!canvasReady) return CANVAS_WAIT;
+  if (!settings.loaded) return null;
   const { nodes, edges } = acceptedGraph(view, values, canvas);
   const scope: RunScope = view.run.length === 1
     ? { kind: 'node', nodeId: view.run[0], direct: false }

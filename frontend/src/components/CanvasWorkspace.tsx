@@ -1,3 +1,4 @@
+import { useCanvasMounted } from '../lib/canvasReady';
 import { Canvas } from './Canvas';
 import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { NodeLibrary } from './panels/NodeLibrary';
@@ -7,6 +8,7 @@ import { Toolbar } from './panels/Toolbar';
  * graph state without loading the renderer, and a slow or failed load
  * never leaves an active Run button over a blank workspace. */
 export function CanvasWorkspace() {
+  useCanvasMounted();
   return (
     <>
       <Canvas />

@@ -1,3 +1,4 @@
+import { CANVAS_WAIT, useCanvasReady } from '../../lib/canvasReady';
 import { groupedCount } from '../../lib/groupedCount';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { X, RotateCcw, ShieldCheck, Square, Trash2 } from 'lucide-react';
@@ -44,6 +45,7 @@ const STATUS_LABEL: Record<RunRecord['status'], string> = {
  * to the backend execution task; Clear removes both UI and persisted history.
  */
 export function RunHistoryPanel() {
+  const canvasReady = useCanvasReady();
   const visible = useUIStore((s) => s.panels.history.visible);
   const togglePanel = useUIStore((s) => s.togglePanel);
 
@@ -269,7 +271,8 @@ export function RunHistoryPanel() {
               // verb (design, PR #200: "You can rerun it when Nebula reconnects.").
               const replayProps = withKeyLock(lockedAction(lock, {
                 kept: recoveryReplayReady ? 'recover' : r.status === 'failed' ? 'retry' : 'rerun',
-                title: recoveryReplayReady
+                disabled: !canvasReady,
+                title: !canvasReady ? CANVAS_WAIT : recoveryReplayReady
                   ? 'Resume this run from its saved checkpoint'
                   : 'Run this again with the same nodes and settings',
                 offline: recoveryReplayReady ? OFFLINE_RECOVER : r.status === 'failed' ? OFFLINE_RETRY : OFFLINE_RERUN,
@@ -278,8 +281,8 @@ export function RunHistoryPanel() {
               { run: isExecuting, runTitle: runFinishesLine(recoveryReplayReady ? OFFLINE_RECOVER : r.status === 'failed' ? OFFLINE_RETRY : OFFLINE_RERUN) }),
               keyLock, keyLockId);
               const latestProps = withKeyLock(lockedAction(lock, {
-                kept: 'rerun', disabled: !latestSourceReady, offline: OFFLINE_RERUN,
-                title: latestSourceReady
+                kept: 'rerun', disabled: !canvasReady || !latestSourceReady, offline: OFFLINE_RERUN,
+                title: !canvasReady ? CANVAS_WAIT : latestSourceReady
                   ? 'Run again with the same settings and the latest artwork from Paper'
                   : 'Refresh or reconnect the Paper source first.',
               }, { run: isExecuting, runTitle: runFinishesLine(OFFLINE_RERUN) }), keyLock, keyLockId);

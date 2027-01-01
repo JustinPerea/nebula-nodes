@@ -1,3 +1,4 @@
+import { useCanvasRequested } from './lib/canvasReady';
 import { lazy, Suspense, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { DeferredBoundary } from './components/DeferredBoundary';
@@ -293,6 +294,7 @@ export default function App() {
   const isHome = projects.screen === 'home' && viewMode !== 'brand-showcase' && !commonsOffRoute;
   const isCommons = commonsOffRoute || (!isHome && viewMode === 'commons' && commonsEnabled);
   const isCanvas = !isHome && !commonsOffRoute && (viewMode === 'canvas' || (viewMode === 'commons' && !commonsEnabled));
+  useCanvasRequested(isCanvas);
   const isRemotion = viewMode === 'remotion-editor';
   const isCinema = viewMode === 'cinema-editor';
   const isCharacter = viewMode === 'character-editor';

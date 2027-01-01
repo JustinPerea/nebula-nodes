@@ -1,3 +1,4 @@
+import { isCanvasReady } from '../lib/canvasReady';
 import { groupedCount } from '../lib/groupedCount';
 import { create, type StateCreator } from 'zustand';
 import type { SaveUndoStep } from '../lib/graphFileShared';
@@ -16820,6 +16821,7 @@ subscribeBackendConnection(() => {
     const isRun = String(name).startsWith('execute') || String(name).startsWith('rerun') || name === 'retryFailedRun';
     const runSaysFirst = RUN_LOCK_FIRST.has(name);
     (gated as Record<string, unknown>)[name] = (...args: unknown[]) => {
+      if (isRun && !isCanvasReady()) return gate.refused();
       const blocks = !gate.blocks || (gate.blocks as (...a: unknown[]) => boolean)(...args);
       // Kept in this tab after a restore first (design, PR #199: a
       // reason only the person can fix goes before the run, following and

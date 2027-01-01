@@ -1,3 +1,4 @@
+import { useCanvasReady } from '../lib/canvasReady';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import { useShallow } from 'zustand/react/shallow';
@@ -70,6 +71,7 @@ export function CommandPalette() {
   const launching = useGraphStore((s) => s.createLaunchingIds);
   const canSave = useGraphStore(canSaveGraph);
   const canLoad = useGraphStore(canLoadGraph);
+  const canvasReady = useCanvasReady();
   const nodeCount = useGraphStore((s) => s.nodes.length);
   const enterCreateView = useUIStore((s) => s.enterCreateView);
   const togglePanel = useUIStore((s) => s.togglePanel);
@@ -152,6 +154,7 @@ export function CommandPalette() {
           setMode('agent');
           setQuery('');
         },
+        canvasReady,
         canRun: nodeCount > 0 && !isExecuting && !runStarting && !isImportingGraph,
         canSave,
         canLoad,
@@ -159,7 +162,7 @@ export function CommandPalette() {
         canvasNodes,
         focusNode,
       }),
-    [open, addNodeAtCenter, executeGraph, fitCanvasView, enterCreateView, togglePanel, nodeCount, isExecuting, runStarting, isImportingGraph, launching, canSave, canLoad, canvasNodes, focusNode]
+    [open, addNodeAtCenter, executeGraph, fitCanvasView, enterCreateView, togglePanel, nodeCount, canvasReady, isExecuting, runStarting, isImportingGraph, launching, canSave, canLoad, canvasNodes, focusNode]
   );
 
   // And kept in step with `open` after every render.

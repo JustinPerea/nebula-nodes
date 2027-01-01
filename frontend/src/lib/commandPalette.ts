@@ -1,3 +1,4 @@
+import { CANVAS_WAIT } from './canvasReady';
 import { NODE_DEFINITIONS } from '../constants/nodeDefinitions';
 import { CATEGORY_LABELS, matchesSearch, modelSearchText, providerLabel } from './modelDiscovery';
 import { SHORTCUTS_OPEN_EVENT } from './keyboardShortcuts';
@@ -45,6 +46,7 @@ export interface PaletteContext {
   togglePanel: (p: 'library' | 'inspector' | 'settings' | 'chat' | 'assets' | 'history') => void;
   startAgentQuery: () => void;
   canRun: boolean;
+  canvasReady?: boolean;
   canSave: boolean;
   canLoad: boolean;
   /** This tab's run is going or starting: Run, Save and Load say so. */
@@ -78,8 +80,8 @@ function runLocked(ctx: PaletteContext, enabled: boolean, verb: string): Pick<Pa
 export function buildCommands(ctx: PaletteContext): PaletteCommand[] {
   const cmds: PaletteCommand[] = [
     // Design, PR #205: "canvas", the word the rest of the app uses.
-    { id: 'action:run', title: 'Run canvas', group: 'Actions', keywords: 'execute play graph', enabled: ctx.canRun, acts: true, perform: ctx.runGraph,
-      ...runLocked(ctx, ctx.canRun, RUN_LOCK_VERBS.runCanvas) },
+    { id: 'action:run', title: 'Run canvas', group: 'Actions', keywords: 'execute play graph', enabled: ctx.canvasReady !== false && ctx.canRun, acts: true, perform: ctx.runGraph,
+      ...(ctx.canvasReady === false ? { lockLine: CANVAS_WAIT } : runLocked(ctx, ctx.canRun, RUN_LOCK_VERBS.runCanvas)) },
     { id: 'action:save', title: 'Save canvas', group: 'Actions', keywords: 'export json download graph', enabled: ctx.canSave, perform: ctx.save,
       ...runLocked(ctx, ctx.canSave, RUN_LOCK_VERBS.saveCanvas) },
     { id: 'action:load', title: 'Load canvas', group: 'Actions', keywords: 'open import json graph', enabled: ctx.canLoad, acts: true, perform: ctx.load,
