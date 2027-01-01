@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import type { NodeProps } from '@xyflow/react';
+import { Inspector } from '../../src/components/panels/Inspector';
+import { ModelNode } from '../../src/components/nodes/ModelNode';
+import { useGraphStore } from '../../src/store/graphStore';
+import { usePricingStore } from '../../src/store/pricingStore';
+import { useUIStore } from '../../src/store/uiStore';
+
+vi.mock('@xyflow/react', async (original) => ({
+  ...await original<typeof import('@xyflow/react')>(), Handle: () => null,
+}));
+vi.mock('../../src/lib/api', async (original) => ({
+  ...await original<typeof import('../../src/lib/api')>(), getSettings: vi.fn(async () => ({ favorites: {} })),
+}));
+
+const prices = usePricingStore.getState();
+const graph = useGraphStore.getState();
+const ui = useUIStore.getState();
+beforeEach(() => {
+  usePricingStore.setState({ table: { currencies: {}, nodes: {} } });
+  useUIStore.setState({ selectedNodeId: 'n1', settingsCache: { loaded: true, apiKeys: {
+    FAL_KEY: 'set', IDEOGRAM_API_KEY: 'set', KREA_API_TOKEN: 'set', BFL_API_KEY: 'set',
+  } } });
+});
+afterEach(() => {
+  cleanup();
+  usePricingStore.setState(prices, true);
+  useGraphStore.setState(graph, true);
+  useUIStore.setState(ui, true);
+});
+
+it.each([
+  ['ideogram-4-6-remix', 'ideogram', /Ideogram saves the source image to your account/],
+  ['ideogram-4-6-layerize', 'ideogram', /Ideogram keeps the result private to your account/],
+  ['happy-wan-prime', 'fal', /anyone with a fal file link can open it/i],
+  ['kling-v4', 'auto', /inputs and results.*90 days/i],
+  ['flux-3-1-video', 'bfl', /BFL.*link expires.*hour/],
+  ['flux-3-1-image', 'krea', /Krea.*public links.*default/],
+  ['krea-image-google-nano-banana-3', 'auto', /Krea.*public links.*default/],
+] as const)('explains file access on reopening %s on %s without editing it', async (definitionId, provider, notice) => {
+  const params = Object.freeze({ _provider: provider });
+  const data = { definitionId, label: 'Harbor', params, outputs: {}, state: 'idle' as const };
+  useGraphStore.setState({ nodes: [{ id: 'n1', position: { x: 0, y: 0 }, data }], edges: [] });
+  const card = render(<ModelNode {...({ id: 'n1', data, selected: false } as NodeProps)} />);
+  expect(card.getByText(notice)).toBeVisible();
+  card.unmount();
+  await act(async () => { render(<Inspector embedded />); });
+  expect(screen.getByText(notice)).toBeVisible();
+  expect(useGraphStore.getState().nodes[0].data.params).toEqual(params);
+});
+
+it('changes the file notice with the active route and distinguishes a workspace upload', async () => {
+  const data = { definitionId: 'kling-v4', label: 'Opening', params: { _provider: 'fal' }, outputs: {}, state: 'idle' as const };
+  const pick = (params: Record<string, unknown>) => useGraphStore.setState({
+    nodes: [{ id: 'n1', position: { x: 0, y: 0 }, data: { ...data, params } }], edges: [],
+  });
+  pick(data.params);
+  await act(async () => { render(<Inspector embedded />); });
+  expect(screen.getByText(/anyone with a fal file link/i)).toBeVisible();
+  act(() => pick({ _provider: 'krea', _kreaAuth: 'api-token' }));
+  expect(screen.queryByText(/anyone with a fal file link/i)).toBeNull();
+  expect(screen.getByText(/private input/i)).toBeVisible();
+  act(() => pick({ _provider: 'krea', _kreaAuth: 'mcp' }));
+  expect(screen.getByText(/Krea saves uploads to your workspace/)).toBeVisible();
+  expect(screen.queryByText(/public links/)).toBeNull();
+});

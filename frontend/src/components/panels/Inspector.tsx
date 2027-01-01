@@ -34,6 +34,7 @@ import { allParamDefinitions, missingKeyLine, paramDefinitionsForRun, providerLa
 import { definitionSnap, definitionStartShapeNote, sizeNote } from '../../lib/makerSizes';
 import { paramDefaultFor, snapParamDefaults, type DefaultSnapNote } from '../../lib/paramDefaults';
 import { nodeWiredCounts, nodeWiredPorts } from '../../lib/runScope';
+import { ProviderFiles } from '../nodes/ProviderFiles';
 import { ProviderSwitcher } from '../nodes/ProviderSwitcher';
 import { InspectorFoot } from './InspectorFoot';
 import { FilePreviewFrame } from './FilePreviewFrame';
@@ -1454,6 +1455,11 @@ export function Inspector({ embedded = false }: InspectorProps) {
             updateNodeData(activeNode.id, { params: next });
             useProviderNoteStore.getState().show(activeNode.id, notes);
           }} />
+      )}
+
+      {definition && (
+        <ProviderFiles className="inspector__notice" definition={definition}
+          params={activeNodeData.params} wired={wiredCounts} draft={draft} />
       )}
 
       {missingApiKeys.length > 0 && (

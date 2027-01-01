@@ -70,6 +70,9 @@ flowchart LR
 
 ## The switcher
 
+Check the [file access notice](PROVIDER-FILES.md) by the active provider
+before running a node. On Auto, it follows the provider the node will use.
+
 ```mermaid
 flowchart LR
     chip["Card chip<br/>Auto · BFL"] --> menu

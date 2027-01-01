@@ -6,6 +6,7 @@ import { paramDefaultFor, snapParamDefaults, type DefaultSnapNote } from '../../
 import { snapHidden } from '../../lib/providerSwitch';
 import { curlApostrophes } from '../../lib/errorCopy';
 import { useUIStore } from '../../store/uiStore';
+import { ProviderFiles } from '../nodes/ProviderFiles';
 import { ProviderSwitcher } from '../nodes/ProviderSwitcher';
 
 interface ParamPillsProps {
@@ -77,6 +78,7 @@ export function ParamPills({ def, params, onChange }: ParamPillsProps) {
           setSwitchNote(notes.length ? { model: def.id, text: notes.join('. ') } : null);
         }} />
       )}
+      <ProviderFiles className="param-pills__note" definition={def} params={params} />
       {note && (
         <span className="param-pills__note" role="status">
           {curlApostrophes(note)}

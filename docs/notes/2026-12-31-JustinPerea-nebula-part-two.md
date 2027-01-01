@@ -431,3 +431,11 @@ submission covers a run paused for input or a price decision. Other studios
 continue to work without the canvas renderer. In production Chrome, a held
 then rejected import blocked all four Search and History attempts. After
 Try again, the keyboard shortcut completed one local Text Input run.
+
+The card, inspector and Create controls explain what happens to uploaded
+and generated files for the active route. The same notice appears after
+reopening a project. It follows Auto, a connected draft or a switch between
+Krea API balance and workspace compute. It does not alter the request or
+save a new preference. [Provider file access](../PROVIDER-FILES.md) links
+the pages checked on January 1, 2027 and separates what each provider says
+about result links, account storage and feed publication.

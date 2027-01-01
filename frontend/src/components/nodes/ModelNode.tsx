@@ -18,6 +18,7 @@ import { usesKreaAccount } from '../../lib/kreaConnection';
 import { canvasTitle, routeSwitch } from '../../lib/directRoute';
 import { nodeWiredCounts } from '../../lib/runScope';
 import { useProviderNoteStore } from '../../store/providerNoteStore';
+import { ProviderFiles } from './ProviderFiles';
 import { ProviderSwitcher } from './ProviderSwitcher';
 import { missingKeyTitle } from '../../lib/nodeKeys';
 import { useGraphStore } from '../../store/graphStore';
@@ -552,6 +553,9 @@ function ModelNodeComponent({ id, data, selected }: NodeProps) {
           </button>
         )}
       </div>
+
+      <ProviderFiles className="model-node__provider-note" definition={definition}
+        params={nodeData.params} wired={wiredCounts} draft={draft} />
 
       {switchable && providerNote && (
         <div className="model-node__provider-note nodrag nopan" role="status">

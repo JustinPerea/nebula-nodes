@@ -6,7 +6,7 @@
 
 **A local AI creation studio. Connect models, media, and editable artwork on one canvas.**
 
-Drop nodes, connect their inputs and outputs, and run a creative pipeline using your own provider keys. Generate images, video, audio, text, 3D assets, and worlds. Your graph and outputs stay on your machine. Provider nodes send their inputs to the services you choose.
+Drop nodes, connect their inputs and outputs, and run a creative pipeline using your own provider keys. Generate images, video, audio, text, 3D assets, and worlds. Nebula keeps your graph and downloaded results on your machine. The providers you choose receive your inputs and may keep their own copies of inputs and results. [Who can open those files](docs/PROVIDER-FILES.md).
 
 [Quickstart](#quickstart) · [Recently added](#recently-added) · [Documentation](#documentation) · [Contributing](CONTRIBUTING.md)
 
