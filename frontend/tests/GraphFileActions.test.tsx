@@ -38,7 +38,7 @@ vi.mock('../src/lib/wsClient', () => ({ wsClient: { connect: vi.fn(), subscribe:
 
 import { GraphFileActions } from '../src/components/GraphFileActions';
 import { CommandPalette } from '../src/components/CommandPalette';
-import { useGraphStore, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
+import { captureRunPress, useGraphStore, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
 import { useUIStore } from '../src/store/uiStore';
 import { useProjectStore } from '../src/store/projectStore';
 import { requestGraphLoad, requestGraphSave } from '../src/lib/graphFileActions';
@@ -556,7 +556,8 @@ describe('workspace-independent graph file actions', () => {
     const origin = { genId: 'saved-generation', sessionId: 'fixture-session', prompt: 'fixture', ts: 1,
       modelNodeIds: ['n2'], allNodeIds: ['n2'] };
     expect(store.reserveCreateGeneration(origin.genId)).toBe(true);
-    await store.executeClusterConcurrent(['n2'], origin);
+    await store.executeClusterConcurrent(['n2'], origin,
+        captureRunPress(useGraphStore.getState(), { kind: 'cluster', nodeIds: origin.allNodeIds }));
     const source = useGraphStore.getState().runHistory[0];
     store.hydrateExecutionStatuses([{ runId: source.id, status: 'failed' }]);
     const previousHistory = useGraphStore.getState().runHistory;

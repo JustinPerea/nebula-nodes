@@ -73,8 +73,14 @@ without a sourced price is shown as unpriced, never guessed.
 - **Agent lookups** keep six decimal places for prices at default settings.
   `nebula nodes`, `nebula info` and `nebula proposal` round maximums up
   when displaying them. A partial dollar amount is a listed subtotal.
-- **Agent proposals:** `cost.estimate` and each node's `price` (see
-  [MCP-SETUP](MCP-SETUP.md#proposals)).
+- **Accept and run** uses the offer on the proposal, including each
+  provider, billing method and maximum. The bar updates when available
+  providers change and on reload. The CLI and MCP report the same offer
+  in `cost.estimate` and `cost.nodes` (see [MCP setup](MCP-SETUP.md#proposals)).
+  The five minutes include any time waiting for another run.
+- **Generate** keeps the inputs and provider you chose before Creator
+  Studio adds the cards. A change in another tab stops that run and leaves
+  the edits on the canvas.
 
 ## What counts
 

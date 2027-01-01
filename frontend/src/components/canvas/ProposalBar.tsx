@@ -644,7 +644,7 @@ export function ProposalBar() {
               onClick={(event) => {
                 if (gateHeld || acceptKeyLocked || !settled()) return;
                 noteDecision(event, 'accept');
-                void accept(current.view.id);
+                void accept(current.view.id, ...(current.view.cost.lines ? [current.view.cost.lines] : []));
               }}
             >
               {pendingKind === 'accept' ? 'Accepting…' : acceptLabel(current.view)}

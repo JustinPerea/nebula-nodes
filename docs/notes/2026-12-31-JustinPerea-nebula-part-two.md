@@ -669,3 +669,27 @@ current one, even below the preference. Earlier records without those
 details ask before replaying a billable card. A lower price on the same
 terms uses the normal threshold. Tests reload the saved record and change
 the live card independently to check that the decision follows History.
+
+### Keep the decision through Accept, Generate and a queued run
+
+Every paid button captures the scoped inputs, ordered wires, provider,
+billing method, exact ceiling and most recent server clock sample before
+waiting. Generate captures the actual seeds, prompt and images in the
+cluster it is about to save. Both authoring paths substitute only the ids
+assigned to new nodes. A held run keeps the offer from Accept. A missing
+decision stops the run. Editing another card outside the scope is fine.
+
+A proposal retains a private copy of its scoped price inputs. It uses the
+same quote calculation as the start check when settings change, when a
+tab reloads and on Accept. If the bar shows an older offer, the edits
+wait for another click. The server ties the accepted graph, including
+input order on each port, to that offer and checks it again on both
+requests. Cached provider cards can run again and count toward the upper
+limit. A cached local helper still participates in the price calculation.
+
+The recording tests exercise all five backend routes and all eight store
+actions. They also hold the replies to Accept and Generate, change the
+provider or edit the prompt through a second copy of the graph, and
+check a deferred run, a mixed selection and two consecutive starts. The
+202-card control advances the monotonic test clock by 65 seconds between
+requests. It makes no external calls.

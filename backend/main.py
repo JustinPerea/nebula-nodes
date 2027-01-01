@@ -43,6 +43,8 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 from fastapi import Body, FastAPI, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import iter_route_contexts
 from starlette.routing import Match
@@ -242,11 +244,10 @@ from services.canvas_proposals import (
     ProposalError,
     ProposalSpec,
     agent_wording,
-    billed_to,
+    ProposalPricing,
     canvas_proposals,
     clean_note,
     clean_positions,
-    cost_for,
     parse_spec,
     place_new_nodes,
     summarize_cost,
@@ -4298,6 +4299,18 @@ def _receipt_canvas() -> tuple[list[GraphNode], list[GraphEdge]]:
     return _normalize_execute_nodes([GraphNode.model_validate(node) for node in items], edges), edges
 
 
+@app.exception_handler(RequestValidationError)
+async def _invalid_run_decision(request: Request, exc: RequestValidationError) -> Response:
+    """An older tab can send an unreadable receipt before a route even
+    sees the request. Give it the same recovery as a missing one."""
+    if "x-nebula-tab" in request.headers or _browser_headers(request.headers):
+        for error in exc.errors():
+            loc = error.get("loc", ())
+            if len(loc) >= 2 and loc[0] == "body" and loc[1] in ("runReceipt", "run_receipt", "costReviewId", "cost_review_id"):
+                return JSONResponse(status_code=409, content={"detail": run_cost_review.refresh_required()})
+    return await request_validation_exception_handler(request, exc)
+
+
 async def _require_cost_review(
     run_id: str, nodes: list[GraphNode], edges: list[GraphEdge], settings: Mapping[str, Any],
     review_id: str | None, *, request: ReviewedRun | None = None, passes: int = 1,
@@ -4321,10 +4334,11 @@ async def _require_cost_review(
     # An expired or edited proposal must explain why it cannot run. Keep a
     # valid approval for admission, where it is checked again and consumed.
     approval_id = getattr(request, "approval_id", None)
-    if approval_id and not review_id:
+    approval = None
+    if approval_id:
         asked = get_subgraph(request.nodes, request.edges, target) if target else (request.nodes, request.edges)
         try:
-            _check_run_approval(approval_id, *asked, consume=False)
+            approval = _check_run_approval(approval_id, *asked, consume=False)
         except HTTPException:
             canvas_events.forget_run(run_id)
             raise
@@ -4335,11 +4349,13 @@ async def _require_cost_review(
         workspace=_graph_fence(), live_graph=_receipt_canvas, server_scope=server_scope,
         target=target, shot_id=shot.shot_id if shot else None, seed=shot.seed if shot else None,
         decision=request.run_receipt if request else None, history=bool(request and request.preserve_graph_params),
-        approval_id=approval_id, from_tab=from_tab)
+        approval_id=approval_id, from_tab=from_tab, approved=approval.decision if approval else None)
     if detail:
         canvas_events.forget_run(run_id)
         if detail.get("status") == "reviewed":
             return detail
+        if approval and detail.get("code") == "run_receipt_changed":
+            run_approvals.drop(approval.id)
         raise HTTPException(status_code=409, detail=detail)
     return None
 
@@ -11619,9 +11635,9 @@ def _proposal_run_scope(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str], list[str], bool, list[dict[str, Any]],
            dict[str, dict[str, Any]]]:
     """A proposal's run as the cost sees it: the staged graph (nodes, edges),
-    the nodes it may start (``chosen``: the targets plus ancestors without
-    outputs), every node its pre-call check reads (``scope``), whether
-    ancestors are counted (``up_to``), the chosen nodes as price items, and
+    the nodes it may start (``chosen``: targets and ancestors except
+    cached local helpers), every node its pre-call check reads (``scope``), whether
+    ancestors are counted (``up_to``), the scope as price items, and
     the agents' placeholders the run will skip with what needs them
     (``skips``, pending_nodes.run_skips). The run after Accept isn't the
     person's direct run, so it skips them (main._skip_placeholders) and
@@ -11643,7 +11659,9 @@ def _proposal_run_scope(
             if node.id in chosen:
                 continue
             if node.id not in run_ids:
-                if _outputs_available((candidate.nodes.get(node.id) or {}).get("outputs")):
+                definition = node_registry.get(node.definition_id) or {}
+                if model_pricing.is_local(definition, node.params) and _outputs_available(
+                        (candidate.nodes.get(node.id) or {}).get("outputs")):
                     continue
                 up_to = True
             chosen.append(node.id)
@@ -11657,13 +11675,14 @@ def _proposal_run_scope(
             "definitionId": str(candidate.nodes[node_id].get("definitionId") or ""),
             "params": candidate.nodes[node_id].get("params") or {},
         }
-        for node_id in chosen
+        # Cached local helpers can still carry a draft or change a batch count.
+        for node_id in scope
     ]
     return graph_nodes, graph_edges, chosen, scope, up_to, items, skips
 
 
 async def _measure_proposal_inputs(candidate: CLIGraph, run_ids: list[str]) -> input_sizes.Measured:
-    """The proposal estimate's input sizes (_estimate_proposal_run),
+    """The proposal estimate's input sizes (_proposal_pricing),
     measured in a worker thread from copies of the staged nodes, so the
     event loop serves other requests meanwhile (_measure_run_inputs)."""
     if not run_ids:
@@ -11683,95 +11702,36 @@ async def _measure_proposal_inputs(candidate: CLIGraph, run_ids: list[str]) -> i
     return await input_sizes.measure_run(copy.deepcopy(items), wired, pricing, node_registry.get_all(), known)
 
 
-# The key under which _proposal_cost hands create_canvas_proposal the params
-# of its key-billing runs (popped before the cost is stored or shown).
-KEY_PARAMS = "_keyParams"
-
-
-def _proposal_cost(candidate: CLIGraph, id_map: dict[str, str], run_ids: list[str], *,
-                   measured: input_sizes.Measured,
-                   models: Mapping[tuple[str, str], Any] | None = None) -> dict[str, Any]:
-    """Which nodes a run after acceptance may start: the targets plus ancestors without outputs.
-
-    Each node is free (utility) or paid (a provider call), with its list
-    price when model_pricing.json has one. "Up to" when ancestors are counted,
-    because the execution cache may skip them. ``measured`` holds the input
-    sizes for prices read from them (_measure_proposal_inputs, awaited first).
-    ``models`` (_look_up_models) gives a universal node's chosen model its
-    catalog name for the plan line.
-    """
+def _proposal_pricing(candidate: CLIGraph, id_map: dict[str, str], run_ids: list[str], *,
+                      measured: input_sizes.Measured,
+                      models: Mapping[tuple[str, str], Any] | None = None) -> ProposalPricing | None:
+    """Freeze just what the proposal would run. Resolve its provider and
+    costs afresh for each listing and again before the edits are applied."""
+    if not run_ids:
+        return None
     ref_for = {new_id: ref for ref, new_id in id_map.items()}
     definitions = node_registry.get_all()
-    # Who would bill a route-table node depends on the keys set (cost_for).
-    api_keys = load_settings().get("apiKeys", {}) or {}
-    entries: list[dict[str, Any]] = []
-    # The params of each key-billing run (Idol), by ref, kept on the
-    # proposal and never shown: its class is re-read from them with the keys
-    # set at each view (canvas_proposals.live_cost).
-    key_params: dict[str, dict[str, Any]] = {}
-    up_to = False
-    if run_ids:
-        graph_nodes, graph_edges, chosen, scope, up_to, items, skips = _proposal_run_scope(candidate, run_ids)
-        estimate = _estimate_proposal_run(items, graph_nodes, graph_edges, definitions, measured)
-        for node_id in chosen:
-            definition = definitions.get(str(candidate.nodes[node_id].get("definitionId") or ""), {})
-            line = (estimate or {}).get("priced", {}).get(node_id)
-            # The input ports wired into it: a Krea-only one keeps the run on Krea (cost_for).
-            wired = {str(edge.get("targetHandle")) for edge in graph_edges
-                     if str(edge.get("target")) == node_id and edge.get("targetHandle")}
-            params = candidate.nodes[node_id].get("params") or {}
-            # The class the run's estimate gave it (model_pricing.cost_class,
-            # which knows its price: a sourced $0 is free; design, PR #203).
-            entry = cost_for(definition, params, definitions, api_keys, wired=wired,
-                             cost_class=(estimate or {}).get("classes", {}).get(node_id))
-            entries.append({
-                "ref": ref_for.get(node_id, node_id),
-                "nodeId": None if node_id in ref_for else node_id,
-                # Which node type, so a listing re-reads a key-billing node's
-                # class with the keys set then (canvas_proposals.live_cost).
-                "definitionId": str(candidate.nodes[node_id].get("definitionId") or ""),
-                **entry,
-                "price": ({"low": line["low"], "high": line["high"]} if line
-                          else {"low": 0.0, "high": 0.0} if node_id in (estimate or {}).get("free", []) else None),
-                # The plan line's words (canvas_proposals.plan_line): the node
-                # by its name, its model, and who pays for its run.
-                "name": _node_label(node_id, candidate),
-                "model": model_label(definition, params, models),
-                "billedTo": billed_to(definition, params, entry, wired=wired),
-            })
-            # Why this node leaves the total open, or that it runs on the
-            # Krea plan, in the Run chip's kinds (model_pricing.estimate_run
-            # reasons), so the Accept chip writes the same reason lines
-            # (design, PR #203).
-            reason = (estimate or {}).get("reasons", {}).get(node_id)
-            if reason and entries[-1].get("kind") in ("paid", "plan"):
-                entries[-1]["reason"] = reason
-            if entries[-1].get("kind") in ("free", "mayCost") and model_pricing.cost_class(
-                    definition, candidate.nodes[node_id].get("params") or {}, api_keys) in (
-                    model_pricing.MAY_COST, model_pricing.FREE):
-                key_params[entries[-1]["ref"]] = copy.deepcopy(candidate.nodes[node_id].get("params") or {})
-        if estimate:
-            estimate = {
-                **estimate,
-                "unpriced": [ref_for.get(i, i) for i in estimate["unpriced"]],
-                "plan": [ref_for.get(i, i) for i in estimate["plan"]],
-                "unavailable": {ref_for.get(i, i): why for i, why in (estimate.get("unavailable") or {}).items()},
-                "awaitingInput": [ref_for.get(i, i) for i in estimate.get("awaitingInput") or []],
-            }
-        not_ready = _not_ready_nodes(candidate, graph_edges, scope, ref_for, definitions)
-        needs = {row["ref"]: row["missing"] for row in not_ready}
-        for entry in entries:
-            if entry["ref"] in needs:
-                entry["missing"] = needs[entry["ref"]]
-        cost = summarize_cost(entries, up_to=up_to, estimate=estimate, not_ready=not_ready)
-        skipped = pending_nodes.skip_summary(skips)
-        if skipped is not None:
-            # Agents' placeholders (and what needs them) the run will skip,
-            # left out of the cost above.
-            cost["pendingSkipped"] = skipped
-        cost[KEY_PARAMS] = key_params
-        return cost
-    return summarize_cost(entries, up_to=up_to)
+    _, edges, chosen, scope, up_to, items, skips = _proposal_run_scope(candidate, run_ids)
+    scoped = set(scope)
+
+    def ref(node_id: str) -> str:
+        return ref_for.get(node_id, node_id)
+
+    cards = {}
+    for node_id in chosen:
+        node = candidate.nodes[node_id]
+        kind = str(node.get("definitionId") or "")
+        cards[ref(node_id)] = {"ref": ref(node_id), "nodeId": None if node_id in ref_for else node_id,
+                               "definitionId": kind, "name": _node_label(node_id, candidate),
+                               "model": model_label(definitions.get(kind, {}), node.get("params") or {}, models)}
+    return ProposalPricing(
+        items=[{**copy.deepcopy(item), "id": ref(item["id"])} for item in items],
+        links=[(ref(e["source"]), e.get("sourceHandle"), ref(e["target"]), e.get("targetHandle"))
+               for e in edges if e["source"] in scoped and e["target"] in scoped],
+        sizes={ref(node_id): value for node_id, value in measured.sizes.items()},
+        cards=cards, up_to=up_to, not_ready=_not_ready_nodes(candidate, edges, scope, ref_for, definitions),
+        skipped=pending_nodes.skip_summary(skips),
+    )
 
 
 def _model_reread(change: Any, models: Mapping[tuple[str, str], Any]) -> dict[str, str] | None:
@@ -11895,38 +11855,6 @@ def _quoted_name_line(line: str, name: str, definition: Mapping[str, Any]) -> st
     return line
 
 
-def _estimate_proposal_run(
-    items: list[dict[str, Any]],
-    graph_nodes: list[dict[str, Any]],
-    graph_edges: list[dict[str, Any]],
-    definitions: dict[str, Any],
-    measured: input_sizes.Measured,
-) -> dict[str, Any] | None:
-    """List-price estimate for a proposal's run; None when the table can't load.
-    ``measured`` are the input sizes for a price read from an upload or an
-    ancestor's existing output (_measure_proposal_inputs)."""
-    try:
-        pricing = model_pricing.load_pricing()
-    except (OSError, ValueError):
-        return None
-    api_keys = load_settings().get("apiKeys", {}) or {}
-    multipliers = model_pricing.run_multipliers(
-        [{"id": n.get("id"), "definitionId": n.get("definitionId"), "params": n.get("params") or {}}
-         for n in graph_nodes],
-        [(str(e.get("source")), str(e.get("target"))) for e in graph_edges],
-    )
-    wired = model_pricing.wired_counts(
-        items, [(str(e.get("source")), str(e.get("target")), e.get("targetHandle")) for e in graph_edges])
-    # A key-billing route (Idol) adds nothing: model_pricing.estimate_run
-    # leaves it out for every caller.
-    # Measured from the file the run would get: an upload, or an ancestor's
-    # output that already exists (it isn't in the run: see _proposal_cost).
-    return model_pricing.estimate_run(
-        items, pricing, definitions, api_keys, multipliers, wired, measured.sizes,
-        links=((str(e.get("source")), e.get("sourceHandle"), str(e.get("target")), e.get("targetHandle"))
-               for e in graph_edges))
-
-
 def _node_order(node_id: str) -> tuple[int, str]:
     digits = node_id[1:]
     return (int(digits) if digits.isascii() and digits.isdigit() else 0, node_id)
@@ -11978,8 +11906,9 @@ async def _open_canvas_proposal(
     positions = place_new_nodes(spec, known, visible_area)
     measured = await _measure_proposal_inputs(candidate, run_ids)
     _refuse_if_graph_moved(fence)
-    cost = _proposal_cost(candidate, id_map, run_ids, measured=measured, models=models)
-    key_params = cost.pop(KEY_PARAMS, {})
+    pricing = _proposal_pricing(candidate, id_map, run_ids, measured=measured, models=models)
+    cost = (pricing.cost(node_registry.get_all(), load_settings().get("apiKeys") or {}) if pricing
+            else summarize_cost([], up_to=False))
     run_fingerprint = _proposal_run_fingerprint(candidate, id_map, run_ids)
     existing = {
         node_id: {
@@ -12008,7 +11937,7 @@ async def _open_canvas_proposal(
             cost=cost,
             existing=existing,
             run_fingerprint=run_fingerprint,
-            key_params=key_params,
+            pricing=pricing,
         )
     except ProposalError as exc:
         raise _proposal_http_error(exc) from exc
@@ -12321,7 +12250,8 @@ async def _proposal_body(request: Request) -> dict[str, Any]:
 async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str, Any]:
     """The person accepts: apply every node, wire and param change at once, or nothing.
 
-    Body: {positions?: {"+up": {x, y}}} for ghosts the person dragged.
+    Body: {positions?: {"+up": {x, y}}, runReceipt?: ...}. The receipt
+    includes the offer displayed when the person accepted, by proposal ref.
     The backend never starts a run here. The canvas runs `runNodeIds`
     itself after this returns, through its normal guarded run path; the
     Accept click is the person's approval for those runs.
@@ -12346,6 +12276,7 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
     staging_error: HTTPException | None = None
     too_complex: tuple[int, str, dict[str, Any]] | None = None
     unread: PortsUnread | None = None
+    decision = None
     with _paid_graph_mutation("accept a proposal"):
         try:
             _refuse_overwriting_later_edits(proposal)
@@ -12354,6 +12285,16 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
                                                                    drops=dropped)
             _refuse_changed_drops(proposal, dropped)
             _refuse_changed_runs(proposal, candidate, id_map, run_ids)
+            if run_ids and proposal.pricing:
+                # A settings change leaves the proposal open for a fresh
+                # click. The graph itself is still the one it offered.
+                offered = proposal.pricing.cost(node_registry.get_all(), load_settings().get("apiKeys") or {})
+                decision = run_cost_review.accept_decision(
+                    body.get("runReceipt"), offered, from_tab="x-nebula-tab" in request.headers,
+                    targets=len(run_ids), id_map=id_map)
+                if isinstance(decision, str):
+                    raise HTTPException(status_code=409, detail=f"Nothing ran. {decision}")
+                proposal.cost = offered
         except PortsUnread as exc:
             # The provider can't be read right now: nothing changed, and the
             # proposal stays open to accept again.
@@ -12392,6 +12333,11 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
                     [candidate.nodes[node_id] for node_id in touched],
                     source="proposal",
                 )
+    if isinstance(decision, str) and staging_error is not None:
+        # A tab may have missed the settings event. Refresh the offer
+        # before another click, after leaving the mutation guard.
+        await _resend_open_proposals()
+        raise staging_error
     if unread is not None:
         raise HTTPException(status_code=409, detail=_ports_unread_line(unread))
     if too_complex is not None:
@@ -12432,7 +12378,7 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
         run_node_ids=run_ids,
         fingerprint=approvals.fingerprint(cli_graph.nodes, cli_graph.edges, run_ids),
         shape=_approval_shape(cli_graph, run_ids),
-        on_cancel=_cancel_proposal_run,
+        on_cancel=_cancel_proposal_run, decision=decision,
     ) if run_ids else None
     # Journaled here, before any await (PR #114): each event names
     # the project the accept changed and reads the canvas as it left it.

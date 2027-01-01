@@ -1,6 +1,7 @@
 import type { Edge, InternalNode, Node } from '@xyflow/react';
 import type { ModelNodeDefinition, NodeData } from '../types';
 import { apiFetch } from './backend';
+import type { RunDecision } from './runCostReview';
 import { apiRequest } from './apiRequest';
 import { RequestFailedError, copyForAnswer, warnFailure } from './errorCopy';
 import { resolveAnchor, type Point } from './agentCursorMotion';
@@ -72,12 +73,13 @@ export async function acceptProposal(
   id: string,
   acceptKey: string,
   positions: Record<string, Point>,
+  runReceipt?: Omit<RunDecision, 'current'>,
 ): Promise<AcceptedProposal> {
   const heading = "Couldn’t accept the proposal.";
   const response = await apiRequest(heading, `/api/canvas/proposals/${encodeURIComponent(id)}/accept`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Nebula-Proposal-Key': acceptKey },
-    body: JSON.stringify(Object.keys(positions).length > 0 ? { positions } : {}),
+    body: JSON.stringify({ ...(Object.keys(positions).length > 0 && { positions }), runReceipt }),
   }, { as: asProposalError, allow: [409] });
   if (response.status === 409) {
     // A 409 is read here, for its limit too (a refused Accept: which line).

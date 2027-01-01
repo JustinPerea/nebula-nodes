@@ -6,7 +6,7 @@ import type { NodeData } from '../src/types';
 import * as api from '../src/lib/api';
 import { loadRunHistory } from '../src/lib/runHistory';
 import { generationRecordsFromHistory } from '../src/lib/createGallery';
-import { useGraphStore } from '../src/store/graphStore';
+import { captureRunPress, useGraphStore } from '../src/store/graphStore';
 import { useUIStore } from '../src/store/uiStore';
 import { CreateView } from '../src/components/create-studio/CreateView';
 import { useCreateDraftStore } from '../src/store/createDraftStore';
@@ -54,7 +54,8 @@ describe('saved Create generation replay ownership', () => {
   it.each(['rerun', 'retry'] as const)('retains immutable identity, job capacity and scoped Stop for %s', async (action) => {
     const store = useGraphStore.getState();
     expect(store.reserveCreateGeneration(origin.genId)).toBe(true);
-    await store.executeClusterConcurrent(['model'], origin);
+    await store.executeClusterConcurrent(['model'], origin,
+        captureRunPress(useGraphStore.getState(), { kind: 'cluster', nodeIds: origin.allNodeIds }));
     const sourceId = useGraphStore.getState().runHistory[0].id;
     store.hydrateExecutionStatuses([{ runId: sourceId, status: action === 'retry' ? 'failed' : 'completed' }]);
     const source = useGraphStore.getState().runHistory[0];

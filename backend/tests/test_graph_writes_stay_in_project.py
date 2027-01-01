@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import PERSON
-from tests.reviewed_run import http_person, reviewed_run
+from tests.reviewed_run import http_person
 from tests.test_canvas_pins import AGENT, api  # noqa: F401  (fixture)
 from tests.test_journal_write_project import CLAUDE, KEY, Race, _png
 
@@ -647,7 +647,18 @@ def test_a_canvas_run_refuses_a_moved_canvas_before_its_approval_and_spend(race,
         body["targetNodeId"] = a1
     if route == "/api/cinema/generate-shot":
         body.update({"nodeId": a1, "shotId": "opening"})
-        answer = reviewed_run(race.client, route, body)
+        # Exercise the canvas message with an actual browser decision.
+        # An external HTTP client would read the agent's refusal instead.
+        from services import run_cost_review
+
+        quote = run_cost_review.quote(nodes, [], definitions=main.node_registry.get_all(),
+                                      api_keys=main.load_settings().get("apiKeys") or {}, sizes={})
+        body["runReceipt"] = {"clock": run_cost_review.issue_clock(), "scope": "node",
+                              "passes": 1, "lines": run_cost_review.wire_lines(quote.lines)}
+        prepared = race.client.post(route, headers=PERSON, json=body)
+        assert prepared.status_code == 200 and prepared.json()["status"] == "reviewed", prepared.text
+        answer = race.client.post(route, headers=PERSON, json={
+            **body, "runId": prepared.json()["runId"], "costReviewId": prepared.json()["costReviewId"]})
     else:
         answer = race.client.post(route, headers=PERSON, json=body)
     _refused(answer, PERSON_LINE)

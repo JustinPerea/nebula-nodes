@@ -136,3 +136,43 @@ def test_a_returning_tab_gets_a_fresh_sample_before_the_next_run(canvas, monkeyp
     assert prepared.status_code == 200 and not canvas.ran
     assert send(canvas, {**request, "costReviewId": prepared.json()["costReviewId"]}).status_code == 200
     assert canvas.ran == [["n1", "n2"]]
+
+
+def test_two_consecutive_clicks_survive_a_slow_202_card_run_and_an_edit_outside_the_next_run(canvas, monkeypatch):
+    """Only preparation is delayed. Both paid runs still need distinct receipts."""
+    from services import run_cost_review
+
+    elapsed = 0
+    monkeypatch.setattr(run_cost_review, "time", SimpleNamespace(monotonic=lambda: elapsed))
+    graph(canvas)
+    extra = [canvas.graph.add_node("text-input", {"value": f"Extra {i}"}) for i in range(200)]
+    nodes, edges = canvas.graph.to_execute_format()
+    with canvas.client.websocket_connect("/ws") as socket:
+        before = socket.receive_json().get("runClock")
+    assert before, "The tab needs its clock before the large run."
+    decision = {**receipt(), "clock": before}
+    body = {"runId": "slow", "nodes": nodes, "edges": edges, "runReceipt": decision}
+    first = send(canvas, body)
+    assert first.status_code == 200 and not canvas.ran
+    elapsed = 65.002
+    accepted = send(canvas, {**body, "costReviewId": first.json()["costReviewId"]})
+    assert accepted.status_code == 200 and len(canvas.ran) == 1 and len(canvas.ran[0]) == 202
+    with canvas.client.websocket_connect("/ws") as socket:
+        after = socket.receive_json().get("runClock")
+    assert after != before
+    body.update(runId="next", targetNodeId="n2", runReceipt={**decision, "scope": "node", "clock": after})
+    second = send(canvas, body, "/api/execute-node")
+    assert second.status_code == 200 and first.json()["costReviewId"] != second.json()["costReviewId"]
+    canvas.graph.update_params(extra[0], {"value": "Outside this selection"})
+    assert send(canvas, {**body, "costReviewId": second.json()["costReviewId"]}, "/api/execute-node").status_code == 200
+    assert len(canvas.ran) == 2 and canvas.ran[-1] == ["n1", "n2"]
+    assert canvas.graph.nodes[extra[0]]["params"]["value"] == "Outside this selection"
+
+
+@pytest.mark.parametrize("connected", [False, True])
+@pytest.mark.parametrize("bad", [{}, {"clock": "", "scope": "node", "passes": 1, "lines": [{"id": "n2"}]}])
+def test_an_unreadable_decision_also_tells_the_tab_to_refresh(canvas, bad, connected):
+    answer = canvas.client.post("/api/execute", headers=_tab(canvas, connected),
+                                json={**graph(canvas), "runReceipt": bad})
+    assert answer.status_code == 409 and not canvas.ran and not canvas.priced
+    assert "refresh the page" in answer.text.lower()

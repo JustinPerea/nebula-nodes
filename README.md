@@ -44,7 +44,9 @@ Start at **Projects** to create a blank canvas or reopen recent work. Projects a
 
 Before a run, Nebula asks whenever it can’t put an upper limit on the cost. The question names each affected card and explains what’s missing. A subtotal covers only the listed charges. Fully priced runs use your **Ask before costly runs** setting, including when you rerun from History.
 
-Even below that limit, Nebula stops if a card’s inputs, provider or billing method change, if its price goes up, or if more than five minutes pass before the run starts. Check the current cards and run again. In History, **Rerun** and **Run failed nodes** use the saved inputs and keep your current edits. If a card would use a different provider or billing method, cost more, or has no saved price to compare, Nebula shows the current terms and asks first.
+Even below that limit, Nebula stops if a card’s inputs, provider or billing method change, if its price goes up, or if more than five minutes pass before the run starts. The same check applies while Creator Studio adds cards and while a run you accepted waits for another run to finish. Check the current cards and run again.
+
+In History, **Rerun** and **Run failed nodes** use the saved inputs and keep your current edits. If a card would use a different provider or billing method, cost more, or has no saved price to compare, Nebula shows the current terms and asks first.
 
 ### Krea models and workspace
 

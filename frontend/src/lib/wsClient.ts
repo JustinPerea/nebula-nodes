@@ -1,5 +1,5 @@
 import { backendWebSocketUrl, personTokenForSocket } from './backend';
-import { noteRunClock } from './runCostReview';
+import { noteRunClock, type RunLine } from './runCostReview';
 import { TAB_ID, onTabIdRekeyed, tabIdConfirmed, tabIdReady, withTabClaim } from './tabId';
 import { dropRefusedPersonToken, notePersonPromoted, onPersonConnected, reportPersonRequired } from './personSession';
 import type { PortValue, VariantScope } from '../types';
@@ -416,6 +416,8 @@ export interface ProposalView {
     changes: Record<string, { from: unknown; to: unknown }> }>;
   run: string[];
   cost: {
+    /** Unrounded amounts and recipients of the offer in this rendering. */
+    lines?: RunLine[];
     paidRuns: number;
     /** Runs that may bill the person's own account (a mayBillWithKey route
      * with their key set: Idol with a Hugging Face token), never counted as
@@ -442,7 +444,7 @@ export interface ProposalView {
      * (backend main._not_ready_nodes, in find_nodes' words). Accept still runs. */
     notReady?: ProposalNotReady[];
     /** Agents' placeholders (and what needs them) its run will skip, left out
-     * of the counts above (backend main._proposal_cost). */
+     * of the counts above (backend main._proposal_pricing). */
     pendingSkipped?: import('./pendingNodes').PendingSkipSummary;
     note: string;
   };

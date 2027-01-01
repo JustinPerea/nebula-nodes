@@ -1283,16 +1283,16 @@ interface GraphState {
   /** `approvalId`: the run a proposal's Accept approved (see AcceptedProposal). */
   /** `verb: 'Generate'`: Cinema's Generate all, so the placeholder dialog's
    * button says Generate (design). */
-  executeNode: (nodeId: string, options?: { approvalId?: string; verb?: 'Run' | 'Generate' }) => Promise<void>;
+  executeNode: (nodeId: string, options?: { approvalId?: string; press?: RunPress; verb?: 'Run' | 'Generate' }) => Promise<void>;
   /** Regenerate one tracked Cinema shot. Distinct shots may run concurrently.
    * `variations` > 1 generates seeded candidates into shot.variations. */
   executeShot: (nodeId: string, shotId: string, seed?: number, variations?: number) => Promise<void>;
   isShotAdmissionBlocked: (nodeId: string, shotId: string) => boolean;
   /** Promote a variation to the canonical scene image and dynamic output port. */
   promoteShotVariation: (nodeId: string, shotId: string, index: number) => Promise<void>;
-  executeCluster: (nodeIds: string[], options?: { approvalId?: string; surface?: RunSurface }) => Promise<void>;
-  executeClusterConcurrent: (nodeIds: string[], createOrigin?: CreateRunOrigin) => Promise<void>;
-  authorGenerationCluster: (request: GenerationRequest) => Promise<{ modelNodeIds: string[]; allNodeIds: string[] }>;
+  executeCluster: (nodeIds: string[], options?: { approvalId?: string; press?: RunPress; surface?: RunSurface }) => Promise<void>;
+  executeClusterConcurrent: (nodeIds: string[], createOrigin?: CreateRunOrigin, press?: RunPress) => Promise<void>;
+  authorGenerationCluster: (request: GenerationRequest) => Promise<{ modelNodeIds: string[]; allNodeIds: string[]; press?: RunPress }>;
   /** Merge what the backend committed for an accepted agent proposal (new nodes, wires, param changes). */
   adoptAcceptedProposal: (result: {
     nodes: Node<NodeData>[];
@@ -8456,8 +8456,8 @@ async function executeHistoricalRun(
     if (!agreed) return;
   } else {
     // A whole-canvas replay sends the saved graph.
-    const pressedAt = runClock();
     let saved = snapshotCanvas(snapshot, get().nodes);
+    const press = captureRunPress(saved, { kind: 'graph' });
     // What the refusal reads is known first.
     if (runInputsUnknown(saved.nodes, saved.edges, { kind: 'graph' })) {
       const unchanged = await waitForRunInputs(saved.nodes, saved.edges, { kind: 'graph' }, CANVAS_RUN);
@@ -8466,7 +8466,7 @@ async function executeHistoricalRun(
       if (!unchanged(saved)) return;
     }
     if (refuseUnchosenModel(saved.nodes, saved.edges, { kind: 'graph' })) return;
-    const review = confirmRunCost(saved.nodes, saved.edges, { kind: 'graph' }, 1, pressedAt, source);
+    const review = confirmRunCost(saved.nodes, saved.edges, { kind: 'graph' }, press, source);
     if (review === false) return;
     graphReview = review;
   }
@@ -12032,18 +12032,57 @@ function studioSurface(action: keyof GraphState, options?: unknown): [] | ['stud
 
 /** Check unsaved edits as well as the server's saved graph. A queued
  * state, a rename or the spinner on a shot is not a change to its inputs. */
-function runInputs(scope: RunScope, { nodes, edges }: DirectRunGraph = useGraphStore.getState()): string {
+function runInputs(scope: RunScope, { nodes, edges }: DirectRunGraph = useGraphStore.getState(),
+  refs?: ReadonlyMap<string, string>): string {
+  const ref = (id: string) => refs?.get(id) ?? id;
   const selected = nodesThatRun(nodes, edges, scope);
   const ids = new Set(selected.map((n) => n.id));
   const inputs = selected.map(({ id, data: { definitionId, params } }) => {
     const scene = definitionId === 'cinema-scene' ? params.scene as CinemaSceneSpec | undefined : undefined;
-    if (!scene?.shots) return [id, definitionId, params];
+    // A saved image gains a preview URL during authoring. Its original
+    // file is the input. A preset with only a preview keeps that URL.
+    if (definitionId === 'image-input' && params.filePath) {
+      return [ref(id), definitionId, { ...params, _previewUrl: undefined }];
+    }
+    if (!scene?.shots) return [ref(id), definitionId, params];
     const shots = scene.shots.map((shot) => ({ ...shot, output: undefined }));
-    return [id, definitionId, { ...params, scene: { ...scene, shots } }];
+    return [ref(id), definitionId, { ...params, scene: { ...scene, shots } }];
   });
+  // Node order and the order of different ports don't matter. Wires to
+  // one port must stay in order, including draft and reference arrays.
+  inputs.sort(([a], [b]) => String(a).localeCompare(String(b)));
   const wires = edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target))
-    .map((edge) => [edge.source, edge.sourceHandle, edge.target, edge.targetHandle]);
-  return JSON.stringify([canvasReplacementRevision, inputs, wires]);
+    .map((edge) => [ref(edge.target), edge.targetHandle, ref(edge.source), edge.sourceHandle])
+    .sort(([a, p], [b, q]) => String(a).localeCompare(String(b)) || String(p).localeCompare(String(q)));
+  return stableJson([canvasReplacementRevision, inputs, wires]);
+}
+
+/** One capture for every paid button, before the first await. Only the
+ * receipt goes over the wire. Never persist the clock or pending inputs. */
+export interface RunPress {
+  receipt: Omit<RunDecision, 'current'>;
+  inputs: string;
+  refs?: ReadonlyMap<string, string>;
+}
+
+function runQuote(graph: DirectRunGraph, scope: RunScope, passes: number): RunScopeSummary {
+  const pricing = usePricingStore.getState().table;
+  const { settingsCache } = useUIStore.getState();
+  return repeatRun(summarizeRunScope(graph.nodes, graph.edges, scope, { pricing, apiKeys: settingsCache.apiKeys,
+    sizes: useInputSizeStore.getState().sizes, forReceipt: true }), passes);
+}
+
+export function captureRunPress(graph: DirectRunGraph, scope: RunScope, passes = 1, offer?: RunLine[]): RunPress {
+  const clock = runClock();
+  const lines = offer?.map((row) => ({ ...row })) ?? receiptLines(runQuote(graph, scope, passes), passes);
+  return { receipt: { clock, scope: scope.kind, passes, lines }, inputs: runInputs(scope, graph) };
+}
+
+/** Authoring replaces temporary refs, never settings or the click's time. */
+export function assignRunIds(press: RunPress, ids: Record<string, string>): RunPress {
+  const refs = new Map(Object.entries(ids).map(([ref, id]) => [id, ref]));
+  const lines = press.receipt.lines.map((row) => ({ ...row, id: ids[row.id] ?? row.id }));
+  return { ...press, refs, receipt: { ...press.receipt, lines } };
 }
 
 function runDecision(scope: RunScope, passes: number, clock: string | null, lines?: RunLine[]): RunDecision | undefined {
@@ -12065,14 +12104,31 @@ function chargeDetails(lines: RunLine[], nodes: Node<NodeData>[]): string {
 
 /** A complete price below the preference needs no question, but the
  * provider, billing and upper limit at the time of Run still apply. */
-function confirmRunCost(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope, passes: number,
-  pressedAt: string | null, replay?: RunRecord): RunDecision | undefined | false {
-  const pricing = usePricingStore.getState().table;
-  const { runCostConfirmUsd, settingsCache } = useUIStore.getState();
-  const summary = repeatRun(summarizeRunScope(nodes, edges, scope, { pricing, apiKeys: settingsCache.apiKeys,
-    sizes: useInputSizeStore.getState().sizes, forReceipt: true }), passes);
-  const lines = receiptLines(summary, passes);
-  const changed = replay ? changedCharges(replay.charges, lines) : [];
+function confirmRunCost(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope,
+  press: RunPress | undefined, replay?: RunRecord): RunDecision | undefined | false {
+  if (!press) {
+    // Only a local tool may lack a decision. Never fill one in from
+    // settings read after accepting a proposal or authoring a cluster.
+    if (!runQuote({ nodes, edges }, scope, 1).recipients?.length) return undefined;
+    useGraphStore.getState().notify('Nothing ran. Refresh the page and check the cost before running again.', 'info');
+    return false;
+  }
+  const { runCostConfirmUsd } = useUIStore.getState();
+  const { passes, lines } = press.receipt;
+  const summary = runQuote({ nodes, edges }, scope, passes);
+  const actual = receiptLines(summary, passes);
+  const moved = changedCharges(lines, actual);
+  if (moved.length) {
+    const details = chargeDetails(moved, nodes);
+    useGraphStore.getState().notify(`Nothing ran. Check the new cost and provider, then run again.\n${details}`, 'info');
+    return false;
+  }
+  if (scope.kind !== press.receipt.scope || lines.length !== actual.length
+    || runInputs(scope, { nodes, edges }, press.refs) !== press.inputs) {
+    useGraphStore.getState().notify(INPUTS_CHANGED, 'info');
+    return false;
+  }
+  const changed = replay ? changedCharges(replay.charges, actual) : [];
   const ask = shouldConfirmRunCost(summary, runCostConfirmUsd);
   if (ask || changed.length) {
     const message = [
@@ -12083,7 +12139,7 @@ function confirmRunCost(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope,
     ].filter(Boolean).join('\n\n');
     if (typeof window === 'undefined' || !window.confirm(message)) return false;
   }
-  return runDecision(scope, passes, pressedAt, lines);
+  return runDecision(scope, passes, press.receipt.clock, lines);
 }
 
 /**
@@ -12219,9 +12275,10 @@ function confirmDirectRun(
   { passes = 1, verb, names, busy, replay, holds = CANVAS_RUN }: { passes?: number; replay?: RunRecord;
     busy?: () => boolean; holds?: readonly string[] } & DirectRunWording = {},
 ): DirectRunConfirmed | null | Promise<DirectRunConfirmed | null> {
-  const pressedAt = runClock();
   const graph = read();
   if (!graph) return null;
+  const press = captureRunPress(graph, { kind: 'node', nodeId }, passes);
+  const pressedAt = press.receipt.clock;
   const decide = (known: DirectRunGraph) => {
     if (refuseUnchosenModel(known.nodes, known.edges, { kind: 'node', nodeId }, names)) return null;
     const asked = directRunConfirm(known.nodes, known.edges, nodeId, passes, null,
@@ -12229,7 +12286,7 @@ function confirmDirectRun(
     // No dialog: answered at once, so the caller starts its run in the same
     // turn (a second click can't slip in), as before.
     if (!asked) {
-      const review = confirmRunCost(known.nodes, known.edges, { kind: 'node', nodeId }, passes, pressedAt, replay);
+      const review = confirmRunCost(known.nodes, known.edges, { kind: 'node', nodeId }, press, replay);
       return review === false ? null : { ...known, pressedAt, review };
     }
     return askUntilSettled(read, nodeId, asked, passes, { verb, names }, known, pressedAt, busy);
@@ -14098,7 +14155,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
   },
 
   executeGraph: async () => {
-    const pressedAt = runClock();
+    const press = captureRunPress(get(), { kind: 'graph' });
     // A run waiting for its inputs counts as starting.
     if (get().isExecuting || get().runStarting || get().isImportingGraph) return;
     // What the refusal reads is known first.
@@ -14111,7 +14168,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     const uploadIssue = pendingCinemaUploadIssue(nodes);
     if (uploadIssue) { warnPendingCinemaUpload(uploadIssue); return; }
     if (refuseUnchosenModel(nodes, edges, { kind: 'graph' })) return;
-    const review = confirmRunCost(nodes, edges, { kind: 'graph' }, 1, pressedAt);
+    const review = confirmRunCost(nodes, edges, { kind: 'graph' }, press);
     if (review === false) return;
     resetExecution();
     const snapshot = captureRunSnapshot(nodes, edges);
@@ -14199,8 +14256,9 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     // run sends the ones confirmed, and the backend refuses it without them.
     let agreed: DirectRunConfirmed | null;
     if (options?.approvalId) {
-      const pressedAt = runClock();
       const scope = { kind: 'node', nodeId, direct: false } as const;
+      const press = options.press;
+      const pressedAt = press?.receipt.clock ?? null;
       let graph = { nodes, edges };
       // What the refusal reads is known first.
       if (runInputsUnknown(nodes, edges, scope)) {
@@ -14209,7 +14267,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
         graph = { nodes: get().nodes, edges: get().edges };
       }
       if (refuseUnchosenModel(graph.nodes, graph.edges, scope)) return;
-      const review = confirmRunCost(graph.nodes, graph.edges, scope, 1, pressedAt);
+      const review = confirmRunCost(graph.nodes, graph.edges, scope, press);
       agreed = review === false ? null : { ...graph, pressedAt, review };
     } else {
       // The dialog waits for the person: another run may start meanwhile.
@@ -14532,7 +14590,8 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
   },
 
   executeCluster: async (nodeIds, options) => {
-    const pressedAt = runClock();
+    const press = options?.approvalId || options?.surface || options?.press
+      ? options.press : captureRunPress(get(), { kind: 'cluster', nodeIds });
     // A run waiting for its inputs counts as starting.
     if (get().isExecuting || get().runStarting || get().isImportingGraph) return;
     // What the refusal reads is known first.
@@ -14549,7 +14608,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     if (uploadIssue) { warnPendingCinemaUpload(uploadIssue); return; }
     const clusterEdges = edges.filter((e) => idSet.has(e.source) && idSet.has(e.target));
     if (refuseUnchosenModel(nodes, edges, { kind: 'cluster', nodeIds })) return;
-    const review = confirmRunCost(nodes, edges, { kind: 'cluster', nodeIds }, 1, pressedAt);
+    const review = confirmRunCost(nodes, edges, { kind: 'cluster', nodeIds }, press);
     if (review === false) return;
     resetExecution();
     const snapshot = captureRunSnapshot(clusterNodes, clusterEdges);
@@ -14632,8 +14691,8 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     }
   },
 
-  executeClusterConcurrent: async (nodeIds, createOrigin) => {
-    const pressedAt = runClock();
+  executeClusterConcurrent: async (nodeIds, createOrigin, authored) => {
+    const press = createOrigin ? authored : captureRunPress(get(), { kind: 'cluster', nodeIds });
     // Its nodes waiting in another start count as running.
     const holds = nodeIds.map((id) => `node:${id}`);
     if (get().isImportingGraph || runWaiting(holds)) return;
@@ -14656,12 +14715,12 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     const snapshot = captureRunSnapshot(clusterNodes, clusterEdges);
     if (runIncludesWorldLabs(snapshot)) {
       // Keep paid World Labs starts in the exclusive Canvas admission path.
-      await get().executeCluster(nodeIds, ...(createOrigin ? [{ surface: 'studio' as const }] : []));
+      await get().executeCluster(nodeIds, { press, ...(createOrigin && { surface: 'studio' as const }) });
       return;
     }
     const heldStart = blockedProviderStart(snapshot, get().providerStartAmbiguities);
     if (heldStart) { warnBlockedProviderStart(heldStart); return; }
-    const review = confirmRunCost(nodes, edges, { kind: 'cluster', nodeIds }, 1, pressedAt);
+    const review = confirmRunCost(nodes, edges, { kind: 'cluster', nodeIds }, press);
     if (review === false) return;
     const runId = uuidv4();
     registerRun(runId, snapshot);
@@ -14780,6 +14839,13 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       imageTemps.forEach((it) => specEdges.push({ source: it, sourceHandle: 'image', target: t, targetHandle: imagePort!.id }));
     }
 
+    // At Generate the exact seeds, references and defaults are known.
+    // The cluster response supplies ids only, even if a second tab edited it.
+    const launch = captureRunPress({
+      nodes: specNodes.map(({ tempId: id, position, definitionId, params }) => ({ id, position,
+        data: { definitionId, params, label: definitionId, outputs: {}, state: 'idle' } })),
+      edges: specEdges.map((edge, i) => ({ id: String(i), ...edge })),
+    }, { kind: 'cluster', nodeIds: specNodes.map((node) => node.tempId) });
     let idMap: Record<string, string> = {};
     let rfNodes: Node<NodeData>[] = [];
     let rfEdges: Edge[] = [];
@@ -14840,7 +14906,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       // The step owns every node the cluster made (PR #114's
       // intent), whichever came first, its answer or its echo.
       arrived = rfNodes.map((n) => n.id);
-      return { modelNodeIds, allNodeIds };
+      return { modelNodeIds, allNodeIds, press: assignRunIds(launch, idMap) };
     } finally {
       if (arrived) get().endUndoStep(step, { arrives: arrived });
       else get().cancelUndoStep(step);

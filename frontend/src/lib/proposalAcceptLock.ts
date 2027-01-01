@@ -16,7 +16,7 @@ interface CanvasGraph {
  * values Accept writes, the canvas's nodes with the proposed param changes,
  * and both sets of wires.
  */
-function acceptedGraph(view: ProposalView, values: ProposalPersonValues | undefined, canvas: CanvasGraph): {
+export function acceptedGraph(view: ProposalView, values: ProposalPersonValues | undefined, canvas: CanvasGraph): {
   nodes: Node<NodeData>[];
   edges: Edge[];
 } {
@@ -34,7 +34,9 @@ function acceptedGraph(view: ProposalView, values: ProposalPersonValues | undefi
       data: { label: ghost.name, definitionId: ghost.definitionId, params: values?.nodes[ghost.ref] ?? ghost.params,
         outputs: {}, state: 'idle' } } as Node<NodeData>);
   }
-  const edges: Edge[] = [...canvas.edges];
+  const edges: Edge[] = canvas.edges.filter((wire) => !view.removedEdges?.some((drop) =>
+    drop.source === wire.source && drop.sourceHandle === wire.sourceHandle
+    && drop.target === wire.target && drop.targetHandle === wire.targetHandle));
   view.edges.forEach((edge, index) => {
     edges.push({ id: `proposal-edge-${index}`, ...edge });
   });

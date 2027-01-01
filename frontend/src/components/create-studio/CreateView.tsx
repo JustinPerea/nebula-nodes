@@ -309,7 +309,7 @@ export function CreateView() {
     const layoutY = Math.max(80, ...store.nodes.filter((node) => node.data._createOrigin).map((node) => node.position.y + 320));
     let clusterAdded = false;
     try {
-      const { modelNodeIds, allNodeIds } = await store.authorGenerationCluster({
+      const { modelNodeIds, allNodeIds, press } = await store.authorGenerationCluster({
         definitionId: currentModel.id,
         prompt: currentDraft.prompt,
         params: currentDraft.params,
@@ -327,7 +327,7 @@ export function CreateView() {
       clusterAdded = true;
       // The shared execution store consumes the reservation atomically when it
       // creates the history/Stop owner. This survives leaving Create mid-launch.
-      await store.executeClusterConcurrent(allNodeIds, { genId, prompt: currentDraft.prompt, ts, sessionId, modelNodeIds, allNodeIds });
+      await store.executeClusterConcurrent(allNodeIds, { genId, prompt: currentDraft.prompt, ts, sessionId, modelNodeIds, allNodeIds }, press);
     } catch (error) {
       // Offline is read-only (PR #114): a refused Generate says nothing.
       if (isOfflineRefusal(error)) return;

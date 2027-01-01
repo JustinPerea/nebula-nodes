@@ -18,13 +18,14 @@ import {
   withAncestors,
 } from '../lib/canvasProposals';
 import type { Point } from '../lib/agentCursorMotion';
-import { useGraphStore, watchGraphSyncs } from './graphStore';
+import { assignRunIds, captureRunPress, type RunPress, useGraphStore, watchGraphSyncs } from './graphStore';
+import type { RunLine } from '../lib/runCostReview';
 import { PERSON_REQUIRED_CODE, becauseLine, failureMessage } from '../lib/errorCopy';
 import { refuseEditWhileOffline } from '../lib/backendConnection';
 import { onPersonPromoted, personUnconfirmed } from '../lib/personSession';
 import { clearLineOnPromote } from '../lib/clearsOnPromote';
 import { refuseEditWhileFollowing } from '../lib/canvasFollow';
-import { proposalAcceptLock } from '../lib/proposalAcceptLock';
+import { acceptedGraph, proposalAcceptLock } from '../lib/proposalAcceptLock';
 import { runKeyLockNodeLine } from '../lib/runKeyLock';
 import { useUIStore } from './uiStore';
 import { refuseEditWhileKept } from '../lib/keptCanvas';
@@ -95,6 +96,7 @@ export interface DeferredRun {
   nodeIds: string[];
   /** The Accept click's approval for exactly these runs; the run carries it. */
   approvalId: string | null;
+  press?: RunPress;
 }
 
 interface CanvasProposalsState {
@@ -123,7 +125,7 @@ interface CanvasProposalsState {
   focus: (id: string | null) => void;
   setBarShownId: (id: string | null) => void;
   moveGhost: (id: string, ref: string, position: Point) => void;
-  accept: (id: string) => Promise<void>;
+  accept: (id: string, shown?: RunLine[]) => Promise<void>;
   reject: (id: string, reason?: string) => Promise<void>;
   runDeferred: () => Promise<void>;
   dismissDeferred: () => void;
@@ -211,9 +213,9 @@ function cancelExit(id: string): void {
  * started already used it up, and one the canvas declined to start (a cost
  * confirm said no, say) must not keep the nodes locked against agent edits.
  */
-async function runNodes(nodeIds: string[], approvalId: string | null): Promise<void> {
+async function runNodes(nodeIds: string[], approvalId: string | null, press?: RunPress): Promise<void> {
   const graph = useGraphStore.getState();
-  const options = approvalId ? { approvalId } : undefined;
+  const options = approvalId ? { approvalId, ...(press && { press }) } : undefined;
   try {
     if (nodeIds.length === 1) {
       await graph.executeNode(nodeIds[0], options);
@@ -329,7 +331,7 @@ export const useCanvasProposalsStore = create<CanvasProposalsState>((set, get) =
     set((state) => ({ drag: { ...state.drag, [id]: { ...state.drag[id], [ref]: position } } }));
   },
 
-  accept: async (id) => {
+  accept: async (id, shown) => {
     const entry = get().proposals[id];
     if (!entry || entry.closing || get().pending[id]) return;
     // Not while the canvas follows an agent's project switch (the canvas is about to go; the bar
@@ -353,6 +355,14 @@ export const useCanvasProposalsStore = create<CanvasProposalsState>((set, get) =
       graph.notify(keyLock, 'info');
       return;
     }
+    // Keep the offer painted on the button even if settings or a new
+    // proposalSync land while the response is in flight.
+    const { run, cost } = entry.view;
+    const proposed = run.length && cost.lines && !runsNothing(entry.view)
+      ? acceptedGraph(entry.view, entry.values, graph) : null;
+    const press = proposed ? captureRunPress(proposed, run.length === 1
+      ? { kind: 'node', nodeId: run[0], direct: false }
+      : { kind: 'cluster', nodeIds: withAncestors(run, proposed.edges) }, 1, shown ?? cost.lines) : undefined;
     set((state) => ({ pending: { ...state.pending, [id]: 'accept' }, errors: without(state.errors, id) }));
     // Accepting is one undo step: the canvas before the proposal's nodes
     // arrive, taken before the backend's graphSync can bring them.
@@ -360,7 +370,7 @@ export const useCanvasProposalsStore = create<CanvasProposalsState>((set, get) =
     const synced = watchGraphSyncs();
     let accepted = false;
     try {
-      const result = await acceptProposal(id, entry.acceptKey, get().drag[id] ?? {});
+      const result = await acceptProposal(id, entry.acceptKey, get().drag[id] ?? {}, ...(press ? [press.receipt] : []));
       accepted = true;
       synced.stop();
       const unwired = entry.view.removedEdges ?? [];
@@ -381,15 +391,17 @@ export const useCanvasProposalsStore = create<CanvasProposalsState>((set, get) =
         // held run, and the approval goes back.
         if (result.approvalId) await releaseOrHold(result.approvalId);
       } else if (result.runNodeIds.length > 0) {
+        const approved = press && assignRunIds(press, result.idMap);
         // A run waiting for its inputs counts as running.
         if (useGraphStore.getState().isExecuting || useGraphStore.getState().runStarting) {
-          const deferred = { agentName: entry.view.agent.name, nodeIds: result.runNodeIds, approvalId: result.approvalId };
+          const deferred = { agentName: entry.view.agent.name, nodeIds: result.runNodeIds, approvalId: result.approvalId,
+            ...(approved && { press: approved }) };
           // One already held: this one waits behind it.
           set((state) => state.deferredRun
             ? { deferredQueue: [...state.deferredQueue, deferred] } : { deferredRun: deferred });
         } else {
           // The Accept click is the person's approval for these runs, at these values.
-          await runNodes(result.runNodeIds, result.approvalId);
+          await runNodes(result.runNodeIds, result.approvalId, approved);
         }
       }
     } catch (error) {
@@ -455,7 +467,7 @@ export const useCanvasProposalsStore = create<CanvasProposalsState>((set, get) =
     set(nextDeferred);
     // A node deleted since Accept makes this a different run; the backend
     // refuses it as changed, and the person can run what is left by hand.
-    if (nodeIds.length > 0) await runNodes(nodeIds, deferred.approvalId);
+    if (nodeIds.length > 0) await runNodes(nodeIds, deferred.approvalId, deferred.press);
     else if (deferred.approvalId) await releaseOrHold(deferred.approvalId);
   },
 

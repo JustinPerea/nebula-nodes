@@ -5,7 +5,7 @@ import type { NodeData, PortValue } from '../src/types';
 import * as api from '../src/lib/api';
 import { loadRunHistory, RUN_HISTORY_STORAGE_KEY, type RunRecord } from '../src/lib/runHistory';
 import { resultContextForNode } from '../src/lib/resultContext';
-import { useGraphStore } from '../src/store/graphStore';
+import { captureRunPress, useGraphStore } from '../src/store/graphStore';
 
 vi.mock('../src/lib/wsClient', () => ({ wsClient: { connect: vi.fn(), subscribe: vi.fn() } }));
 
@@ -48,7 +48,8 @@ describe('ordinary executions produce reusable frozen result context', () => {
       modelNodeIds: ['model'], allNodeIds: ['prompt', 'model'] };
     if (mode === 'create') {
       expect(useGraphStore.getState().reserveCreateGeneration(origin.genId)).toBe(true);
-      await useGraphStore.getState().executeClusterConcurrent(['prompt', 'model'], origin);
+      await useGraphStore.getState().executeClusterConcurrent(['prompt', 'model'], origin,
+        captureRunPress(useGraphStore.getState(), { kind: 'cluster', nodeIds: origin.allNodeIds }));
     }
     else if (mode === 'canvas') await useGraphStore.getState().executeGraph();
     else await useGraphStore.getState().executeNode('model');

@@ -632,13 +632,61 @@ def _paid_label(definition: Mapping[str, Any] | None, provider: str | None) -> s
     return f"paid · {provider or 'provider'}"
 
 
+@dataclass(frozen=True)
+class ProposalPricing:
+    """Only the proposed run, by ref. Keep inputs private and never retain
+    credentials, outputs or a reference to the live graph."""
+    items: list[dict[str, Any]]
+    links: list[tuple[str, str | None, str, str | None]]
+    sizes: dict[str, dict[str, Any]]
+    cards: dict[str, dict[str, Any]]
+    up_to: bool
+    not_ready: list[dict[str, Any]]
+    skipped: dict[str, Any] | None
+
+    def cost(self, definitions: Mapping[str, Mapping[str, Any]], api_keys: Mapping[str, Any]) -> dict[str, Any]:
+        from services import run_cost_review
+
+        quote = run_cost_review.quote(self.items, self.links, definitions=definitions, api_keys=api_keys,
+                                      sizes=self.sizes)
+        estimate = quote.estimate
+        by_ref = {item["id"]: item for item in self.items}
+        needs = {row["ref"]: row["missing"] for row in self.not_ready}
+        recipients = {line.id: line for line in quote.lines}
+        entries = []
+        for ref, card in self.cards.items():
+            definition = definitions.get(card["definitionId"], {})
+            params = by_ref[ref]["params"]
+            wired = quote.wired.get(ref, {})
+            kind = estimate["classes"].get(ref)
+            entry = cost_for(definition, params, definitions, api_keys, wired=wired, cost_class=kind)
+            # A finish follows its draft, and a scene uses its nested
+            # model. Use the very same route that supplied the limit.
+            line = recipients.get(ref)
+            if line and line.provider and line.provider != entry.get("provider") and kind in ("paid", "plan"):
+                entry = _class_entry(kind, definition, line.provider)
+            amount = estimate["priced"].get(ref)
+            price = ({"low": amount["low"], "high": amount["high"]} if amount
+                     else {"low": 0.0, "high": 0.0} if ref in estimate["free"] else None)
+            row = {**entry, **card, "price": price, "billedTo": billed_to(definition, params, entry, wired=wired)}
+            if ref in needs:
+                row["missing"] = needs[ref]
+            if ref in estimate["reasons"] and entry.get("kind") in ("paid", "plan"):
+                row["reason"] = estimate["reasons"][ref]
+            entries.append(row)
+        result = summarize_cost(entries, up_to=self.up_to, estimate=estimate, not_ready=self.not_ready)
+        if self.skipped is not None:
+            result["pendingSkipped"] = self.skipped
+        result["lines"] = run_cost_review.wire_lines(quote.lines)
+        return result
+
+
 def live_cost(proposal: "Proposal", definitions: Mapping[str, Mapping[str, Any]],
               api_keys: Mapping[str, Any]) -> dict[str, Any]:
-    """The proposal's run cost with each key-billing node's class read from
-    the keys set now (node_route.key_billing through cost_for): a token
-    added after the proposal makes Idol "may cost", one removed makes it
-    "free" (design, PR #203). Prices and paid runs
-    are as proposed: no key-billing node is paid or priced."""
+    """Refresh the full offer while it is open. A closed proposal keeps
+    its last terms. Older cost-only entries can still update key billing."""
+    if getattr(proposal, "pricing", None) is not None:
+        return proposal.pricing.cost(definitions, api_keys) if proposal.is_open else copy.deepcopy(proposal.cost)
     cost = copy.deepcopy(proposal.cost)
     entries = cost.get("nodes")
     if not isinstance(entries, list):
@@ -648,8 +696,7 @@ def live_cost(proposal: "Proposal", definitions: Mapping[str, Mapping[str, Any]]
         definition = definitions.get(str(entry.get("definitionId") or ""))
         if not definition or entry.get("kind") not in ("free", "mayCost"):
             continue
-        # The params it was priced with (main._proposal_cost: the staged
-        # graph's, after the proposal's own param changes).
+        # The staged parameters an earlier cost-only proposal retained.
         params = proposal.key_params.get(str(entry.get("ref")))
         if params is None or not _key_billing(definition, params, api_keys):
             continue
@@ -1272,10 +1319,10 @@ class Proposal:
     # What the listed runs would start, per node (new nodes by ref), at submit
     # time. Accept refuses when the live graph would run anything else.
     run_fingerprint: dict[str, str] = field(default_factory=dict)
-    # The params each key-billing run entry was priced with, by its ref
-    # (main._proposal_cost): live_cost re-reads its class with the keys set
-    # at each view. Never in view(), REST or logs.
+    # Cost-only entries can retain selected params by ref. New offers
+    # keep the scoped inputs to reprice every recipient. Both stay private.
     key_params: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
+    pricing: ProposalPricing | None = field(default=None, repr=False)
     status: str = OPEN
     reason: str | None = None
     # Only ever sent to browser sockets; never in view(), REST, journal or logs.
@@ -1408,7 +1455,7 @@ class ProposalBook:
         cost: dict[str, Any],
         existing: dict[str, dict[str, Any]] | None = None,
         run_fingerprint: dict[str, str] | None = None,
-        key_params: dict[str, dict[str, Any]] | None = None,
+        pricing: ProposalPricing | None = None,
     ) -> Proposal:
         """Build and open a proposal (enforcing the open caps)."""
         now = self._clock()
@@ -1423,7 +1470,7 @@ class ProposalBook:
             cost=cost,
             existing=copy.deepcopy(existing or {}),
             run_fingerprint=dict(run_fingerprint or {}),
-            key_params=copy.deepcopy(key_params or {}),
+            pricing=pricing,
         )
         self.open(proposal)
         return proposal
@@ -1590,10 +1637,8 @@ class ProposalBook:
     def view(self, proposal: Proposal, *, registry: Any, api_keys: Mapping[str, Any],
              live: Mapping[str, str] | None = None) -> dict[str, Any]:
         """What agents and the canvas read. ``api_keys``: the person's keys as
-        set now. The ghost cards' costs and the run's key-billing classes are
-        read with them (design, PR #203), so a token added or
-        removed after the proposal changes "free" and "may cost" in every
-        listing. ``live`` maps the existing nodes it touches to their names on
+        set now. Each open offer resolves its routes, charging method and
+        cost again, including on a reload. ``live`` maps the existing nodes it touches to their names on
         the canvas now: names follow a rename while the proposal is open (design, PR
         #216: ids are what's applied; the agent's note stays
         as written)."""
@@ -1609,7 +1654,8 @@ class ProposalBook:
             if node_id in live:
                 row.update(title=live[node_id], name=f"{live[node_id]} ({node_id})")
             return row
-        node_costs = {entry.get("ref"): entry for entry in proposal.cost.get("nodes", [])}
+        current_cost = live_cost(proposal, definitions if isinstance(definitions, dict) else {}, api_keys)
+        node_costs = {entry.get("ref"): entry for entry in current_cost.get("nodes", [])}
         nodes: list[dict[str, Any]] = []
         names = spec.names
         for node in spec.nodes:
@@ -1687,8 +1733,7 @@ class ProposalBook:
             "names": node_names,
             "params": params,
             "run": list(spec.run),
-            "cost": _cost_with_names(
-                live_cost(proposal, definitions if isinstance(definitions, dict) else {}, api_keys), live),
+            "cost": _cost_with_names(current_cost, live),
             "references": sorted(proposal.references, key=_node_sort_key),
             "reason": proposal.reason,
             "idMap": dict(proposal.id_map) if proposal.id_map else None,

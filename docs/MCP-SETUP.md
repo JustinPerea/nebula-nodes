@@ -3019,9 +3019,9 @@ changed while this was open."; two or three by name, "4 nodes changed while
 this was open." past that), and its Run ignores clicks for half a second. Its
 rows price the nodes whose route moved at the canvas's own route-aware
 numbers, and the rest at the refusal's `estimate`.
-Upstream nodes that have no outputs yet
-are counted too, and then the count reads "up to", because the run cache may
-skip some of them. `cost.estimate` adds up list prices in USD from
+Upstream provider calls count even when the card has an earlier result.
+The count reads “up to” because the cache may skip some of those calls.
+Cached local helpers still feed the estimate, including the choice of draft. `cost.estimate` adds up list prices in USD from
 `backend/data/model_pricing.json`, where every price cites the vendor page it
 came from: `{currency, low, high, open, unpriced, plan, plus}`. `low` and
 `high` differ when a setting such as `auto` quality only resolves at run time
@@ -3113,7 +3113,11 @@ Rules:
 - Proposals live in memory only and are lost on restart.
 - Accepting never executes anything on the backend. The canvas starts the
   runs through the same path as its own Run button.
-- Accept approves values, not just node ids (`backend/services/run_approvals.py`).
+- **Accept and run** covers the inputs, connections in order, provider,
+  billing method and upper price on each card. An open proposal updates
+  its offer as providers change. If the offer on the button is stale, the
+  server leaves the proposal open for another click. The browser carries
+  the same decision through a wait for another job to finish.
   Accept refuses (409, invalidated) if anything the listed runs would start
   changed since the proposal was made: a node's settings, its connections in, or a
   node gone. After Accept, every node those runs can start is locked against
@@ -3125,7 +3129,10 @@ Rules:
   still match what was accepted ("changed since you accepted" otherwise; the
   person can then run it by hand). An approval is used up by that run, and
   also ends when the person dismisses the waiting run, on import, project
-  switch or Clear canvas, and after 30 minutes.
+  switch or Clear canvas. A billable run expires five minutes from the
+  server’s last clock update before Accept. A local run can wait up to 30
+  minutes. When an accepted run expires or its inputs change, `runStatus`
+  becomes `canceled`. The edits stay on the canvas.
 
 Who can accept: only the person, enforced in three layers.
 

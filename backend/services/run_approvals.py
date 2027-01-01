@@ -26,7 +26,9 @@ While an approval is waiting:
 
 An approval is single-use: the run that carries it uses it up, matched or
 not, and the locks lift. It also ends when the person dismisses the held run,
-when the canvas is replaced or cleared, or after ``APPROVAL_TTL_SECONDS``.
+when the canvas is replaced or cleared, or when its decision expires. A
+billable run keeps the original five minutes including the wait. Local
+tools retain ``APPROVAL_TTL_SECONDS``.
 
 Memory-only, like proposals: a restart drops every approval, which only means
 a held run is refused and the person starts it by hand.
@@ -41,7 +43,8 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping
 
-from services import pending_nodes
+from models.graph import RunDecision
+from services import pending_nodes, run_cost_review
 
 APPROVAL_TTL_SECONDS = 1800
 MAX_APPROVALS = 50
@@ -77,11 +80,11 @@ def run_scope(edges: Iterable[Mapping[str, Any]], run_ids: Iterable[str]) -> set
 
 
 def _inputs(edges: Iterable[Mapping[str, Any]], node_id: str, name: Callable[[str], str]) -> list[list[str]]:
-    return sorted(
-        [name(str(edge.get("source"))), str(edge.get("sourceHandle")), str(edge.get("targetHandle"))]
-        for edge in edges
-        if str(edge.get("target")) == node_id
-    )
+    # Only group by destination port. Sorting by source would hide an
+    # exchange of the first and second image (or draft) on a shared port.
+    inputs = [[name(str(edge.get("source"))), str(edge.get("sourceHandle")), str(edge.get("targetHandle"))]
+              for edge in edges if str(edge.get("target")) == node_id]
+    return sorted(inputs, key=lambda row: row[2])
 
 
 def shape(
@@ -151,6 +154,7 @@ class RunApproval:
     shape: dict[str, list[Any]]
     expires_at: float
     on_cancel: Callable[[str], None] | None = None
+    decision: RunDecision | None = None
 
 
 class RunApprovals:
@@ -170,7 +174,11 @@ class RunApprovals:
         fingerprint: dict[str, str],
         shape: dict[str, list[Any]],
         on_cancel: Callable[[str], None] | None = None,
+        decision: RunDecision | None = None,
     ) -> RunApproval:
+        ttl = self._ttl
+        if decision and any(line.billing != "free" for line in decision.lines):
+            ttl = min(ttl, run_cost_review.remaining(decision.clock))
         approval = RunApproval(
             id="ra_" + secrets.token_urlsafe(18),
             proposal_id=proposal_id,
@@ -178,7 +186,8 @@ class RunApprovals:
             run_node_ids=list(run_node_ids),
             fingerprint=dict(fingerprint),
             shape=dict(shape),
-            expires_at=self._clock() + self._ttl,
+            expires_at=self._clock() + ttl,
+            decision=decision,
             on_cancel=on_cancel,
         )
         self._items[approval.id] = approval

@@ -57,6 +57,13 @@ def deadline(clock: str | None) -> float | None:
     return None if start is None else start + _LIFETIME
 
 
+def remaining(clock: str | None) -> float:
+    """Bound an approval by the same pre-click sample even in a queue."""
+    if clock is None:
+        return _LIFETIME
+    return max(0, (deadline(clock) or 0) - time.monotonic())
+
+
 def _reason(node: GraphNode, ports: Mapping[str, int], estimate: Mapping[str, Any], missing: bool) -> str:
     if estimate["classes"].get(node.id) == model_pricing.MAY_COST:
         return "your account may be charged after its allowance runs out"
@@ -89,6 +96,10 @@ def _refuse(message: str) -> dict[str, Any]:
     return {"code": "run_receipt_changed", "message": f"Nothing ran. {message}"}
 
 
+def refresh_required() -> dict[str, Any]:
+    return _refuse(_REFRESH)
+
+
 def _amount(value: Decimal) -> str:
     return format(value.normalize(), "f")
 
@@ -104,7 +115,8 @@ def describe(line: RunLine) -> str:
     return f"{provider}, up to {money.usd_upper(float(line.maximum))}"
 
 
-def changed_terms(shown: list[RunLine], actual: list[RunLine], name_of: Callable[[str], str]) -> str | None:
+def changed_terms(shown: list[RunLine], actual: list[RunLine], name_of: Callable[[str], str], *,
+                  exact: bool = False) -> str | None:
     """A cheaper price on the same route is fine. Never trade an increase
     against a decrease on another card, or a known limit for an open cost."""
     by_id = {line.id: line for line in shown}
@@ -122,7 +134,7 @@ def changed_terms(shown: list[RunLine], actual: list[RunLine], name_of: Callable
         if line.maximum == "unknown" or old.maximum == "unknown":
             if line.maximum != old.maximum or line.subtotal != old.subtotal:
                 return explain(_PRICE)
-        elif Decimal(line.maximum) > Decimal(old.maximum):
+        elif Decimal(line.maximum) > Decimal(old.maximum) or exact and Decimal(line.maximum) != Decimal(old.maximum):
             return explain(_PRICE)
     return None
 
@@ -179,6 +191,79 @@ def _matches_canvas(nodes: list[GraphNode], edges: list[GraphEdge], live: tuple[
     return inputs(edges) == inputs(connections)
 
 
+@dataclass(frozen=True)
+class Quote:
+    estimate: dict[str, Any]
+    wired: dict[str, dict[str, int]]
+    lines: list[RunLine]
+    missing: bool
+
+
+def quote(items: list[dict[str, Any]], links: list[tuple[str, str | None, str, str | None]], *,
+          definitions: Mapping[str, Mapping[str, Any]], api_keys: Mapping[str, Any],
+          sizes: Mapping[str, Mapping[str, Any]], passes: int = 1) -> Quote:
+    """Price the same scoped inputs for the proposal, preparation and start."""
+    try:
+        pricing = model_pricing.load_pricing()
+    except (OSError, ValueError):
+        pricing = None
+    wired = model_pricing.wired_counts(items, [(src, dst, port) for src, _, dst, port in links])
+    multipliers = model_pricing.run_multipliers(items, [(src, dst) for src, _, dst, _ in links])
+    recipients: dict[str, dict[str, Any]] = {}
+    estimate = model_pricing.estimate_run(items, pricing or {}, definitions, api_keys, multipliers, wired,
+                                          sizes=sizes, links=links, recipients=recipients)
+    unknown = model_pricing.open_costs(estimate)
+    lines = []
+    for node_id, billing in estimate["classes"].items():
+        route = recipients.get(node_id)
+        if not route:
+            continue  # An unavailable route cannot receive a valid receipt.
+        amount = estimate["priced"].get(node_id)
+        high = money.decimal_usd(amount["high"]) * passes if amount else Decimal(0)
+        fields = {**route, "runs": route["runs"] * passes}
+        lines.append(RunLine(id=node_id, **fields, billing=billing,
+                             maximum="unknown" if node_id in unknown else _amount(high),
+                             subtotal=_amount(high) if amount and node_id in unknown else None))
+    return Quote(estimate, wired, lines, pricing is None)
+
+
+def wire_lines(lines: list[RunLine]) -> list[dict[str, Any]]:
+    return [line.model_dump(exclude_none=True) | {"provider": line.provider, "routeId": line.routeId}
+            for line in lines]
+
+
+def accept_decision(raw: Any, cost: Mapping[str, Any], *, from_tab: bool, targets: int,
+                    id_map: Mapping[str, str]) -> RunDecision | str | None:
+    """Compare the offer the bar displayed, then substitute only the ids
+    assigned to proposed cards. A refusal leaves the proposal open."""
+    lines = [RunLine.model_validate(row) for row in cost.get("lines", [])]
+    if not lines and not cost.get("paidRuns") and not cost.get("planRuns") and not cost.get("mayCostRuns"):
+        return None
+    scope = "node" if targets == 1 else "cluster"
+    if raw is None and not from_tab:
+        # An external review client can apply edits but still has to
+        # request a server offer on the separate run. Never grant a clock.
+        decision = RunDecision(scope=scope, passes=1, lines=lines)
+    else:
+        try:
+            decision = RunDecision.model_validate(raw)
+        except ValueError:
+            return _REFRESH
+        if not decision.clock:
+            return _REFRESH
+        if (deadline(decision.clock) or 0) <= time.monotonic():
+            return _EXPIRED
+        if decision.scope != scope or decision.passes != 1 or decision.seed is not None:
+            return _DECISION
+        names = {row["ref"]: row.get("name") or "This card" for row in cost["nodes"]}
+        # Accept must agree with the offer on the bar before it may
+        # apply the edits. A lower charge later, at start, is safe.
+        if changed := changed_terms(decision.lines, lines, lambda ref: names.get(ref, "This card"), exact=True):
+            return changed
+    return decision.model_copy(update={"lines": [
+        line.model_copy(update={"id": id_map.get(line.id, line.id)}) for line in decision.lines]})
+
+
 def check(
     run_id: str, nodes: list[GraphNode], edges: list[GraphEdge], *, review_id: str | None,
     passes: int, definitions: Mapping[str, Mapping[str, Any]], api_keys: Mapping[str, Any],
@@ -186,51 +271,37 @@ def check(
     live_graph: Callable[[], tuple[list[GraphNode], list[GraphEdge]]],
     decision: RunDecision | None = None, history: bool = False, target: str | None = None,
     shot_id: str | None = None, seed: int | None = None, server_scope: str | None = None,
-    approval_id: str | None = None, from_tab: bool = False,
+    approval_id: str | None = None, from_tab: bool = False, approved: RunDecision | None = None,
 ) -> dict[str, Any] | None:
     """None admits the run. A prepared receipt has status reviewed. All
     other replies refuse admission. Consume an attempted receipt even when
     the graph, provider, price or clock has moved."""
     previous = _REVIEWS.pop(review_id, None) if review_id else None
-    try:
-        pricing = model_pricing.load_pricing()
-    except (OSError, ValueError):
-        pricing = None
     items = [{"id": n.id, "definitionId": n.definition_id, "params": n.params} for n in nodes]
-    wired = model_pricing.wired_counts(items, [(e.source, e.target, e.target_handle) for e in edges])
-    multipliers = model_pricing.run_multipliers(items, [(e.source, e.target) for e in edges])
     links = [(e.source, e.source_handle, e.target, e.target_handle) for e in edges]
-    recipients: dict[str, dict[str, Any]] = {}
-    estimate = model_pricing.estimate_run(items, pricing or {}, definitions, api_keys, multipliers, wired,
-                                          sizes=sizes, links=links, recipients=recipients)
+    priced = quote(items, links, passes=passes, definitions=definitions, api_keys=api_keys, sizes=sizes)
+    estimate, lines = priced.estimate, priced.lines
     classes = estimate["classes"]
-    if not decision and not review_id and all(kind == model_pricing.FREE for kind in classes.values()):
-        return None
+    billable = any(kind != model_pricing.FREE for kind in classes.values())
     # A tab never uses the external client's offer path, including before
     # reconnecting after a restart. Old wall-clock decisions cannot qualify.
-    if (from_tab and not decision) or (decision and not decision.clock):
-        return _refuse(_REFRESH)
+    if (billable and from_tab and not decision) or (decision and not decision.clock):
+        return refresh_required()
+    if len(lines) != len(classes):
+        return _refuse(_PROVIDER)
+    if approved:
+        if changed := changed_terms(approved.lines, lines, name_of):
+            return _refuse(changed)
+        # Accept is the click. Even a fresh, otherwise valid decision
+        # cannot replace the one held by an accepted or deferred run.
+        if approved.clock and approved != decision:
+            return _refuse(_DECISION)
+        if not approved.clock and from_tab and billable:
+            return refresh_required()
+    if not decision and not review_id and not billable:
+        return None
     if review_id and not previous:
         return _refuse(_DECISION)
-    unknown = model_pricing.open_costs(estimate)
-    lines, rows = [], []
-    total = Decimal(0)
-    for node in nodes:
-        if node.id not in classes:
-            continue
-        route = recipients.get(node.id)
-        if not route:
-            return _refuse(_PROVIDER)
-        amount = estimate["priced"].get(node.id)
-        high = money.decimal_usd(amount["high"]) * passes if amount else Decimal(0)
-        total += high
-        fields = {**route, "runs": route["runs"] * passes}
-        lines.append(RunLine(id=node.id, **fields, billing=classes[node.id],
-                             maximum="unknown" if node.id in unknown else _amount(high),
-                             subtotal=_amount(high) if amount and node.id in unknown else None))
-        if node.id in unknown:
-            rows.append({"id": node.id, "name": name_of(node.id), "provider": route["provider"],
-                         "reason": _reason(node, wired.get(node.id, {}), estimate, pricing is None)})
     if decision:
         if (decision.scope == "history") != history or decision.passes != passes or decision.seed != seed:
             return _refuse(_DECISION)
@@ -269,6 +340,12 @@ def check(
 
     # A verified client without a browser decision must review this offer
     # explicitly. Its lifetime starts before that decision, never after it.
+    unknown = model_pricing.open_costs(estimate)
+    by_id = {node.id: node for node in nodes}
+    rows = [{"id": line.id, "name": name_of(line.id), "provider": line.provider,
+             "reason": _reason(by_id[line.id], priced.wired.get(line.id, {}), estimate, priced.missing)}
+            for line in lines if line.id in unknown]
+    total = sum((money.decimal_usd(amount["high"]) * passes for amount in estimate["priced"].values()), Decimal(0))
     message = ["Nothing ran. Review the cost before you run this again."]
     if estimate["priced"]:
         label = "listed subtotal" if rows else "list price"
@@ -276,5 +353,5 @@ def check(
     message.extend(f"“{row['name']}” — {row['reason']}." for row in rows)
     return {"code": "run_cost_review_required", "reviewId": token, "runId": run_id,
             "items": rows, "subtotal": float(total) if estimate["priced"] else None,
-            "lines": [line.model_dump(exclude_none=True) | {"routeId": line.routeId} for line in lines],
+            "lines": wire_lines(lines),
             "message": "\n".join(message)}
