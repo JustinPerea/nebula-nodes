@@ -176,9 +176,18 @@ export function upgradeSavedParams(
   return Object.keys({ ...params, ...upgraded }).some((key) => upgraded[key] !== params[key]) ? upgraded : null;
 }
 
-// Retired Krea nodes open as notes. Their original wires still belong in
-// history, but those notes can no longer supply a frame to another node.
-const RETIRED_KREA = new Set([
+// A note can't supply an end image. Keep the wire in the original history,
+// but ignore it when replay chooses a model. Mirrors retired_nodes.surviving_inputs.
+const NOTE_SOURCES = new Set([
+  'sticky-note',
+  'openai-tts',
+  'worldlabs-environment',
+  'worldlabs-world-export',
+  'luma-ray2-t2v',
+  'luma-ray2-i2v',
+  'luma-ray2-flash-modify',
+  'pika-i2v',
+  'hunyuan-video',
   'krea-3d-tencent-hunyuan3d-2-1',
   'krea-enhance-topaz-astra',
   'krea-enhance-topaz-starlight-precise',
@@ -192,10 +201,18 @@ const RETIRED_KREA = new Set([
   'krea-video-luma-ray-2',
 ]);
 
+// These three Krea nodes kept only their video when they moved to FLUX.
+const FOLDED_KREA = new Set([
+  'krea-video-black-forest-labs-flux-3-video',
+  'krea-video-black-forest-labs-flux-video-edit',
+  'krea-enhance-black-forest-labs-flux-video-upscale',
+]);
+const DROPPED_OUTPUTS = new Set(['videos', 'artifacts', 'job']);
+
 /** The part of a run recipe (runHistory.ts RunGraphSnapshot) an upgrade reads. */
 interface UpgradableSnapshot {
   nodes: ReadonlyArray<{ id?: string; definitionId: unknown; params: unknown }>;
-  edges?: ReadonlyArray<{ source?: string; target: string; targetHandle?: string | null }>;
+  edges?: ReadonlyArray<{ source?: string; sourceHandle?: string | null; target: string; targetHandle?: string | null }>;
 }
 
 /** A run recipe saved at `version` as it should run now. Never mutates its
@@ -207,14 +224,19 @@ interface UpgradableSnapshot {
  * browser-only runHistory.ts doesn't typecheck. */
 export function upgradeRunSnapshot<T extends UpgradableSnapshot>(snapshot: T, version: number): T {
   if (version >= GRAPH_PARAMS_VERSION) return snapshot;
-  const retired = new Set(snapshot.nodes
-    .filter((node) => typeof node.definitionId === 'string' && RETIRED_KREA.has(node.definitionId))
-    .map((node) => node.id));
+  const sources = new Map(snapshot.nodes.map((node) => [node.id, node.definitionId]));
+  const withEndImage = new Set<string>();
+  for (const edge of snapshot.edges ?? []) {
+    if (edge.targetHandle !== 'end_image') continue;
+    const source = edge.source && sources.get(edge.source);
+    if (typeof source === 'string' && (NOTE_SOURCES.has(source)
+      || (FOLDED_KREA.has(source) && DROPPED_OUTPUTS.has(edge.sourceHandle ?? '')))) continue;
+    withEndImage.add(edge.target);
+  }
   let changed = false;
   const nodes = snapshot.nodes.map((node) => {
     const params = upgradeSavedParams(node.definitionId, node.params, version,
-      snapshot.edges?.some((edge) => edge.target === node.id && edge.targetHandle === 'end_image'
-        && (!edge.source || !retired.has(edge.source))));
+      node.id !== undefined && withEndImage.has(node.id));
     if (!params) return node;
     changed = true;
     return { ...node, params };

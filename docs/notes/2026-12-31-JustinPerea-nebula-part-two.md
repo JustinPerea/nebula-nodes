@@ -260,3 +260,17 @@ The node name and video quality tests each counted 292 definitions.
 Both failed at 340 after this change. They now cover all 340, including
 36 new standalone Krea nodes and 12 new model nodes. All 28 tests in
 those files pass.
+
+## Replay and lost outputs
+
+The shared fixture now includes the eight other nodes that became notes
+and the three older Krea nodes that moved to FLUX. The latter kept their
+video output and lost the list, artifacts and job. Those wires can remain
+in a run record even though they cannot supply an end image.
+
+All 29 cases failed with the v0.2.1 Python migration. They pass with the
+startup fix. Browser replay still failed 18 of them after the first Krea
+change. It now checks each surviving input once, using the same rule.
+A second wire that still supplies the end image keeps the shot on Pro.
+The history retains the original wires. Both migration files passed,
+along with the v0.2.1 model tests.

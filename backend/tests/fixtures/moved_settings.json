@@ -13,6 +13,22 @@
     "krea-video-google-veo-3-fast",
     "krea-video-luma-ray-2"
   ],
+  "otherNotes": [
+    "openai-tts",
+    "worldlabs-environment",
+    "worldlabs-world-export",
+    "luma-ray2-t2v",
+    "luma-ray2-i2v",
+    "luma-ray2-flash-modify",
+    "pika-i2v",
+    "hunyuan-video"
+  ],
+  "foldedKrea": [
+    "krea-video-black-forest-labs-flux-3-video",
+    "krea-video-black-forest-labs-flux-video-edit",
+    "krea-enhance-black-forest-labs-flux-video-upscale"
+  ],
+  "droppedOutputs": ["videos", "artifacts", "job"],
   "cases": [
     {"node": "gemini-chat", "before": {"model": "gemini-2.5-pro"}, "after": {"model": "gemini-3.8-flash", "thinkingLevel": "low"}},
     {"node": "gemini-chat", "before": {"model": "gemini-2.5-flash"}, "after": {"model": "gemini-3.5-flash-lite", "thinkingLevel": "minimal"}},

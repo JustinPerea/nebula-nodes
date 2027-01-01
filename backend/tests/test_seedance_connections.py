@@ -76,3 +76,19 @@ def test_a_source_that_becomes_a_note_no_longer_supplies_an_end_image():
     assert migrate_node(nodes[0]["definitionId"], nodes[0]["params"])[1]["model"] == "1.0-fast"
     assert any("now uses Seedance 1.0 Pro Fast" in line for line in lines)
     assert all("disconnect the end image" not in line for line in lines)
+
+
+MOVED = json.loads((Path(__file__).parent / "fixtures" / "moved_settings.json").read_text())
+
+
+@pytest.mark.parametrize("source,port", [
+    *((source, "image") for source in [*MOVED["retiredKrea"], *MOVED["otherNotes"], "sticky-note"]),
+    *((source, port) for source in MOVED["foldedKrea"] for port in MOVED["droppedOutputs"]),
+])
+def test_a_lost_output_cannot_supply_the_last_frame(source, port):
+    nodes, _, lines = migrate_graph([
+        {"id": "n1", "definitionId": "seedance-v1-5", "params": SILENT},
+        {"id": "paste", "definitionId": source, "params": {}},
+    ], [{**END, "sourceHandle": port}])
+    assert migrate_node(nodes[0]["definitionId"], nodes[0]["params"])[1]["model"] == "1.0-fast"
+    assert all("disconnect the end image" not in line for line in lines)
