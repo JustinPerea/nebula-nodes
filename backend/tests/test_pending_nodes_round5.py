@@ -105,7 +105,14 @@ def test_a_shot_over_a_size_priced_placeholder_is_priced_at_its_measured_input(p
     assert refused.status_code == 409, refused.text
     estimate = refused.json()["detail"]["estimate"]
     assert estimate["nodes"][paid]["high"] > 0  # measured: the upscale is priced, twice
-    ok = _shot(pend, cine, confirmedPlaceholders=[paid], confirmedCost=estimate["high"], variations=2)
+    # Measuring the input does not confirm the provider's rate.
+    again = _shot(pend, cine, confirmedPlaceholders=[paid], confirmedCost=estimate["high"], variations=2)
+    assert again.status_code == 409, again.text
+    review = again.json()["detail"]
+    assert review["code"] == "run_cost_review_required"
+    assert [row["id"] for row in review["items"]] == [paid] and "confirmed" in review["items"][0]["reason"]
+    ok = _shot(pend, cine, confirmedPlaceholders=[paid], confirmedCost=estimate["high"], variations=2,
+               runId=review["runId"], costReviewId=review["reviewId"])
     assert ok.status_code == 200, ok.text
 
 
@@ -169,8 +176,9 @@ def test_a_tiny_price_times_variations_matches_the_canvas_total(pend, monkeypatc
     refused = _shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=0, variations=4)
     estimate = refused.json()["detail"]["estimate"]
     unrounded = sum(line["high"] for line in estimate["nodes"].values())
-    # The canvas: the unrounded sum of one pass, times the variations, rounded to 6 places.
-    response = _shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=round(unrounded, 6), variations=4)
+    # Round up once, after multiplying. The nearest six-place figure is too low.
+    assert estimate["high"] >= unrounded > round(unrounded, 6)
+    response = _shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=estimate["high"], variations=4)
     assert response.status_code == 200, response.text
 
 
@@ -183,7 +191,7 @@ def test_the_estimate_multiplies_then_rounds(pend, monkeypatch):
     body = _execute_body(pend)
     nodes = [main.GraphNode.model_validate(n) for n in body["nodes"] if n["id"] in ids.values()]
     edges = [main.GraphEdge.model_validate(e) for e in body["edges"]]
-    assert main._run_estimate_high(nodes, edges, passes=4) == pytest.approx(round(0.00001256 * 4, 6))
+    assert main._run_estimate_high(nodes, edges, passes=4) == pytest.approx(0.000051)
 
 
 # -- L3 (design): a shot's refusal ends with the shot panel's words ----------------------------

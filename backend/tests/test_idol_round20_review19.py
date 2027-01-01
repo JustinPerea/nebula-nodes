@@ -139,7 +139,9 @@ def _execute(api, headers, run_id: str):
 
 
 def test_the_persons_canvas_run_makes_the_call(world):
-    response = _execute(world, PERSON, "r-person")
+    from tests.speridlabs_fakes import confirm_idol
+
+    response = confirm_idol(world.client, "/api/execute", {**_execute_body(world), "runId": "r-person"})
     assert response.status_code == 200, response.text
     _done(world, "r-person")
     assert _space(world.hosts) and _stops(world) == []

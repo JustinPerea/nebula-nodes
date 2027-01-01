@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from '../helpers/approveMissingTable';
 
 /**
  * PR #198 fix (design rulings):
@@ -60,6 +61,7 @@ const restoresSent = () => fetchMock.mock.calls.filter(([url]) => String(url).in
 const notice = () => useGraphStore.getState().undoNotice?.text ?? null;
 let said: string[] = [];
 
+beforeEach(approveMissingTable);
 beforeEach(async () => {
   fetchMock.mockReset();
   fetchMock.mockResolvedValue(json({}));

@@ -159,12 +159,12 @@ describe('amounts the person confirms show cents, rounded up (design)', () => {
   const nodes = [node('h', 'Hero still', codex), node('o', 'Final', undefined, 'image-compare')];
   const edges = [wire('h', 'o')];
 
-  it('the button, the total line and the confirmed cost: $0.201 is "$0.21" and sends 0.21; the row keeps its own format', () => {
+  it('the button, row and total show $0.21 for $0.201 and confirm 0.21', () => {
     const model = placeholderRunConfirm(nodes, edges, 'o', summaryOf({ low: 0.201, high: 0.201, lines: [line('h', 'Hero still', 0.201, 0.201)] }))!;
     expect(model.runLabel).toBe('Run for $0.21');
     expect(model.totalLine).toBe('This run could cost up to $0.21 at list prices.');
     expect(model.confirmCost).toBe(0.21);
-    expect(model.rows[0].price).toBe('$0.20');
+    expect(model.rows[0].price).toBe('$0.21');
   });
 
   it('never whole dollars: $10.481 is "Run for $10.49", not "$10"', () => {

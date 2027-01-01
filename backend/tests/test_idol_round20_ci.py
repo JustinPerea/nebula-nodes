@@ -62,7 +62,7 @@ def test_a_worlds_metadata_stays_as_sent_when_folders_share_its_names(folders_na
 
 
 def test_the_persons_idol_run_finishes_with_those_folders_present(world, folders_named_like_metadata):
-    body = _run(world, PERSON)
+    body = _run(world, PERSON, review=True)
     assert body["status"] == "finished", body
     session = body["results"][world.idol]["world"]["value"]["session"]
     assert (session["source"], session["provider"], session["model"]) == ("generated", "speridlabs", "idol")

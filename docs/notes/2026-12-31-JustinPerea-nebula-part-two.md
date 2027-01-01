@@ -500,3 +500,11 @@ unconfirmed price therefore stops the read even when limits are off.
 The CLI and MCP instructions point to the free estimate check before
 retrying. Raising a budget cannot supply a missing price. Cards now spell
 out seconds and the ends of clip ranges in preflight errors.
+
+The full suites exercised missing-price decisions during Cinema runs,
+possible account charges on Idol and upscales with an unconfirmed rate.
+Those fixtures now answer only the expected question before checking the
+original run, delete, undo and cache behavior. The provider schema check
+uses a real two-pixel source matching the mask on both Precise Edit routes.
+The Jev lookup cases keep sub-cent rates and the placeholder row agrees
+with the confirmed maximum.

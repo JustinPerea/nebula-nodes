@@ -61,7 +61,7 @@ describe('Krea cost in the Inspector', () => {
 
   it.each([
     ['krea-image-krea-krea-2-medium', '~$0.03'],
-    ['krea-video-bytedance-seedance-2-6', '~$1.22'],
+    ['krea-video-bytedance-seedance-2-6', '~$1.23'],
   ])('shows the toolbar estimate once for %s without changing saved settings', async (id, amount) => {
     await act(async () => renderModel(id));
     expect(toolbar()).toBe(amount);
@@ -78,7 +78,7 @@ describe('Krea cost in the Inspector', () => {
 
   it('follows the current length, the loaded table and the selected billing method', async () => {
     await act(async () => renderModel('krea-video-bytedance-seedance-2-6', { duration: 10 }));
-    expect(price()).toHaveTextContent('~$2.44');
+    expect(price()).toHaveTextContent('~$2.45');
     act(() => { usePricingStore.setState({ table: null }); });
     expect(price()).toHaveTextContent('Unpriced');
     act(() => { usePricingStore.setState({ table }); });

@@ -29,7 +29,7 @@ from models.graph import GraphEdge, GraphNode, PortValueDict
 from services import agent_spend, model_pricing, run_done_cards
 from services.node_registry import NodeRegistry
 from tests.conftest import PERSON
-from tests.speridlabs_fakes import IMAGE, idol_hosts
+from tests.speridlabs_fakes import IMAGE, confirm_idol, idol_hosts
 from tests.test_canvas_proposals import CLAUDE, KEY, _key, _propose, api  # noqa: F401 - fixture
 
 TOKEN = "hf_fixturetoken0123456789abcdefghijklmnop"
@@ -68,8 +68,12 @@ def world(api, monkeypatch):
     api.main.execution_cache.clear()
 
 
-def _run(api, headers) -> dict:
-    response = api.client.post("/api/graph/run", headers=headers, json={"wait": 30})
+def _run(api, headers, *, review=False) -> dict:
+    if review:
+        assert headers is PERSON
+        response = confirm_idol(api.client, "/api/graph/run", {"wait": 30})
+    else:
+        response = api.client.post("/api/graph/run", headers=headers, json={"wait": 30})
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -146,7 +150,7 @@ def test_the_done_card_line_for_a_run_of_idol_alone():
 
 
 def test_a_reused_result_passes_with_no_stop_and_no_request(world):
-    first = _run(world, PERSON)
+    first = _run(world, PERSON, review=True)
     assert world.idol in first["results"] and _space_calls(world.hosts)
     world.hosts.requests.clear()
     world.sent.clear()
@@ -157,7 +161,7 @@ def test_a_reused_result_passes_with_no_stop_and_no_request(world):
 
 
 def test_the_persons_run_makes_the_call(world):
-    body = _run(world, PERSON)
+    body = _run(world, PERSON, review=True)
     assert body["status"] == "finished" and world.after in body["results"]
     calls = world.hosts.sent("POST", r".*/gradio_api/call/run")
     assert calls and calls[0].headers.get("x-hf-authorization") == f"Bearer {TOKEN}"
@@ -192,7 +196,7 @@ def test_an_accepted_proposal_runs_with_the_persons_authority(world):
              for node_id, node in world.graph.nodes.items()]
     edges = [{"id": e["id"], "source": e["source"], "sourceHandle": e["sourceHandle"], "target": e["target"],
               "targetHandle": e["targetHandle"]} for e in world.graph.edges]
-    started = world.client.post("/api/execute-node", headers=PERSON, json={
+    started = confirm_idol(world.client, "/api/execute-node", {
         "nodes": nodes, "edges": edges, "targetNodeId": world.idol, "approvalId": accepted.json()["approvalId"],
         "runId": "r-accepted"})
     assert started.status_code == 200, started.text
@@ -201,8 +205,10 @@ def test_an_accepted_proposal_runs_with_the_persons_authority(world):
 
 
 def _quick(api, headers):
-    return api.client.post("/api/quick", headers=headers, json={
-        "definitionId": "speridlabs-idol", "inputs": {"image": IMAGE}, "params": {}})
+    body = {"definitionId": "speridlabs-idol", "inputs": {"image": IMAGE}, "params": {}}
+    if headers is PERSON:
+        return confirm_idol(api.client, "/api/quick", body)
+    return api.client.post("/api/quick", headers=headers, json=body)
 
 
 @pytest.mark.parametrize("headers,ask", [

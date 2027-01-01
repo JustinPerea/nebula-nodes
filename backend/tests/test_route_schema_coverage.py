@@ -198,8 +198,8 @@ async def test_each_route_sends_only_fields_its_provider_takes(monkeypatch, node
         if node_route.route_block(definition, route, routed) is not None:
             continue
         hosts = _hosts(monkeypatch, route["provider"], video, node_id)
-        if route["provider"] == "ideogram":
-            # A real local PNG for the multipart uploads, the same size as the mask.
+        if route["provider"] == "ideogram" or node_id == ideogram.PRECISE:
+            # Both Precise Edit routes read the source to check mask dimensions.
             wired = {k: ideogram.SOURCE if v == REF else [ideogram.SOURCE] if v == [REF] else v
                      for k, v in wired.items()}
         # The person's own run: Idol's Hugging Face call with their token set

@@ -21,6 +21,7 @@ import pytest
 from services import agent_spend, model_pricing, node_route
 from services.node_registry import NodeRegistry
 from tests.conftest import PERSON
+from tests.speridlabs_fakes import confirm_idol
 from tests.test_canvas_proposals import CLAUDE, CODEX, KEY, _key, api  # noqa: F401 - fixture
 from tests.test_pending_nodes import _execute_body, pend  # noqa: F401 - fixture
 
@@ -149,7 +150,9 @@ def test_an_agents_run_with_idol_and_no_token_runs(gated, node_run):
 def test_the_persons_run_with_idol_and_a_token_runs(gated, node_run):
     _, idol = _idol_graph(gated)
     gated.keys(SIGNED_IN)
-    response = _execute(gated, PERSON, "r1", idol if node_run else None)
+    path = "/api/execute-node" if node_run else "/api/execute"
+    body = {**_execute_body(gated), "runId": "r1", **({"targetNodeId": idol} if node_run else {})}
+    response = confirm_idol(gated.client, path, body)
     assert response.status_code == 200, response.text
     assert response.json()["status"] == "started"
 
@@ -169,8 +172,11 @@ def _quick(api, monkeypatch, headers):
         called.append(1)
 
     monkeypatch.setattr(api.main, "execute_graph", fake)
-    response = api.client.post("/api/quick", headers=headers, json={
-        "definitionId": "speridlabs-idol", "inputs": {"image": "https://example.com/a.png"}, "params": {}})
+    body = {"definitionId": "speridlabs-idol", "inputs": {"image": "https://example.com/a.png"}, "params": {}}
+    if headers is PERSON:
+        response = confirm_idol(api.client, "/api/quick", body)
+    else:
+        response = api.client.post("/api/quick", headers=headers, json=body)
     return response, called
 
 

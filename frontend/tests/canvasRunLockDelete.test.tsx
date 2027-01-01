@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import { act, cleanup, render } from '@testing-library/react';
 import type { Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
@@ -90,6 +91,7 @@ const brief = { id: 'n5', type: 'model-node', position: { x: 300, y: 0 }, select
 // crashes on the fake store's answers.
 installFakeFlowStore();
 describe('the Delete key during the tab\'s own run', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     fetchMock.mockReset();
