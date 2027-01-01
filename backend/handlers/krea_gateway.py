@@ -10,6 +10,7 @@ import base64
 import copy
 import ipaddress
 import json
+import math
 import mimetypes
 import re
 from functools import lru_cache
@@ -353,6 +354,21 @@ async def _poll_job(client, api_key, job_id, node_id, emit) -> dict:
     raise with_person_line(RuntimeError(f"Krea job timed out after {MAX_POLLS} polls"), slow_job_line("Krea"))
 
 
+def layer_number(value: Any) -> bool:
+    return type(value) is int or (isinstance(value, float) and math.isfinite(value))
+
+
+def ordered_layers(result: dict) -> list[dict]:
+    """Use the same order for downloaded images and their placement metadata."""
+    layers = result.get("layers") or []
+    if not isinstance(layers, list) or not all(
+        isinstance(layer, dict) and layer_number(layer.get("z_index")) for layer in layers
+    ):
+        raise with_person_line(RuntimeError("Krea returned invalid image layers"),
+                               "Krea sent incomplete layers. Try separating the image again.")
+    return sorted(layers, key=lambda layer: layer["z_index"])
+
+
 def _result_artifacts(job: dict, media_type: str) -> list[tuple[str, str]]:
     result = job.get("result")
     if not isinstance(result, dict):
@@ -362,14 +378,8 @@ def _result_artifacts(job: dict, media_type: str) -> list[tuple[str, str]]:
     # detailed layers with a stacking index alongside the preview URLs.
     if media_type == "Image" and isinstance(result.get("image_urls"), list) and result["image_urls"]:
         values = result["image_urls"]
-    layers = result.get("layers")
-    if media_type == "Image" and layers:
-        if not isinstance(layers, list) or not all(
-            isinstance(layer, dict) and isinstance(layer.get("z_index"), (int, float)) for layer in layers
-        ):
-            raise with_person_line(RuntimeError("Krea returned invalid image layers"),
-                                   "Krea sent incomplete layers. Try separating the image again.")
-        values = sorted(layers, key=lambda layer: layer["z_index"])
+    if media_type == "Image" and result.get("layers"):
+        values = ordered_layers(result)
     if isinstance(values, dict):
         values = list(values.items())
     elif isinstance(values, list):

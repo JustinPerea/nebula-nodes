@@ -469,3 +469,9 @@ The inspector offers the example even when a saved value fills the box.
 Schema checks cover every example. The audio comparison again exercises
 Wan 3.0 and now also Prime at every one of their 87 no-clip prices.
 Both use resolution and billable seconds. A reference video stays unpriced.
+
+[Layerize](../model-providers/ideogram/4-6.md) now uses the same stacking
+order for the local images and the optional boxes in Krea’s general job
+format. Only the source canvas or the base image supplies dimensions.
+Synthetic responses cover both published formats and missing metadata.
+No live job was needed.

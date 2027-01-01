@@ -270,3 +270,36 @@ async def test_krea_precise_checks_dimensions_before_uploading_either_file(monke
     with pytest.raises(ValueError, match="mask size differs"):
         await registry_handler(PRECISE)(node(PRECISE, _provider="krea"), inputs, dict(ACCOUNT))
     assert not hosts.requests
+
+
+@pytest.mark.asyncio
+async def test_krea_layer_details_follow_the_general_job_stacking_order(monkeypatch):
+    # The job schema calls layer zero the base image. The foreground is
+    # deliberately first in the response and has different dimensions.
+    stack = [{"z_index": 1, "url": CDN + "/word.png", "width": 50, "height": 70,
+              "bounding_box": [20, 10, 70, 80]},
+             {"z_index": 0, "url": CDN + "/sky.png", "width": 120, "height": 90,
+              "bounding_box": [0, 0, 120, 90]}]
+    hosts = krea_hosts(monkeypatch, False)
+    hosts.routes[1] = ("GET", KREA + "/jobs/job1", httpx.Response(200, json={
+        "job_id": "job1", "status": "completed", "result": {"layers": stack}}))
+    hosts.routes.append(("GET", re.escape(CDN) + r"/.*\.png", httpx.Response(
+        200, content=PNG, headers={"content-type": "image/png"})))
+    saved = await registry_handler(LAYERIZE)(node(LAYERIZE, _provider="krea"),
+                                              ports(image=CDN + "/src.png"), dict(ACCOUNT))
+    details = saved["details"]["value"]
+    assert details["canvas"] == {"width": 120, "height": 90}
+    assert [layer["box"] for layer in details["layers"]] == [
+        {"x": 0, "y": 0, "width": 120, "height": 90},
+        {"x": 20, "y": 10, "width": 50, "height": 70}]
+    assert [layer["image"]["url"] for layer in details["layers"]] == saved["images"]["value"]
+    assert CDN not in json.dumps(details)
+
+
+def test_krea_never_infers_a_canvas_from_a_crop_or_uses_an_invalid_box():
+    from handlers.ideogram_46 import krea_details
+
+    result = {"layers": [{"z_index": 1, "width": 50, "height": 70, "bounding_box": [5, 6, 3, 4]}],
+              "data": {"layers": [{"boundingBox": [0, 0, 5, 5]}]}}
+    details = krea_details({"result": result}, ["local.png"])
+    assert details == {"canvas": {}, "layers": [{"type": "image", "image": {"url": "local.png"}}]}

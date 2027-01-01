@@ -91,19 +91,30 @@ async def _part(field: str, value: str, limit: int, *, source: bool = False) -> 
 def krea_details(job: dict[str, Any], references: list[str]) -> dict[str, Any]:
     """Give both providers the same local URLs and pixel positions. A result
     without placement data can still supply its images in stacking order."""
-    data = (job.get("result") or {}).get("data") or {}
-    placements = data.get("layers") or []
+    from handlers.krea_gateway import layer_number, ordered_layers
+
+    result = job.get("result") or {}
+    data = result["data"] if isinstance(result.get("data"), dict) else {}
+    stack = ordered_layers(result)
+    # The general job schema names z_index 0 as the base. A foreground
+    # layer's dimensions describe only its crop. Never infer the canvas
+    # from a box or mix coordinates from a differently ordered list.
+    base = next((item for item in stack if item["z_index"] == 0), {})
+    canvas = {k: value for k in ("width", "height")
+              if layer_number(value := data.get(k, base.get(k))) and value > 0}
+    placements = stack or (data["layers"] if isinstance(data.get("layers"), list) else [])
     layers = []
     for index, ref in enumerate(references):
         layer = {"type": "image", "image": {"url": ref}}
         placement = placements[index] if index < len(placements) else None
-        bounds = placement.get("boundingBox") if isinstance(placement, dict) else None
-        if (isinstance(bounds, list) and len(bounds) == 4
-                and all(isinstance(c, (int, float)) for c in bounds)):
+        field = "bounding_box" if stack else "boundingBox"
+        bounds = placement.get(field) if isinstance(placement, dict) else None
+        if (isinstance(bounds, list) and len(bounds) == 4 and all(layer_number(c) for c in bounds)
+                and bounds[0] < bounds[2] and bounds[1] < bounds[3]):
             x, y, right, bottom = bounds
             layer["box"] = {"x": x, "y": y, "width": right - x, "height": bottom - y}
         layers.append(layer)
-    return {"canvas": {k: data[k] for k in ("width", "height") if k in data}, "layers": layers}
+    return {"canvas": canvas, "layers": layers}
 
 
 async def _layers(entry: dict[str, Any]) -> dict[str, Any]:
