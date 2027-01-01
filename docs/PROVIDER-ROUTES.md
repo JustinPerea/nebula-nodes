@@ -278,6 +278,7 @@ A route-table node's price entry keys each route by its `pricing` key (default i
 - A row may also match `(references)`: `some` with an edge into `images`, else `none` (`model_pricing.REFERENCES` / `pricing.ts` `REFERENCES`). Krea 3 prices a run with no references at the exact base price, and a range up to the most references a route takes only once images are wired.
 - A Krea route's rows don't match `_kreaAuth`. A plan run is sent to the plan before any row is read (`uses_krea_account`), so the rows are the API balance's price, which the switcher's `Krea · API balance` row shows whatever mode is saved.
 - An entry that reads `(source seconds)`, `(output megapixels)` or `(output tier)` (`RUN_TIME_VARIABLES`) is priced by the source clip, which isn't known before the run, so it is unpriced until then. FLUX Video Edit [fast] and Upscale price this way; `per: "megapixel-second"` is BFL's and Replicate's upscale unit.
+- A price row can depend on whether a port is connected, using `(wired PORT)`. If a connected input changes the rate and the table gives no estimate, the switcher says **Unpriced**. This covers Kling 4 video references and edits, Kling 4.5 Preview drafts and Happy-Wan input videos whose length is unknown.
 - A route with no entry (Krea's Video Edit and Upscale, which have no list price) shows `-`.
 
 ## Adding a route-table node

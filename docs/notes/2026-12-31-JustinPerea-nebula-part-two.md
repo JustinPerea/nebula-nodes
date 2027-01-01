@@ -312,3 +312,12 @@ names FLUX 3 Image. The cursor test checked that the toolbar mounted
 directly in App. It now checks the workspace fragment there and confirms
 the toolbar is a sibling of the canvas, outside React Flow’s stacking
 context. All 24 checks in the two files pass.
+
+## Video charges that depend on a connected clip
+
+The provider picker showed a dash when a clip or draft changed the rate
+and the table could no longer give a price. It now says “Unpriced” for
+that case, including in Auto when the route is available. This uses the
+same connected port rules as the estimate. The plan and unavailable
+routes keep their dash. Five cases covering Kling 4, Flash, 4.5 Preview,
+Happy-Wan and Prime failed before the change. All 53 picker logic tests pass.

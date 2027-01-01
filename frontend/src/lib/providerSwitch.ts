@@ -7,7 +7,9 @@ import {
   routeUnavailable, selectRoute, settingText, usesRoutePlan, withWiredBlockers, type DirectBlock, type HiddenStop,
   type RouteFix,
 } from './directRoute';
-import { awaitsInput, entryForRoute, estimateRoutes, formatUsdRange, routePriceUnconfirmed, type PricingTable } from './pricing';
+import {
+  awaitsInput, entryForRoute, estimateRoutes, formatUsdRange, pricedKeys, routePriceUnconfirmed, wiredKey, type PricingTable,
+} from './pricing';
 import type { ProviderSetupTarget } from './providerReadiness';
 import { credentialNounFor } from './credentialNoun';
 
@@ -51,7 +53,7 @@ export interface ProviderRow {
   keyState: KeyState | null;
   /** Where "Add token →" (the provider's noun) or "Sign in" opens Settings. */
   setup?: ProviderSetupTarget;
-  /** "$0.04", "$0.05*" (unconfirmed), or "-" (unpriced, blocked, or billed to the plan). */
+  /** An amount, an input-dependent label, or "-" (no listing, blocked or billed to the plan). */
   price: string;
   priceTitle?: string;
   /** Why this route can't take the recipe as it is ("Doesn't take 1.5k"). */
@@ -237,6 +239,13 @@ function price(definition: ModelNodeDefinition, route: RouteSpec, estimates: Ret
     const audio = definition.inputPorts?.find((port) => port.id === entry!.sizing!.port)?.dataType === 'Audio';
     return audio ? { price: 'by length', priceTitle: 'Priced from the audio’s length when it runs.' }
       : { price: 'by size', priceTitle: 'Priced from the input’s size when it runs.' };
+  }
+  if (!estimate && entry) {
+    // A price for text alone doesn't cover a connected clip or draft of unknown length.
+    const keys = pricedKeys(entry);
+    if ([...wired].some((port) => keys.has(wiredKey(port)))) {
+      return { price: 'Unpriced', priceTitle: 'Nebula can’t estimate the cost with these inputs.' };
+    }
   }
   if (!estimate || estimate.currency !== 'usd') return { price: '-', priceTitle: 'No list price for these settings.' };
   const unconfirmed = routePriceUnconfirmed(definition, route.id, pricing, params, wired);
