@@ -439,3 +439,12 @@ Krea API balance and workspace compute. It does not alter the request or
 save a new preference. [Provider file access](../PROVIDER-FILES.md) links
 the pages checked on January 1, 2027 and separates what each provider says
 about result links, account storage and feed publication.
+
+The reference checks use the files that reached the model after arrays
+and reroutes. [FLUX 3.1](../model-providers/bfl/flux-3-1.md) checks the
+whole list before encoding any file. [Kling](../model-providers/fal/kling-4.md)
+and [Happy-Wan](../model-providers/fal/happy-wan.md) use local or inline
+metadata before the first fal upload. A repeated clip counts each time,
+even when uploaded once. Remote links are never fetched for this check,
+and missing metadata stays unknown. The inspector lists the limits on
+the active route. Header values are never used to approve a price.

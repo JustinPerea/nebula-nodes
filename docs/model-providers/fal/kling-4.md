@@ -86,6 +86,14 @@ for these endpoints were not found. Local media on fal use
 The client checks the schema limits of 30 MB per image and 300 MB per
 video before uploading the first file. All links checked December 31, 2026.
 
+On fal, use 3–30 seconds per reference for Kling 4, up to 30 seconds
+combined. Flash takes 3–20 seconds per clip and 20 seconds total including
+the source of an edit. The video schemas list 23.9–60.05 fps, 700–4553
+pixels on each side and an aspect ratio of 0.4 to 2.5. Nebula checks local
+and inline metadata when available. It shows the limits for linked files
+without downloading them. See the reference and edit schemas below,
+checked again January 1, 2027.
+
 ## fal sources
 
 The first link in each row gives fal's model listing. Dates come from the

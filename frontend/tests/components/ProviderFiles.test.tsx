@@ -65,3 +65,20 @@ it('changes the file notice with the active route and distinguishes a workspace 
   expect(screen.getByText(/Krea saves uploads to your workspace/)).toBeVisible();
   expect(screen.queryByText(/public links/)).toBeNull();
 });
+
+it.each([
+  ['kling-v4', 'fal', 'reference_videos', 'generate', /3–30 s.*30 s total.*23.9–60.05 fps/],
+  ['kling-v4-flash', 'fal', 'edit_video', 'generate', /3–20 s.*20 s total/],
+  ['happy-wan-prime', 'fal', 'reference_videos', 'generate', /2–45 s.*45 s total.*24–60 fps/],
+  ['happy-wan', 'fal', 'reference_audios', 'edit', /Audio.*2–45 s.*45 s total/],
+  ['happy-wan', 'fal', 'reference_videos', 'extend', /45 s total.*source/i],
+  ['flux-3-1-video', 'bfl', 'reference_images', 'generate', /20 MB.*50 MB.*first 20 s/],
+] as const)('gives the limits for %s on %s with linked %s', async (definitionId, provider, port, task, text) => {
+  const data = { definitionId, label: 'Harbor', params: { _provider: provider, task }, outputs: {}, state: 'idle' as const };
+  useGraphStore.setState({
+    nodes: [{ id: 'n1', position: { x: 0, y: 0 }, data }],
+    edges: [{ id: 'e', source: 'source', target: 'n1', targetHandle: port }],
+  });
+  await act(async () => { render(<Inspector embedded />); });
+  expect(screen.getByText(text)).toBeVisible();
+});

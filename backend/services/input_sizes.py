@@ -152,6 +152,34 @@ def _ffprobe(path: Path, entries: list[str], deadline: float) -> dict[str, Any] 
     return data if isinstance(data, dict) else None
 
 
+def reference_metadata(path: Path, kind: str) -> dict[str, float]:
+    """Best-effort header checks before upload. Never use these values for pricing.
+
+    Unlike a cost bound, this needs no packet scan, and can check a local
+    file that isn't in the output folder. The same demuxer policy applies.
+    """
+    _off_loop()
+    try:
+        header = _ffprobe(path, [
+            "-show_entries", "stream=codec_type,width,height,avg_frame_rate,duration"
+            ":stream_disposition=attached_pic:format=duration",
+        ], time.monotonic() + SIZE_PROBE_TIMEOUT_SECONDS)
+        streams = [s for s in (header or {}).get("streams") or []
+                   if isinstance(s, dict) and s.get("codec_type") == kind
+                   and not (s.get("disposition") or {}).get("attached_pic")]
+        if len(streams) != 1:
+            return {}
+        stream = streams[0]
+        return {
+            "seconds": max(_number(stream.get("duration")), _number((header.get("format") or {}).get("duration"))),
+            "fps": _rate(stream.get("avg_frame_rate")),
+            "width": _number(stream.get("width")),
+            "height": _number(stream.get("height")),
+        }
+    except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
+        return {}
+
+
 def _scan_packets(path: Path, index: int, deadline: float) -> tuple[int, float] | None:
     """(packet count, timestamp span in seconds) of one stream, read from
     ffprobe's packets as they come (demux only, nothing decoded); None when

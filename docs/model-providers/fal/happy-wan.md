@@ -23,11 +23,16 @@ Prime adds 4K and 4K HDR.
   video counts toward the bill.
 
 On fal the first clip is Video 1. The others keep their order from Video 2
-on. Reference video and audio each have a 45-second total limit. Each
-reference clip must last 2 to 45 seconds. fal specifies 24–60 fps and up
-to 100 MB for video, WAV or MP3 up to 15 MB for audio. Local files use
-[fal storage](https://fal.ai/docs/documentation/model-apis/fal-cdn.md).
-The client checks the local video and audio file sizes before upload.
+on. Video has a 45-second total limit including the source. Audio has
+its own 45-second limit. Generate takes videos of 2 to 45 seconds at
+24–60 fps, up to 100 MB each. A separate video minimum and frame rate
+for Edit and Extend were not found. Generate and Edit take WAV or MP3
+tracks of 2 to 45 seconds, up to 15 MB each. See the schemas below,
+checked again January 1, 2027.
+
+Nebula checks local and inline file sizes and available metadata before
+uploading to [fal storage](https://fal.ai/docs/documentation/model-apis/fal-cdn.md).
+It shows the limits for remote links without downloading the files.
 
 On fal, prompts can have up to 25,000 characters.
 Krea uses one endpoint per model. All videos stay in `reference_videos`.

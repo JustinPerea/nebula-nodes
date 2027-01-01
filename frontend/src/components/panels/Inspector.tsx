@@ -1458,7 +1458,7 @@ export function Inspector({ embedded = false }: InspectorProps) {
       )}
 
       {definition && (
-        <ProviderFiles className="inspector__notice" definition={definition}
+        <ProviderFiles showLimits className="inspector__notice" definition={definition}
           params={activeNodeData.params} wired={wiredCounts} draft={draft} />
       )}
 

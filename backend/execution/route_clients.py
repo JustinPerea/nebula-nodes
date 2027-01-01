@@ -313,6 +313,14 @@ def bfl_body(path: str, params: Mapping[str, Any], inputs: Mapping[str, Any],
         # numbered references in the prompt follow the connection order.
         ports = {"reference_images": "image", "reference_videos": "video", "reference_audios": "audio"}
         refuse_unwired(inputs, {"prompt", "start_image", *ports}, where)
+        # Check the entire list before holding even one base64 copy in memory.
+        # docs.bfl.ai/flux_3_1/flux31_video_references (2027-01-01).
+        for port, kind in ports.items():
+            limit = 50 if kind == "video" else 20
+            for index, value in enumerate(port_values(inputs, port), 1):
+                if _media_bytes(value) > limit * 1024 * 1024:
+                    raise refuse(where, f"takes up to {limit} MB per {kind} reference. "
+                                 f"Use a smaller file for {kind} {index}.")
         start = one_value(inputs, "start_image", where)
         if start is not None:
             body["start_frame"] = media_url(start)
@@ -562,8 +570,18 @@ def _data_uri_bytes(value: Any) -> int:
     length alone, so a large one is refused before it is decoded."""
     if not isinstance(value, str) or not value.startswith("data:"):
         return 0
-    head, _, body = value.partition(",")
-    return len(body) * 3 // 4 if head.endswith(";base64") else len(body)
+    comma = value.find(",")
+    if comma == -1:
+        return 0
+    size = len(value) - comma - 1
+    if not value.endswith(";base64", 0, comma):
+        return size
+    return size * 3 // 4 - int(value.endswith("=")) - int(value.endswith("=="))
+
+
+def _media_bytes(value: Any) -> int:
+    path = local_media_path(value)
+    return path.stat().st_size if path is not None else _data_uri_bytes(value)
 
 
 def _split_data_uri(value: str) -> tuple[bytes, str] | None:
@@ -582,8 +600,7 @@ def refuse_too_large(where: str, endpoint: str, port: str, values: list[Any]) ->
     """Stop before reading a local file over the route's limit into memory."""
     limit = FAL_MEDIA_MAX_BYTES.get((endpoint, port), FAL_DATA_URI_MAX_BYTES)
     for value in values:
-        path = local_media_path(value)
-        size = path.stat().st_size if path is not None else _data_uri_bytes(value)
+        size = _media_bytes(value)
         if size > limit:
             what = "audio" if port == "audio" else port.replace("_", " ")
             node = _person(where).rpartition(" on ")[0] or _person(where)
@@ -803,6 +820,57 @@ async def refuse_short_audio(endpoint: str, inputs: Mapping[str, Any], node_name
                            f"audio of at least {minimum:g} s", longer=True)
 
 
+def _reference_metadata(value: Any, kind: str) -> dict[str, float]:
+    from services.input_sizes import reference_metadata
+
+    path = local_media_path(value)
+    if path is not None:
+        return reference_metadata(path, kind)
+    if not str(value).startswith("data:"):
+        return {}  # Never fetch a remote URL to inspect it.
+    data = _split_data_uri(str(value))
+    if data is None:
+        return {}
+    # Inline files have already passed the byte cap. Keep the temporary
+    # copy private and remove it even if probing fails.
+    from tempfile import NamedTemporaryFile
+    with NamedTemporaryFile(delete_on_close=False) as file:
+        file.write(data[0])
+        file.close()
+        return reference_metadata(Path(file.name), kind)
+
+
+def _check_fal_references(endpoint: str, inputs: Mapping[str, Any], where: Where) -> None:
+    """fal's per-file and combined limits, including an edit's source.
+    The endpoint schemas and exceptions are linked from the model guides."""
+    kling = endpoint.startswith("kling/")
+    maximum = (20 if "/flash/" in endpoint else 30) if kling else 45
+    videos = [*port_values(inputs, "edit_video"), *port_values(inputs, "reference_videos")]
+    for kind, items in (("video", videos), ("audio", port_values(inputs, "reference_audios"))):
+        # Happy-Wan Edit and Extend document a combined length only for video.
+        per_clip = kling or kind == "audio" or endpoint.endswith("/reference-to-video")
+        minimum = 3 if kling else 2
+        low, high = (23.9, 60.05) if kling else (24, 60)
+        total = 0.0
+        for index, value in enumerate(items, 1):
+            info = _reference_metadata(value, kind)
+            seconds, fps = info.get("seconds"), info.get("fps")
+            if per_clip and seconds and not minimum <= seconds <= maximum:
+                raise refuse(where, f"takes {kind} clips of {minimum}–{maximum} s. "
+                             f"Use a different file for {kind} {index}.")
+            if per_clip and kind == "video" and fps and not low <= fps <= high:
+                raise refuse(where, f"takes video at {low:g}–{high:g} fps. Replace video {index}.")
+            width, height = info.get("width"), info.get("height")
+            if kling and width and height:
+                if not (700 <= width <= 4553 and 700 <= height <= 4553):
+                    raise refuse(where, f"needs each side of video {index} to be 700–4553 pixels.")
+                if not 0.4 <= width / height <= 2.5:
+                    raise refuse(where, f"needs an aspect ratio from 0.4 to 2.5 for video {index}.")
+            total += seconds or 0
+        if total > maximum + 1e-9:
+            raise refuse(where, f"takes up to {maximum} s total for {kind}. Trim a clip or disconnect one.")
+
+
 async def run_fal(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: dict[str, str], *,
                   route: Mapping[str, Any], emit: Any = None, endpoint: Any = None) -> dict[str, Any]:
     """fal forwards every param it is given (handle_fal_universal), so the
@@ -832,6 +900,9 @@ async def run_fal(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: d
     await refuse_short_audio(endpoint_id, inputs, _node_name(definition))
     if fal_shape(endpoint_id) in _FAL_AUDIO_DRIVEN or endpoint_id in _FAL_MEDIA_ROUTES:
         # Input checks ran before any file upload.
+        if "reference_videos" in _FAL_MEDIA_ROUTES.get(endpoint_id, {}):
+            import asyncio
+            await asyncio.to_thread(_check_fal_references, endpoint_id, inputs, where_for(node, route, endpoint_id))
         fields = await upload_local_media(fields, api_keys.get("FAL_KEY", ""), Where(
             f"fal.ai's {endpoint_id}", f"{_node_name(definition)} on fal.ai"))
     params = {**sent, **fields}

@@ -48,6 +48,12 @@ seconds. Animate a start image or mix up to eight references. Use
 “image 1”, “video 1” and “audio 1” in the prompt. Each type follows the
 order of its own wires. To edit a clip, use it as a video reference.
 
+On BFL, each reference image or audio file can be up to 20 MB. Each video
+can be up to 50 MB. Only the first 20 seconds of each video or audio clip
+are used. Nebula checks local and inline sizes before encoding any local
+file. It does not fetch remote links to check them. The reference guide
+below was checked again on January 1, 2027.
+
 BFL accepts `start_frame` or typed `references` at `/v1/flux-3.1-video`,
 plus the same safety control as Image. Krea uses `start_image` or separate
 arrays for each type at `/generate/video/black-forest-labs/flux-3.1-video`.
