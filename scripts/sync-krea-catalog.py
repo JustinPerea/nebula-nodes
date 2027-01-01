@@ -126,6 +126,8 @@ DERIVED_DIMENSIONS = {K2_TIER}
 # OpenAPI. Keep the date of that read independent of a later spec refresh.
 KREA_CALCULATOR = "https://www.krea.ai/app/api/pricing"
 CALCULATOR_CHECKED = "2026-12-31"
+SOUND_EFFECTS = "/generate/audio/elevenlabs/sound-effects-v2"
+SOUND_EFFECTS_PER_SECOND = .002
 WAN_SECONDS = {"/generate/video/alibaba/wan-3.0", "/generate/video/alibaba/wan-3.0-prime"}
 HY_INPUT = "/generate/3d/tencent/hunyuan3d-3.6"
 IMAGE_TIERS = {
@@ -1528,6 +1530,12 @@ def definitions(catalog):
         result[node_id].update(direct_route_definition(model["endpoint"], params))
         if model["endpoint"] in SUNSET_NOTES:
             result[node_id]["capabilityNote"] = SUNSET_NOTES[model["endpoint"]]
+        if model["endpoint"] == SOUND_EFFECTS:
+            max_seconds = model["requestSchema"]["properties"]["duration_seconds"]["maximum"]
+            maximum = max_seconds * SOUND_EFFECTS_PER_SECOND
+            result[node_id]["capabilityNote"] = (
+                f"Krea’s API rate is ${SOUND_EFFECTS_PER_SECOND:g} per second, up to ${maximum:g} per clip. "
+                "Leave the duration blank for Krea to choose the length.")
         if model["endpoint"] == "/generate/video/krea/video-swap":
             result[node_id]["capabilityNote"] = (
                 "Video Swap needs a paid Krea plan. The price depends on the length of your video. "
@@ -1590,12 +1598,13 @@ def calculator_only(model):
     if endpoint == "/generate/3d/meshy/meshy-7.1":
         return calculator_entry(model, [({"generate_texture": False}, .80), ({"generate_texture": True}, 1.20)],
                                 "Mesh only $0.80, Textured $1.20 per 3D model")
-    if endpoint == "/generate/audio/elevenlabs/sound-effects-v2":
+    if endpoint == SOUND_EFFECTS:
         # A missing multiplier counts once. Its first row quotes the whole
         # clip, and only an explicit duration uses the per-second row.
         seconds = model["requestSchema"]["properties"]["duration_seconds"]
-        bounds = [seconds["minimum"] * .002, seconds["maximum"] * .002]
-        return calculator_entry(model, [({"duration_seconds": ""}, bounds), ({}, .002)], "$0.002 per second",
+        rate = SOUND_EFFECTS_PER_SECOND
+        bounds = [seconds["minimum"] * rate, seconds["maximum"] * rate]
+        return calculator_entry(model, [({"duration_seconds": ""}, bounds), ({}, rate)], f"${rate:g} per second",
                                 "With no duration set, the range covers all clip lengths.",
                                 per="second", multiplier="duration_seconds",
                                 sources=[{"url": SOURCE_URL, "quote": f"{endpoint} duration_seconds limits"}])

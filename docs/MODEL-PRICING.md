@@ -4,10 +4,12 @@
 flowchart LR
   V[Vendor pricing pages] -->|checked by hand| C[Curated entries]
   K[Krea OpenAPI x-krea-pricing] -->|sync-krea-catalog.py| G[Generated entries]
+  D[Krea API calculator] -->|checked by hand in the sync script| G
   C --> T[backend/data/model_pricing.json]
   G --> T
   T --> API[GET /api/pricing]
   API --> Chip[Run chip and tooltip]
+  API --> Card[Provider picker or Krea inspector]
   API --> Confirm[Cost confirm before Run]
   T --> P[Proposal cost.estimate]
 ```
@@ -18,14 +20,24 @@ without a sourced price is shown as unpriced, never guessed.
 
 ## Where it shows
 
-- **Run chips** (bottom bar and selection bar):
-  - "~$0.16" when the price is exact.
-  - "$0.0047–0.43" when a setting such as `auto` quality only resolves at run time.
-  - A trailing "+" when part of the run has no list price.
+- **Run chips** on the bottom bar and selection bar round the estimate for display.
+  - "~$0.16" for one estimated amount.
+  - "$0.04–0.43" when a setting such as `auto` quality only resolves at run time.
+  - " + unpriced" when part of the run has no list price.
   - "N paid" when nothing in the run is priced.
   - "Priced when its input is known" in the tooltip for a node priced from its input file whose file doesn't exist yet.
   - "Nebula can't read the size of its input" in the tooltip when that file exists but Nebula can't measure it (a file on another host, never downloaded to price it, or one it can't read).
   - The tooltip lists each node.
+- **This node** in the inspector of a Krea-only card shows that node's share
+  of the estimate, including repeats in a batch. The Run total can include
+  other nodes. The inspector uses the same rounding as the Run chip.
+  For example, Sound Effects v2 at $0.002 per second for 0.5 to 22 seconds
+  shows “Up to $0.04” for a range of $0.001 to $0.044. The inspector also
+  shows the exact rate and $0.044 limit per clip. A missing estimate reads
+  **Unpriced**. A workspace selection reads **Krea plan**.
+- **The provider picker** shows each provider's rate for the selected settings.
+  A connected clip or draft can change the number of billable seconds. The
+  new Kling and Happy-Wan routes say **Unpriced** when that length is unknown.
 - **Cost confirm:** before a run whose high estimate reaches the threshold in
   Settings › Preferences › *Ask before costly runs* (default $1, or Never).
 - **Agent spending limits:** the same threshold, plus a per-session budget and
@@ -62,9 +74,13 @@ shared cases in `backend/tests/fixtures/pricing_cases.json`.
 python scripts/sync-krea-catalog.py --refresh
 ```
 
-This rewrites only the entries marked `generatedBy`, from `x-krea-pricing` in
-Krea's public OpenAPI spec. Models whose price depends on something a node
-param doesn't capture stay unpriced, and the script prints why. Without
+This rewrites the price entries marked `generatedBy`. The script reads
+`x-krea-pricing` in [Krea's OpenAPI spec](https://api.krea.ai/openapi.json)
+and supplements it with rates checked by hand in [Krea's API calculator](https://www.krea.ai/app/api/pricing).
+Check the calculator again before changing those rates or `CALCULATOR_CHECKED`.
+The refresh doesn't download the calculator. A model with an unknown
+billable quantity stays unpriced unless the published limits give a range.
+The script prints why it skipped each unpriced model. Without
 `--refresh` it regenerates from the pinned catalog, offline. `PRICE_GUARDS`
 adds conditions Krea's price list leaves out (multi-shot Kling 3.0), and
 `UNPRICED_FIELD_NOTES` says outright when a request field like

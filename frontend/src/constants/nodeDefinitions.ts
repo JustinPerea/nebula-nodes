@@ -46411,7 +46411,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "default": false
       }
     ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
+    "docUrl": "docs/model-providers/krea/krea-gateway.md",
+    "capabilityNote": "Krea’s API rate is $0.002 per second, up to $0.044 per clip. Leave the duration blank for Krea to choose the length."
   },
   'krea-audio-elevenlabs-scribe-v2': {
     "id": "krea-audio-elevenlabs-scribe-v2",

@@ -242,6 +242,16 @@ def test_calculator_quotes_only_known_seconds_on_the_api_balance(node_id):
         assert model_pricing.estimate_node(entry, definition, {"reference_video_seconds": 7}) is None
 
 
+def test_sound_effects_note_shows_the_unrounded_api_rate_and_per_clip_limit():
+    name = "krea-audio-elevenlabs-sound-effects-v2"
+    price = model_pricing.load_pricing()["nodes"][name]
+    note = REGISTRY[name].get("capabilityNote", "")
+    rate = model_pricing.estimate_node(price, REGISTRY[name], {"duration_seconds": 1})["high"]
+    maximum = model_pricing.estimate_node(price, REGISTRY[name], {})["high"]
+    assert f"${rate:g} per second" in note
+    assert f"${maximum:g} per clip" in note
+
+
 def test_sound_effects_never_guesses_one_second_for_a_missing_duration():
     name = "krea-audio-elevenlabs-sound-effects-v2"
     price = model_pricing.load_pricing()["nodes"][name]

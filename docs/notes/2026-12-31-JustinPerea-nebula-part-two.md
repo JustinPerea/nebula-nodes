@@ -339,3 +339,13 @@ model to a subset and says Recast would turn 720p into 768p. Nebula now
 stops before upload so the person can choose the size. The name test and
 eight resolution cases first failed on the generated labels and on
 requests that would have used an unsupported or different size.
+
+## Sound Effects v2
+
+The Run chip and inspector round the top of this range to $0.04.
+[Krea’s calculator](https://www.krea.ai/app/api/pricing) lists $0.002
+per second and the [request guide](https://www.krea.ai/docs/api-reference/audio/elevenlabs-sound-effects-v2.md)
+allows 0.5 to 22 seconds. Both were checked December 31, 2026. The
+inspector also gives the exact rate and $0.044 maximum per clip. The
+generator uses the same rate and duration limit as the price table.
+A test against the estimate first failed on the missing note.
