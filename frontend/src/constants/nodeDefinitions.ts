@@ -41005,7 +41005,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
             "label": "Detailed",
             "value": "detailed"
           }
-        ]
+        ],
+        "default": "standard"
       },
       {
         "key": "enable_pbr",
@@ -41163,7 +41164,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
             "label": "Extreme",
             "value": "extreme"
           }
-        ]
+        ],
+        "default": "standard"
       },
       {
         "key": "enable_pbr",

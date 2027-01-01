@@ -24729,6 +24729,9 @@
             }
           }
         ]
+      },
+      "requestDefaults": {
+        "geometry_quality": "standard"
       }
     },
     "krea-3d-tripo-p2": {
@@ -24856,6 +24859,9 @@
             }
           }
         ]
+      },
+      "requestDefaults": {
+        "texture_quality": "standard"
       }
     },
     "krea-3d-tencent-hunyuan3d-3-6": {

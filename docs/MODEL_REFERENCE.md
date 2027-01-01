@@ -6289,7 +6289,7 @@ No settings.
 | Generate texture | bool | true | — |
 | Face limit | int | — | 1000–5000000 |
 | Texture quality | enum | detailed | Standard, Detailed, Extreme |
-| Geometry quality | enum | — | Standard, Detailed |
+| Geometry quality | enum | standard | Standard, Detailed |
 | Enable pbr | bool | — | — |
 | Image URLs · JSON | textarea | [] | — |
 
@@ -6317,7 +6317,7 @@ No settings.
 | Generate texture | bool | true | — |
 | Quad | bool | true | — |
 | Face limit | int | — | 48–50000 |
-| Texture quality | enum | — | Standard, Detailed, Extreme |
+| Texture quality | enum | standard | Standard, Detailed, Extreme |
 | Enable pbr | bool | — | — |
 | Image URLs · JSON | textarea | [] | — |
 

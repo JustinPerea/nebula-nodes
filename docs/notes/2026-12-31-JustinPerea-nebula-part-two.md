@@ -82,3 +82,9 @@ stays absent when the BytePlus adapter builds its request.
 The new generator, request, result, price, replay and required-field tests
 failed before the corresponding changes. The tests use fixtures and local
 mocks. No provider job was submitted.
+
+The shipped pricing test caught two unpriced initial choices. Krea lists
+quality rates for Tripo H3.5 geometry and P2 textures, but a default was
+not found for either field. New nodes start at Standard. The gateway sends
+that selection even when a recipe leaves the field out. Both sparse request
+tests first failed on the absent fields.

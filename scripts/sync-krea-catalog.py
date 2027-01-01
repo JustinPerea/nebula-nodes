@@ -1380,9 +1380,17 @@ SUNSET_NOTES = {
 
 TRANSCRIPTS = {"/generate/audio/elevenlabs/scribe-v2", "/generate/audio/elevenlabs/scribe-v3"}
 
+# Tripo lists a price per quality but gives no default for these two
+# controls. Pick Standard in the app and send it on sparse agent recipes.
+REQUEST_DEFAULTS = {
+    "/generate/3d/tripo/h3.5": {"geometry_quality": "standard"},
+    "/generate/3d/tripo/p2": {"texture_quality": "standard"},
+}
+
 # The published schema sets no aspect ratio now, and its FLUX Dev seed
 # varies between downloads. Keep the controls saved projects already use.
 CONTROL_DEFAULTS = {
+    **REQUEST_DEFAULTS,
     "/generate/image/bfl/flux-1-dev": {"seed": 764245906},
     **{"/generate/video/google/" + name: {"aspect_ratio": "16:9"} for name in (
         "veo-3.1", "veo-3.1-fast", "veo-3.1-lite", "gemini-omni-flash", "gemini-omni-flash-1.1")},
@@ -2028,6 +2036,9 @@ def main():
     # A change to FOLDED reaches the pinned entries too (--check: drift).
     for model in catalog["models"].values():
         annotate_folded(model)
+        model.pop("requestDefaults", None)
+        if model["endpoint"] in REQUEST_DEFAULTS:
+            model["requestDefaults"] = REQUEST_DEFAULTS[model["endpoint"]]
     problems = folded_problems(catalog, json.loads(REGISTRY.read_text()))
     if problems:
         raise SystemExit("Folded Krea models don't match their nodes:\n  " + "\n  ".join(problems))

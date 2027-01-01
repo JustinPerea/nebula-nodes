@@ -173,3 +173,17 @@ async def test_music_takes_one_prompt_or_plan_and_only_its_own_controls(suffix):
                     {"composition_plan": {"chunks": [chunk] * 6}}):
         with pytest.raises(ValueError, match="Krea music"):
             await body(**invalid)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("node_id,field", [
+    ("krea-3d-tripo-h3-5", "geometry_quality"),
+    ("krea-3d-tripo-p2", "texture_quality"),
+])
+async def test_tripo_sends_the_displayed_quality_when_the_schema_has_no_default(node_id, field):
+    model = CATALOG["models"][node_id]
+    node = GraphNode(id="mesh", definitionId=node_id, params={})
+    selected = next(p for p in REGISTRY[node_id]["params"] if p["key"] == field)
+    assert (await gateway._request_body(node, {}, model))[field] == selected["default"] == "standard"
+    node.params[field] = "detailed"
+    assert (await gateway._request_body(node, {}, model))[field] == "detailed"
