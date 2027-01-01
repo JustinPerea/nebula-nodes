@@ -56,6 +56,12 @@ Same underlying model as OpenAI direct, **different param names and URLs**.
 | `ideogram-replace-background` | `fal-ai/ideogram/v3/replace-background` | same |
 | `ideogram-character` | `fal-ai/ideogram/character` | same |
 | `ideogram-upscale` | `fal-ai/ideogram/upscale` | same |
+| `kling-v4-image` | `kling/v4/text-to-image` (prompt only) | [Input variants](../examples/kling-4-fal.md) |
+| `kling-v4` | `kling/v4/text-to-video` (prompt only) | [Input variants](../examples/kling-4-fal.md) |
+| `kling-v4-flash` | `kling/v4/flash/text-to-video` (prompt only) | [Input variants](../examples/kling-4-fal.md) |
+| `kling-v4-5-preview` | `kling/v4.5-preview/text-to-video` (prompt only) | [Input variants](../examples/kling-4-fal.md) |
+| `happy-wan` | `alibaba/happy-wan/text-to-video` (prompt only) | [Input variants](../examples/happy-wan-fal.md) |
+| `happy-wan-prime` | `alibaba/happy-wan/prime/text-to-video` (prompt only) | [Input variants](../examples/happy-wan-fal.md) |
 
 Also on FAL (async-poll, **no exemplar yet**): `seedream-4-5`.
 
@@ -75,7 +81,7 @@ Also on FAL (async-poll, **no exemplar yet**): `seedream-4-5`.
 | `back_image` / `left_image` / `right_image` | matching `*_image_url` |
 | `reference_images` (Ideogram Character) | `reference_image_urls` |
 
-Local paths → data URI via `_to_fal_url()`.
+The universal node converts local paths to data URIs. The Kling 4 and Happy-Wan route clients upload local files to fal storage after checking all the file sizes.
 
 The universal node copies non-empty `params` except `endpoint_id`. Fixed
 dual-route wrappers must instead allowlist their route's fields on a per-run

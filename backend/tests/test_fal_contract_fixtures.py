@@ -7,6 +7,7 @@ matching upstream JSON for pinned node params + inputs.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -76,6 +77,24 @@ async def _capture_registry_poll_body(
 
 
 async def _capture_fal_body(fixture_name: str) -> dict[str, Any]:
+    definition_id = fixture_name.removesuffix("-request.json")
+    if definition_id in {"kling-v4", "kling-v4-flash", "kling-v4-image", "kling-v4-5-preview",
+                         "happy-wan", "happy-wan-prime"}:
+        from tests.test_flux3_nodes import REGISTRY, fal_hosts
+        from tests.test_route_clients import FAL, KEYS, node, ports, registry_handler
+
+        # Exercise provider selection with no saved settings other than the
+        # provider. A port must show the same first request as a new card.
+        route = next(r for r in REGISTRY[definition_id]["routes"] if r["id"] == "fal")
+        with pytest.MonkeyPatch.context() as patcher:
+            hosts = fal_hosts(patcher, definition_id != "kling-v4-image")
+            with patch("handlers.fal_universal.asyncio.sleep", new_callable=AsyncMock):
+                await registry_handler(definition_id)(
+                    node(definition_id, _provider="fal"),
+                    ports(prompt="Early light on a glass sculpture"), dict(KEYS))
+            assert len(hosts.sent("POST", FAL + ".*")) == 1
+            return hosts.json("POST", FAL + re.escape(route["endpoint"]))
+
     ideogram_scenarios: dict[str, tuple[str, dict[str, Any], dict[str, PortValueDict]]] = {
         "ideogram-v4-request.json": (
             "ideogram-v4",

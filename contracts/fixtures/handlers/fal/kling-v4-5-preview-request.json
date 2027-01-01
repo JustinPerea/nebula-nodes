@@ -1,0 +1,7 @@
+{
+  "_comment": "Prompt only. https://fal.ai/models/kling/v4.5-preview/text-to-video/llms.txt checked 2026-12-31.",
+  "prompt": "Early light on a glass sculpture",
+  "duration": 10,
+  "resolution": "1080p",
+  "aspect_ratio": "16:9"
+}

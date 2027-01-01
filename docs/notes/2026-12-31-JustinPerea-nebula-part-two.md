@@ -164,3 +164,12 @@ coordinates. The shared price cases failed in both languages before the
 tables existed. The cross-provider test now covers multipart uploads
 and the draft-only input as well as the new JSON schemas. The catalog
 ends at 147 Krea routes, 130 standalone and 17 on shared nodes.
+
+## Request examples
+
+The contract inventory initially reported all six new fal nodes as
+missing examples and fixtures. The six prompt-only cases failed before
+the fixture runner recognized them. They now exercise defaults through
+the real router and a mock queue. The inventory lists both an example
+and a request fixture for each. Separate schema tests cover the media
+inputs and alternative providers.
