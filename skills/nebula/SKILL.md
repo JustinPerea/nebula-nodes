@@ -560,6 +560,12 @@ about it. `nebula notes` shows how it ended: `[Accepted]`, `[Rejected]`,
 `[Closed: Nebula restarted]` (ask again then). Proposing again after you
 withdraw one replaces the withdrawn one's Update.
 
+Accept applies the edits. If the proposal asks for a run, the person
+can still decline the cost. Check `nebula proposal <id> --json` for
+`runStatus` (`pending`, `started` or `canceled`). A canceled run leaves
+the edits in place and clears `runNodeIds`. Tell the person the run
+didn’t start. Don’t start it yourself.
+
 ```bash
 nebula propose --note "Upscale the wide take" \
   --add +up=seedvr2-upscale --wire n9:image +up:image --rename +up="Wide, upscaled" --run +up --wait

@@ -1282,6 +1282,8 @@ class Proposal:
     accept_key: str = field(default_factory=lambda: secrets.token_urlsafe(24), repr=False)
     id_map: dict[str, str] | None = None
     run_node_ids: list[str] | None = None
+    # Accept applies the edits. The person can still decline the run.
+    run_status: str | None = None
     closed_at: float | None = None
     # Its Update on the project's list ({id, projectId}; Justin's call), or
     # None when no project was open. main posts it and settles it.
@@ -1475,6 +1477,7 @@ class ProposalBook:
         proposal.reason = reason
         proposal.id_map = dict(id_map) if id_map else None
         proposal.run_node_ids = list(run_node_ids) if run_node_ids else None
+        proposal.run_status = "pending" if proposal.run_node_ids and status == "accepted" else None
         proposal.closed_at = self._clock()
         proposal.closed_by = {}
         proposal.dropped_by = {}
@@ -1693,6 +1696,10 @@ class ProposalBook:
             "update": dict(proposal.update) if proposal.update else None,
             **({"wait": copy.deepcopy(proposal.wait)} if proposal.wait else {}),
         }
+        if proposal.run_status:
+            view["runStatus"] = proposal.run_status
+            if proposal.run_status == "canceled":
+                view.update(runNodeIds=[], runReason="The run didn’t start.")
         # One count for the card, the Update and MCP (design, PR #216).
         view["changeCount"] = change_count(spec, removed=len(proposal.removed_edges))
         view["plan"] = plan_line(view)

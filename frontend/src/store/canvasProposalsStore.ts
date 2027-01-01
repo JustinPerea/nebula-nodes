@@ -465,7 +465,8 @@ export const useCanvasProposalsStore = create<CanvasProposalsState>((set, get) =
     if (!deferred?.approvalId) return;
     // Design: while this tab isn't connected as the
     // person, Dismiss hides the notice here only; the release (person-only,
-    // DELETE /api/canvas/approvals/{id}, which only frees the nodes it locked)
+    // DELETE /api/canvas/approvals/{id}, which frees the nodes and tells
+    // the proposer the run didn't start)
     // goes once the server promotes the tab.
     // Not confirmed as the person (held, or before the socket's
     // first answer), the same check as accept and reject.

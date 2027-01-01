@@ -1006,10 +1006,12 @@ And these canvas tools:
   another model. Such a proposal is kept, with the warning; if the agent
   then proposes something else instead, it withdraws the first
   (`withdrawWith` is the exact call). See [Proposals](#proposals).
-- `get_proposal`: reads one of your proposals; `wait_seconds` (up to 300)
-  waits for the person's decision. On accept it returns `idMap` (your refs to
-  real node ids) and `runNodeIds` (what the canvas will run; don't run them
-  yourself).
+- `get_proposal` reads one of your proposals. `wait_seconds` (up to 300)
+  waits for the person’s decision. On accept it returns `idMap` (your refs to
+  real node ids). A requested run has its own `runStatus`. While `pending`,
+  the person can still decline the cost. Read the proposal again to see
+  whether the run `started` or was `canceled`. A cancellation keeps the edits,
+  empties `runNodeIds` and gives a `runReason`. Don’t start the run yourself.
 - `withdraw_proposal`: takes back one of your open proposals. Withdraw one
   that can't run here before proposing something else instead.
 - `propose_asset_change`: proposes a change outside the canvas that is the
@@ -1456,6 +1458,7 @@ your own edits; `--as NAME` sets your name for that filtering.
 | `pin.reattached` | the undo of that delete (the person's Cmd+Z or Undo, or an agent's `undo_canvas_edit`) put the node back, and the note is on it again as before | `pinId`, `text`, `anchor` (`{nodeId}`) |
 | `proposal.created` | an agent proposed a change | `proposalId`, `note`, `adds`, `wires`, `sets`, `runs`, `paidRuns`, `mayCostRuns`, `planRuns`; for a [proposal outside the canvas](#proposals-outside-the-canvas) `kind`, `targetId`, `targetName`, `change` instead of the graph counts (the decisions after it carry `kind` and `targetId` too) |
 | `proposal.accepted` | the person accepted; the added nodes and connections follow as `node.added` / `edge.added` by the person (for a project cover, `project.cover` by the person) | `proposalId`, `idMap`, `runNodeIds`; outside the canvas `kind`, `targetId`, `targetName`, `applied` (what was set) |
+| `proposal.run_canceled` | the edits were accepted and the requested run didn’t start | `proposalId`, `agentId` |
 | `proposal.rejected` | the person rejected | `proposalId`, `reason` |
 | `proposal.accept_refused` | the person's Accept was refused because the canvas would be past Save's shape limits or the project over its size limit; nothing changed and the proposal is still open | `proposalId`, `agentId`, `code` (`proposal_too_complex`), `limit` (`kind`: `depth`, `values` or `size`, `max`; bytes for `size`) |
 | `proposal.withdrawn` / `proposal.expired` / `proposal.invalidated` | the agent took it back, 15 minutes passed, or the canvas changed under it | `proposalId`, `reason` |
@@ -1642,6 +1645,9 @@ the next passive wake.
   invalidated), from `propose_change` or `propose_asset_change`, unless it is
   already waiting for it in `get_proposal` or withdrew it. One an undo
   reopens counts again: its next decision wakes it too;
+- a cancellation after Accept, even if `get_proposal` already returned
+  `accepted` while the run was pending. If the agent already saw the
+  cancellation, it gets no duplicate notice.
 - the end of a run it started and stopped waiting for (`run_nodes` or
   `get_run` answered "running"), unless it is collecting it with `get_run`.
   The run the canvas starts for its accepted proposal counts as its own run:
@@ -3852,7 +3858,8 @@ The person decides what agents may spend, in **Settings > Preferences**:
   are; the proposal's `proposal.created` event carries them under
   `waiting`. The proposal is already sent: don't propose it again (a
   run-only `propose_change` of the same nodes answers with that proposal).
-  The person accepts it on the canvas, and Accept runs it as theirs. The
+  The person accepts it on the canvas. If they approve the cost, the
+  canvas starts the run as theirs. The
   same caller asking again for the same nodes gets the same proposal, even
   when the requests arrive together. It is refused instead, in the total's
   words, with no proposal: a run off the canvas (`nebula quick`, a moodboard
@@ -4122,8 +4129,8 @@ How it works (`backend/services/agent_spend.py`):
   Proposals carry `_kreaAuth`, and the person's Accept applies it. Nodes that
   offer only the plan (Krea Files, Moodboards) have nothing to switch.
 - A refusal is a 403 whose message names the cost, the limit and the exact
-  `nebula propose ... --run <node>` to send instead. Accepting a proposal is
-  the person's approval, so the canvas runs it without checking a limit.
+  `nebula propose ... --run <node>` to send instead. After Accept, the
+  person’s own cost preference and the usual check for unknown costs apply.
 - Which refusals carry a `code`: every 403 that refuses a request only
   because it isn't the person's (a billing change on any route above, a
   run the person approved started by someone else, a run or a Moodboard read

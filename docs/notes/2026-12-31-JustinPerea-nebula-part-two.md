@@ -575,3 +575,11 @@ has left the submitted value alone. A verified client without a browser
 decision gets an explicit offer. Agent spending limits and proposals still
 use their own checks. Confirming an agent’s placeholder uses the measured
 amount only when it covers the whole charge.
+
+### January 1 · Declining the cost after Accept
+
+Accept and Run are separate decisions. Releasing a pending approval
+records one cancellation, keeps the accepted edits and tells the proposer.
+The CLI and MCP distinguish pending, started and canceled runs. A pending
+reply already on its way to the agent can’t hide the later cancellation.
+Releasing an approval already used for a start has no effect.

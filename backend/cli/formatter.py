@@ -1089,7 +1089,9 @@ def format_event(event: dict[str, Any]) -> str:
         runs = data.get("runNodeIds") or []
         summary = f"accepted proposal {data['proposalId']}" + (f": {mapped}" if mapped else "")
         if runs:
-            summary += f"; the canvas will run {', '.join(runs)}"
+            summary += f". Run pending for {', '.join(runs)}"
+    elif kind == "proposal.run_canceled" and data.get("proposalId"):
+        summary = f"The run for accepted proposal {data['proposalId']} didn’t start."
     elif kind == "proposal.rejected" and data.get("proposalId"):
         reason = f': "{_brief(data["reason"], 100)}"' if data.get("reason") else ""
         summary = f"rejected proposal {data['proposalId']}{reason}"
@@ -1519,7 +1521,13 @@ def format_proposal_outcome(view: dict[str, Any]) -> str:
         mapped = ", ".join(f"{ref} → {node_id}" for ref, node_id in (view.get("idMap") or {}).items())
         line = "Accepted by the person" + (f": {mapped}." if mapped else ".")
         runs = view.get("runNodeIds") or []
-        if runs:
+        if view.get("runStatus") == "canceled":
+            line += " The run didn’t start."
+        elif runs and view.get("runStatus") == "started":
+            line += f" The canvas started {', '.join(runs)}."
+        elif runs and view.get("runStatus") == "pending":
+            line += f" The run for {', '.join(runs)} is pending. Check this proposal again before expecting results."
+        elif runs:
             line += f" They will run {', '.join(runs)} from the canvas."
         return line
     if status == "rejected":

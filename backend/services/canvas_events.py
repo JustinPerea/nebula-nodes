@@ -86,6 +86,7 @@ EVENT_KINDS = frozenset({
     "pin.reattached",
     "proposal.created",
     "proposal.accepted",
+    "proposal.run_canceled",
     "proposal.rejected",
     # The person's Accept was refused: the canvas would be past the limits
     # their Save checks. Nothing changed; the proposal is still open.

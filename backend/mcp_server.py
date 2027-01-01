@@ -1075,8 +1075,10 @@ def get_proposal(proposal_id: str, wait_seconds: float = 0, ctx: Context | None 
     An invalidated one can be open
     again: when the person (or you) undoes the delete and it still fits, it
     reopens with the same id and expiry (event proposal.reopened). When accepted, `idMap` maps
-    your refs to the new node ids and `runNodeIds` lists the nodes the canvas
-    will run; don't start those runs yourself. `timedOut` is true when the
+    your refs to the new node ids. For a requested run, check `runStatus`
+    (pending, started or canceled). If the person declines the cost, the
+    edits stay, `runNodeIds` is empty and `runReason` says the run didn’t
+    start. Never start the requested runs yourself. `timedOut` is true when the
     person hasn't decided yet. It reads propose_asset_change's proposals
     (ids pa_...) too: those have `kind` and `target`, and when accepted
     `applied` (what was set). Proposals are kept in memory: after Nebula

@@ -12419,7 +12419,7 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
         data={"proposalId": proposal.id, "agentId": proposal.agent.id, "note": proposal.spec.note,
               "idMap": id_map, "runNodeIds": run_ids},
         summary=f"accepted {personal_agents.in_sentence(proposal.agent.name)}’s proposal {proposal.id}"
-        + (f"; will run {_listed(run_ids)}" if run_ids else ""),
+        + (f". Run pending for {_listed(run_ids)}" if run_ids else ""),
         actor=person,
     )
     note = f" (accepted from {personal_agents.in_sentence(proposal.agent.name)})"
@@ -12495,7 +12495,19 @@ async def release_run_approval(approval_id: str) -> dict[str, Any]:
     """The person let go of a run they approved on Accept (dismissed the held
     run, or the canvas didn't start it). The nodes it locked are free again."""
     require_person(current_request_headers())
-    return {"status": "released" if run_approvals.drop(approval_id) else "not_found"}
+    approval = run_approvals.take(approval_id)
+    if approval is None:
+        # The canvas also releases in finally after a successful start.
+        return {"status": "not_found"}
+    proposal = canvas_proposals.get(approval.proposal_id)
+    if proposal is not None and proposal.run_status == "pending":
+        proposal.run_status = "canceled"
+        _journal("proposal.run_canceled", actor=dict(_PERSON_ACTOR), project_id=proposal.project_id,
+                 data={"proposalId": proposal.id, "agentId": proposal.agent.id},
+                 summary=f"The run for accepted proposal {proposal.id} didn’t start.")
+        await _say_agent_action("Run canceled", log="The proposal was accepted. The run didn’t start.",
+                                agent=proposal.agent)
+    return {"status": "released"}
 
 
 # ---------- Questions: agents ask, the person answers ----------
@@ -15060,6 +15072,10 @@ def _admit_registered_run(run_id: str, ready: Iterable[str], nodes: list[GraphNo
     kept, in memory. A refusal here leaves everything as it was."""
     plan = _agent_run_plan(nodes, edges)
     cleared = bool(_clear_pending(ready))
+    if proposal_id := canvas_events.run_proposal(run_id):
+        proposal = canvas_proposals.get(proposal_id)
+        if proposal is not None and proposal.run_status == "pending":
+            proposal.run_status = "started"
     if plan is not None:
         identity, planned, models = plan
         agent_runs.start(run_id, identity, project_id=canvas[0], planned=planned, models=models)
