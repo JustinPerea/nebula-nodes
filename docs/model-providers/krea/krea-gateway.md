@@ -150,6 +150,20 @@ Kling 3.0 optionally accepts `start_image`, `end_image`, `generate_audio`, and m
 
 Seedance reference limits and resolution choices come from its own schema, not Kling's. [Seedance reference](https://www.krea.ai/docs/api-reference/video/seedance-20%2A)
 
+## API prices
+
+Nebula uses the OpenAPI price points and the [API calculator](https://www.krea.ai/app/api/pricing),
+checked December 31, 2026. The calculator supplies extra rates and explains
+when a video reference adds billable seconds. The sync checks complete
+price tables before deriving ranges. For example, Qwen Image 3.5 and
+Seedream 5.5 show the range for the possible output tiers and reference
+counts. On Sound Effects v2 a blank duration lets the model choose 0.5
+to 22 seconds. A specific duration costs $0.002 per second.
+
+Workspace compute, jobs with unknown billable seconds or token counts,
+and routes with no published price stay unpriced. See the [refresh notes](../../notes/2026-12-31-JustinPerea-nebula-part-two.md)
+for the checked routes and dates.
+
 ## Verification boundary
 
-The catalog and schema statements above were checked against public official Krea sources on **2026-10-09**. They do not establish workspace permissions, remaining balance, every model's runtime availability, or a successful paid generation. Deterministic handler/media tests and any separately recorded live receipts are distinct evidence. Do not publish credentials, user outputs, or unverified price/availability estimates in this reference.
+The catalog and schema statements above were checked against public official Krea sources on **2026-12-31**. They do not establish workspace permissions, remaining balance, every model's runtime availability, or a successful paid generation. Deterministic handler/media tests and any separately recorded live receipts are distinct evidence. Do not publish credentials, user outputs, or unverified price/availability estimates in this reference.

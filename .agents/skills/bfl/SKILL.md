@@ -41,7 +41,7 @@ Every node outputs one port: `image` or `video`.
 
 ### FLUX 3.1 Image and Video
 
-Use `mode` quality or fast on both providers. Image starts at 1MP. Video starts at five seconds and hd. Use whole seconds from 5 to 20. A reference changes the BFL rate even for audio alone. Krea Video is unpriced. Name references by type and order, such as “image 1” and “video 2”. See [the prices and inputs](../../../docs/model-providers/bfl/flux-3-1.md), checked December 31, 2026.
+Use `mode` quality or fast on both providers. Image starts at 1MP. Video starts at five seconds and hd. Use whole seconds from 5 to 20. An image, video or audio reference changes the rate on both providers. Name references by type and order, such as “image 1” and “video 2”. See [the prices and inputs](../../../docs/model-providers/bfl/flux-3-1.md), checked December 31, 2026.
 
 ### FLUX 3 Image
 

@@ -68,9 +68,8 @@ stays absent when the BytePlus adapter builds its request.
   the script in an isolated copy.
 - At this step, 20 of the additions have USD rows from the operation's
   `x-krea-pricing`. Four use billing quantities the request doesn't state.
-  For the other 25 the price was not found in that document. Those routes
-  and workspace compute stay unpriced. On Wan 3.0, Krea replaced duration
-  with billable seconds without a formula. A video reference on Muse 2,
+  For the other 25 the price was not found in that document. The API
+  calculator fills some of these gaps below. A video reference on Muse 2,
   a HappyWan edit or extension, and finishing a Kling 4.5 draft cannot be
   quoted by the requested output duration alone.
 - Scribe returns text and timed words instead of a file. Its media type
@@ -156,8 +155,8 @@ The canvas uses black for the area to edit. Krea expects the opposite
 polarity, so only its request inverts the mask. Layer details use local
 image references and the same pixel boxes across providers. Fixed output
 sizes use multiples of 32 and stay within their listed billing tier.
-When a source determines the size, show the published range. Layerize
-and Krea's three Ideogram 4.6 prices were not found.
+When a source determines the size, show the published range.
+The direct Ideogram Layerize price was not found.
 
 The 24 local tests first failed on the missing nodes, requests or layer
 coordinates. The shared price cases failed in both languages before the
@@ -173,3 +172,28 @@ the fixture runner recognized them. They now exercise defaults through
 the real router and a mock queue. The inventory lists both an example
 and a request fixture for each. Separate schema tests cover the media
 inputs and alternative providers.
+
+## Krea API prices beyond the OpenAPI document
+
+[Krea's billing guide](https://www.krea.ai/docs/developers/api-keys-and-billing.md)
+links to the [API calculator](https://www.krea.ai/app/api/pricing). Checked
+both on December 31, 2026. Of the 49 new routes, 38 now have a USD price
+or a range for at least one setting. An estimate uses only the selected
+provider. The calculator confirms the FLUX 3.1 Video and Ideogram Generate
+and Precise Edit rates, prices Layerize at $0.37 and covers Kling 4 Image
+with zero, one, five and ten references.
+
+The sync supplements missing prices for Meshy 7.1, two background
+removers, Sound Effects v2, Seedance 2.5 Flash, 2.6 and 2.6 Flash, and
+Gemini Omni Flash 1.2. It checks every combination before mapping the
+Hunyuan3D 3.6, Qwen Image 3.5 and Seedream 5.5 ranges. The calculator
+explains that Wan 3.0 and Prime add rounded-up video input seconds.
+Their output prices apply only without video input. A blank duration
+on Sound Effects v2 quotes the full 0.5 to 22 second range. The new
+pricing cases failed before these changes and pass in both languages.
+
+Video Swap's price was not found. Unknown token counts, input lengths or
+character counts leave the other ten additions unpriced. Workspace compute
+remains separate. [Krea's changelog](https://www.krea.ai/docs/changelog.md)
+dates product changes separately from the API schemas. Neither a product
+announcement nor a calculator row adds a route to the catalog.

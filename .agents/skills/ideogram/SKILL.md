@@ -36,7 +36,7 @@ the inversion on Krea. `ideogram-4-6-layerize` takes an image and returns
 `ideogram-4-6-remix` uses Ideogram only. Tell the person Ideogram saves
 the source to their account. More references can change the rate.
 Prices and controls are in `docs/model-providers/ideogram/4-6.md`.
-Layerize and the three Krea routes are unpriced. Never treat them as free.
+Layerize costs $0.37 on the Krea API. Ideogram's own Layerize route is unpriced.
 
 ## Earlier Ideogram nodes
 

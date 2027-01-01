@@ -106,7 +106,7 @@ A submit is never sent twice for any other reason, because a request that may ha
 
 ## FLUX 3.1 prices (checked 2026-12-31)
 
-[See every size and speed](../model-providers/bfl/flux-3-1.md). The starting settings cost $0.03 for a 1 MP image and $0.60 for five seconds of 720p video before discounts. Adding a reference instead of a start image brings that clip to $0.65. Krea lists the same image rates. Its video rate was not found.
+[See every size and speed](../model-providers/bfl/flux-3-1.md). The starting settings cost $0.03 for a 1 MP image and $0.60 for five seconds of 720p video before discounts. Adding a reference instead of a start image brings that clip to $0.65. The [Krea API calculator](https://www.krea.ai/app/api/pricing) lists the same image and video rates.
 
 ## Earlier models (checked 2026-10-15)
 

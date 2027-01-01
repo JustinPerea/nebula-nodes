@@ -7000,9 +7000,622 @@
         "reference_videos",
         "reference_audios"
       ],
-      "pricingUnmapped": [
-        "billableSeconds"
-      ]
+      "pricing": {
+        "type": "fixed",
+        "currency": "USD",
+        "unit": "request",
+        "price_points": [
+          {
+            "amount": 0.15,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 2
+            }
+          },
+          {
+            "amount": 0.225,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 3
+            }
+          },
+          {
+            "amount": 0.3,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 4
+            }
+          },
+          {
+            "amount": 0.3,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 2
+            }
+          },
+          {
+            "amount": 0.375,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 5
+            }
+          },
+          {
+            "amount": 0.45,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 6
+            }
+          },
+          {
+            "amount": 0.45,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 3
+            }
+          },
+          {
+            "amount": 0.525,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 7
+            }
+          },
+          {
+            "amount": 0.6,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 2
+            }
+          },
+          {
+            "amount": 0.6,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 8
+            }
+          },
+          {
+            "amount": 0.6,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 4
+            }
+          },
+          {
+            "amount": 0.675,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 9
+            }
+          },
+          {
+            "amount": 0.75,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 10
+            }
+          },
+          {
+            "amount": 0.75,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 5
+            }
+          },
+          {
+            "amount": 0.825,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 11
+            }
+          },
+          {
+            "amount": 0.9,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 3
+            }
+          },
+          {
+            "amount": 0.9,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 12
+            }
+          },
+          {
+            "amount": 0.9,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 6
+            }
+          },
+          {
+            "amount": 0.975,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 13
+            }
+          },
+          {
+            "amount": 1.05,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 14
+            }
+          },
+          {
+            "amount": 1.05,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 7
+            }
+          },
+          {
+            "amount": 1.125,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 15
+            }
+          },
+          {
+            "amount": 1.2,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 4
+            }
+          },
+          {
+            "amount": 1.2,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 16
+            }
+          },
+          {
+            "amount": 1.2,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 8
+            }
+          },
+          {
+            "amount": 1.275,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 17
+            }
+          },
+          {
+            "amount": 1.35,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 18
+            }
+          },
+          {
+            "amount": 1.35,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 9
+            }
+          },
+          {
+            "amount": 1.425,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 19
+            }
+          },
+          {
+            "amount": 1.5,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 5
+            }
+          },
+          {
+            "amount": 1.5,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 20
+            }
+          },
+          {
+            "amount": 1.5,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 10
+            }
+          },
+          {
+            "amount": 1.575,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 21
+            }
+          },
+          {
+            "amount": 1.65,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 22
+            }
+          },
+          {
+            "amount": 1.65,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 11
+            }
+          },
+          {
+            "amount": 1.725,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 23
+            }
+          },
+          {
+            "amount": 1.8,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 6
+            }
+          },
+          {
+            "amount": 1.8,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 24
+            }
+          },
+          {
+            "amount": 1.8,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 12
+            }
+          },
+          {
+            "amount": 1.875,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 25
+            }
+          },
+          {
+            "amount": 1.95,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 26
+            }
+          },
+          {
+            "amount": 1.95,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 13
+            }
+          },
+          {
+            "amount": 2.025,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 27
+            }
+          },
+          {
+            "amount": 2.1,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 7
+            }
+          },
+          {
+            "amount": 2.1,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 28
+            }
+          },
+          {
+            "amount": 2.1,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 14
+            }
+          },
+          {
+            "amount": 2.175,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 29
+            }
+          },
+          {
+            "amount": 2.25,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 30
+            }
+          },
+          {
+            "amount": 2.25,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 15
+            }
+          },
+          {
+            "amount": 2.4,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 8
+            }
+          },
+          {
+            "amount": 2.4,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 16
+            }
+          },
+          {
+            "amount": 2.55,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 17
+            }
+          },
+          {
+            "amount": 2.7,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 9
+            }
+          },
+          {
+            "amount": 2.7,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 18
+            }
+          },
+          {
+            "amount": 2.85,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 19
+            }
+          },
+          {
+            "amount": 3,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 10
+            }
+          },
+          {
+            "amount": 3,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 20
+            }
+          },
+          {
+            "amount": 3.15,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 21
+            }
+          },
+          {
+            "amount": 3.3,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 11
+            }
+          },
+          {
+            "amount": 3.3,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 22
+            }
+          },
+          {
+            "amount": 3.45,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 23
+            }
+          },
+          {
+            "amount": 3.6,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 12
+            }
+          },
+          {
+            "amount": 3.6,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 24
+            }
+          },
+          {
+            "amount": 3.75,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 25
+            }
+          },
+          {
+            "amount": 3.9,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 13
+            }
+          },
+          {
+            "amount": 3.9,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 26
+            }
+          },
+          {
+            "amount": 4.05,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 27
+            }
+          },
+          {
+            "amount": 4.2,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 14
+            }
+          },
+          {
+            "amount": 4.2,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 28
+            }
+          },
+          {
+            "amount": 4.35,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 29
+            }
+          },
+          {
+            "amount": 4.5,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 15
+            }
+          },
+          {
+            "amount": 4.5,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 30
+            }
+          },
+          {
+            "amount": 4.8,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 16
+            }
+          },
+          {
+            "amount": 5.1,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 17
+            }
+          },
+          {
+            "amount": 5.4,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 18
+            }
+          },
+          {
+            "amount": 5.7,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 19
+            }
+          },
+          {
+            "amount": 6,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 20
+            }
+          },
+          {
+            "amount": 6.3,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 21
+            }
+          },
+          {
+            "amount": 6.6,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 22
+            }
+          },
+          {
+            "amount": 6.9,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 23
+            }
+          },
+          {
+            "amount": 7.2,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 24
+            }
+          },
+          {
+            "amount": 7.5,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 25
+            }
+          },
+          {
+            "amount": 7.8,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 26
+            }
+          },
+          {
+            "amount": 8.1,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 27
+            }
+          },
+          {
+            "amount": 8.4,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 28
+            }
+          },
+          {
+            "amount": 8.7,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 29
+            }
+          },
+          {
+            "amount": 9,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 30
+            }
+          }
+        ]
+      }
     },
     "krea-video-google-veo-3-1": {
       "endpoint": "/generate/video/google/veo-3.1",
@@ -14081,10 +14694,167 @@
       "jsonParams": [
         "style_images"
       ],
-      "pricingUnmapped": [
-        "referenceImageCount",
-        "resolutionTier"
-      ]
+      "pricing": {
+        "type": "fixed",
+        "currency": "USD",
+        "unit": "request",
+        "price_points": [
+          {
+            "amount": 0.012,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 0
+            }
+          },
+          {
+            "amount": 0.02,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 1
+            }
+          },
+          {
+            "amount": 0.024,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 0
+            }
+          },
+          {
+            "amount": 0.028,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 2
+            }
+          },
+          {
+            "amount": 0.032,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 1
+            }
+          },
+          {
+            "amount": 0.036,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 3
+            }
+          },
+          {
+            "amount": 0.04,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 2
+            }
+          },
+          {
+            "amount": 0.044,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 4
+            }
+          },
+          {
+            "amount": 0.048,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 3
+            }
+          },
+          {
+            "amount": 0.052,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 5
+            }
+          },
+          {
+            "amount": 0.056,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 4
+            }
+          },
+          {
+            "amount": 0.06,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 6
+            }
+          },
+          {
+            "amount": 0.064,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 5
+            }
+          },
+          {
+            "amount": 0.068,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 7
+            }
+          },
+          {
+            "amount": 0.072,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 6
+            }
+          },
+          {
+            "amount": 0.076,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 8
+            }
+          },
+          {
+            "amount": 0.08,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 7
+            }
+          },
+          {
+            "amount": 0.084,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 9
+            }
+          },
+          {
+            "amount": 0.088,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 8
+            }
+          },
+          {
+            "amount": 0.092,
+            "dimensions": {
+              "resolutionTier": "1k",
+              "referenceImageCount": 10
+            }
+          },
+          {
+            "amount": 0.096,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 9
+            }
+          },
+          {
+            "amount": 0.104,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 10
+            }
+          }
+        ]
+      }
     },
     "krea-image-recraft-recraft-v4-1-flash-v2": {
       "endpoint": "/generate/image/recraft/recraft-v4.1-flash-v2",
@@ -14675,10 +15445,167 @@
       "jsonParams": [
         "style_images"
       ],
-      "pricingUnmapped": [
-        "referenceImageCount",
-        "resolutionTier"
-      ]
+      "pricing": {
+        "type": "fixed",
+        "currency": "USD",
+        "unit": "request",
+        "price_points": [
+          {
+            "amount": 0.02,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 0
+            }
+          },
+          {
+            "amount": 0.028,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 1
+            }
+          },
+          {
+            "amount": 0.035,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 0
+            }
+          },
+          {
+            "amount": 0.036,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 2
+            }
+          },
+          {
+            "amount": 0.043,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 1
+            }
+          },
+          {
+            "amount": 0.044,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 3
+            }
+          },
+          {
+            "amount": 0.051,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 2
+            }
+          },
+          {
+            "amount": 0.052,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 4
+            }
+          },
+          {
+            "amount": 0.059,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 3
+            }
+          },
+          {
+            "amount": 0.06,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 5
+            }
+          },
+          {
+            "amount": 0.067,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 4
+            }
+          },
+          {
+            "amount": 0.068,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 6
+            }
+          },
+          {
+            "amount": 0.075,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 5
+            }
+          },
+          {
+            "amount": 0.076,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 7
+            }
+          },
+          {
+            "amount": 0.083,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 6
+            }
+          },
+          {
+            "amount": 0.084,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 8
+            }
+          },
+          {
+            "amount": 0.091,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 7
+            }
+          },
+          {
+            "amount": 0.092,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 9
+            }
+          },
+          {
+            "amount": 0.099,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 8
+            }
+          },
+          {
+            "amount": 0.1,
+            "dimensions": {
+              "resolutionTier": "1.5k",
+              "referenceImageCount": 10
+            }
+          },
+          {
+            "amount": 0.107,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 9
+            }
+          },
+          {
+            "amount": 0.115,
+            "dimensions": {
+              "resolutionTier": "2k",
+              "referenceImageCount": 10
+            }
+          }
+        ]
+      }
     },
     "krea-video-kling-kling-4": {
       "endpoint": "/generate/video/kling/kling-4",
@@ -18834,9 +19761,622 @@
         "reference_videos",
         "reference_audios"
       ],
-      "pricingUnmapped": [
-        "billableSeconds"
-      ]
+      "pricing": {
+        "type": "fixed",
+        "currency": "USD",
+        "unit": "request",
+        "price_points": [
+          {
+            "amount": 0.136,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 2
+            }
+          },
+          {
+            "amount": 0.204,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 3
+            }
+          },
+          {
+            "amount": 0.272,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 4
+            }
+          },
+          {
+            "amount": 0.28,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 2
+            }
+          },
+          {
+            "amount": 0.34,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 5
+            }
+          },
+          {
+            "amount": 0.408,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 6
+            }
+          },
+          {
+            "amount": 0.42,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 3
+            }
+          },
+          {
+            "amount": 0.476,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 7
+            }
+          },
+          {
+            "amount": 0.544,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 8
+            }
+          },
+          {
+            "amount": 0.56,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 2
+            }
+          },
+          {
+            "amount": 0.56,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 4
+            }
+          },
+          {
+            "amount": 0.612,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 9
+            }
+          },
+          {
+            "amount": 0.68,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 10
+            }
+          },
+          {
+            "amount": 0.7,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 5
+            }
+          },
+          {
+            "amount": 0.748,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 11
+            }
+          },
+          {
+            "amount": 0.816,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 12
+            }
+          },
+          {
+            "amount": 0.84,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 3
+            }
+          },
+          {
+            "amount": 0.84,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 6
+            }
+          },
+          {
+            "amount": 0.884,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 13
+            }
+          },
+          {
+            "amount": 0.952,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 14
+            }
+          },
+          {
+            "amount": 0.98,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 7
+            }
+          },
+          {
+            "amount": 1.02,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 15
+            }
+          },
+          {
+            "amount": 1.088,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 16
+            }
+          },
+          {
+            "amount": 1.12,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 4
+            }
+          },
+          {
+            "amount": 1.12,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 8
+            }
+          },
+          {
+            "amount": 1.156,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 17
+            }
+          },
+          {
+            "amount": 1.224,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 18
+            }
+          },
+          {
+            "amount": 1.26,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 9
+            }
+          },
+          {
+            "amount": 1.292,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 19
+            }
+          },
+          {
+            "amount": 1.36,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 20
+            }
+          },
+          {
+            "amount": 1.4,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 5
+            }
+          },
+          {
+            "amount": 1.4,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 10
+            }
+          },
+          {
+            "amount": 1.428,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 21
+            }
+          },
+          {
+            "amount": 1.496,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 22
+            }
+          },
+          {
+            "amount": 1.54,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 11
+            }
+          },
+          {
+            "amount": 1.564,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 23
+            }
+          },
+          {
+            "amount": 1.632,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 24
+            }
+          },
+          {
+            "amount": 1.68,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 6
+            }
+          },
+          {
+            "amount": 1.68,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 12
+            }
+          },
+          {
+            "amount": 1.7,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 25
+            }
+          },
+          {
+            "amount": 1.768,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 26
+            }
+          },
+          {
+            "amount": 1.82,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 13
+            }
+          },
+          {
+            "amount": 1.836,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 27
+            }
+          },
+          {
+            "amount": 1.904,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 28
+            }
+          },
+          {
+            "amount": 1.96,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 7
+            }
+          },
+          {
+            "amount": 1.96,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 14
+            }
+          },
+          {
+            "amount": 1.972,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 29
+            }
+          },
+          {
+            "amount": 2.04,
+            "dimensions": {
+              "resolution": "480p",
+              "billableSeconds": 30
+            }
+          },
+          {
+            "amount": 2.1,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 15
+            }
+          },
+          {
+            "amount": 2.24,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 8
+            }
+          },
+          {
+            "amount": 2.24,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 16
+            }
+          },
+          {
+            "amount": 2.38,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 17
+            }
+          },
+          {
+            "amount": 2.52,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 9
+            }
+          },
+          {
+            "amount": 2.52,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 18
+            }
+          },
+          {
+            "amount": 2.66,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 19
+            }
+          },
+          {
+            "amount": 2.8,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 10
+            }
+          },
+          {
+            "amount": 2.8,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 20
+            }
+          },
+          {
+            "amount": 2.94,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 21
+            }
+          },
+          {
+            "amount": 3.08,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 11
+            }
+          },
+          {
+            "amount": 3.08,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 22
+            }
+          },
+          {
+            "amount": 3.22,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 23
+            }
+          },
+          {
+            "amount": 3.36,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 12
+            }
+          },
+          {
+            "amount": 3.36,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 24
+            }
+          },
+          {
+            "amount": 3.5,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 25
+            }
+          },
+          {
+            "amount": 3.64,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 13
+            }
+          },
+          {
+            "amount": 3.64,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 26
+            }
+          },
+          {
+            "amount": 3.78,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 27
+            }
+          },
+          {
+            "amount": 3.92,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 14
+            }
+          },
+          {
+            "amount": 3.92,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 28
+            }
+          },
+          {
+            "amount": 4.06,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 29
+            }
+          },
+          {
+            "amount": 4.2,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 15
+            }
+          },
+          {
+            "amount": 4.2,
+            "dimensions": {
+              "resolution": "720p",
+              "billableSeconds": 30
+            }
+          },
+          {
+            "amount": 4.48,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 16
+            }
+          },
+          {
+            "amount": 4.76,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 17
+            }
+          },
+          {
+            "amount": 5.04,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 18
+            }
+          },
+          {
+            "amount": 5.32,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 19
+            }
+          },
+          {
+            "amount": 5.6,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 20
+            }
+          },
+          {
+            "amount": 5.88,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 21
+            }
+          },
+          {
+            "amount": 6.16,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 22
+            }
+          },
+          {
+            "amount": 6.44,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 23
+            }
+          },
+          {
+            "amount": 6.72,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 24
+            }
+          },
+          {
+            "amount": 7,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 25
+            }
+          },
+          {
+            "amount": 7.28,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 26
+            }
+          },
+          {
+            "amount": 7.56,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 27
+            }
+          },
+          {
+            "amount": 7.84,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 28
+            }
+          },
+          {
+            "amount": 8.12,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 29
+            }
+          },
+          {
+            "amount": 8.4,
+            "dimensions": {
+              "resolution": "1080p",
+              "billableSeconds": 30
+            }
+          }
+        ]
+      }
     },
     "krea-video-alibaba-happywan": {
       "endpoint": "/generate/video/alibaba/happywan",
@@ -24971,9 +26511,55 @@
       "jsonParams": [
         "image_urls"
       ],
-      "pricingUnmapped": [
-        "input"
-      ]
+      "pricing": {
+        "type": "fixed",
+        "currency": "USD",
+        "unit": "request",
+        "price_points": [
+          {
+            "amount": 0.6,
+            "dimensions": {
+              "input": "single-image",
+              "generate_texture": false
+            }
+          },
+          {
+            "amount": 0.8,
+            "dimensions": {
+              "input": "multi-view",
+              "generate_texture": false
+            }
+          },
+          {
+            "amount": 0.8,
+            "dimensions": {
+              "input": "text",
+              "generate_texture": false
+            }
+          },
+          {
+            "amount": 1.4,
+            "dimensions": {
+              "input": "single-image",
+              "generate_texture": true
+            }
+          },
+          {
+            "amount": 2,
+            "dimensions": {
+              "input": "multi-view",
+              "generate_texture": true
+            }
+          },
+          {
+            "amount": 2,
+            "dimensions": {
+              "input": "text",
+              "generate_texture": true
+            }
+          }
+        ]
+      }
     },
     "krea-3d-meshy-meshy-7-1": {
       "endpoint": "/generate/3d/meshy/meshy-7.1",

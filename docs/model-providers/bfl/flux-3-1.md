@@ -11,7 +11,9 @@ Checked on December 31, 2026 against the [BFL request schemas](https://api.bfl.a
 [BFL release and price tables](https://docs.bfl.ai/release-notes.md)
 and [Krea request schemas and prices](https://api.krea.ai/openapi.json).
 BFL announced Image on December 3 and Video on December 9, 2026.
-Krea release dates and retirement dates for either provider were not found.
+[Krea announced Image](https://www.krea.ai/docs/changelog.md) on
+December 4, 2026. Krea API release dates and retirement dates for either
+provider were not found.
 
 Both nodes use BFL first in Auto. Choose Krea to use its API balance or
 workspace compute. Quality and Fast use the same BFL path with different
@@ -54,8 +56,9 @@ arrays for each type at `/generate/video/black-forest-labs/flux-3.1-video`.
 [Reference inputs](https://docs.bfl.ai/flux_3_1/flux31_video_references.md) ·
 [Editing and animation](https://docs.bfl.ai/flux_3_1/flux31_video_edit_and_animate.md)
 
-BFL list prices in USD per second. A start image uses the text rate.
-Krea Video pricing was not found. It stays unpriced on both speeds.
+BFL and the [Krea API calculator](https://www.krea.ai/app/api/pricing)
+both list these prices in USD per output second. A start image uses
+the text rate.
 
 | Input | Mode | 720p | 1080p | 1440p | 2160p |
 |---|---|---|---|---|---|

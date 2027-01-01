@@ -122,6 +122,29 @@ K2_NODE = {"node": "krea-2-generate", "variant": "variant",
            "whitespaceUnset": ("moodboard_id", "style_id")}
 DERIVED_DIMENSIONS = {K2_TIER}
 
+# The API price calculator lists some rates and billing rules absent from
+# OpenAPI. Keep the date of that read independent of a later spec refresh.
+KREA_CALCULATOR = "https://www.krea.ai/app/api/pricing"
+CALCULATOR_CHECKED = "2026-12-31"
+WAN_SECONDS = {"/generate/video/alibaba/wan-3.0", "/generate/video/alibaba/wan-3.0-prime"}
+HY_INPUT = "/generate/3d/tencent/hunyuan3d-3.6"
+IMAGE_TIERS = {
+    "/generate/image/alibaba/qwen-image-3.5": ("1k", "2k"),
+    "/generate/image/bytedance/seedream-5-5": ("1.5k", "2k"),
+}
+# A billing dimension is usable only on paths whose meaning we checked.
+QUOTE_DIMENSIONS = {
+    **{path: {"billableSeconds"} for path in WAN_SECONDS},
+    **{path: {"resolutionTier", "referenceImageCount"} for path in IMAGE_TIERS},
+    HY_INPUT: {"input"},
+}
+OUTPUT_RATES = {
+    "/generate/video/bytedance/seedance-2-5-flash": {"480p": .067253, "720p": .1512},
+    "/generate/video/bytedance/seedance-2-6": {"720p": .24408, "1080p": .60264, "4k": .972},
+    "/generate/video/bytedance/seedance-2-6-flash": {"720p": .0972, "1080p": .1944},
+    "/generate/video/google/gemini-omni-flash-1.2": {"360p": .02, "720p": .07, "1080p": .10, "4k": .21},
+}
+
 
 # Krea copies that can also run on the model maker's own API with the
 # person's key (backend execution/maker_routes.py, services/node_route.py).
@@ -1265,12 +1288,12 @@ def refresh(raw, checked_on):
                            "inputPorts": ports, "jsonParams": json_params}
         pricing = operation.get("x-krea-pricing")
         if isinstance(pricing, dict):
-            # Keep price points only when every dimension is a request field we
-            # send; the rest can't be estimated before a run, so record why.
+            # Keep only dimensions we send or can bound from the request.
             fields = set(schema.get("properties", {}))
+            known = DERIVED_DIMENSIONS | QUOTE_DIMENSIONS.get(endpoint, set())
             unmapped = sorted({key for point in pricing.get("price_points") or []
                                for key in point.get("dimensions", {})
-                               if snake(key) not in fields and key not in DERIVED_DIMENSIONS})
+                               if snake(key) not in fields and key not in known})
             if unmapped:
                 models[node_id]["pricingUnmapped"] = unmapped
             else:
@@ -1525,6 +1548,100 @@ def pricing_entries(catalog, registry=None):
     return entries, skipped
 
 
+def calculator_entry(model, rows, quote, note="", *, per="request", multiplier=None, sources=()):
+    """A rate read from Krea's API calculator or interpreted using its units."""
+    rows = [{"match": {"_kreaAuth": "api-token", **match}, "price": amount} for match, amount in rows]
+    return {
+        "currency": "usd", "per": per,
+        "priceParams": sorted({key for row in rows for key in row["match"]} | ({multiplier} if multiplier else set())),
+        "rows": rows,
+        **({"multiplyBy": [multiplier]} if multiplier else {}),
+        "notes": ("API balance only. Workspace compute is unpriced. " + note).strip(),
+        "sources": [*sources, {"url": KREA_CALCULATOR, "quote": f"{model['displayName']} · {quote}"}],
+        "checked": CALCULATOR_CHECKED, "generatedBy": PRICING_GENERATOR,
+    }
+
+
+def calculator_only(model):
+    """No x-krea-pricing on these paths. Never charge for a guessed duration."""
+    endpoint = model["endpoint"]
+    fixed = {"/generate/image/birefnet/remove-background": .002,
+             "/generate/image/photoroom/remove-background": .02}
+    if endpoint in fixed:
+        return calculator_entry(model, [({}, fixed[endpoint])], f"${fixed[endpoint]} per image", per="image")
+    if endpoint == "/generate/3d/meshy/meshy-7.1":
+        return calculator_entry(model, [({"generate_texture": False}, .80), ({"generate_texture": True}, 1.20)],
+                                "Mesh only $0.80, Textured $1.20 per 3D model")
+    if endpoint == "/generate/audio/elevenlabs/sound-effects-v2":
+        # A missing multiplier counts once. Its first row quotes the whole
+        # clip, and only an explicit duration uses the per-second row.
+        seconds = model["requestSchema"]["properties"]["duration_seconds"]
+        bounds = [seconds["minimum"] * .002, seconds["maximum"] * .002]
+        return calculator_entry(model, [({"duration_seconds": ""}, bounds), ({}, .002)], "$0.002 per second",
+                                "With no duration set, the range covers all clip lengths.",
+                                per="second", multiplier="duration_seconds",
+                                sources=[{"url": SOURCE_URL, "quote": f"{endpoint} duration_seconds limits"}])
+    if endpoint in OUTPUT_RATES:
+        rates = OUTPUT_RATES[endpoint]
+        seedance = "/bytedance/" in endpoint
+        guard = {"reference_videos": ""} if seedance else {}
+        note = "A video reference adds input seconds. That run stays unpriced." if seedance else ""
+        return calculator_entry(
+            model, [({"resolution": size, **guard}, rate) for size, rate in rates.items()],
+            "USD per output second. " + ", ".join(f"{size} {rate}" for size, rate in rates.items()),
+            note, per="second", multiplier="duration",
+        )
+    return None
+
+
+def derived_price_entry(model, catalog, points):
+    """Quote a range only when it includes every published combination.
+    In particular, one wire can supply more than one image."""
+    endpoint = model["endpoint"]
+    fields = model["requestSchema"]["properties"]
+    sources = [spec_source(model, catalog)]
+
+    def grid(a, b, left, right):
+        prices = {(p["dimensions"].get(a), p["dimensions"].get(b)): p["amount"] for p in points
+                  if set(p["dimensions"]) == {a, b}}
+        if len(prices) != len(points) or set(prices) != {(x, y) for x in left for y in right}:
+            raise ValueError(f"{endpoint}: incomplete or changed price table for {a} and {b}")
+        return prices
+
+    if endpoint in WAN_SECONDS:
+        duration = fields["duration"]
+        rates = grid("resolution", "billableSeconds", fields["resolution"]["enum"],
+                     range(duration["minimum"], duration["maximum"] + 1))
+        guard = {"reference_videos": ""}
+        if "reference_video_seconds" in fields:
+            guard["reference_video_seconds"] = ""
+        return calculator_entry(
+            model, [({"resolution": size, "duration": seconds, **guard}, price)
+                    for (size, seconds), price in rates.items()],
+            "Output + Reference Seconds. Reference video seconds bill at the output rate, rounded up.",
+            "A video reference adds input seconds. That run stays unpriced.", sources=sources,
+        )
+    if endpoint == HY_INPUT:
+        rates = grid("input", "generate_texture", ("single-image", "multi-view", "text"), (False, True))
+        rows = []
+        for texture in (False, True):
+            images = sorted([rates["single-image", texture], rates["multi-view", texture]])
+            rows.append(({"input_mode": "image", "generate_texture": texture}, images))
+            rows.append(({"input_mode": "text", "generate_texture": texture}, rates["text", texture]))
+        return calculator_entry(model, rows, "Single image, multiple views or text, with or without textures.",
+                                "The image range covers one view through four views.", sources=sources)
+    rates = grid("resolutionTier", "referenceImageCount", IMAGE_TIERS[endpoint],
+                 range(fields["style_images"]["maxItems"] + 1))
+    plain = [amount for (_, count), amount in rates.items() if count == 0]
+    # The API takes pixel dimensions. No published rule maps them to a
+    # price tier. Empty JSON arrays can also arrive by wire or as text.
+    rows = [({"(wired style_images)": "no", "style_images": ""}, [min(plain), max(plain)]),
+            ({}, [min(rates.values()), max(rates.values())])]
+    return calculator_entry(model, rows, "Resolution and number of reference images, zero through ten.",
+                            "The range covers both output sizes and all possible reference counts.",
+                            per="image", sources=sources)
+
+
 def krea_entry(node_id, model, catalog, entries, skipped):
     """The Krea API-token entry for one model, into ``entries`` (or a reason into ``skipped``)."""
     if model.get("pricingUnmapped"):
@@ -1533,11 +1650,17 @@ def krea_entry(node_id, model, catalog, entries, skipped):
         return
     pricing = model.get("pricing")
     if not pricing:
+        supplemental = calculator_only(model)
+        if supplemental:
+            entries[node_id] = supplemental
         return
     points = pricing.get("price_points") or []
     fields = set(model["requestSchema"].get("properties", {}))
     if pricing.get("currency") != "USD" or pricing.get("unit") != "request" or not points:
         skipped[node_id] = f"unsupported pricing {pricing.get('currency')}/{pricing.get('unit')}"
+        return
+    if model["endpoint"] in QUOTE_DIMENSIONS:
+        entries[node_id] = derived_price_entry(model, catalog, points)
         return
     unmapped = sorted({key for point in points for key in point.get("dimensions", {})
                        if snake(key) not in fields and key not in DERIVED_DIMENSIONS})

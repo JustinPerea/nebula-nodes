@@ -17,8 +17,11 @@ same node definitions.
 `kling-v4-image` returns one image from a prompt and up to ten reference
 images. fal charges $0.063 for 2K, $0.094 for 4K or $0.157 for 8K.
 Each reference adds $0.003. A connected port can carry several images, so
-the estimate with references covers one to ten. A price was not found on
-[Krea's image page](https://www.krea.ai/docs/api-reference/image/kling-image-40.md).
+the estimate with references covers one to ten.
+[Krea's image endpoint](https://www.krea.ai/docs/api-reference/image/kling-image-40.md)
+uses [Krea API rates](https://www.krea.ai/app/api/pricing) of $0.056,
+$0.084 and $0.14 respectively. The calculator shows $0.0588 to $0.084
+for 2K with references, $0.0868 to $0.112 for 4K and $0.1428 to $0.168 for 8K.
 
 ## Video
 
@@ -63,7 +66,9 @@ aren't available from the wires.
 
 The [Krea OpenAPI](https://api.krea.ai/openapi.json) supplies each Krea
 schema. The per-model pages above explain video billing that the price
-points alone don't cover. Krea publication dates and retirement dates
+points alone don't cover. [Krea announced](https://www.krea.ai/docs/changelog.md)
+Kling 4 video on October 26, 2026 and HDR and 4K on November 27.
+Krea API publication dates and retirement dates
 for these endpoints were not found. Local media on fal use
 [fal storage](https://fal.ai/docs/documentation/model-apis/fal-cdn.md).
 The client checks the schema limits of 30 MB per image and 300 MB per

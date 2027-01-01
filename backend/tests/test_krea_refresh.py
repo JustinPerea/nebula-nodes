@@ -187,3 +187,46 @@ async def test_tripo_sends_the_displayed_quality_when_the_schema_has_no_default(
     assert (await gateway._request_body(node, {}, model))[field] == selected["default"] == "standard"
     node.params[field] = "detailed"
     assert (await gateway._request_body(node, {}, model))[field] == "detailed"
+
+
+@pytest.mark.parametrize("node_id", [
+    "krea-video-alibaba-wan-3-0", "krea-video-alibaba-wan-3-0-prime",
+    "krea-video-bytedance-seedance-2-5-flash", "krea-video-bytedance-seedance-2-6",
+    "krea-video-bytedance-seedance-2-6-flash",
+])
+def test_calculator_quotes_only_known_seconds_on_the_api_balance(node_id):
+    entry = model_pricing.load_pricing()["nodes"][node_id]
+    assert any(s["url"] == "https://www.krea.ai/app/api/pricing" for s in entry["sources"])
+    definition = REGISTRY[node_id]
+    assert model_pricing.estimate_node(entry, definition, {})
+    assert model_pricing.estimate_node(entry, definition, {"_kreaAuth": "mcp"}) is None
+    assert model_pricing.estimate_node(entry, definition, {}, wired=["reference_videos"]) is None
+    assert model_pricing.estimate_node(entry, definition, {"reference_videos": '["input"]'}) is None
+    if node_id.endswith("wan-3-0-prime"):
+        assert model_pricing.estimate_node(entry, definition, {"reference_video_seconds": 7}) is None
+
+
+def test_sound_effects_never_guesses_one_second_for_a_missing_duration():
+    name = "krea-audio-elevenlabs-sound-effects-v2"
+    price = model_pricing.load_pricing()["nodes"][name]
+    for setting in (None, ""):
+        auto = model_pricing.estimate_node(price, REGISTRY[name], {"duration_seconds": setting})
+        assert (auto["low"], auto["high"]) == pytest.approx((.001, .044))
+    for setting in ("auto", 0):
+        assert model_pricing.estimate_node(price, REGISTRY[name], {"duration_seconds": setting}) is None
+    amount = model_pricing.estimate_node(price, REGISTRY[name], {"duration_seconds": 0.5})
+    assert amount["low"] == amount["high"] == .001
+
+
+@pytest.mark.parametrize("endpoint,dimensions", [
+    ("/generate/image/alibaba/qwen-image-3.5", {"resolutionTier": "1k", "referenceImageCount": 0}),
+    ("/generate/3d/tencent/hunyuan3d-3.6", {"input": "single-image", "generate_texture": True}),
+    ("/generate/video/alibaba/wan-3.0-prime", {"resolution": "720p", "billableSeconds": 5}),
+])
+def test_a_partial_pricing_table_cannot_turn_into_an_incomplete_range(endpoint, dimensions):
+    model = next(m for m in CATALOG["models"].values() if m["endpoint"] == endpoint)
+    incomplete = {"currency": "USD", "unit": "request", "price_points": [{"amount": .01, "dimensions": dimensions}]}
+    damaged = {**model, "pricing": incomplete}
+    damaged.pop("pricingUnmapped", None)
+    with pytest.raises(ValueError, match="incomplete"):
+        SYNC.krea_entry("trial", damaged, CATALOG, {}, {})

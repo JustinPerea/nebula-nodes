@@ -5,6 +5,10 @@ Gateway models save a choice between **Krea account · workspace compute** and
 **API key · API balance**. Old graphs and the legacy style tools keep their API
 keys. Connecting or checking the account never generates media.
 
+Estimates use the [API balance prices](https://www.krea.ai/app/api/pricing).
+Workspace compute uses a separate balance. An unpriced run can still cost
+money. You may see a range when one connection can supply several images.
+
 Krea offers **51 image, 56 video, 10 audio, 16 enhancement and 14 3D routes** in Nebula. The [public catalog](https://api.krea.ai/openapi.json) was checked on December 31, 2026. Choose a model to see its inputs and settings. On nodes that offer several providers, choose Krea to use your Krea connection.
 
 For a transcript, connect an audio or video file to **Scribe v2** or **Scribe v3**. Use **Transcript** for the full text or **Words and timing** for the individual words and audio events. For separate PNG layers, open **Nano Banana 3 Layers** or **Ideogram 4.6 Layerize** and connect an image. Use **All images** on Nano Banana or **Layers** on Ideogram for the stack from back to front. Ideogram also returns the positions in **Layer details**.
