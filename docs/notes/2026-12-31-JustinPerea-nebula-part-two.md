@@ -668,9 +668,10 @@ even when the canvas never releases it. The edits remain accepted.
 
 The CLI and MCP split only the suggested commands at the existing
 six-target limit. Each group still needs a separate decision. The
-refusal warns that shared inputs may be billed again. The tests parse
-every suggested group for 7, 11 and 13 targets with the server’s proposal
-validator and check the original order.
+refusal warns that shared inputs may be billed again. The tests submit
+every suggested group for 7, 11 and 13 targets through the CLI and MCP
+clients to a local test server and check the original order. No proposal
+starts a run.
 
 ### History keeps the terms shown on each run
 

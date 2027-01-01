@@ -3,6 +3,7 @@ import pytest
 
 from services import agent_spend
 from tests.test_agent_spend import DEFINITIONS, pricing
+from tests.test_canvas_proposals import api  # noqa: F401
 
 
 def decision(count, price, *, threshold=1, caps=None, spent=0, separate=False, where="mcp", passes=1):
@@ -56,15 +57,38 @@ def test_three_variations_of_a_measured_amount_reach_the_exact_limit(where):
 
 @pytest.mark.parametrize("where", ["cli", "mcp"])
 @pytest.mark.parametrize("count", [7, 11, 13])
-def test_every_suggested_proposal_fits_and_together_they_cover_the_run(where, count):
+def test_every_suggested_proposal_fits_and_together_they_cover_the_run(where, count, api, monkeypatch):
+    """Submit the actual CLI and MCP suggestions to an isolated canvas."""
+    import io
+    import json
     import re
-    from services.canvas_proposals import parse_spec
+    import shlex
 
+    import mcp_server
+    from cli.__main__ import build_parser
+    from cli.client import NebulaClient
+    from cli.commands.proposals import run_propose
+    from nebula_api import NebulaAPI
+
+    monkeypatch.setenv("NEBULA_AGENT_NAME", "Codex")
+    targets = [api.graph.add_node("seedream-4-5", {}) for _ in range(count)]
     refusal = decision(count, 0.2, where=where).refusal
     assert refusal
-    pattern = r"`nebula propose ([^`]+)`" if where == "cli" else r"propose_change \(run: ([^)]+)\)"
-    calls = re.findall(pattern, refusal)
-    proposed = [parse_spec({"note": "Render the river shots", "run": re.findall(r"\bn\d+\b", call)})
-                for call in calls]
-    assert [node for proposal in proposed for node in proposal.run] == [f"n{i+1}" for i in range(count)]
+    note = "Render the river shots"
+    proposed = []
+    if where == "cli":
+        client = NebulaClient("http://testserver")
+        client._client.close()
+        client._client = api.client
+        parser = build_parser()
+        for command in re.findall(r"`(nebula propose [^`]+)`", refusal):
+            args = parser.parse_args(shlex.split(command.replace("<why>", note))[1:] + ["--json"])
+            out = io.StringIO()
+            assert run_propose(client, args, out=out) == 0
+            proposed.extend(json.loads(out.getvalue())["proposal"]["run"])
+    else:
+        monkeypatch.setattr(mcp_server, "_api", lambda: NebulaAPI("http://testserver", client=api.client))
+        for group in re.findall(r"propose_change \(run: ([^)]+)\)", refusal):
+            proposed.extend(mcp_server.propose_change(note, run=group.split(", "))["proposal"]["run"])
+    assert proposed == targets
     assert "one at a time" in refusal and "again" in refusal
