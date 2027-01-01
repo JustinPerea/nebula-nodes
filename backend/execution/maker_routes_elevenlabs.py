@@ -90,8 +90,8 @@ def fal_music_to_elevenlabs(node: GraphNode, inputs: dict[str, PortValueDict]) -
 
 def krea_music_to_elevenlabs(model: str) -> Translate:
     """A Krea music copy -> handle_elevenlabs_music for one model. Krea's
-    fields are ElevenLabs' (prompt, music_length_ms 3000-600000 or omitted "to
-    let the model choose", force_instrumental), so nothing is dropped."""
+    prompt controls match ElevenLabs. A composition plan or seed keeps a
+    request on Krea through the catalog's directBlockedBy rules."""
 
     def translate(node: GraphNode, inputs: dict[str, PortValueDict]) -> tuple[GraphNode, dict[str, PortValueDict]]:
         params = {"model_id": model, "music_length_ms": _value(node, "music_length_ms"),

@@ -123,7 +123,7 @@ def test_regeneration_preserves_unrelated_inline_registry_formatting():
 def test_audio_routes_are_first_class_audio_nodes():
     music = REGISTRY["krea-audio-elevenlabs-music-v2-5"]
     assert music["category"] == "audio-gen"
-    assert [port["id"] for port in music["inputPorts"]] == ["prompt"]
+    assert [port["id"] for port in music["inputPorts"]] == ["prompt", "composition_plan"]
     assert music["outputPorts"][0] == {"id": "audio", "label": "Audio", "dataType": "Audio", "required": True}
     assert {param["key"] for param in music["params"]} >= {"music_length_ms", "force_instrumental"}
     audio = {node_id for node_id, model in CATALOG["models"].items() if model["mediaType"] == "Audio"}
@@ -158,8 +158,11 @@ def test_generated_prices_keep_the_kling_multi_shot_guard_and_the_audio_note():
     audio_free = {node_id for node_id, entry in krea_prices.items()
                   if "doesn't vary with generate_audio" in entry["notes"]}
     assert audio_free == {
-        "krea-video-alibaba-wan-2-5", "krea-video-alibaba-wan-3-0", "krea-video-lightricks-ltx-video-2-5-fast",
-        "krea-video-lightricks-ltx-video-2-5-pro", "krea-video-vidu-q3",
+        "krea-video-alibaba-happywan", "krea-video-alibaba-happywan-prime",
+        "krea-video-alibaba-wan-2-5", "krea-video-black-forest-labs-flux-3-max",
+        "krea-video-lightricks-ltx-video-2-19b", "krea-video-lightricks-ltx-video-2-5-fast",
+        "krea-video-lightricks-ltx-video-2-5-pro", "krea-video-pixverse-pixverse-v7",
+        "krea-video-sand-ai-magi-2", "krea-video-vidu-q3",
     }
     # Where Krea does charge for audio, the price keys on it and there is no such note.
     assert "generate_audio" in kling["priceParams"]
@@ -240,9 +243,10 @@ def test_folded_models_are_routes_of_their_nodes_not_nodes():
         assert key not in generated and key not in entries
         route = next(route for route in REGISTRY[node_id]["routes"] if route["id"] == route_id)
         assert route["provider"] == "krea" and route["endpoint"] == model["endpoint"]
-    # Krea 3 came in by itself (--only), stamped with the spec it was read from.
+    # A full refresh stamps all routes together. --only can override the stamp.
     krea_3 = CATALOG["models"]["krea-image-krea-krea-3"]
-    assert krea_3["fetchedAt"] == "2026-11-22" and len(krea_3["openapiSha256"]) == 64
+    assert krea_3.get("fetchedAt", CATALOG["fetchedAt"]) == "2026-12-31"
+    assert len(krea_3.get("openapiSha256", CATALOG["openapiSha256"])) == 64
     assert krea_3["displayName"] == "Krea 3" and "pricing" not in krea_3
 
 
@@ -261,7 +265,7 @@ def test_folded_check_ties_each_krea_route_to_its_request_schema():
         "flux-3-video", lambda d, r: r.setdefault("params", []).append(
             {"key": "draft", "label": "Draft", "type": "boolean", "required": False})))
     assert any("'uhd'" in p or "uhd" in p for p in _broken(
-        "flux-3-video", lambda d, r: r["valueMap"]["resolution"].update({"uhd": "2160p"})))
+        "flux-3-video", lambda d, r: r["valueMap"]["resolution"].update({"uhd": "4320p"})))
     assert any("max 25" in p for p in _broken(
         "flux-3-video", lambda d, r: next(p for p in d["sharedParams"] if p["key"] == "duration").update(max=25)))
     assert any("port keyframes" in p for p in _broken(
@@ -299,7 +303,7 @@ def test_krea_2_billing_tiers_are_priced_from_the_catalog():
                               moved, {}, {})
     turbo = {**CATALOG, SYNC.K2_GUIDE_KEY: {**CATALOG[SYNC.K2_GUIDE_KEY],
                                             "prices": {**CATALOG[SYNC.K2_GUIDE_KEY]["prices"], "turbo": [1, 2, 3]}}}
-    with pytest.raises(ValueError, match="'turbo'"):
+    with pytest.raises(ValueError, match="turbo: OpenAPI prices .* differ from the guide"):
         SYNC.pricing_entries(turbo, REGISTRY)
 
 
@@ -323,9 +327,8 @@ K2_GUIDE_PRICING = """# Krea 2 API overview
 def test_the_krea_2_guide_pricing_is_parsed_and_pinned():
     guide = SYNC.parse_k2_guide(K2_GUIDE_PRICING, "2026-10-19")
     assert guide["prices"] == {"medium": [0.03, 0.035, 0.04], "large": [0.06, 0.065, 0.07]}
-    # The pinned catalog holds what the guide said, quoted as the source.
-    assert {key: CATALOG[SYNC.K2_GUIDE_KEY][key] for key in ("prices", "quote")} == \
-        {key: guide[key] for key in ("prices", "quote")}
+    # The new guide adds Turbo but preserves both original rows.
+    assert guide["prices"].items() <= CATALOG[SYNC.K2_GUIDE_KEY]["prices"].items()
     assert guide["quote"].startswith("| **Medium** | $0.030 | $0.035 | $0.040 | ... | **Large** |")
 
 

@@ -5,7 +5,9 @@ Gateway models save a choice between **Krea account · workspace compute** and
 **API key · API balance**. Old graphs and the legacy style tools keep their API
 keys. Connecting or checking the account never generates media.
 
-Use Krea as a direct provider for image, video and audio models, including Krea 2, Nano Banana, GPT Image, Flux, Kling, Veo, Seedance, Hailuo, Runway, and ElevenLabs Music. Each model has its own node and model-specific controls. The catalog is generated from Krea's public OpenAPI document, checked **2026-10-09**. v0.2.1 (2026-12-31) removed the 11 models Krea has shut down, which leaves **33 image routes, 36 video routes and 5 audio routes** here. Krea's newer models aren't added yet.
+Krea offers **51 image, 56 video, 10 audio, 16 enhancement and 14 3D routes** in Nebula. The [public catalog](https://api.krea.ai/openapi.json) was checked on December 31, 2026. Choose a model to see its inputs and settings. On nodes that offer several providers, choose Krea to use your Krea connection.
+
+For a transcript, connect an audio or video file to **Scribe v2** or **Scribe v3**. Use **Transcript** for the full text or **Words and timing** for the individual words and audio events. For separate PNG layers, open **Nano Banana 3 Layers** or **Ideogram 4.6 Layerize** and connect an image. **All images** returns the layers from back to front.
 
 Choose a specific Krea model in the model picker. Canvas supports the full catalog and its advanced inputs. Create exposes models that work with its prompt, image attachments, and simple controls; use Canvas for Runway's tagged references, H3 camera trajectories, and FLUX Video Edit [fast]'s source video. Krea is the provider used for that run, even when the underlying model comes from another company. Nebula does not switch to another provider or use another provider's key automatically, except on the copies that run on the model maker's own key when you've saved it (the maker routes in the `krea` agent skill).
 
@@ -34,7 +36,7 @@ The new nodes have stable IDs derived from the API route. For example:
 | Kling 3.0 | `krea-video-kling-kling-3-0` | `prompt`; optional `start_image` and `end_image` |
 | Veo 3.1 | `krea-video-google-veo-3-1` | `prompt`; optional image inputs |
 | Seedance 2.0 | `krea-video-bytedance-seedance-2` | `prompt`; optional image/video/audio references |
-| ElevenLabs Music v2.5 | `krea-audio-elevenlabs-music-v2-5` | `prompt`; optional `music_length_ms`, `force_instrumental` |
+| ElevenLabs Music v2.5 | `krea-audio-elevenlabs-music-v2-5` | `prompt` or `composition_plan` on Krea, optional `music_length_ms`, `force_instrumental` |
 | ElevenLabs TTS | `krea-audio-elevenlabs-tts` | `prompt` (the text to speak); optional `voice_id`, `model_id` |
 
 Connect a text source to `prompt` or enter the prompt in the node's control. Supply supported media through connections or media URL fields, set the model's normal controls, then explicitly run the node. Required request fields can be filled by either connections or controls and are checked before submission. Reference inputs, aspect ratios, resolution, duration, audio, and other options differ by model; a control on one Krea node is not a promise that another model supports it.

@@ -1,7 +1,7 @@
 ---
 provider: krea
-model: krea-image-*,krea-video-*
-verified: 2026-10-09
+model: krea-image-*,krea-video-*,krea-audio-*,krea-enhance-*,krea-3d-*
+verified: 2026-12-31
 stale_after_days: 14
 sources:
   - https://api.krea.ai/openapi.json
@@ -12,7 +12,7 @@ sources:
   - https://www.krea.ai/docs/api-reference/assets/upload-an-asset
 ---
 
-# Krea image, video and audio gateway
+# Krea image, video, audio, enhancement and 3D gateway
 
 Gateway nodes persist `_kreaAuth`: `api-token` (also the behavior when absent)
 or `mcp`. Account recipes use Krea's hosted MCP tools and share schema checking
@@ -21,13 +21,13 @@ This control is Nebula recipe metadata, never a field sent inside Krea's model
 inputs. Workspace reconnection changes the account cache identity; ordinary
 credential refresh preserves it.
 
-Nebula uses the direct Krea REST API at `https://api.krea.ai`. The catalog is generated from Krea's public [OpenAPI 3.1.0 document](https://api.krea.ai/openapi.json); v0.2.1 removes the 11 routes Krea shut down, leaving **33 image, 36 video and 5 audio nodes**. These are static Nebula definitions, selected through its existing model pickers; there is no generic JSON model picker or automatic provider substitution.
+Nebula uses the direct Krea REST API at `https://api.krea.ai`. The catalog is generated from Krea's public [OpenAPI document](https://api.krea.ai/openapi.json). On December 31, 2026 it listed **51 image, 56 video, 10 audio, 16 enhancement and 14 3D routes**. Each route has a node or a provider choice on a shared node. The 11 routes that closed before v0.2.1 still open as notes with the saved settings and results.
 
-The six legacy Krea 2/style/resource nodes retain their established contracts. The older [Krea 2 wrapper reference](krea-2.md) describes that wrapper's scope; use this document and the current OpenAPI for the new route-specific nodes. Enhancement, 3D, and Krea node-app execution are not included; their inputs and outputs need their own node shapes.
+The six legacy Krea 2/style/resource nodes retain their established contracts. The older [Krea 2 wrapper reference](krea-2.md) describes that wrapper's scope; use this document and the current OpenAPI for the new route-specific nodes. Enhancement keeps the type of the source media. 3D generation returns a mesh. See [Krea Workspace](krea-workspace.md) for node apps.
 
 ## Catalog and IDs
 
-Include public OpenAPI operations whose paths start with `/generate/image/`, `/generate/video/` or `/generate/audio/`. Derive the Nebula ID by removing `/generate/`, replacing non-alphanumeric characters with hyphens, and prefixing `krea-`. Preserve the exact API path separately; a sanitized node ID must never be reconstructed into a request URL.
+Include public OpenAPI operations whose paths start with `/generate/image/`, `/generate/video/` `/generate/audio/`, `/generate/enhance/` or `/generate/3d/`. Derive the Nebula ID by removing `/generate/`, replacing non-alphanumeric characters with hyphens, and prefixing `krea-`. Preserve the exact API path separately; a sanitized node ID must never be reconstructed into a request URL.
 
 | API path | Nebula node ID |
 |---|---|
@@ -80,6 +80,8 @@ New Krea 2 route nodes include `image_url` and denoising `strength`, a `3:4` asp
 For Krea 2 raw JSON, `styles` contains `{ "id": "...", "strength": 0.8 }` objects; `image_style_references` contains `{ "url": "https://...", "strength": 0.5 }` objects. Legacy Nebula wrapper objects carry additional `kind` fields and have a separate adaptation path through `krea-2-generate`.
 
 Image nodes emit `image` (Image), `images` (Array), and `job` (Any). Video nodes emit `video` (Video), `videos` (Array), and `job` (Any). The primary media port is for a single downstream value; the array preserves all returned primary media. Both also emit `artifacts` (Array) with typed local artifact records, including previews when present.
+
+Scribe v2 and v3 take a video or audio file on `media_url`. Set `media_type` for a pasted URL. A connected Audio or Video port supplies the type. Open `text`, `language` or `words` for the transcript, language code or timed words and audio events. The complete response stays in `job`. Nano Banana 3 Layers and Ideogram 4.6 Layerize return PNG layers from back to front.
 
 ## Authentication and media
 

@@ -38,3 +38,47 @@ With that split the same build loaded 1,783,493 bytes (445,396 gzip). The
 startup test walks the renderer's imports too, so a new panel cannot slip
 into that download. It failed before the split, as did the test that holds
 the renderer open and checks that Run cannot appear in the meantime.
+
+## Krea refresh
+
+On December 31, 2026 the [Krea OpenAPI document](https://api.krea.ai/openapi.json)
+listed 147 generation routes, up from the 98 shipped in v0.2.1. The 49 new
+ones comprise 18 image, 20 video, 5 audio, 1 enhancement and 5 3D routes.
+The pinned catalog records the operation IDs (paths), request schemas, date
+checked and document hash. Individual release dates were not found in that
+document. Two reads returned different example seeds for FLUX Dev and
+different hashes. The interface keeps the existing seed, aspect ratios and
+order in the picker. An absent audio setting on a saved Seedance 2.5 node
+stays absent when the BytePlus adapter builds its request.
+
+- All 11 Krea routes that closed were already retired in v0.2.1. The shared
+  fixture now names all 11. The browser ignores their lost outgoing wires
+  when choosing Seedance settings for an old run, and keeps the original
+  record. A full sync stops if a missing route has no Python migration
+  and shared replay case.
+- [Krea's deprecations](https://www.krea.ai/docs/developers/deprecations.md),
+  read the same day, name January 31, 2027 for Meshy 7. Until then the old
+  route runs 7.5 with the old remeshing behavior. Switching it now would
+  change the output. H3 Max accepts fewer references. Old connections stay
+  visible so the person can choose which to disconnect before submission.
+- The [Krea 2 pricing guide](https://www.krea.ai/docs/developers/krea-2/overview.md#pricing)
+  now names Turbo. Its $0.015, $0.0175 and $0.020 rates for text, style
+  references and moodboards match the medium-turbo endpoint. The sync
+  checks all three tiers. The guide download and refresh also worked from
+  the script in an isolated copy.
+- At this step, 20 of the additions have USD rows from the operation's
+  `x-krea-pricing`. Four use billing quantities the request doesn't state.
+  For the other 25 the price was not found in that document. Those routes
+  and workspace compute stay unpriced. On Wan 3.0, Krea replaced duration
+  with billable seconds without a formula. A video reference on Muse 2,
+  a HappyWan edit or extension, and finishing a Kling 4.5 draft cannot be
+  quoted by the requested output duration alone.
+- Scribe returns text and timed words instead of a file. Its media type
+  can come from a wire. Layer jobs keep the stacking order. A composition
+  plan and seed stay on Krea for Music v2 and v2.5, as do the new draft ID,
+  MOV and 4K settings on Seedance 2.5. The sync classifies all five new
+  complex inputs, including the replacement images on Video Swap.
+
+The new generator, request, result, price, replay and required-field tests
+failed before the corresponding changes. The tests use fixtures and local
+mocks. No provider job was submitted.

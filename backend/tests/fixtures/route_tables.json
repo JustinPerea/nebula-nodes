@@ -4519,6 +4519,52 @@
     ]
    }
   },
+  "krea-3d-meshy-meshy-7-1": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "seed",
+    "input_mode",
+    "generate_texture",
+    "target_polycount",
+    "enable_pbr",
+    "image_urls"
+   ]
+  },
+  "krea-3d-meshy-meshy-7-5": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "input_mode",
+    "generate_texture",
+    "texture_resolution",
+    "geometry_resolution",
+    "quad",
+    "target_polycount",
+    "enable_pbr",
+    "image_urls"
+   ]
+  },
   "krea-3d-microsoft-trellis": {
    "routes": [
     {
@@ -4611,6 +4657,28 @@
     "image_urls"
    ]
   },
+  "krea-3d-tencent-hunyuan3d-3-6": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "input_mode",
+    "generate_texture",
+    "face_count",
+    "enable_pbr",
+    "texture_resolution",
+    "image_urls"
+   ]
+  },
   "krea-3d-tripo-h3-1": {
    "routes": [
     {
@@ -4629,6 +4697,54 @@
     "input_mode",
     "generate_texture",
     "face_limit",
+    "image_urls"
+   ]
+  },
+  "krea-3d-tripo-h3-5": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "seed",
+    "input_mode",
+    "generate_texture",
+    "face_limit",
+    "texture_quality",
+    "geometry_quality",
+    "enable_pbr",
+    "image_urls"
+   ]
+  },
+  "krea-3d-tripo-p2": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "seed",
+    "input_mode",
+    "generate_texture",
+    "quad",
+    "face_limit",
+    "texture_quality",
+    "enable_pbr",
     "image_urls"
    ]
   },
@@ -4685,6 +4801,49 @@
    "allParamKeys": [
     "_kreaAuth",
     "prompt"
+   ]
+  },
+  "krea-audio-bytedance-seed-audio-1-5": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "audio_urls",
+    "image_url",
+    "speed",
+    "volume",
+    "pitch"
+   ]
+  },
+  "krea-audio-bytedance-seed-tts-3-0": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "voice_id",
+    "language_code",
+    "voice_instruction",
+    "speed",
+    "volume",
+    "pitch"
    ]
   },
   "krea-audio-elevenlabs-music": {
@@ -4765,7 +4924,13 @@
      "keys": [
       "ELEVENLABS_API_KEY"
      ],
-     "paramKeys": []
+     "paramKeys": [],
+     "rules": {
+      "blockedBy": [
+       "composition_plan",
+       "seed"
+      ]
+     }
     },
     {
      "id": "krea",
@@ -4773,12 +4938,17 @@
      "keys": [
       "KREA_API_TOKEN"
      ],
-     "paramKeys": []
+     "paramKeys": [
+      "composition_plan",
+      "seed"
+     ]
     }
    ],
    "allParamKeys": [
     "_kreaAuth",
     "prompt",
+    "composition_plan",
+    "seed",
     "music_length_ms",
     "force_instrumental"
    ],
@@ -4821,6 +4991,14 @@
      },
      {
       "key": "force_instrumental"
+     },
+     {
+      "key": "composition_plan"
+     },
+     {
+      "key": "seed",
+      "min": 0,
+      "max": 2147483647
      }
     ]
    }
@@ -4834,7 +5012,13 @@
      "keys": [
       "ELEVENLABS_API_KEY"
      ],
-     "paramKeys": []
+     "paramKeys": [],
+     "rules": {
+      "blockedBy": [
+       "composition_plan",
+       "seed"
+      ]
+     }
     },
     {
      "id": "krea",
@@ -4842,12 +5026,17 @@
      "keys": [
       "KREA_API_TOKEN"
      ],
-     "paramKeys": []
+     "paramKeys": [
+      "composition_plan",
+      "seed"
+     ]
     }
    ],
    "allParamKeys": [
     "_kreaAuth",
     "prompt",
+    "composition_plan",
+    "seed",
     "music_length_ms",
     "force_instrumental"
    ],
@@ -4890,9 +5079,78 @@
      },
      {
       "key": "force_instrumental"
+     },
+     {
+      "key": "composition_plan"
+     },
+     {
+      "key": "seed",
+      "min": 0,
+      "max": 2147483647
      }
     ]
    }
+  },
+  "krea-audio-elevenlabs-scribe-v2": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "media_url",
+    "media_type",
+    "language_code",
+    "diarize",
+    "tag_audio_events",
+    "keyterms"
+   ]
+  },
+  "krea-audio-elevenlabs-scribe-v3": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "media_url",
+    "media_type",
+    "language_code",
+    "diarize",
+    "tag_audio_events",
+    "keyterms"
+   ]
+  },
+  "krea-audio-elevenlabs-sound-effects-v2": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "duration_seconds",
+    "prompt_influence",
+    "loop"
+   ]
   },
   "krea-audio-elevenlabs-tts": {
    "routes": [
@@ -5372,6 +5630,32 @@
     "strength"
    ]
   },
+  "krea-enhance-topaz-starlight-fast-3": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "target_width",
+    "target_height",
+    "crop_to_fit",
+    "video_url",
+    "frame_interpolation",
+    "frame_interpolation_fps",
+    "frame_interpolation_model",
+    "frame_interpolation_slowmo",
+    "frame_interpolation_fix_duplicate_frames",
+    "frame_interpolation_duplicate_sensitivity",
+    "video_output_preset"
+   ]
+  },
   "krea-enhance-topaz-starlight-precise-25": {
    "routes": [
     {
@@ -5516,6 +5800,26 @@
     "style_images"
    ]
   },
+  "krea-image-alibaba-qwen-image-3-5": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "width",
+    "height",
+    "seed",
+    "style_images"
+   ]
+  },
   "krea-image-bfl-flux-1-1-pro": {
    "routes": [
     {
@@ -5603,6 +5907,64 @@
     "guidance_scale",
     "style_images",
     "strength"
+   ]
+  },
+  "krea-image-bfl-flux-3-1-image": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "image_urls",
+    "mask_url",
+    "aspect_ratio",
+    "resolution",
+    "grounding"
+   ]
+  },
+  "krea-image-bfl-flux-3-1-image-fast": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "image_urls",
+    "mask_url",
+    "aspect_ratio",
+    "resolution",
+    "grounding"
+   ]
+  },
+  "krea-image-birefnet-remove-background": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "image_url"
    ]
   },
   "krea-image-bytedance-seededit": {
@@ -5721,6 +6083,47 @@
      }
     ]
    }
+  },
+  "krea-image-bytedance-seedream-4-5": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "width",
+    "height",
+    "seed",
+    "image_urls"
+   ]
+  },
+  "krea-image-bytedance-seedream-5-5": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "width",
+    "height",
+    "seed",
+    "style_images",
+    "background"
+   ]
   },
   "krea-image-bytedance-seedream-5-lite": {
    "routes": [
@@ -6304,6 +6707,50 @@
     ]
    }
   },
+  "krea-image-google-nano-banana-3": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "width",
+    "height",
+    "image_urls",
+    "mask_url",
+    "aspect_ratio",
+    "resolution",
+    "thinking_level",
+    "output_format",
+    "background"
+   ]
+  },
+  "krea-image-google-nano-banana-3-layers": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "resolution",
+    "thinking_level",
+    "image_url",
+    "prompt"
+   ]
+  },
   "krea-image-google-nano-banana-flash-lite": {
    "routes": [
     {
@@ -6756,6 +7203,85 @@
     ]
    }
   },
+  "krea-image-ideogram-ideogram-4-6": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "seed",
+    "quality",
+    "preserve_source_size",
+    "skip_prompt_expansion",
+    "aspect_ratio",
+    "resolution",
+    "image_urls"
+   ]
+  },
+  "krea-image-ideogram-ideogram-4-6-layerize": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "image_url"
+   ]
+  },
+  "krea-image-ideogram-ideogram-4-6-precise": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "seed",
+    "quality",
+    "image_url",
+    "mask_url",
+    "reference_images"
+   ]
+  },
+  "krea-image-kling-kling-4-image": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "aspect_ratio",
+    "resolution",
+    "image_urls"
+   ]
+  },
   "krea-image-krea-krea-2-large": {
    "routes": [
     {
@@ -6879,6 +7405,42 @@
     "prompt",
     "aspect_ratio",
     "style_images"
+   ]
+  },
+  "krea-image-meta-muse-image-2": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "aspect_ratio",
+    "resolution",
+    "style_images"
+   ]
+  },
+  "krea-image-meta-muse-image-2-edit": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "image_urls"
    ]
   },
   "krea-image-openai-gpt-image-2": {
@@ -7288,6 +7850,69 @@
     ]
    }
   },
+  "krea-image-openai-gpt-image-2-6-flare": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "quality",
+    "image_urls",
+    "aspect_ratio",
+    "resolution",
+    "background",
+    "output_format",
+    "frame_count",
+    "frame_duration_ms"
+   ]
+  },
+  "krea-image-openai-gpt-image-2-6-sunburst": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "quality",
+    "image_urls",
+    "aspect_ratio",
+    "resolution",
+    "output_format",
+    "frame_count",
+    "frame_duration_ms"
+   ]
+  },
+  "krea-image-photoroom-remove-background": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "image_url"
+   ]
+  },
   "krea-image-qwen-2512": {
    "routes": [
     {
@@ -7312,6 +7937,24 @@
    ]
   },
   "krea-image-recraft-recraft-v4-1-flash": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "aspect_ratio",
+    "resolution"
+   ]
+  },
+  "krea-image-recraft-recraft-v4-1-flash-v2": {
    "routes": [
     {
      "id": "krea",
@@ -7867,6 +8510,61 @@
     "end_date"
    ]
   },
+  "krea-video-alibaba-happywan": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "task",
+    "extend_direction",
+    "aspect_ratio",
+    "resolution",
+    "duration",
+    "generate_audio",
+    "end_image",
+    "reference_images",
+    "reference_videos",
+    "reference_audios"
+   ]
+  },
+  "krea-video-alibaba-happywan-prime": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "task",
+    "extend_direction",
+    "aspect_ratio",
+    "resolution",
+    "dynamic_range",
+    "duration",
+    "generate_audio",
+    "end_image",
+    "reference_images",
+    "reference_videos",
+    "reference_audios"
+   ]
+  },
   "krea-video-alibaba-wan-2-2": {
    "routes": [
     {
@@ -7936,6 +8634,105 @@
     "reference_images",
     "reference_videos",
     "reference_audios"
+   ]
+  },
+  "krea-video-alibaba-wan-3-0-prime": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "aspect_ratio",
+    "resolution",
+    "duration",
+    "seed",
+    "generate_audio",
+    "enable_prompt_expansion",
+    "end_image",
+    "reference_images",
+    "reference_videos",
+    "reference_video_seconds",
+    "reference_audios"
+   ]
+  },
+  "krea-video-black-forest-labs-flux-3-1-video": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "resolution",
+    "aspect_ratio",
+    "reference_images",
+    "reference_videos",
+    "reference_audios",
+    "duration"
+   ]
+  },
+  "krea-video-black-forest-labs-flux-3-1-video-fast": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "resolution",
+    "aspect_ratio",
+    "reference_images",
+    "reference_videos",
+    "reference_audios",
+    "duration"
+   ]
+  },
+  "krea-video-black-forest-labs-flux-3-max": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "end_image",
+    "duration",
+    "resolution",
+    "aspect_ratio",
+    "generate_audio",
+    "seed",
+    "reasoning_level",
+    "keyframes"
    ]
   },
   "krea-video-bytedance-seedance-1-0-pro": {
@@ -8428,7 +9225,8 @@
      "rules": {
       "blockedBy": [
        "seed",
-       "effects"
+       "effects",
+       "draft_job_id"
       ],
       "accepts": {
        "duration": {
@@ -8445,6 +9243,18 @@
         "values": [
          false
         ]
+       },
+       "output_format": {
+        "values": [
+         "mp4"
+        ]
+       },
+       "resolution": {
+        "values": [
+         "480p",
+         "720p",
+         "1080p"
+        ]
        }
       }
      }
@@ -8457,10 +9267,179 @@
      ],
      "paramKeys": [
       "seed",
+      "output_format",
       "effects",
       "enhance_prompt",
-      "draft"
+      "draft",
+      "draft_job_id"
      ]
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "start_image",
+    "aspect_ratio",
+    "end_image",
+    "reference_images",
+    "reference_videos",
+    "reference_audios",
+    "duration",
+    "resolution",
+    "seed",
+    "generate_audio",
+    "output_format",
+    "effects",
+    "enhance_prompt",
+    "draft",
+    "prompt",
+    "draft_job_id"
+   ],
+   "routeParams": {
+    "bytedance": [
+     {
+      "key": "_kreaAuth",
+      "options": [
+       "api-token",
+       "mcp"
+      ]
+     },
+     {
+      "key": "start_image"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16",
+       "21:9"
+      ]
+     },
+     {
+      "key": "end_image"
+     },
+     {
+      "key": "reference_images"
+     },
+     {
+      "key": "reference_videos"
+     },
+     {
+      "key": "reference_audios"
+     },
+     {
+      "key": "duration",
+      "min": 4,
+      "max": 30
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "480p",
+       "720p",
+       "1080p",
+       "4k"
+      ]
+     },
+     {
+      "key": "generate_audio"
+     },
+     {
+      "key": "prompt"
+     }
+    ],
+    "krea": [
+     {
+      "key": "_kreaAuth",
+      "options": [
+       "api-token",
+       "mcp"
+      ]
+     },
+     {
+      "key": "start_image"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16",
+       "21:9"
+      ]
+     },
+     {
+      "key": "end_image"
+     },
+     {
+      "key": "reference_images"
+     },
+     {
+      "key": "reference_videos"
+     },
+     {
+      "key": "reference_audios"
+     },
+     {
+      "key": "duration",
+      "min": 4,
+      "max": 30
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "480p",
+       "720p",
+       "1080p",
+       "4k"
+      ]
+     },
+     {
+      "key": "generate_audio"
+     },
+     {
+      "key": "prompt"
+     },
+     {
+      "key": "seed",
+      "min": -9007199254740991,
+      "max": 9007199254740991
+     },
+     {
+      "key": "output_format",
+      "options": [
+       "mp4",
+       "mov"
+      ]
+     },
+     {
+      "key": "effects"
+     },
+     {
+      "key": "enhance_prompt"
+     },
+     {
+      "key": "draft"
+     },
+     {
+      "key": "draft_job_id"
+     }
+    ]
+   }
+  },
+  "krea-video-bytedance-seedance-2-5-flash": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
     }
    ],
    "allParamKeys": [
@@ -8476,134 +9455,68 @@
     "resolution",
     "seed",
     "generate_audio",
+    "output_format",
     "effects",
-    "enhance_prompt",
-    "draft"
+    "enhance_prompt"
+   ]
+  },
+  "krea-video-bytedance-seedance-2-6": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
    ],
-   "routeParams": {
-    "bytedance": [
-     {
-      "key": "_kreaAuth",
-      "options": [
-       "api-token",
-       "mcp"
-      ]
-     },
-     {
-      "key": "prompt"
-     },
-     {
-      "key": "start_image"
-     },
-     {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "4:3",
-       "1:1",
-       "3:4",
-       "9:16",
-       "21:9"
-      ]
-     },
-     {
-      "key": "end_image"
-     },
-     {
-      "key": "reference_images"
-     },
-     {
-      "key": "reference_videos"
-     },
-     {
-      "key": "reference_audios"
-     },
-     {
-      "key": "duration",
-      "min": 4,
-      "max": 30
-     },
-     {
-      "key": "resolution",
-      "options": [
-       "480p",
-       "720p",
-       "1080p"
-      ]
-     },
-     {
-      "key": "generate_audio"
-     }
-    ],
-    "krea": [
-     {
-      "key": "_kreaAuth",
-      "options": [
-       "api-token",
-       "mcp"
-      ]
-     },
-     {
-      "key": "prompt"
-     },
-     {
-      "key": "start_image"
-     },
-     {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "4:3",
-       "1:1",
-       "3:4",
-       "9:16",
-       "21:9"
-      ]
-     },
-     {
-      "key": "end_image"
-     },
-     {
-      "key": "reference_images"
-     },
-     {
-      "key": "reference_videos"
-     },
-     {
-      "key": "reference_audios"
-     },
-     {
-      "key": "duration",
-      "min": 4,
-      "max": 30
-     },
-     {
-      "key": "resolution",
-      "options": [
-       "480p",
-       "720p",
-       "1080p"
-      ]
-     },
-     {
-      "key": "generate_audio"
-     },
-     {
-      "key": "seed",
-      "min": -9007199254740991,
-      "max": 9007199254740991
-     },
-     {
-      "key": "effects"
-     },
-     {
-      "key": "enhance_prompt"
-     },
-     {
-      "key": "draft"
-     }
-    ]
-   }
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "aspect_ratio",
+    "end_image",
+    "reference_images",
+    "reference_videos",
+    "reference_audios",
+    "duration",
+    "resolution",
+    "seed",
+    "generate_audio",
+    "output_format",
+    "effects",
+    "enhance_prompt"
+   ]
+  },
+  "krea-video-bytedance-seedance-2-6-flash": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "aspect_ratio",
+    "end_image",
+    "reference_images",
+    "reference_videos",
+    "reference_audios",
+    "duration",
+    "resolution",
+    "seed",
+    "generate_audio",
+    "output_format",
+    "effects",
+    "enhance_prompt"
+   ]
   },
   "krea-video-bytedance-seedance-2-fast": {
    "routes": [
@@ -8970,10 +9883,10 @@
     "_kreaAuth",
     "prompt",
     "start_image",
-    "aspect_ratio",
     "duration",
     "reference_images",
-    "reference_videos"
+    "reference_videos",
+    "aspect_ratio"
    ]
   },
   "krea-video-google-gemini-omni-flash-1-1": {
@@ -9000,10 +9913,10 @@
     "_kreaAuth",
     "prompt",
     "start_image",
-    "aspect_ratio",
     "duration",
     "reference_images",
-    "reference_videos"
+    "reference_videos",
+    "aspect_ratio"
    ],
    "routeParams": {
     "google": [
@@ -9021,13 +9934,6 @@
       "key": "start_image"
      },
      {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "9:16"
-      ]
-     },
-     {
       "key": "duration",
       "min": 3,
       "max": 10
@@ -9037,6 +9943,13 @@
      },
      {
       "key": "reference_videos"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16"
+      ]
      }
     ],
     "krea": [
@@ -9054,13 +9967,6 @@
       "key": "start_image"
      },
      {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "9:16"
-      ]
-     },
-     {
       "key": "duration",
       "min": 3,
       "max": 10
@@ -9070,9 +9976,39 @@
      },
      {
       "key": "reference_videos"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16"
+      ]
      }
     ]
    }
+  },
+  "krea-video-google-gemini-omni-flash-1-2": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "end_image",
+    "duration",
+    "resolution",
+    "reference_images",
+    "reference_videos",
+    "aspect_ratio"
+   ]
   },
   "krea-video-google-veo-3-1": {
    "routes": [
@@ -9098,12 +10034,12 @@
     "_kreaAuth",
     "prompt",
     "start_image",
-    "aspect_ratio",
     "duration",
     "generate_audio",
     "resolution",
     "end_image",
-    "reference_images"
+    "reference_images",
+    "aspect_ratio"
    ],
    "routeParams": {
     "google": [
@@ -9121,13 +10057,6 @@
       "key": "start_image"
      },
      {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "9:16"
-      ]
-     },
-     {
       "key": "duration",
       "options": [
        4,
@@ -9151,6 +10080,13 @@
      },
      {
       "key": "reference_images"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16"
+      ]
      }
     ],
     "krea": [
@@ -9168,13 +10104,6 @@
       "key": "start_image"
      },
      {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "9:16"
-      ]
-     },
-     {
       "key": "duration",
       "options": [
        4,
@@ -9198,6 +10127,13 @@
      },
      {
       "key": "reference_images"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16"
+      ]
      }
     ]
    }
@@ -9233,12 +10169,12 @@
     "_kreaAuth",
     "prompt",
     "start_image",
-    "aspect_ratio",
     "duration",
     "generate_audio",
     "resolution",
     "end_image",
-    "reference_images"
+    "reference_images",
+    "aspect_ratio"
    ],
    "routeParams": {
     "google": [
@@ -9256,13 +10192,6 @@
       "key": "start_image"
      },
      {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "9:16"
-      ]
-     },
-     {
       "key": "duration",
       "options": [
        4,
@@ -9286,6 +10215,13 @@
      },
      {
       "key": "reference_images"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16"
+      ]
      }
     ],
     "krea": [
@@ -9303,13 +10239,6 @@
       "key": "start_image"
      },
      {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "9:16"
-      ]
-     },
-     {
       "key": "duration",
       "options": [
        4,
@@ -9333,6 +10262,13 @@
      },
      {
       "key": "reference_images"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16"
+      ]
      }
     ]
    }
@@ -9361,10 +10297,10 @@
     "_kreaAuth",
     "prompt",
     "start_image",
-    "aspect_ratio",
     "duration",
     "resolution",
-    "end_image"
+    "end_image",
+    "aspect_ratio"
    ],
    "routeParams": {
     "google": [
@@ -9382,13 +10318,6 @@
       "key": "start_image"
      },
      {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "9:16"
-      ]
-     },
-     {
       "key": "duration",
       "options": [
        4,
@@ -9405,6 +10334,13 @@
      },
      {
       "key": "end_image"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16"
+      ]
      }
     ],
     "krea": [
@@ -9422,13 +10358,6 @@
       "key": "start_image"
      },
      {
-      "key": "aspect_ratio",
-      "options": [
-       "16:9",
-       "9:16"
-      ]
-     },
-     {
       "key": "duration",
       "options": [
        4,
@@ -9445,6 +10374,13 @@
      },
      {
       "key": "end_image"
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16"
+      ]
      }
     ]
    }
@@ -9513,6 +10449,77 @@
     "multi_prompt"
    ]
   },
+  "krea-video-kling-kling-4": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "aspect_ratio",
+    "end_image",
+    "resolution",
+    "dynamic_range",
+    "duration",
+    "reference_images",
+    "reference_videos"
+   ]
+  },
+  "krea-video-kling-kling-4-5-preview": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "start_image",
+    "end_image",
+    "reference_images",
+    "resolution",
+    "aspect_ratio",
+    "duration",
+    "prompt",
+    "draft_job_id"
+   ]
+  },
+  "krea-video-kling-kling-4-flash": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "aspect_ratio",
+    "resolution",
+    "duration",
+    "reference_images",
+    "reference_videos",
+    "element_references",
+    "edit_video"
+   ]
+  },
   "krea-video-kling-kling-o1": {
    "routes": [
     {
@@ -9536,6 +10543,48 @@
     "video_reference"
    ]
   },
+  "krea-video-krea-video-swap": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "source_video",
+    "references",
+    "model",
+    "resolution",
+    "prompt"
+   ]
+  },
+  "krea-video-lightricks-ltx-video-2-19b": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "resolution",
+    "duration",
+    "seed",
+    "generate_audio",
+    "aspect_ratio"
+   ]
+  },
   "krea-video-lightricks-ltx-video-2-3-22b": {
    "routes": [
     {
@@ -9551,13 +10600,13 @@
     "_kreaAuth",
     "prompt",
     "start_image",
-    "aspect_ratio",
     "duration",
     "num_frames",
     "seed",
     "generate_audio",
     "end_image",
-    "styles"
+    "styles",
+    "aspect_ratio"
    ]
   },
   "krea-video-lightricks-ltx-video-2-5-fast": {
@@ -9575,12 +10624,12 @@
     "_kreaAuth",
     "prompt",
     "start_image",
-    "aspect_ratio",
     "duration",
     "resolution",
     "generate_audio",
     "camera_motion",
-    "end_image"
+    "end_image",
+    "aspect_ratio"
    ]
   },
   "krea-video-lightricks-ltx-video-2-5-pro": {
@@ -9598,12 +10647,34 @@
     "_kreaAuth",
     "prompt",
     "start_image",
-    "aspect_ratio",
     "duration",
     "resolution",
     "generate_audio",
     "camera_motion",
-    "end_image"
+    "end_image",
+    "aspect_ratio"
+   ]
+  },
+  "krea-video-meta-muse-video-2": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "duration",
+    "aspect_ratio",
+    "reference_images",
+    "reference_videos",
+    "reference_audios"
    ]
   },
   "krea-video-minimax-h3-max": {
@@ -10190,6 +11261,29 @@
     ]
    }
   },
+  "krea-video-pixverse-pixverse-v7": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "resolution",
+    "aspect_ratio",
+    "duration",
+    "generate_audio",
+    "seed",
+    "reference_images"
+   ]
+  },
   "krea-video-runway-gen-4-5": {
    "routes": [
     {
@@ -10346,6 +11440,48 @@
     "aspect_ratio",
     "duration",
     "seed"
+   ]
+  },
+  "krea-video-sand-ai-magi-2": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "end_image",
+    "duration",
+    "aspect_ratio",
+    "generate_audio",
+    "seed",
+    "reference_images",
+    "reference_videos",
+    "reference_audios"
+   ]
+  },
+  "krea-video-veed-fabric-2-0": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "image_url",
+    "audio_url"
    ]
   },
   "krea-video-vidu-q3": {
@@ -10655,6 +11791,27 @@
      }
     ]
    }
+  },
+  "krea-video-xai-grok-video-1-5-lite": {
+   "routes": [
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_kreaAuth",
+    "prompt",
+    "start_image",
+    "start_video",
+    "duration",
+    "resolution",
+    "aspect_ratio"
+   ]
   },
   "ltx-2-3": {
    "routes": [

@@ -212,8 +212,11 @@ def test_krea_kling_multi_shot_runs_are_unpriced_by_param_or_by_wire():
 
 
 @pytest.mark.parametrize("node_id", [
-    "krea-video-alibaba-wan-2-5", "krea-video-alibaba-wan-3-0", "krea-video-lightricks-ltx-video-2-5-fast",
-    "krea-video-lightricks-ltx-video-2-5-pro", "krea-video-vidu-q3",
+    "krea-video-alibaba-happywan", "krea-video-alibaba-happywan-prime",
+    "krea-video-alibaba-wan-2-5", "krea-video-black-forest-labs-flux-3-max",
+    "krea-video-lightricks-ltx-video-2-19b", "krea-video-lightricks-ltx-video-2-5-fast",
+    "krea-video-lightricks-ltx-video-2-5-pro", "krea-video-pixverse-pixverse-v7",
+    "krea-video-sand-ai-magi-2", "krea-video-vidu-q3",
 ])
 def test_krea_charges_nothing_extra_for_audio_on_these_models(node_id):
     """Krea's price list for these keys on resolution and duration only; it does

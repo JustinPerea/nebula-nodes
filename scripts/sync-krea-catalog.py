@@ -45,7 +45,7 @@ MEDIA_ROUTES = {"/generate/image/": "Image", "/generate/video/": "Video",
                 "/generate/audio/": "Audio", "/generate/enhance/": "Enhance",
                 "/generate/3d/": "Mesh"}
 CATEGORIES = {"Image": "image-gen", "Video": "video-gen", "Audio": "audio-gen",
-              "Mesh": "3d-gen"}
+              "Mesh": "3d-gen", "Text": "analyzer"}
 PLURALS = {"Image": "images", "Video": "videos", "Audio": "audios", "Mesh": "meshes"}
 # Price rows that only hold when a request field is left empty. Kling 3.0
 # takes multi_prompt (shots, each with its own duration), and Kling's API
@@ -55,6 +55,19 @@ PLURALS = {"Image": "images", "Video": "videos", "Audio": "audios", "Mesh": "mes
 # A multi_prompt that arrives by wire is caught by the wired-port rule
 # (backend services/model_pricing.py).
 PRICE_GUARDS = {
+    # Krea's schema bills video inputs on top of the requested duration.
+    "/generate/video/meta/muse-video-2": {
+        "match": {"reference_videos": ""},
+        "note": "Input video seconds also count. A run with a video reference is unpriced.",
+    },
+    "/generate/video/kling/kling-4-5-preview": {
+        "match": {"draft_job_id": ""},
+        "note": "A finished draft bills at its own length and final resolution, so it is unpriced.",
+    },
+    **{f"/generate/video/alibaba/{name}": {
+        "match": {"task": "generate", "reference_videos": ""},
+        "note": "Edits keep the source length. Edits, extensions and video references are unpriced.",
+    } for name in ("happywan", "happywan-prime")},
     "/generate/video/kling/kling-3.0": {
         "match": {"multi_prompt": ""},
         "note": "Multi-prompt runs are unpriced: Krea's price list keys on the duration field and doesn't say "
@@ -94,8 +107,10 @@ K2_TIERS = ("text-to-image", "srefs", "moodboards")
 K2_GUIDE_URL = "https://www.krea.ai/docs/developers/krea-2/overview.md"
 K2_GUIDE_KEY = "krea2Guide"
 K2_GUIDE_HEADER = "| Variant | Text-to-image | With style references | With moodboards |"
-K2_GUIDE_NOTE = re.compile(r"Combining moodboards with style references does not increase the price per generation "
-                           r"— you pay the moodboard rate \((?P<rates>[^)]*)\)\.")
+K2_GUIDE_NOTE = re.compile(r"Combining moodboards with style references does not increase the price per generation"
+                           r"(?: — you|\. You) pay the moodboard rate \((?P<rates>[^)]*)\)\.")
+# The guide calls POST /generate/image/krea/krea-2/medium-turbo simply Turbo.
+K2_GUIDE_NAMES = {"medium-turbo": "turbo"}
 # Request fields of the catalog nodes, by the tier they set. Those among the
 # model's jsonParams are `whitespaceUnset`: the gateway drops them when they're
 # only whitespace (handlers/krea_gateway.py _request_body).
@@ -719,7 +734,11 @@ for _endpoint, _model in (("/generate/audio/elevenlabs/music", "music_v1"),
                           ("/generate/audio/elevenlabs/music-v2.5", "music_v2_5")):
     DIRECT_ROUTES[_endpoint] = {
         "directKeyName": "ELEVENLABS_API_KEY", "translation": "krea-elevenlabs-music", "model": _model,
-        "kreaOnly": [], "directParams": [], "pricing": ELEVENLABS_MUSIC_PRICING,
+        # The direct adapter builds its request from a prompt. A composition
+        # plan and its seed belong to the Krea adapter.
+        "kreaOnly": [] if _model == "music_v1" else ["composition_plan", "seed"],
+        "directBlockedBy": [] if _model == "music_v1" else ["composition_plan", "seed"],
+        "directParams": [], "pricing": ELEVENLABS_MUSIC_PRICING,
     }
 DIRECT_ROUTES["/generate/audio/elevenlabs/tts"] = {
     "directKeyName": "ELEVENLABS_API_KEY", "translation": "krea-elevenlabs-tts",
@@ -876,8 +895,11 @@ def _seedance_routes():
             prices.SEEDANCE_2_0_MINI, ["seed"], ["seed"], _seedance_accepts(prices.SEEDANCE_2_0_MINI),
             ["480p", "720p"]),
         "/generate/video/bytedance/seedance-2-5": _byteplus_seedance_route(
-            prices.SEEDANCE_2_5, ["seed", "effects", "enhance_prompt", "draft"], ["seed", "effects"],
-            _seedance_accepts(prices.SEEDANCE_2_5, enhance_prompt=1, draft=1), ["480p", "720p", "1080p"],
+            prices.SEEDANCE_2_5, ["seed", "effects", "enhance_prompt", "draft", "draft_job_id", "output_format"],
+            ["seed", "effects", "draft_job_id"],
+            {**_seedance_accepts(prices.SEEDANCE_2_5, enhance_prompt=1, draft=1),
+             "output_format": {"values": ["mp4"]}, "resolution": {"values": ["480p", "720p", "1080p"]}},
+            ["480p", "720p", "1080p"],
             ratio_rows=False),
     }
 
@@ -1147,6 +1169,8 @@ def port_type(field, schema):
         simple = simple_schema(simple.get("items", {}))
     if field == "prompt":
         return "Text"
+    if field == "media_url":
+        return "Any"  # Scribe takes either Audio or Video. The wire supplies media_type.
     if simple.get("type") == "string" and simple.get("format") == "uri":
         if "mask" in field:
             return "Mask"
@@ -1210,8 +1234,12 @@ def refresh(raw, checked_on):
         if media_type is None:
             continue
         operation = operations.get("post")
-        if not operation or operation.get("deprecated"):
+        # A scheduled retirement stays usable on its existing provider routes.
+        # Never resurrect any other deprecated endpoint on a refresh.
+        if not operation or (operation.get("deprecated") and endpoint not in SUNSET_NOTES):
             continue
+        if endpoint in TRANSCRIPTS:
+            media_type = "Text"
         schema = compact_schema(operation["requestBody"]["content"]["application/json"]["schema"])
         if media_type == "Enhance":
             media_type = "Video" if "video_url" in schema.get("properties", {}) else "Image"
@@ -1325,6 +1353,22 @@ def refresh_one(pinned, fresh, endpoint):
     return {**pinned, "models": {**pinned["models"], key: entry}}
 
 
+def picker_order(pinned, fresh):
+    """Preserve the order in saved menus when the vendor rearranges its index."""
+    models = fresh["models"]
+    return {key: models[key] for key in dict.fromkeys([*pinned["models"], *models]) if key in models}
+
+
+def retirement_problems(pinned, fresh):
+    """A refresh must never silently remove a way to open a saved project."""
+    from services.retired_nodes import _KREA_REMOVED
+
+    removed = pinned["models"].keys() - fresh["models"].keys()
+    reviewed = set(json.loads((ROOT / "backend/tests/fixtures/moved_settings.json").read_text())["retiredKrea"])
+    return [f"{key} needs a saved-project migration and a browser replay case"
+            for key in sorted(removed - (reviewed & _KREA_REMOVED.keys()))]
+
+
 # Dated notices for models Krea has said it will drop (docs.krea.ai, "Scheduled
 # for sunset", read 2026-12-31), shown on the node.
 SUNSET_NOTES = {
@@ -1332,6 +1376,38 @@ SUNSET_NOTES = {
         "Krea stops offering Meshy 7 on January 31, 2027, and runs it on Meshy 7.5 at the same price until then. "
         "With a Meshy key, this node runs Meshy 7.1."),
 }
+
+
+TRANSCRIPTS = {"/generate/audio/elevenlabs/scribe-v2", "/generate/audio/elevenlabs/scribe-v3"}
+
+# The published schema sets no aspect ratio now, and its FLUX Dev seed
+# varies between downloads. Keep the controls saved projects already use.
+CONTROL_DEFAULTS = {
+    "/generate/image/bfl/flux-1-dev": {"seed": 764245906},
+    **{"/generate/video/google/" + name: {"aspect_ratio": "16:9"} for name in (
+        "veo-3.1", "veo-3.1-fast", "veo-3.1-lite", "gemini-omni-flash", "gemini-omni-flash-1.1")},
+    **{"/generate/video/lightricks/" + name: {"aspect_ratio": "16:9"} for name in (
+        "ltx-video-2.3-22b", "ltx-video-2.5-fast", "ltx-video-2.5-pro")},
+    # Defaults stated in the field descriptions rather than schema defaults.
+    "/generate/3d/meshy/meshy-7.5": {"texture_resolution": "2k", "geometry_resolution": "standard"},
+}
+
+
+def output_ports(media_type):
+    if media_type == "Text":
+        return [
+            {"id": "text", "label": "Transcript", "dataType": "Text", "required": True},
+            {"id": "language", "label": "Language", "dataType": "Text", "required": False},
+            {"id": "words", "label": "Words and timing", "dataType": "Array", "required": False},
+            {"id": "job", "label": "Job", "dataType": "Any", "required": False},
+        ]
+    plural = PLURALS[media_type]
+    return [
+        {"id": media_type.lower(), "label": media_type, "dataType": media_type, "required": True},
+        {"id": plural, "label": "All " + plural, "dataType": "Array", "required": False},
+        {"id": "artifacts", "label": "All artifacts", "dataType": "Array", "required": False},
+        {"id": "job", "label": "Job", "dataType": "Any", "required": False},
+    ]
 
 
 def definitions(catalog):
@@ -1348,12 +1424,27 @@ def definitions(catalog):
                           "default": "api-token"})
         if ports != model["inputPorts"] or json_params != model["jsonParams"]:
             raise ValueError(f"Catalog mapping drift: {node_id}; refresh the catalog")
-        singular = media_type.lower()
-        plural = PLURALS[media_type]
+        defaults = CONTROL_DEFAULTS.get(model["endpoint"], {})
+        for param in params:
+            if param["key"] in defaults:
+                param["default"] = defaults[param["key"]]
+            # BytePlus reads the control default when a saved recipe omitted
+            # audio. Keep omitting it there. Krea applies its own schema default.
+            if model["endpoint"] == "/generate/video/bytedance/seedance-2-5" and param["key"] == "generate_audio":
+                param.pop("default", None)
+            if param["key"] == "media_url":
+                param["label"] = "Audio or video URL"
+        if model["endpoint"] in TRANSCRIPTS:
+            ports = [{**port, "label": "Audio or video"} if port["id"] == "media_url" else port for port in ports]
+        if model["endpoint"] == "/generate/video/minimax/h3-max":
+            # Older canvases may have all these connections. The gateway
+            # checks today's tighter limits before uploading any files.
+            old = {"reference_images": 12, "reference_videos": 7, "reference_audios": 7}
+            ports = [{**port, "maxConnections": old[port["id"]]} if port["id"] in old else port for port in ports]
         name = model["displayName"]
         if model["endpoint"] == "/generate/image/openai/gpt-image-2":
             name = "GPT Image 2"
-        if model["endpoint"].endswith("/grok-imagine-2-edit"):
+        if model["endpoint"].endswith(("/grok-imagine-2-edit", "/muse-image-2-edit")):
             name += " Edit"
         result[node_id] = {
             "id": node_id, "displayName": name + " (Krea)",
@@ -1361,17 +1452,16 @@ def definitions(catalog):
             "apiProvider": "krea", "apiEndpoint": model["endpoint"],
             "envKeyName": "KREA_API_TOKEN", "executionPattern": "async-poll",
             "inputPorts": ports + ([dict(BOARD_PORT)] if node_id in BOARD_PORT_MODELS else []),
-            "outputPorts": [
-                {"id": singular, "label": media_type, "dataType": media_type, "required": True},
-                {"id": plural, "label": "All " + plural, "dataType": "Array", "required": False},
-                {"id": "artifacts", "label": "All artifacts", "dataType": "Array", "required": False},
-                {"id": "job", "label": "Job", "dataType": "Any", "required": False},
-            ],
+            "outputPorts": output_ports(media_type),
             "params": params, "docUrl": DOC_URL,
         }
         result[node_id].update(direct_route_definition(model["endpoint"], params))
         if model["endpoint"] in SUNSET_NOTES:
             result[node_id]["capabilityNote"] = SUNSET_NOTES[model["endpoint"]]
+        if model["endpoint"] == "/generate/video/minimax/h3-max":
+            result[node_id]["capabilityNote"] = (
+                "Krea accepts up to 9 reference images, 3 videos and 3 audio files. "
+                "Disconnect extra references before running this node.")
     return result
 
 
@@ -1600,7 +1690,8 @@ def parse_k2_guide(text, checked_on):
 
 def k2_guide_source(prices, variant, catalog):
     """The Krea 2 guide's source, when its pinned table states this variant's
-    prices (it doesn't list Turbo); a mismatch with the OpenAPI stops the script."""
+    prices. A mismatch with the OpenAPI stops the script."""
+    variant = K2_GUIDE_NAMES.get(variant, variant)
     guide = catalog.get(K2_GUIDE_KEY)
     if not guide:
         raise ValueError(f"the catalog has no pinned Krea 2 guide ({K2_GUIDE_KEY}); run with --refresh-guide")
@@ -1613,11 +1704,11 @@ def k2_guide_source(prices, variant, catalog):
 
 
 def k2_guide_problems(catalog):
-    """A variant the guide prices that no Krea 2 model has (e.g. a Turbo row)
-    needs mapping before its price can be checked."""
+    """Every guide row must have a corresponding endpoint."""
     guide = catalog.get(K2_GUIDE_KEY) or {}
     variants = {model["endpoint"].rsplit("/", 1)[-1] for model in catalog["models"].values()
                 if "/krea/krea-2/" in model["endpoint"]}
+    variants = {K2_GUIDE_NAMES.get(name, name) for name in variants}
     return [f"the Krea 2 guide prices {name!r}, which no Krea 2 endpoint is named; map it in k2_guide_source"
             for name in sorted(set(guide.get("prices") or {}) - variants)]
 
@@ -1691,7 +1782,8 @@ NEVER_FIELDS = {
     "character_reference_images": "an identity (character) reference",
     "styles": "Krea style ids, not images", "moodboards": "Krea moodboard ids, not images",
     "video_reference": "a source video", "camera_trajectory": "a camera path", "effects": "an effect list",
-    "multi_prompt": "per-shot prompts",
+    "multi_prompt": "per-shot prompts", "composition_plan": "a timed composition",
+    "media_url": "an audio or video recording", "references": "the specific replacements for Video Swap",
     "back_image_url": "a 3D view", "bottom_image_url": "a 3D view", "left_front_image_url": "a 3D view",
     "left_image_url": "a 3D view", "right_front_image_url": "a 3D view", "right_image_url": "a 3D view",
     "top_image_url": "a 3D view",
@@ -1907,11 +1999,17 @@ def main():
         else:
             with urllib.request.urlopen(SOURCE_URL, timeout=30) as response:
                 raw = response.read()
+        pinned = json.loads(CATALOG.read_text())
         catalog = refresh(raw, args.date)
         if args.only:
-            fresh, catalog = catalog, json.loads(CATALOG.read_text())
+            fresh, catalog = catalog, pinned
             for endpoint in args.only:
                 catalog = refresh_one(catalog, fresh, endpoint)
+        else:
+            missing = retirement_problems(pinned, catalog)
+            if missing:
+                raise SystemExit("Missing Krea routes:\n  " + "\n  ".join(missing))
+            catalog["models"] = picker_order(pinned, catalog)
     else:
         catalog = json.loads(CATALOG.read_text())
     # --only keeps every other entry as pinned, the Krea 2 guide's included,
@@ -1920,7 +2018,9 @@ def main():
         if args.guide:
             guide = args.guide.read_text()
         else:
-            with urllib.request.urlopen(K2_GUIDE_URL, timeout=30) as response:
+            request = urllib.request.Request(K2_GUIDE_URL, headers={"User-Agent": "Nebula-Nodes/catalog-sync",
+                                                                   "Accept": "text/markdown"})
+            with urllib.request.urlopen(request, timeout=30) as response:
                 guide = response.read().decode()
         catalog = {**catalog, K2_GUIDE_KEY: parse_k2_guide(guide, args.date)}
     elif args.guide:

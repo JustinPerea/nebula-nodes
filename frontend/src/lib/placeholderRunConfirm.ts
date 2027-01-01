@@ -392,7 +392,8 @@ export function unchosenOnRoute(definitionId: string, params: Record<string, unk
   const fields = requiredFields(definition);
   if (fields.length === 0) return null;
   const values = params ?? {};
-  const route = refusalRoute(definition, values, context);
+  const wires = Array.from(context.wired ?? []);
+  const route = refusalRoute(definition, values, { ...context, wired: wires });
   let needed: string[][];
   if (route.kind === 'plan') needed = context.planReady ? fields : [];
   else if (route.kind === 'unset' || !route.key || !String(context.apiKeys[route.key] ?? '').trim()) needed = [];
@@ -401,7 +402,10 @@ export function unchosenOnRoute(definitionId: string, params: Record<string, unk
     const sizes = makerSizesBy(definition, route.routeId);
     needed = fields.filter(([key]) => sizes.has(key));
   }
-  const missing = needed.find(([key]) => unset(values[key]));
+  // Scribe gets the media type from a connected file. A pasted URL needs a choice.
+  const scribeInput = (definitionId === 'krea-audio-elevenlabs-scribe-v2'
+    || definitionId === 'krea-audio-elevenlabs-scribe-v3') && wires.includes('media_url');
+  const missing = needed.find(([key]) => !(scribeInput && key === 'media_type') && unset(values[key]));
   return missing ? [fieldVerb(definition, missing[0]), missing[1]] : null;
 }
 

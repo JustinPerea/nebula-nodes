@@ -67,7 +67,7 @@ def _model(definition_id: str) -> dict[str, Any]:
     endpoint = model.get("endpoint", "")
     if not isinstance(endpoint, str) or not _ENDPOINT.fullmatch(endpoint) or ".." in endpoint:
         raise ValueError("Invalid bundled Krea endpoint")
-    if model.get("mediaType") not in _PLURALS:
+    if model.get("mediaType") not in _PLURALS and model.get("mediaType") != "Text":
         raise ValueError("Unsupported bundled Krea media type")
     return model
 
@@ -227,6 +227,12 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
             if "array" in _types(properties.get(field, {})) and not isinstance(value, list):
                 value = [value]
             body[field] = value
+    if model.get("mediaType") == "Text" and (media := inputs.get("media_url")) and media.value is not None:
+        kind = media.type.lower()
+        if kind not in {"audio", "video"} or (body.get("media_type") and body["media_type"] != kind):
+            raise with_person_line(ValueError("Krea transcription needs a matching media type"),
+                                   "Connect an audio or video file and set Media type to match it.")
+        body["media_type"] = kind
     for field in model.get("jsonParams", []):
         if field in body and isinstance(body[field], str):
             if not body[field].strip() and field not in required:
@@ -246,7 +252,31 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
             unset_choice = _has_choices(field_schema) and not Draft202012Validator(field_schema).is_valid("")
             if "string" not in _types(field_schema) or field_schema.get("format") == "uri" or media or unset_choice:
                 body.pop(field)
+    if "composition_plan" in properties:
+        _check_music_controls(body, schema)
     return body
+
+
+def _check_music_controls(body: dict, schema: dict) -> None:
+    """Music v2 and v2.5 describe these limits in prose outside the JSON schema."""
+    plan = "composition_plan" in body
+    if bool(body.get("prompt")) == plan:
+        raise with_person_line(ValueError("Krea music needs either a prompt or a composition plan"),
+                               "Enter a prompt or a composition plan. Use just one.")
+    if not plan:
+        if "seed" in body:
+            raise with_person_line(ValueError("Krea music uses a seed only with a composition plan"),
+                                   "Clear Seed or use a composition plan instead of a prompt.")
+        return
+    if "music_length_ms" in body or body.get("force_instrumental"):
+        raise with_person_line(ValueError("Krea music uses length and instrumental settings only with a prompt"),
+                               "The composition plan sets the length and vocals. Clear Music length and turn off Force instrumental.")
+    body.pop("prompt", None)
+    body.pop("force_instrumental", None)
+    _validate(body, schema)
+    if sum(chunk["duration_ms"] for chunk in body["composition_plan"]["chunks"]) > 600_000:
+        raise with_person_line(ValueError("Krea music composition plan exceeds 600 seconds"),
+                               "Shorten the composition plan to 10 minutes or less.")
 
 
 async def _map_body(body: dict, model: dict, convert) -> dict:
@@ -292,6 +322,18 @@ def _result_artifacts(job: dict, media_type: str) -> list[tuple[str, str]]:
     if not isinstance(result, dict):
         raise RuntimeError("Krea completed without media URLs")
     values = result.get("urls")
+    # Layerize lists PNGs back to front. The job schema also allows
+    # detailed layers with a stacking index alongside the preview URLs.
+    if media_type == "Image" and isinstance(result.get("image_urls"), list) and result["image_urls"]:
+        values = result["image_urls"]
+    layers = result.get("layers")
+    if media_type == "Image" and layers:
+        if not isinstance(layers, list) or not all(
+            isinstance(layer, dict) and isinstance(layer.get("z_index"), (int, float)) for layer in layers
+        ):
+            raise with_person_line(RuntimeError("Krea returned invalid image layers"),
+                                   "Krea sent incomplete layers. Try separating the image again.")
+        values = sorted(layers, key=lambda layer: layer["z_index"])
     if isinstance(values, dict):
         values = list(values.items())
     elif isinstance(values, list):
@@ -474,6 +516,17 @@ async def run_gateway(node: GraphNode, model: dict, body: dict, auth_mode: str, 
             job = submitted if submitted.get("status") == "completed" else await _poll_job(client, api_key, job_id, node.id, emit)
 
     media_type = model["mediaType"]
+    if media_type == "Text":
+        result = job.get("result")
+        transcript = result.get("transcription") if isinstance(result, dict) else None
+        if not (isinstance(transcript, dict) and isinstance(transcript.get("text"), str)
+                and isinstance(transcript.get("language_code"), str) and isinstance(transcript.get("words"), list)):
+            raise with_person_line(RuntimeError("Krea returned an incomplete transcript"),
+                                   "Krea sent an incomplete transcript. Try transcribing the file again.")
+        return {"text": {"type": "Text", "value": transcript["text"]},
+                "language": {"type": "Text", "value": transcript["language_code"]},
+                "words": {"type": "Array", "value": transcript["words"]},
+                "job": {"type": "Any", "value": job}}
     run_dir = get_run_dir()
     paths = []
     artifacts = []

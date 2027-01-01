@@ -104,7 +104,7 @@ async def drain_cancellations():
 def test_all_bundled_routes_have_valid_schemas_and_registered_handlers():
     from execution.sync_runner import get_handler_registry
     models = gateway.catalog_models()
-    assert len(models) == 98
+    assert len(models) == 147
     handlers = get_handler_registry()
     routed = get_handler_registry(emit=AsyncMock())
     for definition_id, model in models.items():

@@ -200,7 +200,9 @@ Catalog: the four endpoints are in `FOLDED` in `scripts/sync-krea-catalog.py`, s
 
 ## Gateway Model Nodes
 
-After v0.2.1 removes the 11 routes Krea shut down, the catalog contains **33 image, 36 video, 5 audio, 15 enhance and 9 3D routes**. Each remaining route is a specific first-class Nebula node, except the three FLUX 3 video routes, which are folded into the FLUX 3 nodes (above). Krea 3 is likewise the `krea` route of `krea-3`, not a `krea-*` node. Canvas supports the full catalog. Create exposes models compatible with its prompt, image attachments, and simple controls; Runway's tagged references, H3 camera trajectories, and FLUX Video Edit [fast] (`flux-video-edit`) require Canvas. The nodes have model-specific controls and connectable prompt/media ports; JSON fields hold complex parameters, not a model selection UI.
+The [December 31, 2026 catalog](https://api.krea.ai/openapi.json) contains **51 image, 56 video, 10 audio, 16 enhancement and 14 3D routes**. Each remaining route is a specific first-class Nebula node, except the three FLUX 3 video routes, which are folded into the FLUX 3 nodes (above). Krea 3 is likewise the `krea` route of `krea-3`, not a `krea-*` node. Canvas supports the full catalog. Create exposes models compatible with its prompt, image attachments, and simple controls; Runway's tagged references, H3 camera trajectories, and FLUX Video Edit [fast] (`flux-video-edit`) require Canvas. The nodes have model-specific controls and connectable prompt/media ports; JSON fields hold complex parameters, not a model selection UI.
+
+For Scribe v2 or v3, send `media_url` with `media_type` (`audio` or `video`). Read `text`, `language`, `words` and `job`. For Nano Banana 3 Layers or Ideogram 4.6 Layerize, read `images` in stacking order with the background first. Krea Video Swap needs `source_video` and up to four replacement images in `references`.
 
 Node IDs are `krea-` plus the API path after `/generate/`, with non-alphanumeric characters replaced by hyphens. For example:
 

@@ -176,10 +176,26 @@ export function upgradeSavedParams(
   return Object.keys({ ...params, ...upgraded }).some((key) => upgraded[key] !== params[key]) ? upgraded : null;
 }
 
+// Retired Krea nodes open as notes. Their original wires still belong in
+// history, but those notes can no longer supply a frame to another node.
+const RETIRED_KREA = new Set([
+  'krea-3d-tencent-hunyuan3d-2-1',
+  'krea-enhance-topaz-astra',
+  'krea-enhance-topaz-starlight-precise',
+  'krea-enhance-topaz-wonder-35-enhance',
+  'krea-image-ideogram-ideogram-2-turbo',
+  'krea-image-openai-gpt-image',
+  'krea-video-alibaba-wan-2-1',
+  'krea-video-google-veo-2',
+  'krea-video-google-veo-3',
+  'krea-video-google-veo-3-fast',
+  'krea-video-luma-ray-2',
+]);
+
 /** The part of a run recipe (runHistory.ts RunGraphSnapshot) an upgrade reads. */
 interface UpgradableSnapshot {
   nodes: ReadonlyArray<{ id?: string; definitionId: unknown; params: unknown }>;
-  edges?: ReadonlyArray<{ target: string; targetHandle?: string | null }>;
+  edges?: ReadonlyArray<{ source?: string; target: string; targetHandle?: string | null }>;
 }
 
 /** A run recipe saved at `version` as it should run now. Never mutates its
@@ -191,10 +207,14 @@ interface UpgradableSnapshot {
  * browser-only runHistory.ts doesn't typecheck. */
 export function upgradeRunSnapshot<T extends UpgradableSnapshot>(snapshot: T, version: number): T {
   if (version >= GRAPH_PARAMS_VERSION) return snapshot;
+  const retired = new Set(snapshot.nodes
+    .filter((node) => typeof node.definitionId === 'string' && RETIRED_KREA.has(node.definitionId))
+    .map((node) => node.id));
   let changed = false;
   const nodes = snapshot.nodes.map((node) => {
     const params = upgradeSavedParams(node.definitionId, node.params, version,
-      snapshot.edges?.some((edge) => edge.target === node.id && edge.targetHandle === 'end_image'));
+      snapshot.edges?.some((edge) => edge.target === node.id && edge.targetHandle === 'end_image'
+        && (!edge.source || !retired.has(edge.source))));
     if (!params) return node;
     changed = true;
     return { ...node, params };

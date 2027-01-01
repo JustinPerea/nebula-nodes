@@ -37,3 +37,18 @@ describe('settings that change with a retired model', () => {
     expect(replay.nodes.map((node) => node.params.model)).toEqual(['1.0', '1.0-fast']);
   });
 });
+
+describe('connections from retired Krea nodes', () => {
+  it.each(moved.retiredKrea)('keeps the history but ignores the lost connection from %s', (definitionId) => {
+    const recipe = {
+      nodes: [
+        { id: 'old', definitionId, params: {} },
+        { id: 'shot', definitionId: 'seedance-v1-5', params: { model: '1.5', generate_audio: false } },
+      ],
+      edges: [{ source: 'old', target: 'shot', targetHandle: 'end_image' }],
+    };
+    expect(upgradeRunSnapshot(recipe, 1).nodes[1].params.model).toBe('1.0-fast');
+    expect(recipe.nodes[1].params.model).toBe('1.5');
+    expect(recipe.edges).toHaveLength(1);
+  });
+});

@@ -28,7 +28,7 @@ Start at **Projects** to create a blank canvas or reopen recent work. Projects a
 
 ### Krea models and workspace
 
-Connect your Krea account in Settings or use a Krea API token for **98 Krea models** (33 image, 36 video, 5 audio, 15 enhancement and 9 3D), including GPT Image 2, Nano Banana, Veo, Kling, Seedance, ElevenLabs Music, Topaz and Magnific. Choose **Krea** in Create's provider filter or search the node library. Saved recipes keep their account/API-token choice. Workspace nodes cover the rest of Krea: styles and moodboards, 3D export, job history, node apps, Krea Files, Krea Nodes, the Krea Agent, desktop apps and usage ([what each supports](docs/model-providers/krea/krea-workspace.md)). [Connect Krea with MCP](docs/KREA-MCP.md) · [Model workflows](docs/api-guides/krea.md).
+Connect your Krea account in Settings or use a Krea API token for **147 Krea models** (51 image, 56 video, 10 audio, 16 enhancement and 14 3D), including GPT Image 2, Nano Banana, Veo, Kling, Seedance, ElevenLabs Music and Scribe, Topaz and Magnific. Choose **Krea** in Create's provider filter or search the node library. Saved recipes keep their account/API-token choice. Workspace nodes cover the rest of Krea: styles and moodboards, 3D export, job history, node apps, Krea Files, Krea Nodes, the Krea Agent, desktop apps and usage ([what each supports](docs/model-providers/krea/krea-workspace.md)). [Connect Krea with MCP](docs/KREA-MCP.md) · [Model workflows](docs/api-guides/krea.md).
 
 ### Paper Source
 
