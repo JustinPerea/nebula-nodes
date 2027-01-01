@@ -150,6 +150,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, tzinfo
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
@@ -1587,8 +1588,8 @@ def _awaiting_reasons(
 
 
 def _first_other_reason(wait: DailyWait, *, usd_limited: bool, estimate: Mapping[str, Any],
-                        by_model: Mapping[str, float], model_caps: Mapping[str, Any], threshold: float | None,
-                        finer: list[Budget], run_total: float, plan_charge: Mapping[str, int],
+                        by_model: Mapping[str, Decimal], model_caps: Mapping[str, Any], threshold: float | None,
+                        finer: list[Budget], run_total: Decimal, plan_charge: Mapping[str, int],
                         definitions: Mapping[str, Any]) -> None:
     """Set ``wait.also`` to the reason ``decide`` would give first for this
     run without the daily total, in the same order and on the same terms:
@@ -1609,24 +1610,26 @@ def _first_other_reason(wait: DailyWait, *, usd_limited: bool, estimate: Mapping
 
     for def_id, amount in sorted(by_model.items(), key=lambda kv: -kv[1]):
         cap = (model_caps.get(def_id) or {}).get("perRunUsd")
-        if cap is not None and amount >= cap:
+        if cap is not None and amount >= money.decimal_usd(cap):
             wait.also, wait.per_run_limit, wait.model = ALSO_MODEL_PER_RUN, cap, model_name(def_id)
             return
     general = sum(amount for def_id, amount in by_model.items() if (model_caps.get(def_id) or {}).get("perRunUsd") is None)
-    if threshold is not None and general > 0 and general >= threshold:
+    if threshold is not None and general > 0 and general >= money.decimal_usd(threshold):
         wait.also, wait.per_run_limit = ALSO_PER_RUN, threshold
         return
     run_plan = sum(plan_charge.values())
     for budget in finer:
         used = budget.spent
         owner = limit_owner(budget.who)
-        if budget.usd is not None and run_total > 0 and used.total + run_total > budget.usd:
+        if (budget.usd is not None and run_total > 0
+                and money.decimal_usd(used.total) + run_total > money.decimal_usd(budget.usd)):
             wait.also, wait.per_run_limit, wait.owner = ALSO_LIMIT, budget.usd, owner
             return
         if budget.model_caps:
             for def_id, amount in by_model.items():
                 model_budget = (model_caps.get(def_id) or {}).get("sessionUsd")
-                if model_budget is not None and amount > 0 and used.models.get(def_id, 0.0) + amount > model_budget:
+                if (model_budget is not None and amount > 0
+                        and money.decimal_usd(used.models.get(def_id, 0.0)) + amount > money.decimal_usd(model_budget)):
                     wait.also, wait.per_run_limit, wait.owner = ALSO_LIMIT, model_budget, owner
                     wait.model = model_name(def_id)
                     return
@@ -1684,16 +1687,19 @@ def decide(
     # A node by its canvas title (the name the canvas shows).
     labels = {node_id: node_route.node_name(definitions.get(def_id), None) for node_id, def_id in definition_of.items()}
 
-    by_model: dict[str, float] = {}
+    by_model: dict[str, Decimal] = {}
     per_node: dict[str, tuple[str, float]] = {}
     billed_as: dict[str, str] = {}
     for node_id, line in estimate["priced"].items():
         # Counted against the model billed: a cinema scene's shots are its base model's.
         def_id = line.get("model") or definition_of.get(node_id, "")
         billed_as[str(node_id)] = def_id
-        amount = line["high"] * passes
-        by_model[def_id] = by_model.get(def_id, 0.0) + amount
-        per_node[str(node_id)] = (def_id, amount)
+        amount = money.decimal_usd(line["high"]) * passes
+        by_model[def_id] = by_model.get(def_id, Decimal(0)) + amount
+        per_node[str(node_id)] = (def_id, float(amount))
+    # The public decision and ledger remain JSON numbers. All limit
+    # comparisons below use the exact decimal totals.
+    charge = {model: float(value) for model, value in by_model.items()}
     plan_charge: dict[str, int] = {}
     plan_per_node: dict[str, tuple[str, int]] = {}
     for node_id, line in (estimate.get("planRuns") or {}).items():
@@ -1702,7 +1708,7 @@ def decide(
         plan_per_node[str(node_id)] = (def_id, count)
 
     def decision(refusal: str | None) -> Decision:
-        return Decision(refusal, by_model, per_node, plan_charge, plan_per_node)
+        return Decision(refusal, charge, per_node, plan_charge, plan_per_node)
 
     def refuse(reason: str) -> Decision:
         return decision(f"Needs the person's approval: {reason} {how_to_ask}")
@@ -1731,11 +1737,12 @@ def decide(
     # person's OK as a proposal, whatever else it would need; so does one that
     # fits but has a node with no list price (``over`` False). Its other
     # reason, if it has one, is the one the checks below would give first.
-    run_total = sum(by_model.values())
+    run_total = sum(by_model.values(), Decimal(0))
     for budget in budgets:
         if not (budget.daily and budget.usd is not None):
             continue
-        over = run_total > 0 and budget.spent.total + run_total > budget.usd
+        over = (run_total > 0
+                and money.decimal_usd(budget.spent.total) + run_total > money.decimal_usd(budget.usd))
         # A node with no list price asks, with room or not. One priced by an
         # input's size that can't be measured yet keeps its own refusal below
         # (it says why), as it did.
@@ -1743,13 +1750,13 @@ def decide(
         unlisted = [node_id for node_id in estimate["unpriced"] if node_id not in awaiting]
         if not over and not unlisted:
             continue
-        wait = DailyWait(budget.usd, budget.spent.total, run_total,
+        wait = DailyWait(budget.usd, budget.spent.total, float(run_total),
                          names={str(node_id): label for node_id, label in labels.items()}, over=over,
                          hold_until=budget.spent.until)
         _first_other_reason(wait, usd_limited=usd_limited, estimate=estimate, by_model=by_model,
                             model_caps=model_caps, threshold=threshold, finer=finer, run_total=run_total,
                             plan_charge=plan_charge, definitions=definitions)
-        return Decision(wait.refusal(how_to_ask), by_model, per_node, plan_charge, plan_per_node, wait=wait)
+        return Decision(wait.refusal(how_to_ask), charge, per_node, plan_charge, plan_per_node, wait=wait)
 
     # Optional account billing is already refused at the call for agents
     # (Idol above). A partial or unconfirmed dollar figure needs a proposal.
@@ -1770,7 +1777,7 @@ def decide(
             if why["kind"] == "leftOut":
                 reasons.append(f"The estimate for {_names([node_id], labels)} excludes {why['plus']}.")
         if estimate["priced"]:
-            reasons.append(f"The listed subtotal is {money.usd_upper(run_total)}. The full cost may be higher.")
+            reasons.append(f"The listed subtotal is {money.usd_upper(float(run_total))}. The full cost may be higher.")
         return refuse(" ".join(reasons))
 
     if not usd_limited and not any(budget.plan_runs is not None for budget in finer):
@@ -1779,16 +1786,16 @@ def decide(
     # Per run: each model with its own limit, then everything else against the general one.
     for def_id, amount in sorted(by_model.items(), key=lambda kv: -kv[1]):
         cap = (model_caps.get(def_id) or {}).get("perRunUsd")
-        if cap is not None and amount >= cap:
+        if cap is not None and amount >= money.decimal_usd(cap):
             name = (definitions.get(def_id) or {}).get("displayName") or def_id
-            return refuse(f"this run's {name} nodes could cost up to {money.usd_upper(amount)}, at or over the "
+            return refuse(f"this run's {name} nodes could cost up to {money.usd_upper(float(amount))}, at or over the "
                           f"{_usd(cap)} per-run limit for {name} in Nebula Settings.")
     general = sum(amount for def_id, amount in by_model.items() if (model_caps.get(def_id) or {}).get("perRunUsd") is None)
-    if threshold is not None and general > 0 and general >= threshold:
+    if threshold is not None and general > 0 and general >= money.decimal_usd(threshold):
         priced = sorted((node_id for node_id in estimate["priced"]
                          if (model_caps.get(billed_as.get(str(node_id), "")) or {}).get("perRunUsd") is None),
                         key=lambda node_id: -estimate["priced"][node_id]["high"])
-        return refuse(f"this run could cost up to {money.usd_upper(general)} (mostly {_names(priced[:2], labels)}), "
+        return refuse(f"this run could cost up to {money.usd_upper(float(general))} (mostly {_names(priced[:2], labels)}), "
                       f"at or over the {_usd(threshold)} per-run limit set in Nebula Settings.")
 
     # Per budget: every finer total this run counts against.
@@ -1796,17 +1803,19 @@ def decide(
     for budget in finer:
         used = budget.spent
         why_full = f" {ledger_unreadable(used.until)}" if used.until is not None else ""
-        if budget.usd is not None and run_total > 0 and used.total + run_total > budget.usd:
-            return refuse(f"this run could cost up to {money.usd_upper(run_total)}, and {budget._has()} "
+        if (budget.usd is not None and run_total > 0
+                and money.decimal_usd(used.total) + run_total > money.decimal_usd(budget.usd)):
+            return refuse(f"this run could cost up to {money.usd_upper(float(run_total))}, and {budget._has()} "
                           f"{_usd(used.total)} of {budget._its()} {_usd(budget.usd)} {budget.noun}{budget.window} "
                           f"set in Nebula Settings.{why_full}")
         if budget.model_caps:
             for def_id, amount in by_model.items():
                 model_budget = (model_caps.get(def_id) or {}).get("sessionUsd")
                 model_used = used.models.get(def_id, 0.0)
-                if model_budget is not None and amount > 0 and model_used + amount > model_budget:
+                if (model_budget is not None and amount > 0
+                        and money.decimal_usd(model_used) + amount > money.decimal_usd(model_budget)):
                     name = (definitions.get(def_id) or {}).get("displayName") or def_id
-                    return refuse(f"this run's {name} nodes could cost up to {money.usd_upper(amount)}, and {budget._has()} "
+                    return refuse(f"this run's {name} nodes could cost up to {money.usd_upper(float(amount))}, and {budget._has()} "
                                   f"{_usd(model_used)} of {budget._its()} {_usd(model_budget)} {name} budget"
                                   f"{budget.window} set in Nebula Settings.{why_full}")
         if budget.plan_runs is not None and run_plan > 0 and used.plan_runs + run_plan > budget.plan_runs:
@@ -1852,6 +1861,6 @@ def propose_hint(run_ids: list[str], where: str = "mcp") -> str:
     from services import agent_words
 
     return (
-        f"Propose it instead: {agent_words.propose_run(run_ids[:6], where)}. "
+        f"Propose it instead: {agent_words.propose_run(run_ids, where)}. "
         "The person accepts on the canvas, and the canvas runs it."
     )

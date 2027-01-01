@@ -36,6 +36,7 @@ each language's formatter, so Python and JavaScript agree on every amount.
 from __future__ import annotations
 
 import math
+from decimal import Decimal
 from typing import Any
 
 UNDER_A_CENT = "<$0.01"
@@ -137,6 +138,20 @@ def _bound_units(units: float, *, upper: bool = True) -> int:
     if abs(units - nearest) <= min(1e-7, units * math.ulp(1.0) * 4):
         return nearest
     return math.ceil(units) if upper else math.floor(units)
+
+
+def decimal_usd(amount: float) -> Decimal:
+    """Price arithmetic, before display rounding. Mirror decimalUsd.ts.
+
+    Keep sub-millionth parts introduced by measured inputs. A product
+    like 0.235 × 5 can land a binary step below its decimal price.
+    """
+    micros = amount * 1e6
+    if math.isfinite(micros) and abs(micros) <= 2**53 - 1:
+        nearest = round(micros)
+        if abs(micros - nearest) <= min(1e-7, abs(micros) * math.ulp(1.0) * 4):
+            return Decimal(nearest).scaleb(-6)
+    return Decimal(str(amount))
 
 
 def upper_micros(amount: float) -> float:

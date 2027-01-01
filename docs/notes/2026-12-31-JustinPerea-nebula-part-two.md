@@ -519,3 +519,14 @@ unchanged.
 The 48-card canvas also put a port label behind the amount on Run when
 the built toolbar lost its blur. The price uses the same opaque fill as
 the inspector. The rest of the toolbar keeps its existing surface.
+
+## January 1, 2027 second review
+
+### Spending limits
+
+Ten independent $0.10 lines added up just short of $1 in the browser and
+in the agent check on both v0.2.1 and the first revision after review.
+Sum prices in decimal units and compare before rounding for display.
+Reaching a per-run limit asks for approval. Spending exactly the remaining
+session or daily allowance still fits. CLI and MCP examples now keep every
+target so the proposed run matches the requested run.

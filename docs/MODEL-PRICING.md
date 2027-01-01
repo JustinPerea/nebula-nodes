@@ -47,7 +47,9 @@ without a sourced price is shown as unpriced, never guessed.
   new Kling and Happy-Wan routes say **Unpriced** when that length is unknown.
 - **Before you run**, a complete estimate at or above *Ask before costly runs*
   in Settings › Preferences (default $1) asks for your OK. Turning that
-  setting off applies only to runs with a reliable upper limit.
+  setting off applies only to runs with a reliable upper limit. The canvas,
+  CLI and MCP add the decimal prices before comparing the limit. Ten
+  $0.10 charges reach a $1 limit, even across separate cards.
 - **When the total is unknown**, Run node, Run canvas, cluster runs, shots,
   Rerun and Run failed nodes ask every time. The question names the cards
   and what’s missing, including a price table that hasn’t loaded, an

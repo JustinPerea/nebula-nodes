@@ -2,6 +2,7 @@ import type { Edge, Node } from '@xyflow/react';
 import { NODE_DEFINITIONS } from '../constants/nodeDefinitions';
 import type { NodeData } from '../types';
 import { missingRate, reviewLine, type CostReview, type ReviewItem } from './runCostReview';
+import { decimalUsd, reachesUsd } from './decimalUsd';
 import { batchSizeCap, parseBatchItems } from './batch';
 import { connectedDrafts, draftMismatch, draftPrice, draftRoute } from './previewDrafts';
 import { classCounts, costChip, costClass } from './costClass';
@@ -529,8 +530,6 @@ export function summarizeRunScope(
     const runs: [number, number] = [fewest * calls, most * calls];
     const line = { name, low: estimate.low * runs[0], high: estimate.high * runs[1], runs, nodeId: node.id };
     cost.lines.push(line);
-    cost.low += line.low;
-    cost.high += line.high;
     if (estimate.plus && !cost.plus.includes(estimate.plus)) cost.plus.push(estimate.plus);
     if (estimate.plus) {
       because(name, { kind: 'leftOut', plus: estimate.plus });
@@ -539,6 +538,10 @@ export function summarizeRunScope(
       because(name, { kind: 'unconfirmed' });
       needsReview('the provider hasn’t confirmed the rate');
     }
+  }
+  if (cost.lines.length) {
+    cost.low = Number(decimalUsd(cost.lines.map((line) => line.low)));
+    cost.high = Number(decimalUsd(cost.lines.map((line) => line.high)));
   }
   if (pricing && free.length > 0 && paid.length === 0 && plan.length === 0 && mayCost.length === 0) cost.sourcedZero = true;
   const summary: RunScopeSummary = pricing ? { total: included.length, paid, cost } : { total: included.length, paid };
@@ -861,5 +864,6 @@ export function runCostNotes({ cost, gated }: Pick<RunScopeSummary, 'cost' | 'ga
 export function shouldConfirmRunCost(summary: RunScopeSummary, thresholdUsd: number | null): boolean {
   if (summary.review || summary.mayCost?.length) return true;
   if (!summary.cost) return summary.paid.length > 0;
-  return costOpen(summary.cost) || (thresholdUsd !== null && summary.cost.lines.length > 0 && summary.cost.high >= thresholdUsd);
+  return costOpen(summary.cost) || (thresholdUsd !== null && summary.cost.lines.length > 0
+    && reachesUsd(summary.cost.lines.map((line) => line.high), thresholdUsd));
 }
