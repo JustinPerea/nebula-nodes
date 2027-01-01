@@ -213,7 +213,8 @@ def test_krea_kling_multi_shot_runs_are_unpriced_by_param_or_by_wire():
 
 @pytest.mark.parametrize("node_id", [
     "happy-wan", "happy-wan-prime",
-    "krea-video-alibaba-wan-2-5", "krea-video-black-forest-labs-flux-3-max",
+    "krea-video-alibaba-wan-2-5", "krea-video-alibaba-wan-3-0", "krea-video-alibaba-wan-3-0-prime",
+    "krea-video-black-forest-labs-flux-3-max",
     "krea-video-lightricks-ltx-video-2-19b", "krea-video-lightricks-ltx-video-2-5-fast",
     "krea-video-lightricks-ltx-video-2-5-pro", "krea-video-pixverse-pixverse-v7",
     "krea-video-sand-ai-magi-2", "krea-video-vidu-q3",

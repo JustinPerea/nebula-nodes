@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+from decimal import Decimal
 import hashlib
 import json
 from pathlib import Path
@@ -1225,6 +1226,78 @@ def port_type(field, schema):
     return "Any" if simple.get("type") in ("object", "array") else None
 
 
+def numeric_step(schema):
+    """HTML steps start at min. Keep the usual precision and include
+    every published bound and default, including thousandths on Topaz."""
+    if schema["type"] == "integer":
+        return 1
+    exponents = [Decimal(str(schema[key])).as_tuple().exponent
+                 for key in ("minimum", "maximum", "default") if schema.get(key) is not None]
+    return float(Decimal(1).scaleb(min([-2, *exponents])))
+
+
+def visibility(field, schema, properties):
+    """Krea's list is a conjunction. Never guess at a new kind of condition."""
+    conditions = {}
+    for rule in schema.get("x-krea-visible-when", []):
+        if (set(rule) != {"field", "equals"} or rule["field"] not in properties
+                or rule["field"] in conditions or rule["field"] == field):
+            raise ValueError(f"Unrecognized Krea visibility condition on {field}: {rule}")
+        conditions[rule["field"]] = [rule["equals"]]
+    return conditions
+
+
+def json_guidance(field, schema, media):
+    """Copy and a schema-checked example, never a value in a request."""
+    image = "https://example.com/a.jpg"
+    video = "https://example.com/a.mp4"
+    example_id = "12345678-1234-4123-8123-123456789abc"
+    if schema.get("type") != "array":
+        if field == "video_reference":
+            return "Enter a video link and a tag.", {"url": video, "tag": "boat"}
+        if field == "composition_plan":
+            return "Use 1–30 sections, up to 10 minutes in all.", {
+                "chunks": [{"text": "Intro", "duration_ms": 5000, "positive_styles": ["calm"]}]}
+        if field == "scene_image_url":
+            return "Enclose the image link in double quotes.", image
+        raise ValueError(f"No Krea JSON example for {field}")
+
+    low, high = schema.get("minItems"), schema.get("maxItems")
+    count = f"{low}–{high} " if low and high and low != high else f"up to {high} " if high else ""
+    if media in ("Image", "Video", "Audio"):
+        plural, link = {"Image": ("images", image), "Video": ("videos", video),
+                        "Audio": ("audio files", "https://example.com/a.wav")}[media]
+        if high == 1:
+            single = {"Image": "an image", "Video": "a video", "Audio": "an audio file"}[media]
+            return f"Connect {single} or paste a JSON array with 1 link.", [link]
+        return f"Connect {count}{plural} or paste their links in a JSON array.", [link]
+
+    if field == "camera_trajectory":
+        return f"Enter {count}positions in a JSON array.", [
+            {"time": 0, "distance": 1, "azimuth": 0, "elevation": 0},
+            {"time": 1, "distance": 2, "azimuth": 45, "elevation": 0}]
+    entries = {
+        "keyterms": ("terms", "Harbor"),
+        "keyframes": ("keyframes", {"frame_index": 0, "image_url": image}),
+        "image_style_references": ("style images", {"url": image, "strength": 0.5}),
+        "style_images": ("style images", {"url": image, "strength": 0.5}),
+        "styles": ("styles", {"id": example_id, "strength": 0.5}),
+        "moodboards": ("moodboards", {"id": example_id}),
+        "effects": ("effects", {"id": example_id, "name": "Clouds", "asset_url": image, "asset_type": "image"}),
+        "reference_images": ("tagged images", {"url": image, "tag": "boat"}),
+        "style_references": ("tagged style images", {"url": image, "tag": "boat"}),
+        "element_references": ("tagged elements", {"images": [image], "tag": "boat"}),
+        "multi_prompt": ("shots", {"prompt": "A boat at sea", "duration": 5}),
+    }
+    if field not in entries:
+        raise ValueError(f"No Krea JSON array example for {field}")
+    name, item = entries[field]
+    if high == 1:
+        name = {"style_images": "style image", "moodboards": "moodboard"}[field]
+        count = "1 "
+    return f"Enter {count}{name} in a JSON array.", [item]
+
+
 def fields_for(schema):
     params, ports, json_params = [], [], []
     required = set(schema.get("required", []))
@@ -1232,6 +1305,9 @@ def fields_for(schema):
         simple = simple_schema(original)
         kind = simple.get("type")
         param = {"key": field, "label": label(field), "required": field in required}
+        data_type = port_type(field, original)
+        if conditions := visibility(field, simple, schema["properties"]):
+            param["visibleWhen"] = conditions
         if "enum" in simple:
             param.update(type="enum", options=option_list(field, simple["enum"]))
         elif kind == "boolean":
@@ -1241,18 +1317,18 @@ def fields_for(schema):
             for source, target in (("minimum", "min"), ("maximum", "max")):
                 if source in simple:
                     param[target] = simple[source]
-            param["step"] = 1 if kind == "integer" else 0.01
+            param["step"] = numeric_step(simple)
         elif kind == "string":
             param["type"] = "textarea" if field == "prompt" else "string"
         else:
-            param.update(type="textarea", label=label(field) + " · JSON",
-                         placeholder="JSON array or object matching this model")
+            hint, example = json_guidance(field, simple, data_type)
+            param.update(type="textarea", label=label(field) + " · JSON", placeholder=hint,
+                         jsonExample=json.dumps(example, ensure_ascii=False, separators=(",", ":")))
             json_params.append(field)
         if "default" in simple and simple["default"] is not None:
             default = simple["default"]
             param["default"] = json.dumps(default, ensure_ascii=False) if field in json_params else default
         params.append(param)
-        data_type = port_type(field, original)
         if data_type:
             port = {"id": field, "label": label(field), "dataType": data_type,
                     "required": False}
@@ -1646,7 +1722,8 @@ def derived_price_entry(model, catalog, points):
             model, [({"resolution": size, "duration": seconds, **guard}, price)
                     for (size, seconds), price in rates.items()],
             "Output + Reference Seconds. Reference video seconds bill at the output rate, rounded up.",
-            "A video reference adds input seconds. That run stays unpriced.", sources=sources,
+            "A video reference adds input seconds. That run stays unpriced. "
+            + UNPRICED_FIELD_NOTES["generate_audio"].format(dims="resolution, billableSeconds"), sources=sources,
         )
     if endpoint == HY_INPUT:
         rates = grid("input", "generate_texture", ("single-image", "multi-view", "text"), (False, True))

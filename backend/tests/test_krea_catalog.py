@@ -158,7 +158,8 @@ def test_generated_prices_keep_the_kling_multi_shot_guard_and_the_audio_note():
     audio_free = {node_id for node_id, entry in krea_prices.items()
                   if "doesn't vary with generate_audio" in entry["notes"]}
     assert audio_free == {
-        "krea-video-alibaba-wan-2-5", "krea-video-black-forest-labs-flux-3-max",
+        "krea-video-alibaba-wan-2-5", "krea-video-alibaba-wan-3-0", "krea-video-alibaba-wan-3-0-prime",
+        "krea-video-black-forest-labs-flux-3-max",
         "krea-video-lightricks-ltx-video-2-19b", "krea-video-lightricks-ltx-video-2-5-fast",
         "krea-video-lightricks-ltx-video-2-5-pro", "krea-video-pixverse-pixverse-v7",
         "krea-video-sand-ai-magi-2", "krea-video-vidu-q3",

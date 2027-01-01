@@ -456,3 +456,16 @@ in a build that drops a blur declaration. Long default names wrap within
 the existing card. Over an image preview the header grows upward. A
 custom label still has the model name in its rename hint. No labels,
 node widths or positions are rewritten in saved projects.
+
+The [Krea schema](https://api.krea.ai/openapi.json), checked January 1,
+2027, sets a 0.001 minimum and 0.01 default for duplicate sensitivity on
+five Topaz cards. The generator uses a step that includes the minimum,
+maximum and default. It carries Krea’s visibility conditions into the
+existing inspector and Create logic. It leaves saved values alone.
+
+The generator now supplies a valid example for every JSON field, including
+the 42 array fields on 26 new cards. File lists suggest a connection first.
+The inspector offers the example even when a saved value fills the box.
+Schema checks cover every example. The audio comparison again exercises
+Wan 3.0 and now also Prime at every one of their 87 no-clip prices.
+Both use resolution and billable seconds. A reference video stays unpriced.

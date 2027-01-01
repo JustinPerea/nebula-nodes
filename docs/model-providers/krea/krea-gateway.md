@@ -80,8 +80,8 @@ python3 scripts/sync-krea-catalog.py --refresh # Fetch the public OpenAPI and re
 Use each operation's exact JSON request schema for its parameter names, enums, defaults, bounds, required fields, and media ports. Do not send arbitrary generic parameters: these schemas reject additional properties. The same purpose can have different field names, such as `image_url`, `image_urls`, `start_image`, or `reference_images`.
 
 - Prompt and media fields can be supplied through graph ports or their controls. Gateway ports do not require connections when the same request field has been filled in a control; the canonical request schema and parameter metadata still enforce required fields before submission.
-- Scalar and enum parameters become ordinary controls.
-- Complex parameters use JSON fields with canonical object/array shapes. Empty optional fields are omitted; invalid JSON must fail before paid submission.
+- The inspector follows the schema’s visibility conditions. For example, turn on Frame interpolation on a Topaz node to see its five settings. Duplicate sensitivity also requires Fix duplicate frames. Turning an option off keeps its saved values.
+- For lists of media, connect the files or paste their links in a JSON array. Each JSON field lists the limit when known. Open **JSON example** to see the format, then use your own links and IDs. The example never fills in a setting. Empty optional fields are omitted. Invalid JSON fails before submission.
 - Complex object/array inputs also expose `Any` ports for structured graph bindings. Media URL arrays expose their Image, Video, or Audio type with the schema's connection limit.
 - Preserve schema-defined units and spelling. For example, resolution enums can distinguish `4k` from `4K`.
 - Local files in connected media inputs must be uploaded before submission. Advanced JSON values should use valid provider/public URLs for their media fields; do not paste unresolved local paths.
@@ -93,6 +93,14 @@ For Krea 2 raw JSON, `styles` contains `{ "id": "...", "strength": 0.8 }` object
 Image nodes emit `image` (Image), `images` (Array), and `job` (Any). Video nodes emit `video` (Video), `videos` (Array), and `job` (Any). The primary media port is for a single downstream value; the array preserves all returned primary media. Both also emit `artifacts` (Array) with typed local artifact records, including previews when present.
 
 Scribe v2 and v3 take a video or audio file on `media_url`. Set `media_type` for a pasted URL. A connected Audio or Video port supplies the type. Open `text`, `language` or `words` for the transcript, language code or timed words and audio events. The complete response stays in `job`. Nano Banana 3 Layers and Ideogram 4.6 Layerize return PNG layers from back to front.
+
+### Wan 3.0 and Prime
+
+With no input video, Krea lists the same price with sound on or off at
+all 87 combinations of resolution and duration on each model. A video
+reference adds billable input seconds, so that run stays unpriced.
+The [Krea schema](https://api.krea.ai/openapi.json) was checked again on
+January 1, 2027 for these prices, field limits and control dependencies.
 
 ### Video Swap
 

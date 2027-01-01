@@ -18344,14 +18344,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Styles · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter styles in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"strength\":0.5}]"
       },
       {
         "key": "image_style_references",
         "label": "Image style references · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 10 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       },
       {
         "key": "aspect_ratio",
@@ -18469,7 +18471,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Moodboards · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter 1 moodboard in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\"}]"
       },
       {
         "key": "image_url",
@@ -18597,14 +18600,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Styles · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter styles in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"strength\":0.5}]"
       },
       {
         "key": "image_style_references",
         "label": "Image style references · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 10 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       },
       {
         "key": "aspect_ratio",
@@ -18722,7 +18727,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Moodboards · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter 1 moodboard in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\"}]"
       },
       {
         "key": "image_url",
@@ -18850,14 +18856,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Styles · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter styles in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"strength\":0.5}]"
       },
       {
         "key": "image_style_references",
         "label": "Image style references · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 10 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       },
       {
         "key": "aspect_ratio",
@@ -18975,7 +18983,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Moodboards · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter 1 moodboard in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\"}]"
       },
       {
         "key": "image_url",
@@ -19177,7 +19186,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -19324,7 +19334,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Styles · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter styles in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"strength\":0.5}]"
       },
       {
         "key": "strength",
@@ -19351,14 +19362,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       },
       {
         "key": "image_style_references",
         "label": "Image style references · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -19502,7 +19515,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter 1 style image in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       },
       {
         "key": "strength",
@@ -19612,7 +19626,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -19715,7 +19730,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -19908,7 +19924,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -20023,7 +20040,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -20228,7 +20246,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -20364,7 +20383,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -20591,7 +20611,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 14 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -20673,7 +20694,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 14 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -20845,7 +20867,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -20927,7 +20950,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -21319,14 +21343,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Character reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "style_images",
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md",
@@ -21388,7 +21414,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Character reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       }
     ],
     "falParams": [
@@ -21397,7 +21424,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "directParams": [],
@@ -21598,7 +21626,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": true,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter 1–3 tagged images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"tag\":\"boat\"}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md",
@@ -21660,7 +21689,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": true,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter 1–3 tagged images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"tag\":\"boat\"}]"
       }
     ],
     "falParams": [],
@@ -21803,7 +21833,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "width",
@@ -21940,7 +21971,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -22144,7 +22176,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -22291,7 +22324,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -22496,7 +22530,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -22623,7 +22658,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -22872,7 +22908,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 3 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md",
@@ -23001,7 +23038,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 3 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "directParams": [],
@@ -23129,7 +23167,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": true,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect 1–3 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md",
@@ -23197,7 +23236,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": true,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect 1–3 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       }
     ],
     "falParams": [],
@@ -23330,7 +23370,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 10 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -23442,7 +23483,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 3 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -23554,7 +23596,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 3 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       },
       {
         "key": "background",
@@ -23735,7 +23778,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 9 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -23962,7 +24006,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md",
@@ -24022,7 +24067,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "directParams": [],
@@ -24155,7 +24201,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 14 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md",
@@ -24215,7 +24262,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 14 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "directParams": [],
@@ -24348,7 +24396,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 10 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md",
@@ -24408,7 +24457,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 10 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "directParams": [],
@@ -24567,7 +24617,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Styles · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 3 styles in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -24683,7 +24734,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Styles · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 3 styles in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"strength\":0.5}]"
       },
       {
         "key": "skip_prompt_expansion",
@@ -24743,7 +24795,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter 1 style image in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -25037,7 +25090,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Scene image URL · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Enclose the image link in double quotes.",
+        "jsonExample": "\"https://example.com/a.jpg\"",
         "default": "\"\""
       },
       {
@@ -26924,7 +26978,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Multi prompt · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter shots in a JSON array.",
+        "jsonExample": "[{\"prompt\":\"A boat at sea\",\"duration\":5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -27075,21 +27130,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style references · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter tagged style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"tag\":\"boat\"}]"
       },
       {
         "key": "element_references",
         "label": "Element references · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter tagged elements in a JSON array.",
+        "jsonExample": "[{\"images\":[\"https://example.com/a.jpg\"],\"tag\":\"boat\"}]"
       },
       {
         "key": "video_reference",
         "label": "Video reference · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter a video link and a tag.",
+        "jsonExample": "{\"url\":\"https://example.com/a.mp4\",\"tag\":\"boat\"}"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -28044,14 +28102,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 9 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_video_seconds",
@@ -28067,7 +28127,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -28160,21 +28221,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 9 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -28442,14 +28506,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 9 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_video_seconds",
@@ -28465,7 +28531,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md",
@@ -28802,7 +28869,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Camera trajectory · JSON",
         "required": true,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter 2–12 positions in a JSON array.",
+        "jsonExample": "[{\"time\":0,\"distance\":1,\"azimuth\":0,\"elevation\":0},{\"time\":1,\"distance\":2,\"azimuth\":45,\"elevation\":0}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -29291,21 +29359,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -29464,7 +29535,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -29576,7 +29648,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -29757,7 +29830,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -29869,7 +29943,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -30260,14 +30335,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect a video or paste a JSON array with 1 link.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "aspect_ratio",
@@ -30401,14 +30478,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "aspect_ratio",
@@ -30475,14 +30554,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "aspect_ratio",
@@ -30664,7 +30745,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 4 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "duration",
@@ -30805,7 +30887,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 4 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       }
     ],
     "directParams": [],
@@ -31297,21 +31380,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 9 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -31368,7 +31454,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Effects · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 12 effects in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"name\":\"Clouds\",\"asset_url\":\"https://example.com/a.jpg\",\"asset_type\":\"image\"}]"
       },
       {
         "key": "upscale",
@@ -31461,21 +31548,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 9 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -31534,7 +31624,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Effects · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 12 effects in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"name\":\"Clouds\",\"asset_url\":\"https://example.com/a.jpg\",\"asset_type\":\"image\"}]"
       },
       {
         "key": "upscale",
@@ -31742,21 +31833,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 9 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -31805,7 +31899,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Effects · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 12 effects in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"name\":\"Clouds\",\"asset_url\":\"https://example.com/a.jpg\",\"asset_type\":\"image\"}]"
       },
       {
         "key": "upscale",
@@ -31898,21 +31993,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 9 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -31963,7 +32061,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Effects · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 12 effects in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"name\":\"Clouds\",\"asset_url\":\"https://example.com/a.jpg\",\"asset_type\":\"image\"}]"
       },
       {
         "key": "upscale",
@@ -32163,21 +32262,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 9 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -32298,21 +32400,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 9 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -32533,21 +32638,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 30 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -32621,7 +32729,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Effects · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 12 effects in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"name\":\"Clouds\",\"asset_url\":\"https://example.com/a.jpg\",\"asset_type\":\"image\"}]"
       },
       {
         "key": "enhance_prompt",
@@ -32720,21 +32829,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 30 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -32816,7 +32928,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Effects · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 12 effects in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"name\":\"Clouds\",\"asset_url\":\"https://example.com/a.jpg\",\"asset_type\":\"image\"}]"
       },
       {
         "key": "enhance_prompt",
@@ -33038,7 +33151,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Styles · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter styles in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"strength\":0.5}]"
       },
       {
         "key": "aspect_ratio",
@@ -34208,7 +34322,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 7 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "edit_video",
@@ -34317,7 +34432,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 7 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "edit_video",
@@ -34890,6 +35006,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "enhancement_compression",
         "label": "Enhancement compression",
         "required": false,
+        "visibleWhen": {
+          "enhancement_parameters": [
+            "Manual"
+          ]
+        },
         "type": "float",
         "min": -1,
         "max": 1,
@@ -34900,6 +35021,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "enhancement_recover_details",
         "label": "Enhancement recover details",
         "required": false,
+        "visibleWhen": {
+          "enhancement_parameters": [
+            "Manual"
+          ]
+        },
         "type": "float",
         "min": 0,
         "max": 1,
@@ -34910,6 +35036,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "enhancement_sharpen",
         "label": "Enhancement sharpen",
         "required": false,
+        "visibleWhen": {
+          "enhancement_parameters": [
+            "Manual"
+          ]
+        },
         "type": "float",
         "min": -1,
         "max": 1,
@@ -34920,6 +35051,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "enhancement_reduce_noise",
         "label": "Enhancement reduce noise",
         "required": false,
+        "visibleWhen": {
+          "enhancement_parameters": [
+            "Manual"
+          ]
+        },
         "type": "float",
         "min": -1,
         "max": 1,
@@ -34930,6 +35066,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "enhancement_reduce_halo",
         "label": "Enhancement reduce halo",
         "required": false,
+        "visibleWhen": {
+          "enhancement_parameters": [
+            "Manual"
+          ]
+        },
         "type": "float",
         "min": -1,
         "max": 1,
@@ -34940,6 +35081,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "enhancement_preblur",
         "label": "Enhancement preblur",
         "required": false,
+        "visibleWhen": {
+          "enhancement_parameters": [
+            "Manual"
+          ]
+        },
         "type": "float",
         "min": -1,
         "max": 1,
@@ -34957,6 +35103,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fps",
         "label": "Frame interpolation FPS",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 15,
         "max": 240,
@@ -34967,6 +35118,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_model",
         "label": "Frame interpolation model",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "enum",
         "options": [
           {
@@ -34992,6 +35148,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_slowmo",
         "label": "Frame interpolation slowmo",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 1,
         "max": 16,
@@ -35002,6 +35163,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fix_duplicate_frames",
         "label": "Frame interpolation fix duplicate frames",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "boolean",
         "default": true
       },
@@ -35009,10 +35175,18 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_duplicate_sensitivity",
         "label": "Frame interpolation duplicate sensitivity",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ],
+          "frame_interpolation_fix_duplicate_frames": [
+            true
+          ]
+        },
         "type": "float",
         "min": 0.001,
         "max": 0.1,
-        "step": 0.01,
+        "step": 0.001,
         "default": 0.01
       },
       {
@@ -35026,6 +35200,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "grain_strength",
         "label": "Grain strength",
         "required": false,
+        "visibleWhen": {
+          "grain": [
+            true
+          ]
+        },
         "type": "float",
         "min": 0,
         "max": 0.1,
@@ -35036,6 +35215,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "grain_size",
         "label": "Grain size",
         "required": false,
+        "visibleWhen": {
+          "grain": [
+            true
+          ]
+        },
         "type": "float",
         "min": 0,
         "max": 5,
@@ -35200,6 +35384,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fps",
         "label": "Frame interpolation FPS",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 15,
         "max": 240,
@@ -35210,6 +35399,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_model",
         "label": "Frame interpolation model",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "enum",
         "options": [
           {
@@ -35235,6 +35429,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_slowmo",
         "label": "Frame interpolation slowmo",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 1,
         "max": 16,
@@ -35245,6 +35444,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fix_duplicate_frames",
         "label": "Frame interpolation fix duplicate frames",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "boolean",
         "default": true
       },
@@ -35252,10 +35456,18 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_duplicate_sensitivity",
         "label": "Frame interpolation duplicate sensitivity",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ],
+          "frame_interpolation_fix_duplicate_frames": [
+            true
+          ]
+        },
         "type": "float",
         "min": 0.001,
         "max": 0.1,
-        "step": 0.01,
+        "step": 0.001,
         "default": 0.01
       },
       {
@@ -35468,6 +35680,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fps",
         "label": "Frame interpolation FPS",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 15,
         "max": 240,
@@ -35478,6 +35695,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_model",
         "label": "Frame interpolation model",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "enum",
         "options": [
           {
@@ -35503,6 +35725,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_slowmo",
         "label": "Frame interpolation slowmo",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 1,
         "max": 16,
@@ -35513,6 +35740,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fix_duplicate_frames",
         "label": "Frame interpolation fix duplicate frames",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "boolean",
         "default": true
       },
@@ -35520,10 +35752,18 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_duplicate_sensitivity",
         "label": "Frame interpolation duplicate sensitivity",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ],
+          "frame_interpolation_fix_duplicate_frames": [
+            true
+          ]
+        },
         "type": "float",
         "min": 0.001,
         "max": 0.1,
-        "step": 0.01,
+        "step": 0.001,
         "default": 0.01
       },
       {
@@ -35684,6 +35924,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fps",
         "label": "Frame interpolation FPS",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 15,
         "max": 240,
@@ -35694,6 +35939,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_model",
         "label": "Frame interpolation model",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "enum",
         "options": [
           {
@@ -35719,6 +35969,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_slowmo",
         "label": "Frame interpolation slowmo",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 1,
         "max": 16,
@@ -35729,6 +35984,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fix_duplicate_frames",
         "label": "Frame interpolation fix duplicate frames",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "boolean",
         "default": true
       },
@@ -35736,10 +35996,18 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_duplicate_sensitivity",
         "label": "Frame interpolation duplicate sensitivity",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ],
+          "frame_interpolation_fix_duplicate_frames": [
+            true
+          ]
+        },
         "type": "float",
         "min": 0.001,
         "max": 0.1,
-        "step": 0.01,
+        "step": 0.001,
         "default": 0.01
       },
       {
@@ -35989,6 +36257,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "prores_profile",
         "label": "Prores profile",
         "required": false,
+        "visibleWhen": {
+          "output_format": [
+            "hdr_prores"
+          ]
+        },
         "type": "enum",
         "options": [
           {
@@ -36057,6 +36330,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "prores_profile",
         "label": "Prores profile",
         "required": false,
+        "visibleWhen": {
+          "output_format": [
+            "hdr_prores"
+          ]
+        },
         "type": "enum",
         "options": [
           {
@@ -36289,7 +36567,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -36453,7 +36732,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -36568,7 +36848,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -36692,7 +36973,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -36808,7 +37090,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect up to 5 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -36924,7 +37207,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect up to 5 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -37032,7 +37316,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -37165,7 +37450,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -37246,7 +37532,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -37374,7 +37661,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -37520,7 +37808,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect up to 4 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -37601,7 +37890,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect up to 4 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -38118,7 +38408,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Composition plan · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Use 1–30 sections, up to 10 minutes in all.",
+        "jsonExample": "{\"chunks\":[{\"text\":\"Intro\",\"duration_ms\":5000,\"positive_styles\":[\"calm\"]}]}"
       },
       {
         "key": "seed",
@@ -38195,7 +38486,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Composition plan · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Use 1–30 sections, up to 10 minutes in all.",
+        "jsonExample": "{\"chunks\":[{\"text\":\"Intro\",\"duration_ms\":5000,\"positive_styles\":[\"calm\"]}]}"
       },
       {
         "key": "seed",
@@ -38297,7 +38589,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Composition plan · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Use 1–30 sections, up to 10 minutes in all.",
+        "jsonExample": "{\"chunks\":[{\"text\":\"Intro\",\"duration_ms\":5000,\"positive_styles\":[\"calm\"]}]}"
       },
       {
         "key": "seed",
@@ -38374,7 +38667,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Composition plan · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Use 1–30 sections, up to 10 minutes in all.",
+        "jsonExample": "{\"chunks\":[{\"text\":\"Intro\",\"duration_ms\":5000,\"positive_styles\":[\"calm\"]}]}"
       },
       {
         "key": "seed",
@@ -38622,7 +38916,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "mask_url",
@@ -38883,7 +39178,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -39118,7 +39414,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "aspect_ratio",
@@ -39388,7 +39685,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 10 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -39472,7 +39770,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": true,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect 1–10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -39584,7 +39883,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 10 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -39809,7 +40109,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 15 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -39917,7 +40218,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Style images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 10 style images in a JSON array.",
+        "jsonExample": "[{\"url\":\"https://example.com/a.jpg\",\"strength\":0.5}]"
       },
       {
         "key": "background",
@@ -40126,7 +40428,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 30 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -40337,14 +40640,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_video_seconds",
@@ -40360,7 +40665,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -40511,14 +40817,16 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 3 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "aspect_ratio",
@@ -40699,21 +41007,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -40780,7 +41091,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Effects · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 12 effects in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"name\":\"Clouds\",\"asset_url\":\"https://example.com/a.jpg\",\"asset_type\":\"image\"}]"
       },
       {
         "key": "enhance_prompt",
@@ -40952,21 +41264,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 30 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -41037,7 +41352,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Effects · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 12 effects in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"name\":\"Clouds\",\"asset_url\":\"https://example.com/a.jpg\",\"asset_type\":\"image\"}]"
       },
       {
         "key": "enhance_prompt",
@@ -41209,21 +41525,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "duration",
@@ -41290,7 +41609,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Effects · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 12 effects in a JSON array.",
+        "jsonExample": "[{\"id\":\"12345678-1234-4123-8123-123456789abc\",\"name\":\"Clouds\",\"asset_url\":\"https://example.com/a.jpg\",\"asset_type\":\"image\"}]"
       },
       {
         "key": "enhance_prompt",
@@ -41795,21 +42115,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 10 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -41963,21 +42286,24 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Reference images · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 20 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "reference_videos",
         "label": "Reference videos · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 videos or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.mp4\"]"
       },
       {
         "key": "reference_audios",
         "label": "Reference audios · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 5 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -42186,7 +42512,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Keyframes · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter 1–10 keyframes in a JSON array.",
+        "jsonExample": "[{\"frame_index\":0,\"image_url\":\"https://example.com/a.jpg\"}]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -42293,6 +42620,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fps",
         "label": "Frame interpolation FPS",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 15,
         "max": 240,
@@ -42303,6 +42635,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_model",
         "label": "Frame interpolation model",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "enum",
         "options": [
           {
@@ -42328,6 +42665,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_slowmo",
         "label": "Frame interpolation slowmo",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "integer",
         "min": 1,
         "max": 16,
@@ -42338,6 +42680,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_fix_duplicate_frames",
         "label": "Frame interpolation fix duplicate frames",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ]
+        },
         "type": "boolean",
         "default": true
       },
@@ -42345,10 +42692,18 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "frame_interpolation_duplicate_sensitivity",
         "label": "Frame interpolation duplicate sensitivity",
         "required": false,
+        "visibleWhen": {
+          "frame_interpolation": [
+            true
+          ],
+          "frame_interpolation_fix_duplicate_frames": [
+            true
+          ]
+        },
         "type": "float",
         "min": 0.001,
         "max": 0.1,
-        "step": 0.01,
+        "step": 0.001,
         "default": 0.01
       },
       {
@@ -42570,7 +42925,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect up to 4 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -42729,7 +43085,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect an image or paste a JSON array with 1 link.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -42873,7 +43230,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect up to 4 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -43004,7 +43362,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect up to 4 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -43176,7 +43535,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Image URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
+        "placeholder": "Connect up to 4 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]",
         "default": "[]"
       }
     ],
@@ -43405,7 +43765,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "References · JSON",
         "required": true,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect 1–4 images or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.jpg\"]"
       },
       {
         "key": "model",
@@ -43641,7 +44002,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Audio URLs · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Connect up to 6 audio files or paste their links in a JSON array.",
+        "jsonExample": "[\"https://example.com/a.wav\"]"
       },
       {
         "key": "image_url",
@@ -46519,7 +46881,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Keyterms · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 100 terms in a JSON array.",
+        "jsonExample": "[\"Harbor\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
@@ -46629,7 +46992,8 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "label": "Keyterms · JSON",
         "required": false,
         "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
+        "placeholder": "Enter up to 100 terms in a JSON array.",
+        "jsonExample": "[\"Harbor\"]"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"

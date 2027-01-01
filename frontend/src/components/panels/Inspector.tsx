@@ -313,6 +313,7 @@ export function Inspector({ embedded = false }: InspectorProps) {
     return runKeyLockLine(nodes, edges, { kind: 'node', nodeId: renderNodeId }, settingsCache);
   }, [renderNodeId, nodes, edges, settingsCache]);
   const keyLockId = useId();
+  const hintPrefix = useId();
   // The Run's props: the missing key first, then canvasLock's order (run,
   // following, offline): withKeyLock. A kept canvas holds it, with no key line.
   const runProps = withKeyLock(lock.act({ title: 'Run this node and its dependencies', kept: 'run' },
@@ -961,15 +962,30 @@ export function Inspector({ embedded = false }: InspectorProps) {
     }
 
     if (param.type === 'textarea') {
+      const example = 'jsonExample' in param && param.jsonExample;
+      const hint = example ? `${hintPrefix}-${param.key}` : undefined;
       return (
-        <textarea
-          className="inspector__field"
-          rows={3}
-          value={String(value)}
-          disabled={readOnly} {...lock.mark}
-          onChange={(e) => onParamChange(param.key, e.target.value)}
-          placeholder={param.placeholder}
-        />
+        <>
+          {example && (
+            <div className="inspector__json-help">
+              <div id={hint}>{param.placeholder}</div>
+              <details>
+                <summary>JSON example</summary>
+                <code>{example}</code>
+              </details>
+            </div>
+          )}
+          <textarea
+            className="inspector__field"
+            aria-label={example ? param.label : undefined}
+            aria-describedby={hint}
+            rows={3}
+            value={String(value)}
+            disabled={readOnly} {...lock.mark}
+            onChange={(e) => onParamChange(param.key, e.target.value)}
+            placeholder={example ? undefined : param.placeholder}
+          />
+        </>
       );
     }
 

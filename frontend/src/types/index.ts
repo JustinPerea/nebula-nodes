@@ -127,6 +127,8 @@ export interface ParamDefinition {
   max?: number;
   step?: number;
   placeholder?: string;
+  /** A validated example for a JSON control. Never a saved or sent default. */
+  jsonExample?: string;
   condition?: string;
   /** Show this param only when another param's value is in the given list.
    *  e.g. { model: ['gemini-3.1-flash-image', 'gemini-3-pro-image'] } */

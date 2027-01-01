@@ -10260,7 +10260,7 @@
           "price": 9
         }
       ],
-      "notes": "API balance only. Workspace compute is unpriced. A video reference adds input seconds. That run stays unpriced.",
+      "notes": "API balance only. Workspace compute is unpriced. A video reference adds input seconds. That run stays unpriced. Krea's price doesn't vary with generate_audio (x-krea-pricing dimensions: resolution, billableSeconds).",
       "sources": [
         {
           "url": "https://api.krea.ai/openapi.json",
@@ -11156,7 +11156,7 @@
           "price": 8.4
         }
       ],
-      "notes": "API balance only. Workspace compute is unpriced. A video reference adds input seconds. That run stays unpriced.",
+      "notes": "API balance only. Workspace compute is unpriced. A video reference adds input seconds. That run stays unpriced. Krea's price doesn't vary with generate_audio (x-krea-pricing dimensions: resolution, billableSeconds).",
       "sources": [
         {
           "url": "https://api.krea.ai/openapi.json",
