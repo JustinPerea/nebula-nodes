@@ -591,3 +591,5 @@ a run stops there. An agent’s spending allowance can’t start that request.
 The click also covers time spent waiting for provider settings to load.
 If a prompt changes during that wait, Run stops before its first request.
 History makes the same comparison against the saved inputs it will replay.
+The existing reconnect handling clears this refusal on cards, shots and
+the run notice. Its coverage check now includes the receipt check.
