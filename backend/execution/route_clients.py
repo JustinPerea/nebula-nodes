@@ -288,8 +288,14 @@ def bfl_body(path: str, params: Mapping[str, Any], inputs: Mapping[str, Any],
     where = Where(f"Black Forest Labs' {path}", f"{node_name} on Black Forest Labs")
     body = _set(params)
     prompt = prompt_of(inputs)
-    if path in BFL_IMAGE_PATHS:
-        refuse_unwired(inputs, {"prompt", "images"}, where)
+    if path in BFL_IMAGE_PATHS or path == "flux-3.1-image":
+        allowed = {"prompt", "images"}
+        if path == "flux-3.1-image":
+            allowed.add("mask")
+            mask = one_value(inputs, "mask", where)
+            if mask is not None:
+                body["mask"] = media_url(mask)
+        refuse_unwired(inputs, allowed, where)
         images = [media_url(v) for v in port_values(inputs, "images")]
         if images:
             body["images"] = images
@@ -303,6 +309,22 @@ def bfl_body(path: str, params: Mapping[str, Any], inputs: Mapping[str, Any],
                 raise refuse(where, f"takes a size as width and height, not {size!r}",
                              "can't use the saved size. Pick one in “Size”, then run it again.")
             body.update(width=size["width"], height=size["height"])
+    elif path == "flux-3.1-video":
+        # FLUX 3.1 groups references by media type. Within a type, the
+        # numbered references in the prompt follow the connection order.
+        ports = {"reference_images": "image", "reference_videos": "video", "reference_audios": "audio"}
+        refuse_unwired(inputs, {"prompt", "start_image", *ports}, where)
+        start = one_value(inputs, "start_image", where)
+        if start is not None:
+            body["start_frame"] = media_url(start)
+        references = []
+        for port, kind in ports.items():
+            for value in port_values(inputs, port):
+                url = media_url(value)
+                field = "base64" if url.startswith("data:") else "url"
+                references.append({"type": kind, field: url})
+        if references:
+            body["references"] = references
     elif path == BFL_VIDEO_PATH:
         refuse_unwired(inputs, {"prompt", "start_image", "keyframes", "end_image", "start_video"}, where)
         start_video = one_value(inputs, "start_video", where)

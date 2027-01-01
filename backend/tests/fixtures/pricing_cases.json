@@ -2695,6 +2695,11 @@
     }
   ],
   "shippedRouteCases": [
+    {"name": "FLUX 3.1 Image defaults to the stated 1 MP rate", "nodeId": "flux-3-1-image", "params": {}, "wired": [], "expected": {"bfl": 0.03, "krea": 0.03}},
+    {"name": "FLUX 3.1 Image Fast uses its own 16 MP price", "nodeId": "flux-3-1-image", "params": {"mode": "fast", "resolution": "16MP"}, "wired": ["images"], "expected": {"bfl": 0.11, "krea": 0.11}},
+    {"name": "FLUX 3.1 Video with a start frame", "nodeId": "flux-3-1-video", "params": {}, "wired": ["start_image"], "expected": {"bfl": 0.6, "krea": null}},
+    {"name": "FLUX 3.1 Video with one audio reference", "nodeId": "flux-3-1-video", "params": {}, "wired": ["reference_audios"], "expected": {"bfl": 0.65, "krea": null}},
+    {"name": "FLUX 3.1 Video Fast with mixed references", "nodeId": "flux-3-1-video", "params": {"duration": 10, "resolution": "uhd", "mode": "fast"}, "wired": ["reference_images", "reference_videos", "reference_audios"], "expected": {"bfl": 4.2, "krea": null}},
     {
       "name": "FLUX 3 Image: the cheapest size on each route",
       "nodeId": "flux-3-image",

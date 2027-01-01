@@ -304,6 +304,522 @@
         }
       }
     },
+    "flux-3-1-image": {
+      "routes": {
+        "bfl": {
+          "currency": "usd",
+          "per": "image",
+          "rows": [
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "1MP"
+              },
+              "price": 0.03
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "2MP"
+              },
+              "price": 0.042
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "4MP"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "8MP"
+              },
+              "price": 0.13
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "12MP"
+              },
+              "price": 0.203
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "16MP"
+              },
+              "price": 0.28
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "1MP"
+              },
+              "price": 0.015
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "2MP"
+              },
+              "price": 0.024
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "4MP"
+              },
+              "price": 0.04
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "8MP"
+              },
+              "price": 0.066
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "12MP"
+              },
+              "price": 0.089
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "16MP"
+              },
+              "price": 0.11
+            }
+          ],
+          "notes": "List prices before temporary discounts. Editing costs the same.",
+          "sources": [
+            {
+              "url": "https://docs.bfl.ai/release-notes.md",
+              "quote": "FLUX 3.1 Image · 1/2/4/8/12/16 MP list prices, USD. Quality 0.030/0.042/0.060/0.130/0.203/0.280. Fast 0.015/0.024/0.040/0.066/0.089/0.110."
+            }
+          ],
+          "checked": "2026-12-31"
+        },
+        "krea": {
+          "currency": "usd",
+          "per": "image",
+          "rows": [
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "1MP"
+              },
+              "price": 0.03
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "2MP"
+              },
+              "price": 0.042
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "4MP"
+              },
+              "price": 0.06
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "8MP"
+              },
+              "price": 0.13
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "12MP"
+              },
+              "price": 0.203
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "16MP"
+              },
+              "price": 0.28
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "1MP"
+              },
+              "price": 0.015
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "2MP"
+              },
+              "price": 0.024
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "4MP"
+              },
+              "price": 0.04
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "8MP"
+              },
+              "price": 0.066
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "12MP"
+              },
+              "price": 0.089
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "16MP"
+              },
+              "price": 0.11
+            }
+          ],
+          "sources": [
+            {
+              "url": "https://api.krea.ai/openapi.json",
+              "quote": "/generate/image/bfl/flux-3.1-image and /generate/image/bfl/flux-3.1-image-fast · x-krea-pricing, USD per request, 1/2/4/8/12/16 MP. Quality 0.030/0.042/0.060/0.130/0.203/0.280. Fast 0.015/0.024/0.040/0.066/0.089/0.110."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
+    },
+    "flux-3-1-video": {
+      "routes": {
+        "bfl": {
+          "currency": "usd",
+          "per": "second",
+          "rows": [
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "hd",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.13
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "hd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "yes"
+              },
+              "price": 0.13
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "hd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "yes"
+              },
+              "price": 0.13
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "hd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "no"
+              },
+              "price": 0.12
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "fhd",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.23
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "fhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "yes"
+              },
+              "price": 0.23
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "fhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "yes"
+              },
+              "price": 0.23
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "fhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "no"
+              },
+              "price": 0.22
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "qhd",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.3
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "qhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "yes"
+              },
+              "price": 0.3
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "qhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "yes"
+              },
+              "price": 0.3
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "qhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "no"
+              },
+              "price": 0.28
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "uhd",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.44
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "uhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "yes"
+              },
+              "price": 0.44
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "uhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "yes"
+              },
+              "price": 0.44
+            },
+            {
+              "match": {
+                "mode": "quality",
+                "resolution": "uhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "no"
+              },
+              "price": 0.41
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "hd",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.11
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "hd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "yes"
+              },
+              "price": 0.11
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "hd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "yes"
+              },
+              "price": 0.11
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "hd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "no"
+              },
+              "price": 0.1
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "fhd",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.21
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "fhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "yes"
+              },
+              "price": 0.21
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "fhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "yes"
+              },
+              "price": 0.21
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "fhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "no"
+              },
+              "price": 0.2
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "qhd",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.28
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "qhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "yes"
+              },
+              "price": 0.28
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "qhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "yes"
+              },
+              "price": 0.28
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "qhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "no"
+              },
+              "price": 0.26
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "uhd",
+                "(wired reference_images)": "yes"
+              },
+              "price": 0.42
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "uhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "yes"
+              },
+              "price": 0.42
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "uhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "yes"
+              },
+              "price": 0.42
+            },
+            {
+              "match": {
+                "mode": "fast",
+                "resolution": "uhd",
+                "(wired reference_images)": "no",
+                "(wired reference_videos)": "no",
+                "(wired reference_audios)": "no"
+              },
+              "price": 0.39
+            }
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "notes": "List prices before temporary discounts. A reference image, video or audio clip changes the rate.",
+          "sources": [
+            {
+              "url": "https://docs.bfl.ai/release-notes.md",
+              "quote": "FLUX 3.1 Video · hd/fhd/qhd/uhd, USD/s. Text or start image, quality 0.12/0.22/0.28/0.41, fast 0.10/0.20/0.26/0.39. References, quality 0.13/0.23/0.30/0.44, fast 0.11/0.21/0.28/0.42."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
+    },
     "flux-3-image": {
       "routes": {
         "bfl": {
@@ -5584,128 +6100,6 @@
         {
           "url": "https://api.krea.ai/openapi.json",
           "quote": "x-krea-pricing on POST /generate/image/bfl/flux-1-kontext-dev (spec sha256 1fad97fc67cb)"
-        }
-      ],
-      "checked": "2026-12-31",
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-image-bfl-flux-3-1-image": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth",
-        "resolution"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1MP"
-          },
-          "price": 0.03
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "2MP"
-          },
-          "price": 0.042
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4MP"
-          },
-          "price": 0.06
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "8MP"
-          },
-          "price": 0.13
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "12MP"
-          },
-          "price": 0.203
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "16MP"
-          },
-          "price": 0.28
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/image/bfl/flux-3.1-image (spec sha256 1fad97fc67cb)"
-        }
-      ],
-      "checked": "2026-12-31",
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-image-bfl-flux-3-1-image-fast": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth",
-        "resolution"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1MP"
-          },
-          "price": 0.015
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "2MP"
-          },
-          "price": 0.024
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4MP"
-          },
-          "price": 0.04
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "8MP"
-          },
-          "price": 0.066
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "12MP"
-          },
-          "price": 0.089
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "16MP"
-          },
-          "price": 0.11
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/image/bfl/flux-3.1-image-fast (spec sha256 1fad97fc67cb)"
         }
       ],
       "checked": "2026-12-31",

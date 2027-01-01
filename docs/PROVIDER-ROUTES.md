@@ -21,10 +21,12 @@ flowchart TD
 
 ## The nodes
 
-Nine route-table nodes ship (PR 3 and PR 4, 2026-10-15; Idol, 2026-10-29). The node library's provider line names every route in Auto order (`modelDiscovery.ts` `libraryProviderLine`): "BFL · fal · Replicate · OpenRouter · Krea".
+The node library's provider line names every route in Auto order (`modelDiscovery.ts` `libraryProviderLine`): "BFL · fal · Replicate · OpenRouter · Krea".
 
 | Node | Routes, in Auto order | Notes |
 |---|---|---|
+| `flux-3-1-image` FLUX 3.1 Image | `bfl` (maker), `krea` | Up to ten images including a mask. Both offer Quality and Fast. |
+| `flux-3-1-video` FLUX 3.1 Video | `bfl` (maker), `krea` | A start frame or up to eight mixed references. Krea is unpriced. |
 | `flux-3-image` FLUX 3 Image | `bfl` (maker), `fal`, `replicate`, `openrouter` | Up to 10 reference images on every route. fal takes no 1.5k or 9:21 (its `valueMap`); `grounding` is BFL and Replicate only, `enable_prompt_expansion` fal only. fal's price is `unconfirmed`. |
 | `flux-3-image-klein` FLUX 3 Image Klein | `bfl` (maker), `openrouter` | `steps` and `output_format` on BFL only; OpenRouter takes no seed. fal's Klein endpoints are left out. |
 | `flux-3-image-klein-base` FLUX 3 Image Klein Base | `fal` | BFL's API doesn't serve Klein Base, so the node is fal-only (`apiProvider: fal`). Price `unconfirmed`. |
@@ -222,6 +224,7 @@ flowchart TD
 - Wired inputs count. A port rule reads how many inputs arrive, under the reserved `"(wired ports)"` key that `with_wired_blockers` adds. The router and the cache key count items (`filled_counts`: a list counts its length, which is what the provider gets). The preflight, the estimate and the switcher count edges, all that is known before upstream nodes run. So one edge bringing a list of six images to a route that takes four passes the preflight and stops in the router, before that provider is called.
 - The Krea plan is decided from the same routed values (`with_wired_blockers`), so a wired input that blocks or unblocks the plan route changes the preflight's sign-in check, the estimate's plan runs and the spend gate the same way it changes the router.
 - The cache key names the route that ran: `direct:bfl`, `fallback:replicate`, `plan:krea`, so a result from one provider never replays as another's.
+- A route with `sendDefaults: true` fills omitted settings from the definition before filtering and translating. This keeps sparse CLI and MCP recipes at their displayed price when the provider would otherwise choose a size or duration. Existing routes keep their original omissions.
 - The handler gets only the route's own settings that it shows with these values (`route_sent_keys`), renamed and value-mapped (`translate_params`). A Krea route also gets `_kreaAuth` for how this run bills.
 
 ## Route clients

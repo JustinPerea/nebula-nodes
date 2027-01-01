@@ -1,6 +1,6 @@
 # Black Forest Labs in Nebula Nodes
 
-> Black Forest Labs (BFL) makes FLUX. Its own API at `api.bfl.ai` runs FLUX 3 Image, FLUX 3 Image Klein, FLUX 3 Video, the FLUX 3 video tools and FLUX.2. With a BFL key saved, Nebula can send FLUX runs straight to BFL, and BFL bills you, instead of going through fal, Replicate, OpenRouter or Krea.
+> Black Forest Labs (BFL) makes FLUX. Its own API at `api.bfl.ai` runs FLUX 3.1 Image and Video, FLUX 3 Image, FLUX 3 Image Klein, FLUX 3 Video, the FLUX 3 video tools and FLUX.2. With a BFL key saved, Nebula can send FLUX runs straight to BFL, and BFL bills you, instead of going through fal, Replicate, OpenRouter or Krea.
 
 ```mermaid
 sequenceDiagram
@@ -18,12 +18,14 @@ sequenceDiagram
   D-->>N: image or video bytes, saved to the run folder at once
 ```
 
-**Status (2026-10-15, routing series PR 4):** BFL is the maker route of FLUX 3 Image, FLUX 3 Image Klein, FLUX 3 Video, FLUX Video Edit [fast], FLUX Video Upscale and FLUX.2. Each is one node with a provider switcher on the card; BFL is the first route, so with `BFL_API_KEY` saved, Auto runs on BFL (and stops, offering the routes that can, when BFL can't take the settings). `draft_enhance` isn't offered yet. See `docs/PROVIDER-ROUTES.md`.
+BFL is the maker route of FLUX 3.1 Image and Video, FLUX 3 Image, FLUX 3 Image Klein, FLUX 3 Video, FLUX Video Edit [fast], FLUX Video Upscale and FLUX.2. Each is one node with a provider switcher on the card; BFL is the first route, so with `BFL_API_KEY` saved, Auto runs on BFL (and stops, offering the routes that can, when BFL can't take the settings). `draft_enhance` isn't offered yet. See `docs/PROVIDER-ROUTES.md`.
 
 ## Nodes
 
 | Node | Providers you can pick (Auto order) |
 |---|---|
+| FLUX 3.1 Image (`flux-3-1-image`) | Black Forest Labs, Krea |
+| FLUX 3.1 Video (`flux-3-1-video`) | Black Forest Labs, Krea |
 | FLUX 3 Image (`flux-3-image`) | Black Forest Labs, fal, Replicate, OpenRouter |
 | FLUX 3 Image Klein (`flux-3-image-klein`) | Black Forest Labs, OpenRouter |
 | FLUX 3 Image Klein Base (`flux-3-image-klein-base`) | fal only (BFL's API doesn't serve it) |
@@ -54,10 +56,12 @@ Nebula checks the key with `GET https://api.bfl.ai/v1/credits` and the `x-key` h
 
 ## Endpoints the client uses
 
-From BFL's OpenAPI (https://api.bfl.ai/openapi.json, read 2026-10-15). The request bodies are strict (`additionalProperties: false`).
+From [BFL's OpenAPI](https://api.bfl.ai/openapi.json), read 2026-12-31 for FLUX 3.1 and 2026-10-15 for the previous models. The request bodies are strict (`additionalProperties: false`).
 
 | Model | Endpoint | Output |
 |---|---|---|
+| FLUX 3.1 Image (up to ten images including a mask) | `POST /v1/flux-3.1-image` | JPEG or PNG |
+| FLUX 3.1 Video (text, start frame or up to eight mixed references) | `POST /v1/flux-3.1-video` | video with sound |
 | FLUX 3 Image (generate and edit, up to 10 references) | `POST /v1/flux-3-image` | image |
 | FLUX 3 Image Klein (5.6B, open weights) | `POST /v1/flux-3-image-klein` | image (jpeg or png) |
 | FLUX 3 Video (`mode` t2v, i2v, v2v, draft_enhance) | `POST /v1/flux-3-video` | mp4 with audio |
@@ -100,7 +104,11 @@ The base is always `https://api.bfl.ai`, BFL's global endpoint. BFL also runs `a
 
 A submit is never sent twice for any other reason, because a request that may have reached BFL could bill twice. A refused 429 isn't billed.
 
-## Prices (checked 2026-10-15)
+## FLUX 3.1 prices (checked 2026-12-31)
+
+[See every size and speed](../model-providers/bfl/flux-3-1.md). The starting settings cost $0.03 for a 1 MP image and $0.60 for five seconds of 720p video before discounts. Adding a reference instead of a start image brings that clip to $0.65. Krea lists the same image rates. Its video rate was not found.
+
+## Earlier models (checked 2026-10-15)
 
 From BFL's pricing page (https://bfl.ai/pricing, the same data docs.bfl.ai/quick_start/pricing.md shows). 1 credit = $0.01.
 

@@ -218,6 +218,9 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
     properties = schema.get("properties", {})
     required = set(schema.get("required", []))
     body = {key: copy.deepcopy(value) for key, value in node.params.items() if key not in _RUNTIME_PARAMS}
+    for field, value in model.get("endpointParams", {}).items():
+        if body.pop(field, None) != value:
+            raise ValueError(f"Krea path does not match the selected {field}")
     for field, value in model.get("requestDefaults", {}).items():
         if body.get(field) in (None, ""):
             body[field] = value

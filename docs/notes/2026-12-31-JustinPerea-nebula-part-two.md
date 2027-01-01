@@ -88,3 +88,22 @@ quality rates for Tripo H3.5 geometry and P2 textures, but a default was
 not found for either field. New nodes start at Standard. The gateway sends
 that selection even when a recipe leaves the field out. Both sparse request
 tests first failed on the absent fields.
+
+## FLUX 3.1
+
+[Inputs, prices and sources checked December 31](../model-providers/bfl/flux-3-1.md).
+The old FLUX nodes keep their IDs and request shapes. Both new nodes
+start on BFL with a maker key and share one speed control across BFL
+and Krea. The catalog checks both Krea paths against their schemas.
+The gateway checks the speed before dropping it from the body.
+
+The new routes opt in to sending the displayed defaults. Otherwise BFL
+could pick an automatic size or duration on a sparse CLI or MCP recipe.
+The node offers the six priced image sizes and whole seconds for video.
+Custom dimensions, auto duration and bounding boxes are outside these
+controls. An audio reference alone changes BFL's video rate. A start
+image leaves it at the text rate.
+
+The schema and sparse recipe tests and the shared Python and TypeScript
+price cases failed before adding the nodes. The requests went to local
+mocks. Both providers' image prices match at every size and speed.

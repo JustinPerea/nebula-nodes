@@ -14412,6 +14412,690 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
       },
     ],
   },
+  // FLUX 3.1 on Black Forest Labs and Krea.
+  'flux-3-1-image': {
+    "id": "flux-3-1-image",
+    "displayName": "FLUX 3.1 Image",
+    "description": "Create or edit an image with up to 10 references. On a mask, white marks what can change in the first image and black keeps it in place.",
+    "category": "image-gen",
+    "apiProvider": "bfl",
+    "apiEndpoint": "/v1/flux-3.1-image",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "BFL_API_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "directKeyName": [
+      "BFL_API_KEY"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "images",
+        "label": "Images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 10
+      },
+      {
+        "id": "mask",
+        "label": "Mask",
+        "dataType": "Mask",
+        "required": false
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "image",
+        "label": "Image",
+        "dataType": "Image",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "Black Forest Labs",
+            "value": "bfl"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "mode",
+        "label": "Mode",
+        "type": "enum",
+        "required": false,
+        "default": "quality",
+        "options": [
+          {
+            "label": "Quality",
+            "value": "quality"
+          },
+          {
+            "label": "Fast",
+            "value": "fast"
+          }
+        ]
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "1MP",
+        "options": [
+          {
+            "label": "1 MP",
+            "value": "1MP"
+          },
+          {
+            "label": "2 MP",
+            "value": "2MP"
+          },
+          {
+            "label": "4 MP",
+            "value": "4MP"
+          },
+          {
+            "label": "8 MP",
+            "value": "8MP"
+          },
+          {
+            "label": "12 MP",
+            "value": "12MP"
+          },
+          {
+            "label": "16 MP",
+            "value": "16MP"
+          }
+        ]
+      },
+      {
+        "key": "aspect_ratio",
+        "label": "Aspect ratio",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "21:9",
+            "value": "21:9"
+          },
+          {
+            "label": "2:1",
+            "value": "2:1"
+          },
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "3:2",
+            "value": "3:2"
+          },
+          {
+            "label": "7:5",
+            "value": "7:5"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          },
+          {
+            "label": "5:4",
+            "value": "5:4"
+          },
+          {
+            "label": "1:1",
+            "value": "1:1"
+          },
+          {
+            "label": "4:5",
+            "value": "4:5"
+          },
+          {
+            "label": "3:4",
+            "value": "3:4"
+          },
+          {
+            "label": "5:7",
+            "value": "5:7"
+          },
+          {
+            "label": "2:3",
+            "value": "2:3"
+          },
+          {
+            "label": "9:16",
+            "value": "9:16"
+          },
+          {
+            "label": "1:2",
+            "value": "1:2"
+          },
+          {
+            "label": "9:21",
+            "value": "9:21"
+          },
+          {
+            "label": "Match first image",
+            "value": "match_first_image"
+          },
+          {
+            "label": "Auto",
+            "value": "auto"
+          }
+        ]
+      },
+      {
+        "key": "grounding",
+        "label": "Web search",
+        "type": "enum",
+        "required": false,
+        "default": "off",
+        "options": [
+          {
+            "label": "Off",
+            "value": "off"
+          },
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "Always",
+            "value": "force"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "bfl",
+        "provider": "bfl",
+        "maker": true,
+        "keys": [
+          "BFL_API_KEY"
+        ],
+        "handler": "bfl",
+        "endpoint": "/v1/flux-3.1-image",
+        "sendDefaults": true,
+        "params": [
+          {
+            "key": "output_format",
+            "label": "File format",
+            "type": "enum",
+            "required": false,
+            "default": "jpeg",
+            "options": [
+              {
+                "label": "JPEG",
+                "value": "jpeg"
+              },
+              {
+                "label": "PNG",
+                "value": "png"
+              }
+            ]
+          },
+          {
+            "key": "safety_tolerance",
+            "label": "Safety tolerance",
+            "type": "integer",
+            "required": false,
+            "default": 2,
+            "min": 0,
+            "max": 4,
+            "step": 1
+          }
+        ],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "mask": "(set)",
+                "images": "(unset)"
+              },
+              "label": "a mask without an image"
+            },
+            {
+              "match": {
+                "aspect_ratio": "match_first_image",
+                "images": "(unset)"
+              },
+              "label": "matching the first image without an image"
+            }
+          ],
+          "ports": {
+            "references": {
+              "max": 10,
+              "of": [
+                "images",
+                "mask"
+              ],
+              "label": "images including a mask"
+            }
+          }
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/image/bfl/flux-3.1-image",
+        "sendDefaults": true,
+        "params": [],
+        "endpointWhen": [
+          {
+            "when": {
+              "mode": "fast"
+            },
+            "endpoint": "/generate/image/bfl/flux-3.1-image-fast"
+          }
+        ],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "mask": "(set)",
+                "images": "(unset)"
+              },
+              "label": "a mask without an image"
+            },
+            {
+              "match": {
+                "aspect_ratio": "match_first_image",
+                "images": "(unset)"
+              },
+              "label": "matching the first image without an image"
+            }
+          ],
+          "ports": {
+            "references": {
+              "max": 10,
+              "of": [
+                "images",
+                "mask"
+              ],
+              "label": "images including a mask"
+            }
+          }
+        }
+      }
+    ]
+  },
+  'flux-3-1-video': {
+    "id": "flux-3-1-video",
+    "displayName": "FLUX 3.1 Video",
+    "description": "Animate a start image or use up to eight images, videos and audio clips as references. Name them by type and order in your prompt, such as “image 1” or “video 2”.",
+    "category": "video-gen",
+    "apiProvider": "bfl",
+    "apiEndpoint": "/v1/flux-3.1-video",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "BFL_API_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "directKeyName": [
+      "BFL_API_KEY"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "start_image",
+        "label": "Start image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "reference_images",
+        "label": "Reference images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 8
+      },
+      {
+        "id": "reference_videos",
+        "label": "Reference videos",
+        "dataType": "Video",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 8
+      },
+      {
+        "id": "reference_audios",
+        "label": "Reference audio",
+        "dataType": "Audio",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 8
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "video",
+        "label": "Video",
+        "dataType": "Video",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "Black Forest Labs",
+            "value": "bfl"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "mode",
+        "label": "Mode",
+        "type": "enum",
+        "required": false,
+        "default": "quality",
+        "options": [
+          {
+            "label": "Quality",
+            "value": "quality"
+          },
+          {
+            "label": "Fast",
+            "value": "fast"
+          }
+        ]
+      },
+      {
+        "key": "duration",
+        "label": "Duration",
+        "type": "integer",
+        "required": false,
+        "default": 5,
+        "min": 5,
+        "max": 20,
+        "step": 1
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "hd",
+        "options": [
+          {
+            "label": "720p",
+            "value": "hd"
+          },
+          {
+            "label": "1080p",
+            "value": "fhd"
+          },
+          {
+            "label": "1440p",
+            "value": "qhd"
+          },
+          {
+            "label": "2160p",
+            "value": "uhd"
+          }
+        ]
+      },
+      {
+        "key": "aspect_ratio",
+        "label": "Aspect ratio",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "21:9",
+            "value": "21:9"
+          },
+          {
+            "label": "2:1",
+            "value": "2:1"
+          },
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          },
+          {
+            "label": "1:1",
+            "value": "1:1"
+          },
+          {
+            "label": "3:4",
+            "value": "3:4"
+          },
+          {
+            "label": "9:16",
+            "value": "9:16"
+          },
+          {
+            "label": "9:21",
+            "value": "9:21"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "bfl",
+        "provider": "bfl",
+        "maker": true,
+        "keys": [
+          "BFL_API_KEY"
+        ],
+        "handler": "bfl",
+        "endpoint": "/v1/flux-3.1-video",
+        "sendDefaults": true,
+        "params": [
+          {
+            "key": "safety_tolerance",
+            "label": "Safety tolerance",
+            "type": "integer",
+            "required": false,
+            "default": 2,
+            "min": 0,
+            "max": 4,
+            "step": 1
+          }
+        ],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "a start image together with references"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "a start image together with references"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "a start image together with references"
+            }
+          ],
+          "ports": {
+            "references": {
+              "max": 8,
+              "of": [
+                "reference_images",
+                "reference_videos",
+                "reference_audios"
+              ],
+              "label": "references in total"
+            }
+          }
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/video/black-forest-labs/flux-3.1-video",
+        "sendDefaults": true,
+        "params": [],
+        "endpointWhen": [
+          {
+            "when": {
+              "mode": "fast"
+            },
+            "endpoint": "/generate/video/black-forest-labs/flux-3.1-video-fast"
+          }
+        ],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "a start image together with references"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "a start image together with references"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "a start image together with references"
+            }
+          ],
+          "ports": {
+            "references": {
+              "max": 8,
+              "of": [
+                "reference_images",
+                "reference_videos",
+                "reference_audios"
+              ],
+              "label": "references in total"
+            }
+          }
+        },
+        "valueMap": {
+          "resolution": {
+            "hd": "720p",
+            "fhd": "1080p",
+            "qhd": "1440p",
+            "uhd": "2160p"
+          }
+        }
+      }
+    ]
+  },
+
   // BEGIN GENERATED KREA CATALOG (scripts/sync-krea-catalog.py)
   'krea-image-krea-krea-2-medium': {
     "id": "krea-image-krea-krea-2-medium",
@@ -36180,460 +36864,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  'krea-image-bfl-flux-3-1-image': {
-    "id": "krea-image-bfl-flux-3-1-image",
-    "displayName": "Flux 3.1 Image (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/bfl/flux-3.1-image",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image_urls",
-        "label": "Image URLs",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 10
-      },
-      {
-        "id": "mask_url",
-        "label": "Mask URL",
-        "dataType": "Mask",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "image_urls",
-        "label": "Image URLs · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "mask_url",
-        "label": "Mask URL",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "2:1",
-            "value": "2:1"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "3:2",
-            "value": "3:2"
-          },
-          {
-            "label": "7:5",
-            "value": "7:5"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "5:4",
-            "value": "5:4"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "4:5",
-            "value": "4:5"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "5:7",
-            "value": "5:7"
-          },
-          {
-            "label": "2:3",
-            "value": "2:3"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "1:2",
-            "value": "1:2"
-          },
-          {
-            "label": "9:21",
-            "value": "9:21"
-          },
-          {
-            "label": "Match first image",
-            "value": "match_first_image"
-          },
-          {
-            "label": "Auto",
-            "value": "auto"
-          }
-        ],
-        "default": "auto"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "1MP",
-            "value": "1MP"
-          },
-          {
-            "label": "2MP",
-            "value": "2MP"
-          },
-          {
-            "label": "4MP",
-            "value": "4MP"
-          },
-          {
-            "label": "8MP",
-            "value": "8MP"
-          },
-          {
-            "label": "12MP",
-            "value": "12MP"
-          },
-          {
-            "label": "16MP",
-            "value": "16MP"
-          }
-        ],
-        "default": "1MP"
-      },
-      {
-        "key": "grounding",
-        "label": "Grounding",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Off",
-            "value": "off"
-          },
-          {
-            "label": "Auto",
-            "value": "auto"
-          },
-          {
-            "label": "Force",
-            "value": "force"
-          }
-        ],
-        "default": "off"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-image-bfl-flux-3-1-image-fast': {
-    "id": "krea-image-bfl-flux-3-1-image-fast",
-    "displayName": "Flux 3.1 Image Fast (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/bfl/flux-3.1-image-fast",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image_urls",
-        "label": "Image URLs",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 10
-      },
-      {
-        "id": "mask_url",
-        "label": "Mask URL",
-        "dataType": "Mask",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "image_urls",
-        "label": "Image URLs · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "mask_url",
-        "label": "Mask URL",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "2:1",
-            "value": "2:1"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "3:2",
-            "value": "3:2"
-          },
-          {
-            "label": "7:5",
-            "value": "7:5"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "5:4",
-            "value": "5:4"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "4:5",
-            "value": "4:5"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "5:7",
-            "value": "5:7"
-          },
-          {
-            "label": "2:3",
-            "value": "2:3"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "1:2",
-            "value": "1:2"
-          },
-          {
-            "label": "9:21",
-            "value": "9:21"
-          },
-          {
-            "label": "Match first image",
-            "value": "match_first_image"
-          },
-          {
-            "label": "Auto",
-            "value": "auto"
-          }
-        ],
-        "default": "auto"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "1MP",
-            "value": "1MP"
-          },
-          {
-            "label": "2MP",
-            "value": "2MP"
-          },
-          {
-            "label": "4MP",
-            "value": "4MP"
-          },
-          {
-            "label": "8MP",
-            "value": "8MP"
-          },
-          {
-            "label": "12MP",
-            "value": "12MP"
-          },
-          {
-            "label": "16MP",
-            "value": "16MP"
-          }
-        ],
-        "default": "1MP"
-      },
-      {
-        "key": "grounding",
-        "label": "Grounding",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Off",
-            "value": "off"
-          },
-          {
-            "label": "Auto",
-            "value": "auto"
-          },
-          {
-            "label": "Force",
-            "value": "force"
-          }
-        ],
-        "default": "off"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   'krea-image-kling-kling-4-image': {
     "id": "krea-image-kling-kling-4-image",
     "displayName": "Kling Image 4.0 (Krea)",
@@ -40228,414 +40458,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "required": false,
         "type": "textarea",
         "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-black-forest-labs-flux-3-1-video': {
-    "id": "krea-video-black-forest-labs-flux-3-1-video",
-    "displayName": "Flux 3.1 Video (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/black-forest-labs/flux-3.1-video",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "reference_images",
-        "label": "Reference images",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 8
-      },
-      {
-        "id": "reference_videos",
-        "label": "Reference videos",
-        "dataType": "Video",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 8
-      },
-      {
-        "id": "reference_audios",
-        "label": "Reference audios",
-        "dataType": "Audio",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 8
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          },
-          {
-            "label": "1440p",
-            "value": "1440p"
-          },
-          {
-            "label": "2160p",
-            "value": "2160p"
-          }
-        ],
-        "default": "720p"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Auto",
-            "value": "auto"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "2:1",
-            "value": "2:1"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "9:21",
-            "value": "9:21"
-          }
-        ],
-        "default": "auto"
-      },
-      {
-        "key": "reference_images",
-        "label": "Reference images · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "reference_videos",
-        "label": "Reference videos · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "reference_audios",
-        "label": "Reference audios · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "duration",
-        "label": "Duration · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
-        "default": "5"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-black-forest-labs-flux-3-1-video-fast': {
-    "id": "krea-video-black-forest-labs-flux-3-1-video-fast",
-    "displayName": "Flux 3.1 Video Fast (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/black-forest-labs/flux-3.1-video-fast",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "reference_images",
-        "label": "Reference images",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 8
-      },
-      {
-        "id": "reference_videos",
-        "label": "Reference videos",
-        "dataType": "Video",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 8
-      },
-      {
-        "id": "reference_audios",
-        "label": "Reference audios",
-        "dataType": "Audio",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 8
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          },
-          {
-            "label": "1440p",
-            "value": "1440p"
-          },
-          {
-            "label": "2160p",
-            "value": "2160p"
-          }
-        ],
-        "default": "720p"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Auto",
-            "value": "auto"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "2:1",
-            "value": "2:1"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "9:21",
-            "value": "9:21"
-          }
-        ],
-        "default": "auto"
-      },
-      {
-        "key": "reference_images",
-        "label": "Reference images · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "reference_videos",
-        "label": "Reference videos · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "reference_audios",
-        "label": "Reference audios · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "duration",
-        "label": "Duration · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model",
-        "default": "5"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"

@@ -237,12 +237,14 @@ def test_folded_models_are_routes_of_their_nodes_not_nodes():
     assert {model["endpoint"] for model in folded.values()} == set(SYNC.FOLDED)
     generated = SYNC.definitions(CATALOG)
     entries, _ = SYNC.pricing_entries(CATALOG)
+    node_route = SYNC._node_route()
     for key, model in folded.items():
         node_id, route_id, port_fields = SYNC.FOLDED[model["endpoint"]]
         assert model["foldedInto"] == node_id and model.get("portFields", {}) == port_fields
         assert key not in generated and key not in entries
         route = next(route for route in REGISTRY[node_id]["routes"] if route["id"] == route_id)
-        assert route["provider"] == "krea" and route["endpoint"] == model["endpoint"]
+        endpoint = node_route.route_endpoint(REGISTRY[node_id], route, model.get("endpointParams"))
+        assert route["provider"] == "krea" and endpoint == model["endpoint"]
     # A full refresh stamps all routes together. --only can override the stamp.
     krea_3 = CATALOG["models"]["krea-image-krea-krea-3"]
     assert krea_3.get("fetchedAt", CATALOG["fetchedAt"]) == "2026-12-31"

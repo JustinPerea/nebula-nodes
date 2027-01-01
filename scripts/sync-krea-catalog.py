@@ -915,7 +915,18 @@ DIRECT_ROUTES.update(_seedance_routes())
 # Krea route client reads, backend execution/route_clients.py krea_inputs), and
 # --check ties the node's Krea route to the entry's request schema
 # (folded_problems).
+FLUX31_IMAGE = "/generate/image/bfl/flux-3.1-image"
+FLUX31_VIDEO = "/generate/video/black-forest-labs/flux-3.1-video"
+# A choice encoded by Krea's path instead of a request field. The route
+# resolves the path and the gateway checks the choice before omitting it.
+ENDPOINT_PARAMS = {
+    path + suffix: {"mode": mode} for path in (FLUX31_IMAGE, FLUX31_VIDEO)
+    for suffix, mode in [("", "quality"), ("-fast", "fast")]
+}
 FOLDED = {
+    **{FLUX31_IMAGE + suffix: ("flux-3-1-image", "krea", {"images": "image_urls", "mask": "mask_url"})
+       for suffix in ("", "-fast")},
+    **{FLUX31_VIDEO + suffix: ("flux-3-1-video", "krea", {}) for suffix in ("", "-fast")},
     "/generate/video/black-forest-labs/flux-3-video": ("flux-3-video", "krea", {}),
     "/generate/video/black-forest-labs/flux-video-edit": ("flux-video-edit", "krea", {}),
     "/generate/enhance/black-forest-labs/flux-video-upscale": ("flux-video-upscale", "krea", {"video": "video_url"}),
@@ -1274,9 +1285,12 @@ def annotate_folded(model):
     and the ports it names another way."""
     model.pop("foldedInto", None)
     model.pop("portFields", None)
+    model.pop("endpointParams", None)
     folded = FOLDED.get(model["endpoint"])
     if folded:
         model["foldedInto"] = folded[0]
+        if model["endpoint"] in ENDPOINT_PARAMS:
+            model["endpointParams"] = ENDPOINT_PARAMS[model["endpoint"]]
         if folded[2]:
             model["portFields"] = dict(folded[2])
     return model
@@ -1303,14 +1317,23 @@ def folded_problems(catalog, registry):
         if not route or route.get("provider") != "krea" or route.get("handler") != "krea":
             problems.append(f"{where} {node_id} has no Krea route {route_id!r}")
             continue
-        if route.get("endpoint") not in (key, model["endpoint"]):
-            problems.append(f"{where} route endpoint {route.get('endpoint')!r} doesn't name {model['endpoint']}")
+        selectors = model.get("endpointParams", {})
+        endpoint = node_route.route_endpoint(definition, route, selectors)
+        if endpoint not in (key, model["endpoint"]):
+            problems.append(f"{where} route endpoint {endpoint!r} doesn't name {model['endpoint']}")
         properties = model["requestSchema"].get("properties", {})
         rename = route.get("rename") or {}
         value_map = route.get("valueMap") or {}
         for param in node_route.route_param_definitions(definition, route_id):
             name = param["key"]
             if name in node_route.BILLING_PARAMS:
+                continue
+            if name in selectors:
+                for option in param.get("options", []):
+                    value = option["value"]
+                    path = node_route.route_endpoint(definition, route, {name: value})
+                    if ENDPOINT_PARAMS.get(path, {}).get(name) != value:
+                        problems.append(f"{where} no endpoint for {name}={value!r}")
                 continue
             field = rename.get(name, name)
             if field not in properties:

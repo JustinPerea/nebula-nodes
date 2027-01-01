@@ -12,6 +12,10 @@ Drop nodes, connect their inputs and outputs, and run a creative pipeline using 
 
 ## Recently added
 
+### FLUX 3.1
+
+[FLUX 3.1 Image and Video](docs/model-providers/bfl/flux-3-1.md) run on Black Forest Labs or Krea. Edit an image with a mask, animate a start image, or mix up to eight image, video and audio references in one clip. Both nodes offer Quality and Fast. Existing FLUX 3 nodes keep their model.
+
 ### Exa web search
 
 Add your own [Exa API key](https://dashboard.exa.ai/api-keys) in **Settings > Providers**. Use **Exa Search** (`exa-search`) for up to ten sources with links and highlights. Connect **First link** to **Exa Contents** (`exa-contents`) to read one public HTTPS page. If the first result lacks a public HTTPS link, disconnect it and paste another result’s HTTPS link into **Page link**.

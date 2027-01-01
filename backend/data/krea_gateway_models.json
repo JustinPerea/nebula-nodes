@@ -14355,6 +14355,14 @@
             }
           }
         ]
+      },
+      "foldedInto": "flux-3-1-image",
+      "endpointParams": {
+        "mode": "quality"
+      },
+      "portFields": {
+        "images": "image_urls",
+        "mask": "mask_url"
       }
     },
     "krea-image-bfl-flux-3-1-image-fast": {
@@ -14499,6 +14507,14 @@
             }
           }
         ]
+      },
+      "foldedInto": "flux-3-1-image",
+      "endpointParams": {
+        "mode": "fast"
+      },
+      "portFields": {
+        "images": "image_urls",
+        "mask": "mask_url"
       }
     },
     "krea-image-kling-kling-4-image": {
@@ -24255,7 +24271,11 @@
         "reference_videos",
         "reference_audios",
         "duration"
-      ]
+      ],
+      "foldedInto": "flux-3-1-video",
+      "endpointParams": {
+        "mode": "quality"
+      }
     },
     "krea-video-black-forest-labs-flux-3-1-video-fast": {
       "endpoint": "/generate/video/black-forest-labs/flux-3.1-video-fast",
@@ -24396,7 +24416,11 @@
         "reference_videos",
         "reference_audios",
         "duration"
-      ]
+      ],
+      "foldedInto": "flux-3-1-video",
+      "endpointParams": {
+        "mode": "fast"
+      }
     },
     "krea-enhance-topaz-starlight-fast-3": {
       "endpoint": "/generate/enhance/topaz/starlight-fast-3",

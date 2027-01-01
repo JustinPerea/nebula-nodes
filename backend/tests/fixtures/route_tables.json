@@ -972,6 +972,401 @@
     ]
    }
   },
+  "flux-3-1-image": {
+   "routes": [
+    {
+     "id": "bfl",
+     "provider": "bfl",
+     "maker": true,
+     "keys": [
+      "BFL_API_KEY"
+     ],
+     "handler": "bfl",
+     "paramKeys": [
+      "output_format",
+      "safety_tolerance"
+     ],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "mask": "(set)",
+         "images": "(unset)"
+        },
+        "label": "a mask without an image"
+       },
+       {
+        "match": {
+         "aspect_ratio": "match_first_image",
+         "images": "(unset)"
+        },
+        "label": "matching the first image without an image"
+       }
+      ],
+      "ports": {
+       "references": {
+        "max": 10,
+        "of": [
+         "images",
+         "mask"
+        ],
+        "label": "images including a mask"
+       }
+      }
+     }
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "mask": "(set)",
+         "images": "(unset)"
+        },
+        "label": "a mask without an image"
+       },
+       {
+        "match": {
+         "aspect_ratio": "match_first_image",
+         "images": "(unset)"
+        },
+        "label": "matching the first image without an image"
+       }
+      ],
+      "ports": {
+       "references": {
+        "max": 10,
+        "of": [
+         "images",
+         "mask"
+        ],
+        "label": "images including a mask"
+       }
+      }
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "mode",
+    "resolution",
+    "aspect_ratio",
+    "grounding",
+    "output_format",
+    "safety_tolerance"
+   ],
+   "routeParams": {
+    "bfl": [
+     {
+      "key": "mode",
+      "options": [
+       "quality",
+       "fast"
+      ]
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "1MP",
+       "2MP",
+       "4MP",
+       "8MP",
+       "12MP",
+       "16MP"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "21:9",
+       "2:1",
+       "16:9",
+       "3:2",
+       "7:5",
+       "4:3",
+       "5:4",
+       "1:1",
+       "4:5",
+       "3:4",
+       "5:7",
+       "2:3",
+       "9:16",
+       "1:2",
+       "9:21",
+       "match_first_image",
+       "auto"
+      ]
+     },
+     {
+      "key": "grounding",
+      "options": [
+       "off",
+       "auto",
+       "force"
+      ]
+     },
+     {
+      "key": "output_format",
+      "options": [
+       "jpeg",
+       "png"
+      ]
+     },
+     {
+      "key": "safety_tolerance",
+      "min": 0,
+      "max": 4
+     }
+    ],
+    "krea": [
+     {
+      "key": "mode",
+      "options": [
+       "quality",
+       "fast"
+      ]
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "1MP",
+       "2MP",
+       "4MP",
+       "8MP",
+       "12MP",
+       "16MP"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "21:9",
+       "2:1",
+       "16:9",
+       "3:2",
+       "7:5",
+       "4:3",
+       "5:4",
+       "1:1",
+       "4:5",
+       "3:4",
+       "5:7",
+       "2:3",
+       "9:16",
+       "1:2",
+       "9:21",
+       "match_first_image",
+       "auto"
+      ]
+     },
+     {
+      "key": "grounding",
+      "options": [
+       "off",
+       "auto",
+       "force"
+      ]
+     }
+    ]
+   }
+  },
+  "flux-3-1-video": {
+   "routes": [
+    {
+     "id": "bfl",
+     "provider": "bfl",
+     "maker": true,
+     "keys": [
+      "BFL_API_KEY"
+     ],
+     "handler": "bfl",
+     "paramKeys": [
+      "safety_tolerance"
+     ],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "a start image together with references"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "a start image together with references"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "a start image together with references"
+       }
+      ],
+      "ports": {
+       "references": {
+        "max": 8,
+        "of": [
+         "reference_images",
+         "reference_videos",
+         "reference_audios"
+        ],
+        "label": "references in total"
+       }
+      }
+     }
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "a start image together with references"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "a start image together with references"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "a start image together with references"
+       }
+      ],
+      "ports": {
+       "references": {
+        "max": 8,
+        "of": [
+         "reference_images",
+         "reference_videos",
+         "reference_audios"
+        ],
+        "label": "references in total"
+       }
+      }
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "mode",
+    "duration",
+    "resolution",
+    "aspect_ratio",
+    "safety_tolerance"
+   ],
+   "routeParams": {
+    "bfl": [
+     {
+      "key": "mode",
+      "options": [
+       "quality",
+       "fast"
+      ]
+     },
+     {
+      "key": "duration",
+      "min": 5,
+      "max": 20
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "hd",
+       "fhd",
+       "qhd",
+       "uhd"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "auto",
+       "21:9",
+       "2:1",
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16",
+       "9:21"
+      ]
+     },
+     {
+      "key": "safety_tolerance",
+      "min": 0,
+      "max": 4
+     }
+    ],
+    "krea": [
+     {
+      "key": "mode",
+      "options": [
+       "quality",
+       "fast"
+      ]
+     },
+     {
+      "key": "duration",
+      "min": 5,
+      "max": 20
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "hd",
+       "fhd",
+       "qhd",
+       "uhd"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "auto",
+       "21:9",
+       "2:1",
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16",
+       "9:21"
+      ]
+     }
+    ]
+   }
+  },
   "flux-3-image": {
    "routes": [
     {
@@ -5909,48 +6304,6 @@
     "strength"
    ]
   },
-  "krea-image-bfl-flux-3-1-image": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "image_urls",
-    "mask_url",
-    "aspect_ratio",
-    "resolution",
-    "grounding"
-   ]
-  },
-  "krea-image-bfl-flux-3-1-image-fast": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "image_urls",
-    "mask_url",
-    "aspect_ratio",
-    "resolution",
-    "grounding"
-   ]
-  },
   "krea-image-birefnet-remove-background": {
    "routes": [
     {
@@ -8662,52 +9015,6 @@
     "reference_videos",
     "reference_video_seconds",
     "reference_audios"
-   ]
-  },
-  "krea-video-black-forest-labs-flux-3-1-video": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "resolution",
-    "aspect_ratio",
-    "reference_images",
-    "reference_videos",
-    "reference_audios",
-    "duration"
-   ]
-  },
-  "krea-video-black-forest-labs-flux-3-1-video-fast": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "resolution",
-    "aspect_ratio",
-    "reference_images",
-    "reference_videos",
-    "reference_audios",
-    "duration"
    ]
   },
   "krea-video-black-forest-labs-flux-3-max": {

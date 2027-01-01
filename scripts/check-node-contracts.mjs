@@ -85,7 +85,7 @@ const PARAM_GROUPS = ['params', 'sharedParams', 'falParams', 'directParams'];
 const ROUTE_HANDLERS = new Set(['bfl', 'fal', 'replicate-model', 'openrouter-images', 'openrouter-videos', 'krea',
   'hf-space']);
 const ROUTE_FIELDS = new Set(['id', 'provider', 'maker', 'keys', 'optionalKeys', 'plan', 'handler', 'endpoint', 'endpointWhen',
-  'params', 'rename', 'valueMap', 'rules', 'paramVisibleWhen', 'pricing', 'note', 'missingKeyLine', 'mayBillWithKey']);
+  'params', 'sendDefaults', 'rename', 'valueMap', 'rules', 'paramVisibleWhen', 'pricing', 'note', 'missingKeyLine', 'mayBillWithKey']);
 const ROUTE_RULES = new Set(['blockedBy', 'accepts', 'rejects', 'rejectsWhen', 'size', 'ports']);
 const BILLING_PARAMS = ['_provider', '_kreaAuth'];
 const LOCAL_EXECUTION_NODE_IDS = new Set([
@@ -212,6 +212,9 @@ function validateRoutes(nodes, source) {
       if (typeof route.id !== 'string' || !route.id) errors.push(`${at} needs an id`);
       else if (route.id === 'auto') errors.push(`${at} id 'auto' is the Auto choice, not a route`);
       else if (ids.includes(route.id)) errors.push(`${where} has duplicate route id ${route.id}`);
+      if (route.sendDefaults !== undefined && typeof route.sendDefaults !== 'boolean') {
+        errors.push(`${at}.sendDefaults must be a boolean`);
+      }
       ids.push(String(route.id));
       const keys = Array.isArray(route.keys) && route.keys.every((key) => typeof key === 'string' && key) ? route.keys : null;
       if (!keys) errors.push(`${at}.keys must be a list of key names`);

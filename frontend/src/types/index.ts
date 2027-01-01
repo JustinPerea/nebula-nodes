@@ -258,6 +258,8 @@ export interface RouteSpec {
   /** First match wins; `when` uses the rejectsWhen grammar ("(set)" and
    *  "(unset)" count wired ports). */
   endpointWhen?: { when: Record<string, string | number | boolean>; endpoint: string }[];
+  /** Fill omitted visible settings so the request uses the same defaults as the price. */
+  sendDefaults?: boolean;
   /** Params only this route takes. */
   params?: ParamDefinition[];
   /** A param key -> the provider's field name. */

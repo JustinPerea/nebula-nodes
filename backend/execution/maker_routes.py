@@ -189,7 +189,12 @@ def multi_route(clients: Mapping[str, Handler]) -> Handler:
                  if spec.get("provider") == "krea" else None)
         # Only the settings this route shows with these values: one it hides
         # (paramVisibleWhen, or a param's own visibleWhen) is never sent.
-        routed = route_node(node, node_route.route_sent_keys(definition, route.route_id, routed_params))
+        allowed = node_route.route_sent_keys(definition, route.route_id, routed_params)
+        if spec.get("sendDefaults"):
+            # Use the same defaults as the estimate, including on sparse agent
+            # recipes. Filter hidden settings before translating any names.
+            node = node.model_copy(update={"params": node_route.effective_values(definition, node.params)})
+        routed = route_node(node, allowed)
         routed = routed.model_copy(update={"params": {**translate_params(spec, routed.params), **(extra or {})}})
         endpoint = node_route.route_endpoint(definition, spec, routed_params)
         return await client(routed, dict(inputs), api_keys, endpoint=endpoint)
