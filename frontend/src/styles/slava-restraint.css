@@ -47,7 +47,7 @@ body.app-slava-restraint {
   /* Glass surfaces — transparent enough that the canvas shows through
    * with the backdrop-filter blur. */
   --sr-glass: rgba(22, 22, 24, 0.66);
-  --sr-inspector-surface: #161618;
+  --sr-opaque-surface: #161618;
   --sr-glass-raised: rgba(28, 28, 31, 0.78);
   --sr-glass-strong: rgba(36, 36, 40, 0.86);
 
@@ -704,7 +704,7 @@ body.app-slava-restraint .node-library__browser {
 body.app-slava-restraint .node-inspector-popover {
   z-index: calc(var(--sr-layer-panel) + 2);
   /* Node text sits directly behind the fields, even without blur support. */
-  background: var(--sr-inspector-surface);
+  background: var(--sr-opaque-surface);
   border: 1px solid var(--sr-edge);
   border-radius: var(--sr-radius-panel);
   color: var(--sr-ink);

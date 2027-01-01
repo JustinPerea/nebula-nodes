@@ -131,9 +131,11 @@ describe('reading a run on a phone', () => {
     expect(toolbarCss).toMatch(/@media \(max-width: 480px\)[\s\S]*\.toolbar__button--actions \.toolbar__label[^}]*clip-path:\s*inset\(50%\)/);
   });
 
-  it('keeps the inspector legible even when the browser drops backdrop-filter', () => {
+  it('keeps the price and inspector legible even when the browser drops backdrop-filter', () => {
     const panel = mediaBlock(slavaCss, 'body.app-slava-restraint .node-inspector-popover {');
-    expect(panel).toMatch(/background:\s*var\(--sr-inspector-surface\)/);
-    expect(slavaCss).toMatch(/--sr-inspector-surface:\s*#[\da-f]{6};/i);
+    const price = mediaBlock(toolbarCss, 'body.app-slava-restraint .toolbar__run-paid {');
+    expect(price).toMatch(/background:\s*var\(--sr-opaque-surface\)/);
+    expect(panel).toMatch(/background:\s*var\(--sr-opaque-surface\)/);
+    expect(slavaCss).toMatch(/--sr-opaque-surface:\s*#[\da-f]{6};/i);
   });
 });

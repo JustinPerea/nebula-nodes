@@ -58,6 +58,8 @@ body.app-slava-restraint .toolbar__actions {
 /* What Run will spend: a quiet count of nodes that call paid providers. The
    full list is in the tooltip and the button's accessible description. */
 body.app-slava-restraint .toolbar__run-paid {
+  /* The cost can sit directly over canvas labels when blur is unavailable. */
+  background: var(--sr-opaque-surface);
   padding: 1px 6px;
   border: 1px solid var(--sr-edge-strong);
   border-radius: var(--sr-radius-pill);

@@ -515,3 +515,7 @@ card with a saved duration of five seconds still showed that value even
 when the draft ran for 13. The inspector now states the original length
 beside the price when known. Removing the wire leaves the saved controls
 unchanged.
+
+The 48-card canvas also put a port label behind the amount on Run when
+the built toolbar lost its blur. The price uses the same opaque fill as
+the inspector. The rest of the toolbar keeps its existing surface.
