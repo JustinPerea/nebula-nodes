@@ -33,6 +33,8 @@ vi.mock('../src/components/projects/ProjectCoordinator', () => ({ ProjectCoordin
 vi.mock('../src/components/BackendConnectionStatus', () => ({ BackendConnectionStatus: () => null }));
 vi.mock('../src/components/ChatLauncher', () => ({ ChatLauncher: () => null }));
 vi.mock('../src/components/agent-notes/AgentNotesCorner', () => ({ AppAgentNotes: () => null }));
+vi.mock('../src/components/create-studio/CreateView', () => ({ CreateView: () => <div>Creator studio</div> }));
+vi.mock('../src/components/moodboard-studio/MoodboardStudioView', () => ({ MoodboardStudioView: () => <div>Moodboard</div> }));
 vi.mock('../src/components/Canvas', () => ({ Canvas: () => <div>Canvas ready</div> }));
 vi.mock('../src/components/KeyboardShortcuts', () => ({ KeyboardShortcuts: () => null }));
 vi.mock('../src/components/panels/NodeLibrary', () => ({ NodeLibrary: () => null }));
@@ -50,6 +52,7 @@ afterEach(() => {
   useUIStore.setState(ui, true);
   useProjectStore.setState(projects, true);
   usePricingStore.setState(prices, true);
+  vi.clearAllMocks();
   vi.restoreAllMocks();
 });
 
@@ -63,7 +66,11 @@ async function checkCommands(ready: boolean) {
       fireEvent.click(button);
     }
   }
-  act(() => { window.dispatchEvent(new CustomEvent('nebula:command-palette-open')); });
+  await checkSearch(ready);
+}
+
+async function checkSearch(ready: boolean) {
+  fireEvent.keyDown(document, { metaKey: true, key: 'k' });
   const search = await screen.findByRole('combobox', { name: 'Search commands and nodes' });
   fireEvent.change(search, { target: { value: 'Run canvas' } });
   const command = screen.getByRole('option', { name: /Run canvas/ });
@@ -76,6 +83,29 @@ async function checkCommands(ready: boolean) {
     expect(executeGraph).not.toHaveBeenCalled();
   }
 }
+
+it('keeps canvas actions locked in studios while each studio can still generate', async () => {
+  const source = { id: 'a', definitionId: 'text-input', params: { value: 'Bay' }, outputs: {} };
+  useProjectStore.setState({ screen: 'workspace', initialized: true, loading: false });
+  useUIStore.setState({ viewMode: 'moodboard-editor', hasOnboarded: true });
+  usePricingStore.setState({ table: { currencies: {}, nodes: {} }, loading: false });
+  useGraphStore.setState({
+    nodes: [{ id: 'a', position: { x: 0, y: 0 }, data: { ...source, state: 'idle', label: 'Text' } }],
+    edges: [],
+  });
+  render(<App />);
+  await screen.findByText('Moodboard');
+  await checkSearch(false);
+  act(() => { useUIStore.setState({ viewMode: 'create' }); });
+  await screen.findByText('Creator studio');
+  await checkSearch(false);
+  await act(async () => {
+    useGraphStore.setState({ createLaunchingIds: ['g'] });
+    await useGraphStore.getState().executeClusterConcurrent(['a'],
+      { genId: 'g', prompt: 'Bay', ts: 1, sessionId: 's', modelNodeIds: ['a'], allNodeIds: ['a'] });
+  });
+  expect(executeGraph).toHaveBeenCalledOnce();
+});
 
 it('locks real Search and History while the canvas import waits or fails, then runs after Try again', async () => {
   const source = { id: 'a', definitionId: 'text-input', params: { value: 'Harbor' }, outputs: {} };
@@ -94,8 +124,13 @@ it('locks real Search and History while the canvas import waits or fails, then r
   expect(screen.getByText('Loading workspace…')).toBeInTheDocument();
   await checkCommands(false);
   await act(async () => { fail(new Error('Canvas unavailable')); });
-  const retry = await screen.findByRole('button', { name: 'Try again' });
+  await screen.findByRole('button', { name: 'Try again' });
   await checkCommands(false);
+  act(() => { useUIStore.setState({ viewMode: 'create' }); });
+  await screen.findByText('Creator studio');
+  await checkSearch(false);
+  act(() => { useUIStore.setState({ viewMode: 'canvas' }); });
+  const retry = await screen.findByRole('button', { name: 'Try again' });
   load.mockImplementation(() => import('../src/components/CanvasWorkspace'));
   fireEvent.click(retry);
   await screen.findByText('Canvas ready');

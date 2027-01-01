@@ -530,3 +530,11 @@ Sum prices in decimal units and compare before rounding for display.
 Reaching a per-run limit asks for approval. Spending exactly the remaining
 session or daily allowance still fits. CLI and MCP examples now keep every
 target so the proposed run matches the requested run.
+
+### Canvas actions from a studio
+
+Search, History and proposal runs need the canvas to be open, even in
+Creator Studio and Moodboard. v0.2.1 allowed Run canvas there but loaded
+the renderer eagerly. The failed deferred load is specific to this PR.
+The store and the last check before sending a run use the caller’s action.
+Cinema and Creator Studio can still generate while the canvas is closed.

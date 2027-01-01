@@ -1,4 +1,4 @@
-import { isCanvasReady } from '../lib/canvasReady';
+import { canStartRun, type RunSurface } from '../lib/canvasReady';
 import { groupedCount } from '../lib/groupedCount';
 import { create, type StateCreator } from 'zustand';
 import type { SaveUndoStep } from '../lib/graphFileShared';
@@ -1287,7 +1287,7 @@ interface GraphState {
   isShotAdmissionBlocked: (nodeId: string, shotId: string) => boolean;
   /** Promote a variation to the canonical scene image and dynamic output port. */
   promoteShotVariation: (nodeId: string, shotId: string, index: number) => Promise<void>;
-  executeCluster: (nodeIds: string[], options?: { approvalId?: string }) => Promise<void>;
+  executeCluster: (nodeIds: string[], options?: { approvalId?: string; surface?: RunSurface }) => Promise<void>;
   executeClusterConcurrent: (nodeIds: string[], createOrigin?: CreateRunOrigin) => Promise<void>;
   authorGenerationCluster: (request: GenerationRequest) => Promise<{ modelNodeIds: string[]; allNodeIds: string[] }>;
   /** Merge what the backend committed for an accepted agent proposal (new nodes, wires, param changes). */
@@ -11999,6 +11999,17 @@ async function readRunInputs(nodes: Node<NodeData>[], edges: Edge[], scope: RunS
   }
 }
 
+// The caller determines which action this is. Switching views can never
+// turn an in-flight canvas run or History replay into a studio generation.
+function studioSurface(action: keyof GraphState, options?: unknown): [] | ['studio'] {
+  if (action === 'executeShot' || (action === 'executeClusterConcurrent' && options)) return ['studio'];
+  if (options && typeof options === 'object') {
+    if (action === 'executeNode' && 'verb' in options && options.verb === 'Generate') return ['studio'];
+    if (action === 'executeCluster' && 'surface' in options && options.surface === 'studio') return ['studio'];
+  }
+  return [];
+}
+
 /** Asks before a run whose list-price estimate reaches the user's threshold
  * (Settings > Preferences > Runs). Every run path goes through the execute actions,
  * so the check lives here. An unknown maximum always asks. False cancels.
@@ -14188,7 +14199,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       const result = await sendDirectRun(agreed, nodeId, 1,
         () => ownsRun(runId) && !cancellationRequestedRunIds.has(runId),
         (placeholders, cost, review) => apiExecuteNode(snapshot.nodes, snapshot.edges, nodeId, runId, undefined,
-          options?.approvalId, placeholders, cost, review),
+          options?.approvalId, placeholders, cost, review, ...studioSurface('executeNode', options)),
         { begin: () => begin(true), withdraw: () => withdrawRunStart(runId, set, before, trimmed),
           busy: () => get().isExecuting },
         { verb: options?.verb });
@@ -14374,7 +14385,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       const result = await sendDirectRun(agreed, nodeId, variations ?? 1,
         () => ownsRun(runId) && !cancellationRequestedRunIds.has(runId),
         (placeholders, cost, review) => apiGenerateShot(graphNodes, graphEdges, nodeId, shotId, seed, variations, runId,
-          placeholders, cost, review),
+          placeholders, cost, review, ...studioSurface('executeShot')),
         { begin: () => begin(true), withdraw, busy: shotBusy }, wording);
       if (result === DECLINED) return;
       pendingStartRunIds.delete(runId);
@@ -14507,7 +14518,8 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     }));
     pendingStartRunIds.add(runId);
     try {
-      const result = await apiExecuteGraph(snapshot.nodes, snapshot.edges, runId, undefined, options?.approvalId, review);
+      const result = await apiExecuteGraph(snapshot.nodes, snapshot.edges, runId, undefined, options?.approvalId, review,
+        ...studioSurface('executeCluster', options));
       pendingStartRunIds.delete(runId);
       announcePendingSkips(result);
       if (await honorCancellationAfterStart(runId, result.status, set, get)) return;
@@ -14570,7 +14582,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     const snapshot = captureRunSnapshot(clusterNodes, clusterEdges);
     if (runIncludesWorldLabs(snapshot)) {
       // Keep paid World Labs starts in the exclusive Canvas admission path.
-      await get().executeCluster(nodeIds);
+      await get().executeCluster(nodeIds, ...(createOrigin ? [{ surface: 'studio' as const }] : []));
       return;
     }
     const heldStart = blockedProviderStart(snapshot, get().providerStartAmbiguities);
@@ -14591,7 +14603,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       })),
     }));
     try {
-      const result = await apiExecuteGraph(snapshot.nodes, snapshot.edges, runId, undefined, undefined, review);
+      const result = await apiExecuteGraph(snapshot.nodes, snapshot.edges, runId, undefined, undefined, review, ...studioSurface('executeClusterConcurrent', createOrigin));
       pendingStartRunIds.delete(runId);
       announcePendingSkips(result);
       if (!ownsRun(runId)) return;
@@ -16821,7 +16833,7 @@ subscribeBackendConnection(() => {
     const isRun = String(name).startsWith('execute') || String(name).startsWith('rerun') || name === 'retryFailedRun';
     const runSaysFirst = RUN_LOCK_FIRST.has(name);
     (gated as Record<string, unknown>)[name] = (...args: unknown[]) => {
-      if (isRun && !isCanvasReady()) return gate.refused();
+      if (isRun && !canStartRun(...studioSurface(name, args[1]))) return gate.refused();
       const blocks = !gate.blocks || (gate.blocks as (...a: unknown[]) => boolean)(...args);
       // Kept in this tab after a restore first (design, PR #199: a
       // reason only the person can fix goes before the run, following and

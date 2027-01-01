@@ -1,4 +1,4 @@
-import { CANVAS_WAIT, isCanvasReady } from './canvasReady';
+import { CANVAS_WAIT, canStartRun, type RunSurface } from './canvasReady';
 import { apiFetch, rewriteBackendAssetUrls } from './backend';
 import { reviewedStart, type CostReview } from './runCostReview';
 import { apiRequest } from './apiRequest';
@@ -167,10 +167,10 @@ export async function deleteProviderRecovery(
   );
 }
 
-function postRun(heading: string, path: string, json: string): Promise<Response> {
+function postRun(heading: string, path: string, json: string, surface?: RunSurface): Promise<Response> {
   // The canvas could have unmounted while an input was being read or
   // while the person was deciding about an incomplete estimate.
-  if (!isCanvasReady()) throw new ExecutionStartRejectedError(CANVAS_WAIT, 409, { heading });
+  if (!canStartRun(surface)) throw new ExecutionStartRejectedError(CANVAS_WAIT, 409, { heading });
   return apiFetch(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json,
   });
@@ -178,14 +178,14 @@ function postRun(heading: string, path: string, json: string): Promise<Response>
 
 /** apiFetch for a run start: no answer stays ambiguous (a ConnectionLostError
  * under the heading); an answered failure is the start's error. */
-async function startRequest(heading: string, path: string, body: object, review?: CostReview): Promise<Response> {
+async function startRequest(heading: string, path: string, body: object, review?: CostReview, surface?: RunSurface): Promise<Response> {
   let response: Response;
   const payload = JSON.stringify(body);
   try {
-    response = await postRun(heading, path, payload);
+    response = await postRun(heading, path, payload, surface);
     if (response.status === 409) {
       const receipt = await reviewedStart(response, review);
-      if (receipt) response = await postRun(heading, path, JSON.stringify({ ...receipt, ...JSON.parse(payload) }));
+      if (receipt) response = await postRun(heading, path, JSON.stringify({ ...receipt, ...JSON.parse(payload) }), surface);
     }
   } catch (error) {
     throw withHeading(error, heading);
@@ -202,10 +202,11 @@ export async function executeGraph(
   preserveGraphParams = false,
   approvalId?: string,
   review?: CostReview,
+  surface?: RunSurface,
 ): Promise<ExecutionStartResult> {
   const response = await startRequest("Couldn’t start the run.", '/api/execute', {
     nodes, edges, runId, ...(preserveGraphParams ? { preserveGraphParams } : {}), ...(approvalId ? { approvalId } : {}),
-  }, review);
+  }, review, surface);
   return response.json();
 }
 
@@ -223,12 +224,13 @@ export async function executeNode(
   /** The upper total (USD) that dialog showed: the backend refuses a run it prices higher. */
   confirmedCost?: number,
   review?: CostReview,
+  surface?: RunSurface,
 ): Promise<ExecutionStartResult> {
   const response = await startRequest("Couldn’t run the node.", '/api/execute-node', {
     nodes, edges, targetNodeId, runId,
     ...(preserveGraphParams ? { preserveGraphParams } : {}), ...(approvalId ? { approvalId } : {}),
     ...confirmedFields(confirmedPlaceholders, confirmedCost),
-  }, review);
+  }, review, surface);
   return response.json();
 }
 
@@ -250,9 +252,10 @@ export async function generateCinemaShot(
   confirmedPlaceholders?: string[],
   confirmedCost?: number,
   review?: CostReview,
+  surface?: RunSurface,
 ): Promise<{ status: string; shotId?: string; variations?: number; errorCount?: number; errors?: ExecutionValidationError[] }> {
   const response = await startRequest("Couldn’t start the shot.", '/api/cinema/generate-shot',
-    { nodes, edges, nodeId, shotId, seed, variations, runId, ...confirmedFields(confirmedPlaceholders, confirmedCost) }, review);
+    { nodes, edges, nodeId, shotId, seed, variations, runId, ...confirmedFields(confirmedPlaceholders, confirmedCost) }, review, surface);
   return response.json();
 }
 
