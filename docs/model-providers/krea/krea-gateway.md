@@ -150,6 +150,12 @@ Kling 3.0 optionally accepts `start_image`, `end_image`, `generate_audio`, and m
 
 Seedance reference limits and resolution choices come from its own schema, not Kling's. [Seedance reference](https://www.krea.ai/docs/api-reference/video/seedance-20%2A)
 
+An old Seedance 2.0, Fast, Mini or 2.5 recipe can contain fractional
+seconds. The project can still open and save that value. The API now
+requires a whole number, so the gateway checks the duration before
+upload and asks the person to choose it. The refresh notes link each
+of the four current schemas.
+
 ## API prices
 
 Nebula uses the OpenAPI price points and the [API calculator](https://www.krea.ai/app/api/pricing),

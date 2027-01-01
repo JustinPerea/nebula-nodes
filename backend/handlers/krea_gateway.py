@@ -258,6 +258,14 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
             unset_choice = _has_choices(field_schema) and not Draft202012Validator(field_schema).is_valid("")
             if "string" not in _types(field_schema) or field_schema.get("format") == "uri" or media or unset_choice:
                 body.pop(field)
+    # Four Seedance routes used to take fractions. Let a saved graph keep
+    # them, but never round a clip or send a duration the provider refuses.
+    duration = body.get("duration")
+    if properties.get("duration", {}).get("type") == "integer" and isinstance(duration, float):
+        if not duration.is_integer():
+            raise with_person_line(ValueError("Krea needs whole seconds for duration"),
+                                   "Krea needs whole seconds. Choose a whole number in Duration.")
+        body["duration"] = int(duration)
     if "composition_plan" in properties:
         _check_music_controls(body, schema)
     return body

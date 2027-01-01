@@ -213,3 +213,33 @@ route client, Kling and Happy-Wan files passed after the change.
 With the new nodes, the startup set measured 1,797,406 bytes raw and
 447,589 compressed. The entry measured 203,676 and 67,196 respectively.
 The existing budget, dev-only and recovery checks passed.
+
+## Imports with fractional seconds
+
+Krea's December 31 schemas now require whole seconds on [Seedance 2.0](https://www.krea.ai/docs/api-reference/video/seedance-20.md),
+[Fast](https://www.krea.ai/docs/api-reference/video/seedance-20-fast.md),
+[Mini](https://www.krea.ai/docs/api-reference/video/seedance-20-mini.md)
+and [2.5](https://www.krea.ai/docs/api-reference/video/seedance-25.md).
+In v0.2.1 a project could store 5.5. With integer controls the graph
+importer refused the entire project. All four imports failed with 400
+before the fix. The generator keeps the prior number type with a
+one-second step. Each import now exports 5.5 unchanged. A job stops
+before upload with a request to pick whole seconds. The four request
+tests also failed first. The gateway sends a whole value as an integer.
+
+The [Krea schema](https://api.krea.ai/openapi.json) also supplies new prices
+on two existing nodes. [SeedEdit](https://www.krea.ai/docs/api-reference/image/seededit.md)
+costs $0.05 per request. [H3 Max Camera Controls](https://www.krea.ai/app/api/models/video/minimax/h3-max-camera-controls)
+costs $0.1875, $0.30 or $0.60 for five seconds at 480p, 768p or 1080p.
+[Wan 3.0](https://www.krea.ai/docs/api-reference/video/wan-30.md) keeps
+the previous $0.75 for five seconds at 720p without video input.
+Prices for ten seconds at 1080p were not found on [Hailuo 02](https://www.krea.ai/docs/api-reference/video/hailuo-02.md),
+[2.3](https://www.krea.ai/docs/api-reference/video/hailuo-23.md) or
+[2.3 Fast](https://www.krea.ai/docs/api-reference/video/hailuo-23-fast.md).
+That combination stays unpriced. Checked December 31, 2026.
+
+The Krea route test now supplies an example port when the schema
+requires one of two inputs, like Kling 4.5 Preview's prompt or draft ID.
+It still checks that the handler supplies any required control defaults.
+The copy check also caught the capitalization in both providers' messages
+for the 4K and very low quality combination. Both use sentence case now.

@@ -17608,7 +17608,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
                 "quality": "very_low",
                 "resolution": "4K"
               },
-              "label": "4K with Very low quality"
+              "label": "4K with very low quality"
             },
             {
               "match": {
@@ -17643,7 +17643,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
                 "quality": "very_low",
                 "resolution": "4K"
               },
-              "label": "4K with Very low quality"
+              "label": "4K with very low quality"
             },
             {
               "match": {
@@ -31237,7 +31237,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "duration",
         "label": "Duration",
         "required": false,
-        "type": "integer",
+        "type": "float",
         "min": 4,
         "max": 15,
         "step": 1,
@@ -31401,7 +31401,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "duration",
         "label": "Duration",
         "required": false,
-        "type": "integer",
+        "type": "float",
         "min": 4,
         "max": 15,
         "step": 1,
@@ -31682,7 +31682,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "duration",
         "label": "Duration",
         "required": false,
-        "type": "integer",
+        "type": "float",
         "min": 4,
         "max": 15,
         "step": 1,
@@ -31838,7 +31838,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "duration",
         "label": "Duration",
         "required": false,
-        "type": "integer",
+        "type": "float",
         "min": 4,
         "max": 15,
         "step": 1,
@@ -32103,7 +32103,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "duration",
         "label": "Duration",
         "required": false,
-        "type": "integer",
+        "type": "float",
         "min": 4,
         "max": 15,
         "step": 1,
@@ -32238,7 +32238,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "duration",
         "label": "Duration",
         "required": false,
-        "type": "integer",
+        "type": "float",
         "min": 4,
         "max": 15,
         "step": 1,
@@ -32473,7 +32473,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "duration",
         "label": "Duration",
         "required": false,
-        "type": "integer",
+        "type": "float",
         "min": 4,
         "max": 30,
         "step": 1,
@@ -32660,7 +32660,7 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "key": "duration",
         "label": "Duration",
         "required": false,
-        "type": "integer",
+        "type": "float",
         "min": 4,
         "max": 30,
         "step": 1,

@@ -3454,7 +3454,7 @@ No settings.
 | Reference images · JSON | textarea | — | — |
 | Reference videos · JSON | textarea | — | — |
 | Reference audios · JSON | textarea | — | — |
-| Duration | int | 5 | 4–15 |
+| Duration | float | 5 | 4–15 |
 | Resolution | enum | 720p | 480p, 720p, 1080p, 4K |
 | Generate audio | bool | — | — |
 
@@ -3493,7 +3493,7 @@ No settings.
 | Reference images · JSON | textarea | — | — |
 | Reference videos · JSON | textarea | — | — |
 | Reference audios · JSON | textarea | — | — |
-| Duration | int | 5 | 4–30 |
+| Duration | float | 5 | 4–30 |
 | Resolution | enum | 720p | 480p, 720p, 1080p, 4K |
 | Generate audio | bool | — | — |
 | Prompt | textarea | — | — |
@@ -3635,7 +3635,7 @@ No settings.
 | Reference images · JSON | textarea | — | — |
 | Reference videos · JSON | textarea | — | — |
 | Reference audios · JSON | textarea | — | — |
-| Duration | int | 5 | 4–15 |
+| Duration | float | 5 | 4–15 |
 | Resolution | enum | 720p | 480p, 720p |
 | Generate audio | bool | — | — |
 
@@ -3675,7 +3675,7 @@ No settings.
 | Reference images · JSON | textarea | — | — |
 | Reference videos · JSON | textarea | — | — |
 | Reference audios · JSON | textarea | — | — |
-| Duration | int | 5 | 4–15 |
+| Duration | float | 5 | 4–15 |
 | Resolution | enum | 720p | 480p, 720p |
 | Generate audio | bool | — | — |
 

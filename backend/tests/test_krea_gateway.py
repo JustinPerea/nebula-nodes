@@ -881,10 +881,18 @@ def test_every_krea_route_fills_required_defaults_for_an_agent_made_node(node_id
         "Video": "https://assets.example.test/clip.mp4",
         "Audio": "https://assets.example.test/clip.mp3",
     }
+    # Kling 4.5 Preview takes either a prompt or a draft ID. Neither
+    # individual port is required. Supply one real input branch, never a
+    # made-up default for a control such as Krea 3's resolution.
+    branches = schema.get("anyOf") or schema.get("oneOf") or []
+    ports = definition.get("inputPorts") or []
+    inputs = {port_fields.get(port["id"], port["id"]) for port in ports}
+    choice = next((b["required"] for b in branches if b.get("required")
+                   and inputs.issuperset(b["required"])), ())
     body = {}
-    for port_def in definition.get("inputPorts") or []:
-        if port_def.get("required"):
-            field = port_fields.get(port_def["id"], port_def["id"])
+    for port_def in ports:
+        field = port_fields.get(port_def["id"], port_def["id"])
+        if port_def.get("required") or field in choice:
             value = sample_values[port_def["dataType"]]
             if "array" in gateway._types(schema.get("properties", {}).get(field, {})):
                 value = [value]
@@ -904,7 +912,6 @@ def test_every_krea_route_fills_required_defaults_for_an_agent_made_node(node_id
         if field in defaults:
             assert combined.get(field) not in (None, ""), (node_id, route["id"], field)
 
-    branches = schema.get("anyOf") or schema.get("oneOf") or []
     if branches and all(isinstance(b, dict) and set(b) == {"required"} for b in branches):
         satisfiable = any(
             all(body.get(field) not in (None, "") or field in defaults for field in branch["required"])

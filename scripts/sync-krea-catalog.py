@@ -1428,6 +1428,13 @@ SUNSET_NOTES = {
 
 TRANSCRIPTS = {"/generate/audio/elevenlabs/scribe-v2", "/generate/audio/elevenlabs/scribe-v3"}
 
+# v0.2.1 could store fractional seconds here. The graph loader coerces
+# values using the control type, so keep that type and offer a one-second
+# step. The gateway enforces today's whole-second schema before upload.
+SAVED_FRACTIONAL_SECONDS = {
+    "/generate/video/bytedance/seedance-" + suffix for suffix in ("2", "2-fast", "2-mini", "2-5")
+}
+
 # Tripo lists a price per quality but gives no default for these two
 # controls. Pick Standard in the app and send it on sparse agent recipes.
 REQUEST_DEFAULTS = {
@@ -1488,6 +1495,8 @@ def definitions(catalog):
             # audio. Keep omitting it there. Krea applies its own schema default.
             if model["endpoint"] == "/generate/video/bytedance/seedance-2-5" and param["key"] == "generate_audio":
                 param.pop("default", None)
+            if model["endpoint"] in SAVED_FRACTIONAL_SECONDS and param["key"] == "duration":
+                param["type"] = "float"
             if param["key"] == "media_url":
                 param["label"] = "Audio or video URL"
         if model["endpoint"] in TRANSCRIPTS:
