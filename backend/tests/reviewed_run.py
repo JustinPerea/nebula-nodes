@@ -1,0 +1,28 @@
+"""Explicitly accept one verified person's test offer. Never retry a refusal."""
+
+from tests.conftest import PERSON
+
+
+def reviewed_run(client, path, body):
+    """Exercise both halves of admission for tests expecting a paid start."""
+    offer = client.post(path, headers=PERSON, json=body)
+    assert offer.status_code == 409, offer.text
+    detail = offer.json()["detail"]
+    assert detail["code"] == "run_cost_review_required" and detail["lines"], detail
+    return client.post(path, headers=PERSON, json={
+        **body, "runId": detail["runId"], "costReviewId": detail["reviewId"],
+    })
+
+
+def reviewed_node(api, target, **fields):
+    nodes, edges = api.graph.to_execute_format()
+    return reviewed_run(api.client, "/api/execute-node", {
+        "targetNodeId": target, "nodes": nodes, "edges": edges, **fields,
+    })
+
+
+def reviewed_shot(api, target, **fields):
+    nodes, edges = api.graph.to_execute_format()
+    return reviewed_run(api.client, "/api/cinema/generate-shot", {
+        "nodeId": target, "shotId": "a", "nodes": nodes, "edges": edges, **fields,
+    })

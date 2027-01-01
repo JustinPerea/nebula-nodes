@@ -19,6 +19,7 @@ def review(pend, monkeypatch):
 def body():
     return {
         "runId": "cost-review",
+        "preserveGraphParams": True,  # History intentionally sends a different snapshot.
         "nodes": [
             {"id": "n1", "definitionId": "text-input", "params": {"value": "Fog"}},
             {"id": "n2", "definitionId": "krea-image-google-nano-banana-3", "params": {}},
@@ -53,7 +54,8 @@ def test_unpriced_review_uses_submitted_graph_even_with_preference_off(review, p
     assert send(changed).status_code == 409
     stale = send(accepted)
     assert stale.status_code == 409 and not review.ran
-    accepted["costReviewId"] = stale.json()["detail"]["reviewId"]
+    assert "reviewId" not in stale.json()["detail"]
+    accepted["costReviewId"] = send(request).json()["detail"]["reviewId"]
     ok = send(accepted)
     assert ok.status_code == 200, ok.text
     assert review.ran == [["n1", "n2"]]
@@ -83,7 +85,11 @@ def test_partial_price_is_a_subtotal_and_excludes_cards_outside_a_node_run(revie
     detail = refused.json()["detail"]
     assert detail["subtotal"] == pytest.approx(1.175) and "subtotal" in detail["message"].lower()
     assert "could cost up to" not in detail["message"]
-    one = review.client.post("/api/execute-node", headers=PERSON, json={**request, "targetNodeId": "n3"})
+    node = {**request, "targetNodeId": "n3"}
+    offered = review.client.post("/api/execute-node", headers=PERSON, json=node)
+    assert offered.status_code == 409 and offered.json()["detail"]["items"] == []
+    node["costReviewId"] = offered.json()["detail"]["reviewId"]
+    one = review.client.post("/api/execute-node", headers=PERSON, json=node)
     assert one.status_code == 200 and review.ran == [["n1", "n3"]]
 
 
@@ -117,7 +123,9 @@ def test_a_person_using_quick_still_reviews_the_exact_unpriced_request(review):
     assert refused.status_code == 409 and not review.ran
     other = send(inputs={"prompt": "Mist"}, costReviewId=refused.json()["detail"]["reviewId"])
     assert other.status_code == 409 and not review.ran
-    ok = send(inputs={"prompt": "Mist"}, costReviewId=other.json()["detail"]["reviewId"])
+    assert "reviewId" not in other.json()["detail"]
+    fresh = send(inputs={"prompt": "Mist"})
+    ok = send(inputs={"prompt": "Mist"}, costReviewId=fresh.json()["detail"]["reviewId"])
     assert ok.status_code == 200 and len(review.ran) == 1
 
 

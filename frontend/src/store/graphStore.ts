@@ -127,7 +127,7 @@ import { useUIStore } from './uiStore';
 import { usePricingStore } from './pricingStore';
 import { useInputSizeStore } from './inputSizeStore';
 import { useStoredAssetsStore } from './storedAssetsStore';
-import type { CostReview } from '../lib/runCostReview';
+import { receiptLines, type RunDecision, type RunLine } from '../lib/runCostReview';
 import { nodesThatRun, repeatRun, runCostConfirmMessage, shouldConfirmRunCost, summarizeRunScope, type RunScope, type RunScopeSummary } from '../lib/runScope';
 import { runKeyLockLine } from '../lib/runKeyLock';
 import { PRICE_DEPENDS_ON_INPUT, PRICE_NOT_LISTED, mayBeRefused, mergeRunEstimates, movedRowIds, modelNotChosenText, planDecidesRefusal, placeholderRefusalOf, placeholderRunConfirm, runPlaceholders, withRefusalFlags, withRunEstimate, type PlaceholderRunConfirm, type PlaceholderRunOptions, type RunEstimate } from '../lib/placeholderRunConfirm';
@@ -858,6 +858,7 @@ const refusedStartRunIds = new Set<string>();
 function settleFailedStart(runId: string, err: unknown): void {
   pendingStartRunIds.delete(runId);
   if (!(err instanceof ExecutionStartRejectedError)) return;
+  if (err.code === 'run_receipt_changed') useGraphStore.getState().notify(err.reason, 'info');
   refusedStartRunIds.add(runId);
   if (refusedStartRunIds.size > 1000) refusedStartRunIds.delete(refusedStartRunIds.values().next().value!);
   if (err.status === 507 && (err.reason === RUN_SAFEGUARDS_REASON || err.reason === PROJECT_LIST_REASON)) {
@@ -8439,7 +8440,7 @@ async function executeHistoricalRun(
     snapshot.nodes.find((node) => node.id === replayShot.nodeId)?.params?.scene as CinemaSceneSpec | undefined,
     replayShot.shotId) } } : {};
   let agreed: DirectRunConfirmed | null = null;
-  let graphReview: CostReview | undefined;
+  let graphReview: RunDecision | undefined;
   if (directTarget) {
     let first = true;
     const shot = source.cinemaShot;
@@ -8454,6 +8455,7 @@ async function executeHistoricalRun(
     if (!agreed) return;
   } else {
     // A whole-canvas replay sends the saved graph.
+    const pressedAt = Date.now();
     let saved = snapshotCanvas(snapshot, get().nodes);
     // What the refusal reads is known first.
     if (runInputsUnknown(saved.nodes, saved.edges, { kind: 'graph' })) {
@@ -8462,7 +8464,7 @@ async function executeHistoricalRun(
       saved = snapshotCanvas(snapshot, get().nodes);
     }
     if (refuseUnchosenModel(saved.nodes, saved.edges, { kind: 'graph' })) return;
-    const review = confirmRunCost(saved.nodes, saved.edges, { kind: 'graph' });
+    const review = confirmRunCost(saved.nodes, saved.edges, { kind: 'graph' }, 1, pressedAt);
     if (review === false) return;
     graphReview = review;
   }
@@ -8511,7 +8513,7 @@ async function executeHistoricalRun(
       ? await sendDirectRun(agreed, directTarget, shot?.variations ?? 1, stillOurs, (placeholders, cost, review) => (shot
         ? apiGenerateShot(snapshot.nodes, snapshot.edges.map((edge) => ({ ...edge,
           sourceHandle: edge.sourceHandle, targetHandle: edge.targetHandle })), shot.nodeId,
-          shot.shotId, shot.seed, shot.variations, runId, placeholders, cost, review)
+          shot.shotId, shot.seed, shot.variations, runId, placeholders, cost, review && { ...review, scope: 'history' })
         : apiExecuteNode(snapshot.nodes, snapshot.edges, targetNodeId!, runId, true, undefined, placeholders, cost, review)),
       { begin: () => begin(true), withdraw: () => withdrawRunStart(runId, set, before, trimmed),
         busy: () => get().isExecuting }, wording)
@@ -12017,19 +12019,40 @@ function studioSurface(action: keyof GraphState, options?: unknown): [] | ['stud
   return [];
 }
 
-/** Asks before a run whose list-price estimate reaches the user's threshold
- * (Settings > Preferences > Runs). Every run path goes through the execute actions,
- * so the check lives here. An unknown maximum always asks. False cancels.
- * An accepted open estimate follows just this request to the backend.
- * `passes`: the run done that many times (a Cinema shot's variations). */
-function confirmRunCost(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope, passes = 1): CostReview | undefined | false {
+/** Check unsaved edits as well as the server's saved graph. A queued
+ * state, a rename or the spinner on a shot is not a change to its inputs. */
+function liveRunInputs(scope: RunScope): string {
+  const { nodes, edges } = useGraphStore.getState();
+  const selected = nodesThatRun(nodes, edges, scope);
+  const ids = new Set(selected.map((n) => n.id));
+  const inputs = selected.map(({ id, data: { definitionId, params } }) => {
+    const scene = definitionId === 'cinema-scene' ? params.scene as CinemaSceneSpec | undefined : undefined;
+    if (!scene?.shots) return [id, definitionId, params];
+    const shots = scene.shots.map((shot) => ({ ...shot, output: undefined }));
+    return [id, definitionId, { ...params, scene: { ...scene, shots } }];
+  });
+  const wires = edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target))
+    .map((edge) => [edge.source, edge.sourceHandle, edge.target, edge.targetHandle]);
+  return JSON.stringify([canvasReplacementRevision, inputs, wires]);
+}
+
+function runDecision(scope: RunScope, passes: number, lines?: RunLine[], decidedAt = Date.now()): RunDecision | undefined {
+  if (!lines?.length) return undefined;
+  const before = liveRunInputs(scope);
+  return { scope: scope.kind, decidedAt, passes, lines, current: () => liveRunInputs(scope) === before };
+}
+
+/** A complete price below the preference needs no question, but the
+ * provider, billing and upper limit at the time of Run still apply. */
+function confirmRunCost(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope, passes = 1,
+  pressedAt = Date.now()): RunDecision | undefined | false {
   const pricing = usePricingStore.getState().table;
   const { runCostConfirmUsd, settingsCache } = useUIStore.getState();
-  const summary = repeatRun(summarizeRunScope(nodes, edges, scope,
-    { pricing, apiKeys: settingsCache.apiKeys, sizes: useInputSizeStore.getState().sizes }), passes);
-  if (!shouldConfirmRunCost(summary, runCostConfirmUsd)) return undefined;
-  if (typeof window === 'undefined' || !window.confirm(runCostConfirmMessage(summary))) return false;
-  return summary.review;
+  const summary = repeatRun(summarizeRunScope(nodes, edges, scope, { pricing, apiKeys: settingsCache.apiKeys,
+    sizes: useInputSizeStore.getState().sizes, forReceipt: true }), passes);
+  const ask = shouldConfirmRunCost(summary, runCostConfirmUsd);
+  if (ask && (typeof window === 'undefined' || !window.confirm(runCostConfirmMessage(summary)))) return false;
+  return runDecision(scope, passes, receiptLines(summary, passes), ask ? Date.now() : pressedAt);
 }
 
 /**
@@ -12053,8 +12076,9 @@ function directRunConfirm(
   // A key-billing placeholder is paid by the keys this tab read (design, PR #203): Idol with no
   // token needs no confirm of its own.
   const { settingsCache } = useUIStore.getState();
-  return placeholderRunConfirm(nodes, edges, nodeId, summary,
+  const dialog = placeholderRunConfirm(nodes, edges, nodeId, summary,
     settingsCache.loaded ? { apiKeys: settingsCache.apiKeys, ...options } : options);
+  return dialog && { ...dialog, receiptLines: receiptLines(summary, passes) };
 }
 
 /** The direct run of `nodeId` as the canvas prices it: each node on the
@@ -12065,7 +12089,8 @@ function canvasRunSummary(nodes: Node<NodeData>[], edges: Edge[], nodeId: string
   // The keys go in even before the price table loads: each row names the
   // route its run takes (design).
   const summary = repeatRun(summarizeRunScope(nodes, edges, { kind: 'node', nodeId },
-    { pricing: pricing ?? null, apiKeys: settingsCache.apiKeys, sizes: useInputSizeStore.getState().sizes }), passes);
+    { pricing: pricing ?? null, apiKeys: settingsCache.apiKeys, sizes: useInputSizeStore.getState().sizes,
+      forReceipt: true }), passes);
   const sizeRefs = summary.cost?.sizeRefs;
   if (sizeRefs?.length) useInputSizeStore.getState().request(sizeRefs);
   return summary;
@@ -12140,7 +12165,7 @@ type DirectRunWording = Pick<PlaceholderRunOptions, 'verb' | 'names'>;
  * and every placeholder it showed (`shown`): once it has shown, it stays the
  * authority for this run, also when Nebula refuses it. */
 interface DirectRunConfirmed extends DirectRunGraph {
-  review?: CostReview;
+  review?: RunDecision;
   confirmedPlaceholders?: string[];
   confirmedCost?: number;
   shown?: ReadonlyMap<string, PendingAgent>;
@@ -12162,6 +12187,7 @@ function confirmDirectRun(
   { passes = 1, verb, names, busy, holds = CANVAS_RUN }: { passes?: number;
     busy?: () => boolean; holds?: readonly string[] } & DirectRunWording = {},
 ): DirectRunConfirmed | null | Promise<DirectRunConfirmed | null> {
+  const pressedAt = Date.now();
   const graph = read();
   if (!graph) return null;
   const decide = (known: DirectRunGraph) => {
@@ -12171,7 +12197,7 @@ function confirmDirectRun(
     // No dialog: answered at once, so the caller starts its run in the same
     // turn (a second click can't slip in), as before.
     if (!asked) {
-      const review = confirmRunCost(known.nodes, known.edges, { kind: 'node', nodeId }, passes);
+      const review = confirmRunCost(known.nodes, known.edges, { kind: 'node', nodeId }, passes, pressedAt);
       return review === false ? null : { ...known, review };
     }
     return askUntilSettled(read, nodeId, asked, passes, { verb, names }, known, busy);
@@ -12265,10 +12291,12 @@ async function askUntilSettled(
     const now = build(graph);
     if (!now) return null;
     if (sameConfirm(now, answer)) {
-      return { ...graph, review: now.review, confirmedPlaceholders: now.confirmIds, confirmedCost: now.confirmCost ?? undefined, shown };
+      return { ...graph, review: runDecision({ kind: 'node', nodeId }, passes, now.receiptLines),
+        confirmedPlaceholders: now.confirmIds, confirmedCost: now.confirmCost ?? undefined, shown };
     }
     if (now.confirmIds.length === 0 && coveredBy(answer, now)) {
-      return { ...graph, review: answer.review, confirmedPlaceholders: [], confirmedCost: answer.confirmCost ?? undefined, shown };
+      return { ...graph, review: runDecision({ kind: 'node', nodeId }, passes, now.receiptLines),
+        confirmedPlaceholders: [], confirmedCost: answer.confirmCost ?? undefined, shown };
     }
     asked = now;
     changed = true;
@@ -12340,7 +12368,7 @@ async function sendDirectRun<T>(
   nodeId: string,
   passes: number,
   stillOurs: () => boolean,
-  send: (placeholders?: string[], cost?: number, review?: CostReview) => Promise<T>,
+  send: (placeholders?: string[], cost?: number, review?: RunDecision) => Promise<T>,
   { begin, withdraw, busy }: DirectRunStart,
   wording: DirectRunWording = {},
 ): Promise<T | typeof DECLINED> {
@@ -12414,7 +12442,7 @@ async function sendDirectRun<T>(
       }
       placeholders = shown.confirmIds;
       cost = shown.confirmCost ?? undefined;
-      review = shown.review;
+      review = runDecision({ kind: 'node', nodeId }, passes, shown.receiptLines);
     }
   }
 }
@@ -14037,6 +14065,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
   },
 
   executeGraph: async () => {
+    const pressedAt = Date.now();
     // A run waiting for its inputs counts as starting.
     if (get().isExecuting || get().runStarting || get().isImportingGraph) return;
     // What the refusal reads is known first.
@@ -14048,7 +14077,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     const uploadIssue = pendingCinemaUploadIssue(nodes);
     if (uploadIssue) { warnPendingCinemaUpload(uploadIssue); return; }
     if (refuseUnchosenModel(nodes, edges, { kind: 'graph' })) return;
-    const review = confirmRunCost(nodes, edges, { kind: 'graph' });
+    const review = confirmRunCost(nodes, edges, { kind: 'graph' }, 1, pressedAt);
     if (review === false) return;
     resetExecution();
     const snapshot = captureRunSnapshot(nodes, edges);
@@ -14136,6 +14165,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     // run sends the ones confirmed, and the backend refuses it without them.
     let agreed: DirectRunConfirmed | null;
     if (options?.approvalId) {
+      const pressedAt = Date.now();
       const scope = { kind: 'node', nodeId, direct: false } as const;
       let graph = { nodes, edges };
       // What the refusal reads is known first.
@@ -14145,7 +14175,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
         graph = { nodes: get().nodes, edges: get().edges };
       }
       if (refuseUnchosenModel(graph.nodes, graph.edges, scope)) return;
-      const review = confirmRunCost(graph.nodes, graph.edges, scope);
+      const review = confirmRunCost(graph.nodes, graph.edges, scope, 1, pressedAt);
       agreed = review === false ? null : { ...graph, review };
     } else {
       // The dialog waits for the person: another run may start meanwhile.
@@ -14468,6 +14498,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
   },
 
   executeCluster: async (nodeIds, options) => {
+    const pressedAt = Date.now();
     // A run waiting for its inputs counts as starting.
     if (get().isExecuting || get().runStarting || get().isImportingGraph) return;
     // What the refusal reads is known first.
@@ -14483,7 +14514,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     if (uploadIssue) { warnPendingCinemaUpload(uploadIssue); return; }
     const clusterEdges = edges.filter((e) => idSet.has(e.source) && idSet.has(e.target));
     if (refuseUnchosenModel(nodes, edges, { kind: 'cluster', nodeIds })) return;
-    const review = confirmRunCost(nodes, edges, { kind: 'cluster', nodeIds });
+    const review = confirmRunCost(nodes, edges, { kind: 'cluster', nodeIds }, 1, pressedAt);
     if (review === false) return;
     resetExecution();
     const snapshot = captureRunSnapshot(clusterNodes, clusterEdges);
@@ -14567,6 +14598,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
   },
 
   executeClusterConcurrent: async (nodeIds, createOrigin) => {
+    const pressedAt = Date.now();
     // Its nodes waiting in another start count as running.
     const holds = nodeIds.map((id) => `node:${id}`);
     if (get().isImportingGraph || runWaiting(holds)) return;
@@ -14594,7 +14626,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     }
     const heldStart = blockedProviderStart(snapshot, get().providerStartAmbiguities);
     if (heldStart) { warnBlockedProviderStart(heldStart); return; }
-    const review = confirmRunCost(nodes, edges, { kind: 'cluster', nodeIds });
+    const review = confirmRunCost(nodes, edges, { kind: 'cluster', nodeIds }, 1, pressedAt);
     if (review === false) return;
     const runId = uuidv4();
     registerRun(runId, snapshot);

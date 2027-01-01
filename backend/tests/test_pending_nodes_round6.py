@@ -14,6 +14,7 @@ import base64
 import io
 
 from services import agent_status, input_sizes
+from tests.reviewed_run import reviewed_node, reviewed_shot
 from tests.conftest import PERSON
 from tests.test_canvas_proposals import CLAUDE, CODEX, KEY, _key, api  # noqa: F401 - fixture
 from tests.test_pending_nodes import (  # noqa: F401 - fixture
@@ -89,21 +90,21 @@ def test_stale_confirmed_ids_dont_matter_once_no_placeholder_is_left(pend):
     high = _estimate_high(pend, ids["+i"])
     low = _run(pend, ids["+i"], confirmedPlaceholders=[ids["+i"]], confirmedCost=high / 10)
     assert low.status_code == 409, low.text
-    ok = _run(pend, ids["+i"], confirmedPlaceholders=[ids["+i"]], confirmedCost=high)
+    ok = reviewed_node(pend, ids["+i"], confirmedPlaceholders=[ids["+i"]], confirmedCost=high)
     assert ok.status_code == 200, ok.text
     assert pend.ran
 
 
 def test_a_confirmed_total_that_covers_the_run_runs(pend):
     ids = _finished_chain(pend)
-    response = _run(pend, ids["+i"], confirmedPlaceholders=[], confirmedCost=_estimate_high(pend, ids["+i"]))
+    response = reviewed_node(pend, ids["+i"], confirmedPlaceholders=[], confirmedCost=_estimate_high(pend, ids["+i"]))
     assert response.status_code == 200, response.text
     assert pend.ran
 
 
 def test_a_run_with_no_confirmation_and_no_placeholder_is_unchanged(pend):
     ids = _finished_chain(pend)
-    response = _run(pend, ids["+i"])
+    response = reviewed_node(pend, ids["+i"])
     assert response.status_code == 200, response.text
 
 
@@ -115,7 +116,7 @@ def test_a_shot_is_held_to_its_confirmed_total_with_no_placeholder_left(pend):
     detail = refused.json()["detail"]
     assert detail["message"] == CHANGED_SHOT_LINE
     assert detail["placeholders"] == []
-    ok = _shot(pend, cine, confirmedPlaceholders=[], confirmedCost=detail["estimate"]["high"], variations=2)
+    ok = reviewed_shot(pend, cine, confirmedPlaceholders=[], confirmedCost=detail["estimate"]["high"], variations=2)
     assert ok.status_code == 200, ok.text
 
 

@@ -201,9 +201,10 @@ def test_a_yes_cant_be_pointed_at_another_board_through_a_retired_param(client, 
 # -- the person's own runs ------------------------------------------------------
 
 def test_the_persons_runs_bill_as_they_send_them(client):
-    """The canvas runs its unsaved edits, Cinema shots included: whatever it
-    sends is the person's choice."""
+    """A deliberate History replay uses its own reviewed billing choices,
+    even for a shot. Running it must not change the current canvas."""
     import main
+    from tests.reviewed_run import reviewed_run
 
     add_node(client, "cinema-scene", SCENE)
     on_canvas = add_node(client, ROUTED, {"seed": 1})
@@ -212,7 +213,13 @@ def test_the_persons_runs_bill_as_they_send_them(client):
              node("n8", "nebula-moodboard", {"send_notes": "yes", "_moodboardId": "mb-other"})]
     for sent in sends:
         for route, body in bodies(sent):
-            wait_for(client, started(client.post(route, json=body, headers=PERSON)))
+            replay = {**body, "preserveGraphParams": True}
+            if sent["definitionId"] == "nebula-moodboard" and route != "/api/cinema/generate-shot":
+                result = client.post(route, json=replay, headers=PERSON)  # Local-only read.
+            else:
+                result = reviewed_run(client, route, replay)
+            wait_for(client, started(result))
     quick = {"definitionId": ROUTED, "params": {"_provider": "fal"}, "inputs": {"prompt": "a cat"}}
-    assert client.post("/api/quick", json=quick, headers=PERSON).status_code == 200
+    assert reviewed_run(client, "/api/quick", quick).status_code == 200
+    assert main.cli_graph.nodes[on_canvas]["params"] == {"seed": 1}
     assert main.execute_graph.await_count == len(sends) * 3 + 1

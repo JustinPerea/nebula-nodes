@@ -55,8 +55,13 @@ without a sourced price is shown as unpriced, never guessed.
   and what’s missing, including a price table that hasn’t loaded, an
   unconfirmed rate, an excluded charge or an input whose billable size or
   duration is unknown. The listed subtotal covers the priced portion.
-  The backend checks the submitted graph and its routes again. A change
-  that the first decision didn’t cover needs your OK again.
+- **Before any paid run starts**, even below the preference, the server
+  checks the inputs, provider, billing method, seed, counts and maximum
+  charge for each card. A lower price on one card can’t cover a higher
+  price on another. If the decision no longer matches, nothing starts.
+  The five minutes to start count from your click on Run or your answer
+  to the cost question. Review the cards and click Run again to try again.
+  History uses the saved inputs at current prices and keeps your live edits.
 - **Agent spending limits:** the same threshold, plus a per-session budget and
   per-model limits, decide when an agent must propose a run instead of
   starting it (see [MCP-SETUP](MCP-SETUP.md#spending-limits)).

@@ -564,7 +564,9 @@ def test_the_persons_direct_run_of_a_paid_placeholder_needs_their_confirmation(p
 def test_the_confirmed_direct_run_runs_them_and_turns_them_normal(pend):
     ids = _paid_chain(pend)
     cost = _confirm_cost(_direct(pend, ids["+i"]))
-    response = _direct(pend, ids["+i"], [ids["+i"]], cost=cost)
+    from tests.reviewed_run import reviewed_node
+
+    response = reviewed_node(pend, ids["+i"], confirmedPlaceholders=[ids["+i"]], confirmedCost=cost)
     assert response.status_code == 200, response.text
     assert pend.ran == [sorted(ids.values())]
     assert all(_owner(pend, node_id) is None for node_id in ids.values())

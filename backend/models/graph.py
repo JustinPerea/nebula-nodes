@@ -63,25 +63,52 @@ class GraphEdge(BaseModel):
     model_config = {"populate_by_name": True}
 
 
-class ExecuteRequest(BaseModel):
+class RunLine(BaseModel):
+    """One charge as the person saw it. Amounts are decimal strings."""
+    id: str
+    provider: str | None
+    mode: str
+    routeId: str | None
+    billing: Literal["paid", "plan", "mayCost", "free"]
+    runs: int = Field(ge=0, strict=True)
+    maximum: str = Field(pattern=r"^(unknown|[0-9]+(\.[0-9]+)?)$", max_length=400)
+    subtotal: str | None = Field(None, pattern=r"^[0-9]+(\.[0-9]+)?$", max_length=400)
+
+
+class RunDecision(BaseModel):
+    """Run, or the answer to a question, on the person's clock in milliseconds."""
+    decidedAt: int = Field(ge=0, strict=True)
+    scope: Literal["graph", "node", "cluster", "studio", "history"]
+    passes: int = Field(ge=1, le=4, strict=True)
+    seed: int | None = None
+    lines: list[RunLine]
+
+
+class ReviewedRun(BaseModel):
     cost_review_id: str | None = Field(None, alias="costReviewId", max_length=64)
+    run_receipt: RunDecision | None = Field(None, alias="runReceipt")
+    preserve_graph_params: bool = Field(False, alias="preserveGraphParams")
+
+    @property
+    def preparing_receipt(self) -> bool:
+        return self.run_receipt is not None and not self.cost_review_id
+
+
+class ExecuteRequest(ReviewedRun):
     nodes: list[GraphNode]
     edges: list[GraphEdge]
     run_id: str | None = Field(None, alias="runId")
-    preserve_graph_params: bool = Field(False, alias="preserveGraphParams")
     # The run the person approved by accepting a proposal (services/run_approvals.py).
     approval_id: str | None = Field(None, alias="approvalId", max_length=64)
 
     model_config = {"populate_by_name": True}
 
 
-class ExecuteNodeRequest(BaseModel):
-    cost_review_id: str | None = Field(None, alias="costReviewId", max_length=64)
+class ExecuteNodeRequest(ReviewedRun):
     nodes: list[GraphNode]
     edges: list[GraphEdge]
     target_node_id: str = Field(alias="targetNodeId")
     run_id: str | None = Field(None, alias="runId")
-    preserve_graph_params: bool = Field(False, alias="preserveGraphParams")
     # The run the person approved by accepting a proposal (services/run_approvals.py).
     approval_id: str | None = Field(None, alias="approvalId", max_length=64)
     # The agents' paid placeholders the person confirmed running: the
@@ -94,12 +121,11 @@ class ExecuteNodeRequest(BaseModel):
     model_config = {"populate_by_name": True}
 
 
-class GenerateShotRequest(BaseModel):
+class GenerateShotRequest(ReviewedRun):
     """Regenerate a SINGLE shot of a cinema-scene node. Carries the full graph
     (nodes + edges) like ExecuteNodeRequest so upstream character/image inputs
     resolve, plus the cinema node id and the target shot id."""
 
-    cost_review_id: str | None = Field(None, alias="costReviewId", max_length=64)
     nodes: list[GraphNode]
     edges: list[GraphEdge]
     node_id: str = Field(alias="nodeId")

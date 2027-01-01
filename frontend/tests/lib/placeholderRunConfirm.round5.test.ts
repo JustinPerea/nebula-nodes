@@ -96,6 +96,17 @@ describe("Nebula's own estimate from its refusal", () => {
     expect(placeholderRefusalOf(new Error('x'))).toBeNull();
   });
 
+  it('uses the measured ceiling only once the server confirms the whole charge', () => {
+    const shown = summaryOf({ unpriced: ['Hero still'], awaitingInput: ['Hero still'] });
+    const item = { id: 'i', provider: 'fal', name: 'Hero still', reason: 'the input’s billable size or length is unknown' };
+    shown.review = { items: [item], subtotal: null };
+    const { estimate } = placeholderRefusalOf(refusal)!;
+    const fresh = (openCosts: string[]) => withRunEstimate(shown, { ...estimate!, openCosts }, [node('i', 'Hero still', codex)]);
+    expect(fresh([]).review).toBeUndefined();
+    expect(fresh(['i']).review).toEqual({ items: [item], subtotal: 0.03 });
+    expect(shown.review.items).toEqual([item]);
+  });
+
   it("prices the rows and the total at Nebula's numbers, which the run then confirms", () => {
     const shown = summaryOf({ unpriced: ['Hero still'] }); // the tab had no key: "price not listed"
     const { estimate } = placeholderRefusalOf(refusal)!;

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from services import agent_spend  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
+from tests.reviewed_run import reviewed_run
 
 PAID = "gpt-image-1-generate"
 FREE = "text-input"
@@ -262,7 +263,7 @@ def test_the_persons_priced_runs_are_not_held_to_agent_limits(client):
 
     price(10.0)
     node_id = add_paid_node(client)
-    assert client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=PERSON).status_code == 200
+    assert reviewed_run(client, "/api/graph/run", {"targetNodeId": node_id}).status_code == 200
     main.execute_graph.assert_awaited_once()
 
 
@@ -375,7 +376,7 @@ def test_a_session_budget_holds_across_runs_and_renaming_does_not_reset_it(clien
         refused = client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=renamed)
         assert refused.status_code == 403, renamed
     # The person's runs are never counted or held back.
-    assert client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=PERSON).status_code == 200
+    assert reviewed_run(client, "/api/graph/run", {"targetNodeId": node_id}).status_code == 200
     assert main.execute_graph.await_count == 3
 
 
@@ -1011,7 +1012,7 @@ def test_agent_plan_runs_need_a_proposal_over_the_cap(client):
     again = client.post("/api/graph/run", json={"targetNodeId": second})
     assert again.status_code == 403 and "1 run of their 1-run Krea plan limit in the last 24 hours" in again.json()["detail"]
     # The person's own runs are never counted.
-    assert client.post("/api/graph/run", json={"targetNodeId": second}, headers=PERSON).status_code == 200
+    assert reviewed_run(client, "/api/graph/run", {"targetNodeId": second}).status_code == 200
 
 
 def test_a_plan_node_that_never_reached_its_handler_gives_its_run_back(client, monkeypatch):

@@ -8,7 +8,7 @@ import { costClass } from './costClass';
 import { isLocalRun, modelChoice } from './nodeKeys';
 import { cleanPending, type PendingAgent } from './pendingNodes';
 import { formatUsdRange, upperCents } from './pricing';
-import { reviewLine, type CostReview } from './runCostReview';
+import { reviewLine, type CostReview, type RunLine } from './runCostReview';
 import { runCostNotes, runNodeName, type RunCost, type RunScopeSummary } from './runScope';
 import { nodeNameList } from './errorCopy';
 import { agentNameInSentence } from './personalAgentName';
@@ -67,6 +67,7 @@ export interface PlaceholderRunRow {
 
 export interface PlaceholderRunConfirm {
   review?: CostReview;
+  receiptLines?: RunLine[];
   heading: string;
   intro: string;
   /** Under the intro on a replay that still has placeholders being set up,
@@ -853,6 +854,8 @@ export interface RunEstimate {
   high: number | null;
   nodes: Record<string, { low: number; high: number }>;
   unpriced: string[];
+  /** A measured price can still leave part of the charge unknown. */
+  openCosts?: string[];
   plan: string[];
   /** The sourced $0 nodes, free by their own price. Absent from an older backend. */
   free?: string[];
@@ -894,6 +897,7 @@ function cleanEstimate(raw: unknown): RunEstimate | null {
   }
   return { low: numberOr(value.low, null), high: numberOr(value.high, null), nodes,
     unpriced: idList(value.unpriced), plan: idList(value.plan), free: idList(value.free),
+    ...(Array.isArray(value.openCosts) && { openCosts: idList(value.openCosts) }),
     plus: idList(value.plus), unavailable, awaitingInput: idList(value.awaitingInput) };
 }
 
@@ -941,7 +945,12 @@ export function withRunEstimate(summary: RunScopeSummary, estimate: RunEstimate,
       free: estimate.free ?? summary.cost?.ids?.free ?? [] },
     ...(Object.keys(unavailable).length ? { unavailable } : {}),
   };
-  return { ...summary, cost };
+  // Drop an earlier "unknown" only when the server measured that card
+  // and confirmed the amount covers the whole charge.
+  const items = summary.review?.items.filter(({ id }) =>
+    !estimate.openCosts || !estimate.nodes[id] || estimate.openCosts.includes(id));
+  const review = items?.length ? { items, subtotal: estimate.high } : undefined;
+  return { ...summary, cost, review };
 }
 
 /**
@@ -977,6 +986,7 @@ export function mergeRunEstimates(refused: RunEstimate, canvas: RunCost | undefi
     low: lines.length ? sum((line) => line.low) : null,
     high: lines.length ? sum((line) => line.high) : null,
     nodes, unpriced, plan,
+    ...(refused.openCosts && { openCosts: [...refused.openCosts.filter(keep), ...moved] }),
     plus: [...new Set([...refused.plus, ...(moved.size ? canvas?.plus ?? [] : [])])],
     unavailable, awaitingInput,
   };

@@ -125,11 +125,14 @@ def test_a_canvas_node_on_the_api_token_cant_be_run_on_the_plan(client):
 def test_the_persons_runs_may_bill_the_plan(client):
     import main
 
-    response = client.post("/api/execute", json={"nodes": [on_plan()], "edges": []}, headers=PERSON)
+    from tests.reviewed_run import reviewed_run
+
+    target = add_node(client, DUAL, on_plan()["params"])
+    response = reviewed_run(client, "/api/execute", {"nodes": [on_plan(target)], "edges": []})
     assert response.status_code == 200, response.text
     wait_for(client, response.json()["runId"])
     quick = {"definitionId": DUAL, "params": {"_kreaAuth": "mcp"}, "inputs": {"prompt": "a cat"}}
-    assert client.post("/api/quick", json=quick, headers=PERSON).status_code == 200
+    assert reviewed_run(client, "/api/quick", quick).status_code == 200
     assert main.execute_graph.await_count == 2
 
 

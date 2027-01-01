@@ -1,23 +1,33 @@
-"""One person's decision about a run whose price has no dependable ceiling.
+"""One-use receipts for the person's paid runs.
 
-A refusal returns a short-lived, single-use id. Only the person's launch can
-redeem it. Keep just a digest in memory. No settings, file contents, prompts
-or credentials are stored. A retry prices the actual scoped graph again.
+A browser first submits its decision with the exact run. Nothing starts
+until it presents the matching receipt. Other verified clients can review a
+server offer first. Both go through the same admission check. Keep only a
+digest, a deadline and the quoted amounts and routes in process memory.
 """
 from __future__ import annotations
 
 import hashlib
 import json
-import math
 import time
 from collections import OrderedDict
+from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, Callable, Mapping
 from uuid import uuid4
 
-from models.graph import GraphEdge, GraphNode
-from services import model_pricing, money, node_route, preview_drafts
+from models.graph import GraphEdge, GraphNode, RunDecision, RunLine
+from services import model_pricing, money, preview_drafts
 
-_REVIEWS: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
+
+@dataclass(frozen=True)
+class Receipt:
+    expires: float
+    content: bytes
+    lines: list[RunLine]
+
+
+_REVIEWS: OrderedDict[str, Receipt] = OrderedDict()
 _MAX_REVIEWS = 64
 _LIFETIME = 300
 
@@ -41,13 +51,107 @@ def _reason(node: GraphNode, ports: Mapping[str, int], estimate: Mapping[str, An
     return "there’s no list price for these settings"
 
 
+_CANVAS = "The canvas changed. Check the current inputs and run again."
+_DECISION = "This decision no longer matches the run. Review the settings and run again."
+_EXPIRED = "More than five minutes passed. Review the run and try again."
+_PROVIDER = "The provider or billing method changed. Refresh the page and check the provider before you run again."
+_PRICE = "The price changed. Refresh the page and check the new estimate before you run again."
+
+
+def _refuse(message: str) -> dict[str, Any]:
+    # A refusal never includes a new receipt. The tab must not resubmit.
+    return {"code": "run_receipt_changed", "message": f"Nothing ran. {message}"}
+
+
+def _amount(value: Decimal) -> str:
+    return format(value.normalize(), "f")
+
+
+def _changed(shown: list[RunLine], actual: list[RunLine]) -> str | None:
+    """A cheaper price on the same route is fine. Never trade an increase
+    against a decrease on another card, or a known limit for an open cost."""
+    by_id = {line.id: line for line in shown}
+    if len(by_id) != len(shown) or set(by_id) != {line.id for line in actual}:
+        return _CANVAS
+    for line in actual:
+        old = by_id[line.id]
+        if (line.provider, line.routeId, line.mode, line.billing) != (old.provider, old.routeId, old.mode, old.billing):
+            return _PROVIDER
+        if line.runs != old.runs:
+            return _DECISION
+        if line.maximum == "unknown" or old.maximum == "unknown":
+            if line.maximum != old.maximum or line.subtotal != old.subtotal:
+                return _PRICE
+        elif Decimal(line.maximum) > Decimal(old.maximum):
+            return _PRICE
+    return None
+
+
+def _params(kind: str, params: Mapping[str, Any], shot_id: str | None) -> Mapping[str, Any]:
+    """Only authored inputs. A sibling's render or a shot's progress can
+    change while a decision is in flight. Paper sends just its pinned input."""
+    if kind == "cinema-scene" and isinstance(scene := params.get("scene"), dict):
+        shots = [{k: v for k, v in shot.items() if k not in ("output", "variations", "selectedVariation")}
+                 for shot in scene.get("shots") or [] if isinstance(shot, dict)
+                 and (shot_id is None or shot.get("id") == shot_id)]
+        return {**params, "scene": {**scene, "shots": shots}}
+    if kind == "paper-source" and isinstance(paper := params.get("_paperSource"), dict):
+        return {**params, "_paperSource": {k: v for k, v in paper.items() if k != "snapshots"}}
+    if kind == "video-edit" and isinstance(clips := params.get("clips"), list):
+        # The canvas derives speed from an authored duration when sending.
+        return {**params, "clips": [{k: v for k, v in clip.items() if k != "speed"}
+                                    if isinstance(clip, dict) and "duration" in clip else clip for clip in clips]}
+    return params
+
+
+def _matches_canvas(nodes: list[GraphNode], edges: list[GraphEdge], live: tuple[list[GraphNode], list[GraphEdge]],
+                    *, scope: str, shot: tuple[str, str] | None) -> bool:
+    """Compare the scoped inputs, including the order of multi-input wires.
+    Run node also depends on any *new* input wired into that scope. A cluster
+    intentionally only receives wires inside the selected set."""
+    current, connections = live
+    ids = {node.id for node in nodes}
+    saved = {node.id: node for node in current}
+    for node in nodes:
+        now = saved.get(node.id)
+        if now is None:
+            # Studio-only generations can have temporary nodes. A saved
+            # canvas id disappearing is always an edit.
+            if scope == "studio" and not (node.id.startswith("n") and node.id[1:].isdigit()):
+                continue
+            return False
+        shot_id = shot[1] if shot and node.id == shot[0] else None
+        if node.definition_id != now.definition_id or (
+            _params(node.definition_id, node.params, shot_id) != _params(now.definition_id, now.params, shot_id)
+        ):
+            return False
+
+    def inputs(wires: list[GraphEdge]) -> dict[tuple[str, str | None], list[tuple[str, str | None]]]:
+        values: dict[tuple[str, str | None], list[tuple[str, str | None]]] = {}
+        for edge in wires:
+            if edge.target not in ids or scope in ("cluster", "studio") and edge.source not in ids:
+                continue
+            if scope == "studio" and (edge.source not in saved or edge.target not in saved):
+                continue
+            values.setdefault((edge.target, edge.target_handle), []).append((edge.source, edge.source_handle))
+        return values
+
+    return inputs(edges) == inputs(connections)
+
+
 def check(
     run_id: str, nodes: list[GraphNode], edges: list[GraphEdge], *, review_id: str | None,
     passes: int, definitions: Mapping[str, Mapping[str, Any]], api_keys: Mapping[str, Any],
-    sizes: Mapping[str, Mapping[str, Any]], name_of: Callable[[str], str], workspace: str,
-    server_scope: str | None = None,
+    sizes: Mapping[str, Mapping[str, Any]], name_of: Callable[[str], str], workspace: tuple[str, str | None, int],
+    live_graph: Callable[[], tuple[list[GraphNode], list[GraphEdge]]],
+    decision: RunDecision | None = None, history: bool = False, target: str | None = None,
+    shot_id: str | None = None, seed: int | None = None, server_scope: str | None = None,
+    approval_id: str | None = None,
 ) -> dict[str, Any] | None:
-    """None admits a priced run or a matching decision. Otherwise ask again."""
+    """None admits the run. A prepared receipt has status reviewed. All
+    other replies refuse admission. Consume an attempted receipt even when
+    the graph, provider, price or clock has moved."""
+    previous = _REVIEWS.pop(review_id, None) if review_id else None
     try:
         pricing = model_pricing.load_pricing()
     except (OSError, ValueError):
@@ -56,48 +160,77 @@ def check(
     wired = model_pricing.wired_counts(items, [(e.source, e.target, e.target_handle) for e in edges])
     multipliers = model_pricing.run_multipliers(items, [(e.source, e.target) for e in edges])
     links = [(e.source, e.source_handle, e.target, e.target_handle) for e in edges]
+    recipients: dict[str, dict[str, Any]] = {}
     estimate = model_pricing.estimate_run(items, pricing or {}, definitions, api_keys, multipliers, wired,
-                                          sizes=sizes, links=links)
+                                          sizes=sizes, links=links, recipients=recipients)
+    classes = estimate["classes"]
+    if not decision and not review_id and all(kind == model_pricing.FREE for kind in classes.values()):
+        return None
+    if review_id and not previous:
+        return _refuse(_DECISION)
     unknown = model_pricing.open_costs(estimate)
-    if not unknown and not review_id:
-        return None
-    drafts = preview_drafts.connected(items, links, definitions.get(preview_drafts.MODEL) or {}, api_keys)
-    rows, routes = [], {}
+    lines, rows = [], []
+    total = Decimal(0)
     for node in nodes:
-        if node.id not in estimate["classes"]:
+        if node.id not in classes:
             continue
-        definition = definitions.get(node.definition_id) or {}
-        params = drafts[node.id].routed(node.params) if node.id in drafts else node.params
-        ports = wired.get(node.id, {})
-        routed = node_route.with_wired_blockers(definition, params, ports)
-        route = node_route.select_route(definition, routed, api_keys)
-        routes[node.id] = [route.provider, route.kind, route.route_id]
+        route = recipients.get(node.id)
+        if not route:
+            return _refuse(_PROVIDER)
+        amount = estimate["priced"].get(node.id)
+        high = money.decimal_usd(amount["high"]) * passes if amount else Decimal(0)
+        total += high
+        fields = {**route, "runs": route["runs"] * passes}
+        lines.append(RunLine(id=node.id, **fields, billing=classes[node.id],
+                             maximum="unknown" if node.id in unknown else _amount(high),
+                             subtotal=_amount(high) if amount and node.id in unknown else None))
         if node.id in unknown:
-            rows.append({"id": node.id, "name": name_of(node.id), "provider": route.provider,
-                         "reason": _reason(node, ports, estimate, pricing is None)})
-    priced = estimate["priced"].values()
-    subtotal = math.fsum(line["high"] * passes for line in priced) if priced else None
-    # Include all inputs and outputs (e.g. resumable jobs), the scope that
-    # survived placeholder filtering, routes and the fresh estimate.
-    # /graph/run and /quick assign a new id on every request. Bind those
-    # decisions to the endpoint and graph, separate from a submitted run.
+            rows.append({"id": node.id, "name": name_of(node.id), "provider": route["provider"],
+                         "reason": _reason(node, wired.get(node.id, {}), estimate, pricing is None)})
+    if decision:
+        if (decision.scope == "history") != history or decision.passes != passes or decision.seed != seed:
+            return _refuse(_DECISION)
+        if changed := _changed(decision.lines, lines):
+            return _refuse(changed)
+    if not history and not server_scope:
+        shot = (target, shot_id) if target and shot_id else None
+        scope = decision.scope if decision else "node" if target else "graph"
+        if not _matches_canvas(nodes, edges, live_graph(), scope=scope, shot=shot):
+            return _refuse(_CANVAS)
+
+    # Bind every requested input, the endpoint and the exact scope that
+    # survived placeholder filtering. Server-assigned ids change on each
+    # attempt for graph/run and quick, so use those endpoints as identities.
     identity = ["server", server_scope] if server_scope else ["snapshot", run_id]
-    scope = [workspace, identity, passes, [n.model_dump(mode="json") for n in nodes], links,
-             routes, rows, estimate["priced"], subtotal]
-    digest = hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(",", ":")).encode()).digest()
+    content = [workspace, identity, history, target, shot_id, seed, passes, approval_id,
+               [n.model_dump(mode="json") for n in nodes], links, decision.model_dump() if decision else None]
+    digest = hashlib.sha256(json.dumps(content, sort_keys=True, separators=(",", ":")).encode()).digest()
     now = time.monotonic()
-    while _REVIEWS and next(iter(_REVIEWS.values()))[0] <= now:
-        _REVIEWS.popitem(last=False)
-    if review_id and _REVIEWS.pop(review_id, (0, b""))[1] == digest:
+    age = time.time() - decision.decidedAt / 1000 if decision else 0
+    if age > _LIFETIME or age < -1 or previous and previous.expires <= now:
+        return _refuse(_EXPIRED)
+    if previous:
+        if previous.content != digest:
+            return _refuse(_DECISION)
+        if changed := _changed(previous.lines, lines):
+            return _refuse(changed)
         return None
+
     token = uuid4().hex
-    _REVIEWS[token] = (now + _LIFETIME, digest)
+    _REVIEWS[token] = Receipt(now + _LIFETIME - max(age, 0), digest, decision.lines if decision else lines)
     while len(_REVIEWS) > _MAX_REVIEWS:
         _REVIEWS.popitem(last=False)
-    lines = ["Nothing ran. Review the cost before you run this again."]
-    if subtotal is not None:
+    if decision:
+        return {"status": "reviewed", "costReviewId": token, "runId": run_id}
+
+    # A verified client without a browser decision must review this offer
+    # explicitly. Its lifetime starts before that decision, never after it.
+    message = ["Nothing ran. Review the cost before you run this again."]
+    if estimate["priced"]:
         label = "listed subtotal" if rows else "list price"
-        lines.append(f"The {label} is {money.usd_upper(subtotal)}.")
-    lines.extend(f"“{row['name']}” — {row['reason']}." for row in rows)
+        message.append(f"The {label} is {money.usd_upper(float(total))}.")
+    message.extend(f"“{row['name']}” — {row['reason']}." for row in rows)
     return {"code": "run_cost_review_required", "reviewId": token, "runId": run_id,
-            "items": rows, "subtotal": subtotal, "message": "\n".join(lines)}
+            "items": rows, "subtotal": float(total) if estimate["priced"] else None,
+            "lines": [line.model_dump(exclude_none=True) | {"routeId": line.routeId} for line in lines],
+            "message": "\n".join(message)}

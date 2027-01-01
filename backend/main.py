@@ -55,7 +55,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 
 from services.state_paths import configured_state_dir
 from services.app_version import APP_VERSION
-from models.graph import valid_node_id
+from models.graph import ReviewedRun, valid_node_id
 from models import (
     ExecuteRequest,
     ExecuteNodeRequest,
@@ -4279,24 +4279,57 @@ def _settle_hold(run_id: str) -> None:
         pass
 
 
+def _receipt_canvas() -> tuple[list[GraphNode], list[GraphEdge]]:
+    """The same live inputs a project reopens, including snapshot-only
+    copies and their wires. Never write the submitted graph back to save it."""
+    active = _open_project_with(cli_graph)
+    if active:
+        _, snapshot = active
+        items = [{"id": n["id"], "definitionId": n["data"]["definitionId"],
+                  "params": n["data"].get("params") or {}} for n in snapshot["nodes"]]
+        wires = snapshot["edges"]
+    else:
+        items, wires = cli_graph.to_execute_format()
+    edges = [GraphEdge.model_validate(edge) for edge in wires]
+    return _normalize_execute_nodes([GraphNode.model_validate(node) for node in items], edges), edges
+
+
 async def _require_cost_review(
     run_id: str, nodes: list[GraphNode], edges: list[GraphEdge], settings: Mapping[str, Any],
-    review_id: str | None, *, passes: int = 1, server_scope: str | None = None,
-) -> None:
-    """Check the actual request, including History, after scoping and validation.
-    Agents have their own proposal gate and cannot redeem a person's decision."""
+    review_id: str | None, *, request: ReviewedRun | None = None, passes: int = 1,
+    server_scope: str | None = None, target: str | None = None,
+) -> dict[str, Any] | None:
+    """After scoping and validation, admit only the exact paid run the
+    person reviewed. Agents have their own spend check and proposal gate."""
     if not _is_person_request():
-        return
+        return None
     from services import run_cost_review
 
     sizes = await _measure_confirmed_run(nodes, edges)
+    # An expired or edited proposal must explain why it cannot run. Keep a
+    # valid approval for admission, where it is checked again and consumed.
+    approval_id = getattr(request, "approval_id", None)
+    if approval_id and not review_id:
+        asked = get_subgraph(request.nodes, request.edges, target) if target else (request.nodes, request.edges)
+        try:
+            _check_run_approval(approval_id, *asked, consume=False)
+        except HTTPException:
+            canvas_events.forget_run(run_id)
+            raise
+    shot = request if isinstance(request, GenerateShotRequest) else None
     detail = run_cost_review.check(
         run_id, nodes, edges, review_id=review_id, passes=passes, definitions=node_registry.get_all(),
         api_keys=settings.get("apiKeys") or {}, sizes=sizes, name_of=_run_names(nodes),
-        workspace=_workspace_context()["workspaceRevision"], server_scope=server_scope)
+        workspace=_graph_fence(), live_graph=_receipt_canvas, server_scope=server_scope,
+        target=target, shot_id=shot.shot_id if shot else None, seed=shot.seed if shot else None,
+        decision=request.run_receipt if request else None, history=bool(request and request.preserve_graph_params),
+        approval_id=approval_id)
     if detail:
         canvas_events.forget_run(run_id)
+        if detail.get("status") == "reviewed":
+            return detail
         raise HTTPException(status_code=409, detail=detail)
+    return None
 
 
 async def _require_run_spend_approval(
@@ -4338,18 +4371,19 @@ def _approval_shape(graph: CLIGraph, run_ids: list[str]) -> dict[str, list[Any]]
     return approvals.shape(graph.nodes, graph.edges, approvals.run_scope(graph.edges, run_ids))
 
 
-def _check_run_approval(approval_id: str | None, nodes: list[GraphNode], edges: list[GraphEdge]) -> Any:
+def _check_run_approval(approval_id: str | None, nodes: list[GraphNode], edges: list[GraphEdge], *,
+                        consume: bool = True) -> Any:
     """A run that says it is the one the person approved on Accept must be
     exactly that run: the person's, the approved nodes and wires, and the
-    live graph still holding the approved values. It uses the approval up,
-    and returns it (None for a run that carries none)."""
+    live graph still holding the approved values. Preparing a receipt
+    keeps a valid approval. An invalid attempt or admission uses it up."""
     if approval_id is None:
         return None
     if not _is_person_request():
         raise _person_only_refusal(
             "Only the person's canvas starts a run they approved. Agents run through "
             "/api/graph/run, inside the spending limits.")
-    approval = run_approvals.take(approval_id)
+    approval = run_approvals.take(approval_id) if consume else run_approvals.peek(approval_id)
     if approval is None:
         raise HTTPException(status_code=409, detail=(
             "This approved run expired or was already started, so nothing ran. "
@@ -4365,6 +4399,8 @@ def _check_run_approval(approval_id: str | None, nodes: list[GraphNode], edges: 
     changed = set(approvals.changed_nodes(approval.fingerprint, live))
     changed.update(key for key in set(requested) | set(approval.shape) if requested.get(key) != approval.shape.get(key))
     if changed:
+        if not consume:
+            run_approvals.drop(approval_id)
         names = sorted(changed, key=_node_order)
         raise HTTPException(status_code=409, detail=(
             f"{_listed(names, 4)} changed since you accepted {personal_agents.in_sentence(approval.agent_name)}’s proposal, so nothing ran. "
@@ -14849,6 +14885,7 @@ def _run_estimate(nodes: list[GraphNode], edges: list[GraphEdge], *, passes: int
         "low": _six_places(sum(line["low"] for line in lines.values())) if lines else None,
         "high": money.upper_micros(math.fsum(line["high"] for line in lines.values())) if lines else None,
         "nodes": lines,
+        "openCosts": sorted(model_pricing.open_costs(estimate)),
         "unpriced": list(estimate.get("unpriced") or []),
         "plan": list(estimate.get("plan") or []),
         # The sourced $0 nodes: free, by their own price (design, PR
@@ -15142,7 +15179,8 @@ async def execute(request: ExecuteRequest) -> dict:
     nodes = _normalize_execute_nodes(request.nodes, request.edges)
     _note_run_nodes(run_id, nodes)
     requested_nodes, requested_edges = nodes, request.edges
-    nodes, edges, skips, ready = await _skip_placeholders(run_id, nodes, request.edges)
+    nodes, edges, skips, ready = await _skip_placeholders(
+        run_id, nodes, request.edges, announce=not request.preparing_receipt)
     # The scenes it renders: what runs, not the placeholders it skips (#198 x #195).
     _note_scene_renders(run_id, nodes)
     submitted = _submitted_params(nodes)
@@ -15176,7 +15214,9 @@ async def execute(request: ExecuteRequest) -> dict:
     # once it registered (_admit_registered_run): a run refused at the last
     # fence leaves both as they were (PR #114).
     try:
-        await _require_cost_review(run_id, nodes, edges, settings, request.cost_review_id)
+        if receipt := await _require_cost_review(run_id, nodes, edges, settings, request.cost_review_id,
+                                                 request=request):
+            return receipt
         await _require_run_spend_approval(run_id, nodes, edges, approval_id=request.approval_id,
                                           approval_scope=(requested_nodes, requested_edges),
                                           run_ids=_end_node_ids(nodes, edges), settings=settings, fence=fence,
@@ -15337,7 +15377,8 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
     # The person running a placeholder directly makes it theirs; an accepted
     # proposal's run (approval_id) is not running it directly.
     sub_nodes, sub_edges, skips, ready = await _skip_placeholders(
-        run_id, sub_nodes, sub_edges, direct=request.target_node_id if request.approval_id is None else None)
+        run_id, sub_nodes, sub_edges, direct=request.target_node_id if request.approval_id is None else None,
+        announce=not request.preparing_receipt)
     # The scenes it renders: what runs, not the placeholders it skips (#198 x #195).
     _note_scene_renders(run_id, sub_nodes)
     refused = await _refuse_unchosen_models(run_id, sub_nodes, sub_edges, api_keys, skips)
@@ -15372,7 +15413,9 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
 
     # After validation, so a graph that can't run reports why, not its cost.
     try:
-        await _require_cost_review(run_id, sub_nodes, sub_edges, settings, request.cost_review_id)
+        if receipt := await _require_cost_review(run_id, sub_nodes, sub_edges, settings, request.cost_review_id,
+                                                 request=request, target=request.target_node_id):
+            return receipt
         await _require_run_spend_approval(run_id, sub_nodes, sub_edges, approval_id=request.approval_id,
                                           approval_scope=(requested_nodes, requested_edges),
                                           run_ids=[request.target_node_id] if not skips else _end_node_ids(sub_nodes, sub_edges),
@@ -16017,7 +16060,7 @@ async def generate_cinema_shot(request: GenerateShotRequest) -> dict:
     # person's confirmation; an agent's shot skips other agents' placeholders.
     # Before anything is priced, so nothing is spent on a skipped one.
     sub_nodes, sub_edges, skips, ready = await _skip_placeholders(
-        run_id, sub_nodes, sub_edges, direct=request.node_id)
+        run_id, sub_nodes, sub_edges, direct=request.node_id, announce=not request.preparing_receipt)
     if request.node_id in skips:
         canvas_events.forget_run(run_id)
         return {"status": "skipped", "runId": run_id, **_skip_reply(skips)}
@@ -16069,7 +16112,9 @@ async def generate_cinema_shot(request: GenerateShotRequest) -> dict:
     spend_nodes, spend_edges = get_subgraph(request.nodes, request.edges, request.node_id)
     spend_nodes = [node for node in spend_nodes if node.id not in skips]
     spend_edges = [edge for edge in spend_edges if edge.source not in skips and edge.target not in skips]
-    await _require_cost_review(run_id, sub_nodes, sub_edges, settings, request.cost_review_id, passes=count)
+    if receipt := await _require_cost_review(run_id, sub_nodes, sub_edges, settings, request.cost_review_id,
+                                             request=request, target=request.node_id, passes=count):
+        return receipt
     await _require_run_spend_approval(run_id, spend_nodes, spend_edges, run_ids=[request.node_id], passes=count,
                                 settings=settings, fence=fence)
     # The placeholders it runs turn normal once it registered (below).
@@ -17105,12 +17150,9 @@ def _sync_params_to_cli_graph(
     reverts to whatever the user last set manually.
 
     Only a canvas node of the same definition is written. ``submitted`` is
-    for a run whose params came from a request that isn't the person's
-    (``_submitted_params``): the params as that request sent them. Then
-    only what the run itself changed is copied, never who bills it
-    (``_provider``, ``_kreaAuth``: BILLING_PARAMS), so a request can't edit
-    the canvas by running a node with the canvas node's id; edits go through
-    the edit routes and their checks.
+    the snapshot sent to execution. Mirror only the handler's changes,
+    and only into fields the person hasn't edited since. Runs never choose
+    who bills a saved card. Edits use the edit routes and their checks.
 
     ``run_id``: the run they came from. Nothing is written if the canvas it
     registered on was cleared or replaced since (_run_canvas_moved)."""
@@ -17171,12 +17213,16 @@ def _sync_params_to_cli_graph(
         params = node.params
         if submitted is not None:
             sent = submitted.get(node.id) or {}
-            params = {
-                key: value for key, value in (cli_graph.nodes[node.id].get("params") or {}).items()
-                if key in BILLING_PARAMS or key not in sent or key in node.params
-            }
-            params.update({key: value for key, value in node.params.items()
-                           if key not in BILLING_PARAMS and (key not in sent or sent[key] != value)})
+            params = dict(current.get("params") or {})
+            absent = object()
+            for key in sent.keys() | node.params.keys():
+                old = sent.get(key, absent)
+                if key in BILLING_PARAMS or params.get(key, absent) != old or node.params.get(key, absent) == old:
+                    continue
+                if key in node.params:
+                    params[key] = node.params[key]
+                else:
+                    params.pop(key, None)
         params = _declared_run_params(node.definition_id, params)
         if cli_graph.nodes[node.id].get("params") != params:
             cli_graph.nodes[node.id]["params"] = copy.deepcopy(params)
@@ -17205,11 +17251,8 @@ def _declared_run_params(definition_id: str, params: Mapping[str, Any]) -> dict[
     return {key: value for key, value in params.items() if key.startswith("_") or key in valid}
 
 
-def _submitted_params(nodes: list[GraphNode]) -> dict[str, dict[str, Any]] | None:
-    """The params a run request sent, for ``_sync_params_to_cli_graph``; None
-    for the person's own runs, whose params are theirs to keep."""
-    if _is_person_request():
-        return None
+def _submitted_params(nodes: list[GraphNode]) -> dict[str, dict[str, Any]]:
+    """Execution may enrich params. Keep their before-values for the final merge."""
     return {node.id: copy.deepcopy(node.params) for node in nodes}
 
 
@@ -26920,7 +26963,7 @@ async def run_graph(request: Request, body: dict[str, Any] | None = None) -> dic
     # The CLI and MCP run as agents and use the proposal path below.
     review_id = (body or {}).get("costReviewId")
     await _require_cost_review(run_id, sub_nodes, sub_edges, settings,
-                               review_id if isinstance(review_id, str) else None, server_scope='graph/run')
+                               review_id if isinstance(review_id, str) else None, server_scope="graph/run", target=target)
     # Checked last: a request refused for anything else must not count.
     measured = await _measure_run_inputs(sub_nodes, sub_edges)
     # Its nodes were read from the live graph before that await, and its
@@ -27158,6 +27201,7 @@ async def _execute_cli_run(
     run_id: str, sub_nodes: list[GraphNode], sub_edges: list[GraphEdge], api_keys: dict[str, Any],
     outcome: dict[str, Any], *, pending_summary: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
+    submitted = _submitted_params(sub_nodes)
     results: dict[str, Any] = outcome["results"]
     errors: dict[str, str] = outcome["errors"]
     # Nodes a gate upstream skipped: node id -> reason. They never ran. The
@@ -27217,7 +27261,7 @@ async def _execute_cli_run(
         # With no agent recorded there is no row to rely on: the done card keeps its echo.
         run_row_follows = run_agent is not None
     except asyncio.CancelledError:
-        await _finalize_cancelled_execution(sub_nodes, run_id)
+        await _finalize_cancelled_execution(sub_nodes, run_id, submitted=submitted)
         stopped_after = node_names.node_name_list([node_names_at_start.get(node_id) or _node_label(node_id)
                                                    for node_id in results])
         await _say_agent_action(f"Stopped after {stopped_after} ran" if results else "Stopped before any node ran",
@@ -27225,7 +27269,7 @@ async def _execute_cli_run(
         raise
     except Exception as exc:
         if _execution_is_cancelling(run_id):
-            await _finalize_cancelled_execution(sub_nodes, run_id)
+            await _finalize_cancelled_execution(sub_nodes, run_id, submitted=submitted)
             raise asyncio.CancelledError from exc
         raise
     finally:
@@ -27236,7 +27280,7 @@ async def _execute_cli_run(
         canvas_events.forget_run(run_id)
     duration = _time_module.time() - start
 
-    _sync_params_to_cli_graph(sub_nodes, run_id=run_id)
+    _sync_params_to_cli_graph(sub_nodes, submitted=submitted, run_id=run_id)
 
     # Sync outputs to frontend canvas
     await _broadcast_graph_sync(run_params=run_id)

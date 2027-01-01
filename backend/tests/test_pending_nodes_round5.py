@@ -17,6 +17,7 @@ import copy
 import pytest
 
 from services import input_sizes, model_pricing
+from tests.reviewed_run import reviewed_node, reviewed_shot
 from tests.conftest import PERSON
 from tests.test_canvas_proposals import CLAUDE, CODEX, KEY, _key, api  # noqa: F401 - fixture
 from tests.test_pending_nodes import (  # noqa: F401 - fixture
@@ -74,6 +75,7 @@ def test_a_size_priced_placeholder_confirmed_at_zero_is_refused_with_its_measure
     assert detail["code"] == "placeholder_confirm_required"
     # The refusal says what Nebula prices it at, measured: a 2x 1080p minute is dollars, not $0.
     assert detail["estimate"]["high"] > 1
+    assert detail["estimate"]["openCosts"] == []
     assert detail["estimate"]["nodes"][up]["high"] == pytest.approx(detail["estimate"]["high"])
     assert pend.ran == [] and _owner(pend, up) is not None
 
@@ -81,7 +83,7 @@ def test_a_size_priced_placeholder_confirmed_at_zero_is_refused_with_its_measure
 def test_a_size_priced_placeholder_confirmed_at_its_measured_price_runs(pend, monkeypatch):
     up = _upscale_placeholder(pend, monkeypatch)
     estimate = _run(pend, up, confirmedPlaceholders=[up], confirmedCost=0).json()["detail"]["estimate"]
-    response = _run(pend, up, confirmedPlaceholders=[up], confirmedCost=estimate["high"])
+    response = reviewed_node(pend, up, confirmedPlaceholders=[up], confirmedCost=estimate["high"])
     assert response.status_code == 200, response.text
     assert _owner(pend, up) is None
 
@@ -133,7 +135,7 @@ def test_the_tab_and_the_server_pricing_with_different_keys_settles_in_one_re_as
     assert first.status_code == 409, first.text
     estimate = first.json()["detail"]["estimate"]
     assert estimate["high"] > 0 and flux in estimate["nodes"]
-    again = _run(pend, flux, confirmedPlaceholders=[flux], confirmedCost=estimate["high"])
+    again = reviewed_node(pend, flux, confirmedPlaceholders=[flux], confirmedCost=estimate["high"])
     assert again.status_code == 200, again.text
 
 
@@ -178,7 +180,7 @@ def test_a_tiny_price_times_variations_matches_the_canvas_total(pend, monkeypatc
     unrounded = sum(line["high"] for line in estimate["nodes"].values())
     # Round up once, after multiplying. The nearest six-place figure is too low.
     assert estimate["high"] >= unrounded > round(unrounded, 6)
-    response = _shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=estimate["high"], variations=4)
+    response = reviewed_shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=estimate["high"], variations=4)
     assert response.status_code == 200, response.text
 
 

@@ -119,10 +119,8 @@ it('uses the backend review once for the exact run without asking twice', async 
     const body = JSON.parse(opts.body);
     starts.push(body);
     if (body.costReviewId === 'scoped') return new Response(JSON.stringify({ status: 'started' }));
-    return new Response(JSON.stringify({ detail: {
-      code: 'run_cost_review_required', runId: body.runId, reviewId: 'scoped', subtotal: null,
-      items: [{ id: 'i', provider: 'krea', name: 'Book cover', reason: 'there’s no list price for these settings' }],
-    } }), { status: 409 });
+    expect(body.runReceipt.lines).toMatchObject([{ id: 'i', maximum: 'unknown', provider: 'krea' }]);
+    return new Response(JSON.stringify({ status: 'reviewed', runId: body.runId, costReviewId: 'scoped' }));
   });
   await get().executeGraph();
   expect(starts).toHaveLength(2);
@@ -130,16 +128,15 @@ it('uses the backend review once for the exact run without asking twice', async 
   expect(window.confirm).toHaveBeenCalledOnce();
 });
 
-it('requires a new decision if the backend sees another cost or a missing table', async () => {
-  vi.mocked(window.confirm).mockReturnValueOnce(true).mockReturnValue(false);
-  send.mockImplementation(async (_url, opts) => new Response(JSON.stringify({ detail: {
-    code: 'run_cost_review_required', runId: JSON.parse(opts.body).runId, reviewId: 'new', subtotal: 2.46,
-    items: [{ id: 'i', provider: 'krea', name: 'Book cover', reason: 'the price table is unavailable' }],
-    message: 'Listed subtotal is $2.46. “Book cover” needs a price table.',
+it('requires a fresh click after a price refusal, even when the original question was accepted', async () => {
+  vi.mocked(window.confirm).mockReturnValue(true);
+  const notify = vi.spyOn(get(), 'notify');
+  send.mockImplementation(async () => new Response(JSON.stringify({ detail: {
+    code: 'run_receipt_changed', message: 'Nothing ran. The price changed. Review the new estimate.',
   } }), { status: 409 }));
   await get().executeGraph();
-  expect(window.confirm).toHaveBeenCalledTimes(2);
-  expect(window.confirm).toHaveBeenLastCalledWith(expect.stringContaining('$2.46'));
+  expect(window.confirm).toHaveBeenCalledOnce();
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining('The price changed'), 'info');
   expect(send.mock.calls.filter(([url]) => url === '/api/execute')).toHaveLength(1);
 });
 

@@ -560,7 +560,8 @@ async def test_execute_http_admits_param_prompt_and_connected_prompt(monkeypatch
         nodes.insert(0, GraphNode(id="prompt", definitionId="text-input", params={"value": "A cyan logo"}))
         edges.append(GraphEdge(id="edge", source="prompt", sourceHandle="text", target=target.id, targetHandle="prompt"))
     body = {"nodes": [item.model_dump(by_alias=True) for item in nodes],
-            "edges": [item.model_dump(by_alias=True) for item in edges], "runId": f"krea-http-{connected}"}
+            "edges": [item.model_dump(by_alias=True) for item in edges], "runId": f"krea-http-{connected}",
+            "preserveGraphParams": True}  # These test nodes are outside the current canvas.
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main_module.app), base_url="http://127.0.0.1") as client:
         # GPT Image 2 has no ceiling on Krea. An agent must propose it,
         # and the person's tab must see the open cost before either prompt runs.

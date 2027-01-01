@@ -106,12 +106,17 @@ def maker_client(monkeypatch, person, spending_limits_off):
 def _execute_node(client, definition_id: str, params: dict, run_id: str, *, needs_review: bool = False):
     SENT.clear()
     node = {"id": "n1", "definitionId": definition_id, "params": {"prompt": "a red cube", **params}}
-    body = {"nodes": [node], "edges": [], "targetNodeId": "n1", "runId": run_id}
+    # This is a detached snapshot, outside the active canvas.
+    body = {"nodes": [node], "edges": [], "targetNodeId": "n1", "runId": run_id, "preserveGraphParams": True}
     response = client.post("/api/execute-node", headers=PERSON, json=body)
-    if needs_review:
+    if needs_review or response.status_code == 409:
         assert response.status_code == 409 and not SENT
         review = response.json()["detail"]
-        assert review["code"] == "run_cost_review_required" and review["items"][0]["provider"] == "openai"
+        assert review["code"] == "run_cost_review_required" and review["lines"]
+        if needs_review:
+            assert review["items"][0]["provider"] == "openai"
+        else:
+            assert not review["items"]
         response = client.post("/api/execute-node", headers=PERSON,
                                json={**body, "costReviewId": review["reviewId"]})
     assert response.status_code == 200, response.text

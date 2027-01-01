@@ -558,3 +558,20 @@ items inside nested arrays. An ID without a known source needs an explicit
 provider. A conflict now shows how to fix the connection before a cost
 question appears. A shared fixture exercises eight paths and five provider
 choices in the browser logic and execution engine.
+
+### January 1 · One receipt for paid starts
+
+Every paid start carries the person’s decision, including work below the
+preference. A successful preparation can be used once. It binds the exact
+request to its workspace, provider and billing choices, per-card decimal
+ceilings, seed, shot, counts and click time. Both phases check the saved
+inputs of the running cards, including pasted wires. The browser also
+checks unsaved edits before the second request. A refusal ends the attempt.
+Time spent getting to the server counts toward the five minutes.
+
+History alone replays a saved snapshot on purpose. A finished or canceled
+run writes back only changes made by its handlers, and only where the user
+has left the submitted value alone. A verified client without a browser
+decision gets an explicit offer. Agent spending limits and proposals still
+use their own checks. Confirming an agent’s placeholder uses the measured
+amount only when it covers the whole charge.

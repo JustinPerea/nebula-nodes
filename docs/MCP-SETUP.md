@@ -3917,14 +3917,24 @@ which has no list price; Jev mode is priced per request) and a node whose priced
 (multi-shot Kling). Free nodes always pass. The person's own runs from the
 canvas are never limited.
 
-For a person in a verified browser tab, the backend checks the submitted
-graph, including History snapshots and the target’s dependencies. A 409
-with `detail.code` equal to `run_cost_review_required` means nothing ran.
-Review the named costs and any listed subtotal. Only the person can approve
-a retry of that same request with `detail.runId` as `runId` and
-`detail.reviewId` as `costReviewId`. That decision works once, within five
-minutes. Changed inputs, routes, prices or workspace require a fresh review.
-The CLI and MCP have no new approval field. Use the proposal path above.
+The CLI and MCP use the proposal path above. Only a verified person can
+approve a run on the canvas. The browser sends the exact graph with
+`runReceipt`, including the time of the click, providers, billing methods,
+counts, seed and each card’s maximum in decimal dollars or `unknown`.
+This applies even below the preference. A response with `status: reviewed`
+means nothing started. The browser checks for local edits before submitting
+that same request with the returned `costReviewId`. The server checks the
+saved inputs again and prices the run at admission. History deliberately
+uses the saved run snapshot and preserves the current card settings.
+
+A verified client without a receipt gets HTTP 409 with `detail.code`
+equal to `run_cost_review_required` for billable work. Show the person
+`detail.lines`, any unpriced `items` and the listed subtotal. Only after
+their approval, submit that same request with `detail.runId` as `runId`
+and `detail.reviewId` as `costReviewId`. A receipt works once, within five
+minutes of the click or, for a server offer, its creation. HTTP 409 with
+`run_receipt_changed` means nothing ran. Show the reason and wait for a
+new decision. Never resubmit a refused run automatically.
 
 Some prices depend on the input file (SeedVR2 Upscale and Video Upscale,
 FLUX Video Upscale and Edit [fast], and the talking-head nodes, which are priced

@@ -1,17 +1,17 @@
 import type { Edge, Node } from '@xyflow/react';
 import { NODE_DEFINITIONS } from '../constants/nodeDefinitions';
 import type { NodeData } from '../types';
-import { missingRate, reviewLine, type CostReview, type ReviewItem } from './runCostReview';
+import { missingRate, reviewLine, type CostReview, type Recipient, type ReviewItem } from './runCostReview';
 import { decimalUsd, reachesUsd } from './decimalUsd';
 import { batchSizeCap, parseBatchItems } from './batch';
 import { connectedDrafts, draftMismatch, draftPrice, draftRoute } from './previewDrafts';
 import { classCounts, costChip, costClass } from './costClass';
 import {
-  envKeyNames, hasRoutes, isDefaultTitle, keyBillingAccount, keyPhrase, nameOnRoute, renamedLabel, routePriceKey, routeUnavailable,
+  KEY_PROVIDERS, envKeyNames, hasRoutes, isDefaultTitle, keyBillingAccount, keyPhrase, nameOnRoute, renamedLabel, routePriceKey, routeUnavailable,
   selectRoute, withWiredBlockers,
 } from './directRoute';
 import { namesSeveral, nodeNameList } from './errorCopy';
-import { cinemaSceneBase, isLocalRun } from './nodeKeys';
+import { cinemaSceneBase, isLocalRun, paramRoute, paramValue } from './nodeKeys';
 import {
   awaitsInput, chipEstimate, chipTitle, entryForRoute, estimateNode, formatChipEstimate, formatUsdUpper,
   formatUsdRange, sizingPorts, type InputSize, type PricingTable,
@@ -122,6 +122,8 @@ export interface RunScopeSummary {
    *  with the keys of the cost context): the confirm rows name it (design)
    *  Present with a cost context. */
   routes?: Record<string, string>;
+  /** The remote calls for this decision, including the model inside a shot. */
+  recipients?: Recipient[];
 }
 
 /** A node's name in a run's confirm and summary: the name the person gave
@@ -139,6 +141,7 @@ export function runNodeName(node: Node<NodeData>, provider: string | null | unde
 }
 
 export interface RunCostContext {
+  forReceipt?: boolean;
   pricing: PricingTable | null;
   apiKeys: Readonly<Record<string, string>>;
   /** Measured input files by ref (inputSizeStore), for prices that read them. */
@@ -373,7 +376,8 @@ export function summarizeRunScope(
   const because = (name: string, reason: UnpricedReason) => cost.reasons!.push({ name, reason, ...(at ? { at } : {}) });
   // Fan-out within what actually runs: a node scope already holds every
   // upstream Batch, and a cluster run sends only its own nodes and edges.
-  const multipliers = pricing ? runMultipliers(included, edges) : null;
+  const recipients: Recipient[] | undefined = costContext?.forReceipt ? [] : undefined;
+  const multipliers = pricing || recipients ? runMultipliers(included, edges) : null;
   const wired = wiredPorts(included, edges);
   const drafts = connectedDrafts(included, edges, costContext?.apiKeys ?? {});
   const behindGates = nodesBehindGates(included, edges);
@@ -395,19 +399,7 @@ export function summarizeRunScope(
     if (provider) routes[node.id] = provider;
     const name = definition.providerVia ? (node.data?.label || definition.displayName || node.id) : runNodeName(node, provider);
     const needsReview = (reason: string) => open.push({ id: node.id, provider, name, reason });
-    // The one cost class (costClass). Free unless the person's key is set,
-    // and then it may bill their own account: never paid, never priced (design,
-    // PR #203).
     const apiKeys = costContext?.apiKeys ?? {};
-    const keyed = withWiredBlockers(definition, params, ports);
-    const billing = costClass(definition, keyed, apiKeys);
-    if (billing === 'mayCost' || billing === 'free') {
-      if (billing === 'mayCost') {
-        mayCost.push({ name, account: keyBillingAccount(definition, keyed, apiKeys) ?? '' });
-        needsReview('your account may be charged after its allowance runs out');
-      }
-      continue;
-    }
     if (definition.providerVia?.kind === 'model') {
       const nested = cinemaSceneBase(params, definition);
       if (nested && NODE_DEFINITIONS[nested.model]) {
@@ -428,7 +420,30 @@ export function summarizeRunScope(
     // (directRoute.withWiredBlockers), as the backend router does, and a
     // wired input can block or unblock a route-table node's plan route.
     const routed = withWiredBlockers(definition, params, ports);
-    if (!noPrice && costClass(definition, routed, apiKeys) === 'plan') {
+    // The one cost class (costClass). Free unless the person's key is set,
+    // and then it may bill their own account: never paid, never priced (design,
+    // PR #203).
+    const billing = costClass(definition, routed, apiKeys);
+    if (recipients) {
+      const route = selectRoute(definition, routed, apiKeys);
+      let { provider: recipient, kind: mode } = route;
+      if (definition.providerVia?.kind === 'param') {
+        const service = paramRoute(definition.providerVia, paramValue(definition, params));
+        const selected = service.anyKey.find((key) => apiKeys[key]);
+        recipient = (selected && KEY_PROVIDERS[selected]) || service.provider;
+        mode = 'only';
+      }
+      recipients.push({ id: node.id, provider: recipient, mode, routeId: route.routeId ?? null, billing,
+        runs: (multipliers?.get(node.id)?.[1] ?? 1) * calls });
+    }
+    if (billing === 'mayCost' || billing === 'free') {
+      if (billing === 'mayCost') {
+        mayCost.push({ name, account: keyBillingAccount(definition, routed, apiKeys) ?? '' });
+        needsReview('your account may be charged after its allowance runs out');
+      }
+      continue;
+    }
+    if (!noPrice && billing === 'plan') {
       // On the person's Krea plan: never paid, never in the figure, its own
       // reason line (design, PR #203).
       plan.push(name);
@@ -550,6 +565,7 @@ export function summarizeRunScope(
   if (free.length) summary.free = free;
   if (mayCost.length) summary.mayCost = mayCost;
   if (costContext) summary.routes = routes;
+  if (recipients) summary.recipients = recipients;
   if (gated.length) summary.gated = gated;
   if (pendingSkipped) summary.pendingSkipped = pendingSkipped;
   if (pendingIncluded) summary.pendingIncluded = pendingIncluded;

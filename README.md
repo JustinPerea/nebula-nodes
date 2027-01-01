@@ -44,6 +44,8 @@ Start at **Projects** to create a blank canvas or reopen recent work. Projects a
 
 Before a run, Nebula asks whenever it can’t put an upper limit on the cost. The question names each affected card and explains what’s missing. A subtotal covers only the listed charges. Fully priced runs use your **Ask before costly runs** setting, including when you rerun from History.
 
+Even below that limit, Nebula stops if a card’s inputs, provider or billing method change, if its price goes up, or if more than five minutes pass before the run starts. Check the current cards and run again. To use the earlier settings, choose **Rerun** in History. Your current edits stay in place.
+
 ### Krea models and workspace
 
 Connect your Krea account in Settings or use a Krea API token for **147 Krea models** (51 image, 56 video, 10 audio, 16 enhancement and 14 3D), including GPT Image 2, Nano Banana, Veo, Kling, Seedance, ElevenLabs Music and Scribe, Topaz and Magnific. Choose **Krea** in Create's provider filter or search the node library. Saved recipes keep their account/API-token choice. Workspace nodes cover the rest of Krea: styles and moodboards, 3D export, job history, node apps, Krea Files, Krea Nodes, the Krea Agent, desktop apps and usage ([what each supports](docs/model-providers/krea/krea-workspace.md)). [Connect Krea with MCP](docs/KREA-MCP.md) · [Model workflows](docs/api-guides/krea.md).

@@ -23,6 +23,7 @@ from services.agent_presence import AgentIdentity  # noqa: E402
 from services.canvas_proposals import Proposal, ProposalBook, ProposalSpec, update_text  # noqa: E402
 from services.node_names import node_name_list  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
+from tests.reviewed_run import reviewed_run
 
 PAID = "gpt-image-1-generate"
 KEY = "X-Nebula-Proposal-Key"
@@ -403,8 +404,8 @@ def test_a_run_that_would_pass_the_total_becomes_a_proposal_and_accept_runs_it(a
     graph = api.main.cli_graph
     nodes = [{"id": node_id, "definitionId": node["definitionId"], "params": node.get("params") or {}, "outputs": {}}
              for node_id, node in graph.nodes.items()]
-    started = api.client.post("/api/execute-node", headers=PERSON,
-                              json={"nodes": nodes, "edges": [], "targetNodeId": writer, "approvalId": approval})
+    started = reviewed_run(api.client, "/api/execute-node", {
+        "nodes": nodes, "edges": [], "targetNodeId": writer, "approvalId": approval})
     assert started.status_code == 200, started.text
     assert started.json()["status"] == "started"
     assert api.main.agent_spend_ledger.spent_daily().total == pytest.approx(4.8)
@@ -414,7 +415,7 @@ def test_the_persons_runs_never_count_and_never_wait(api):
     price(3.0)
     node_id = _node(api)
     api.main.agent_spend_ledger.record("outside:shared", "Agents", {PAID: 5.0})
-    response = api.client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=PERSON)
+    response = reviewed_run(api.client, "/api/graph/run", {"targetNodeId": node_id})
     assert response.status_code == 200, response.text
     api.main.execute_graph.assert_awaited_once()
     assert api.main.agent_spend_ledger.spent_daily().total == pytest.approx(5.0)

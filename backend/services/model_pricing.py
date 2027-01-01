@@ -992,6 +992,7 @@ def estimate_run(
     wired: Mapping[str, Iterable[str] | Mapping[str, int]] | None = None,
     sizes: Mapping[str, Mapping[str, Any]] | None = None,
     *, links: Iterable[tuple[str, str | None, str, str | None]] = (),
+    recipients: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """USD estimate for a set of nodes, each {id, definitionId, params, name}.
 
@@ -1067,6 +1068,21 @@ def estimate_run(
             ports: Iterable[str] | Mapping[str, int] = ()  # the scene's ports aren't its base model's params
         else:
             ports = (wired or {}).get(node_id, ())
+        # The receipt must follow the very same route as the price, even
+        # inside a Cinema scene, through a draft or without a pricing table.
+        if recipients is not None and definition and not is_local(definition, params):
+            route = node_route.select_route(definition, node_route.with_wired_blockers(definition, params, ports),
+                                            api_keys)
+            provider, mode = route.provider, route.kind
+            via = definition.get("providerVia") or {}
+            if via.get("kind") == "param":
+                from services import node_readiness
+
+                choices, service = node_readiness.param_route(via, node_readiness.param_value(definition, params))
+                selected = next((key for key in choices if api_keys.get(key)), "")
+                provider, mode = node_route.KEY_PROVIDERS.get(selected, service), node_route.ONLY
+            recipients[node_id] = {"provider": provider, "mode": mode, "routeId": route.route_id,
+                                   "runs": (multipliers or {}).get(node_id, (1, 1))[1] * calls}
         if definition and definition.get("apiProvider") == "utility" and not is_local(definition, params):
             # Priced only by its own rows for the value it runs (QC Jev mode);
             # with none (vision-llm QC) it is unpriced.

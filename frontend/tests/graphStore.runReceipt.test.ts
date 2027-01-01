@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { Edge, Node } from '@xyflow/react';
+import type { NodeData } from '../src/types';
+import type { PricingTable } from '../src/lib/pricing';
+import { useGraphStore, captureRunSnapshotForTest } from '../src/store/graphStore';
+import { usePricingStore } from '../src/store/pricingStore';
+import { useUIStore } from '../src/store/uiStore';
+import table from '../../backend/data/model_pricing.json';
+
+const send = vi.hoisted(() => vi.fn());
+vi.mock('../src/lib/backend', async (original) => ({ ...await original<typeof import('../src/lib/backend')>(),
+  apiFetch: send, getCachedBackendBaseUrl: () => null }));
+vi.mock('../src/lib/wsClient', () => ({ wsClient: { connect: vi.fn(), subscribe: vi.fn(), disconnect: vi.fn() } }));
+
+const node = (id: string, definitionId: string, params: Record<string, unknown>): Node<NodeData> => ({
+  id, position: { x: 0, y: 0 }, data: { label: id, definitionId, params, outputs: {}, state: 'idle' },
+});
+const prompt = node('n1', 'text-input', { value: 'Green field' });
+const card = node('n2', 'kling-v4', { duration: 5, resolution: '1080p' });
+const edge: Edge = { id: 'e1', source: 'n1', sourceHandle: 'text', target: 'n2', targetHandle: 'prompt' };
+const get = useGraphStore.getState;
+const initial = [get(), usePricingStore.getState(), useUIStore.getState()] as const;
+const starts = () => send.mock.calls.filter(([url]) => url.startsWith('/api/execute')).map(([, opts]) => JSON.parse(opts.body));
+const response = (value: object, status = 200) => new Response(JSON.stringify(value), { status });
+
+beforeEach(() => {
+  get().resetExecution();
+  const nodes = [prompt, card];
+  const edges = [edge];
+  useGraphStore.setState({ nodes, edges, isExecuting: false, isImportingGraph: false, providerRecoveries: [],
+    providerStartAmbiguities: [], backendFreshStartPending: false, runHistory: [
+      { id: 'old', startedAt: 1, status: 'complete', trigger: 'graph', snapshot: captureRunSnapshotForTest(nodes, edges) },
+      { id: 'failed', startedAt: 2, status: 'failed', trigger: 'graph', snapshot: captureRunSnapshotForTest(nodes, edges) },
+    ] });
+  send.mockReset().mockImplementation(async (_url, options) => {
+    const { costReviewId, runId } = JSON.parse(options.body);
+    return response(costReviewId ? { status: 'started', runId } : { status: 'reviewed', costReviewId: 'once', runId });
+  });
+  useUIStore.setState({ runCostConfirmUsd: 1, settingsCache: { loaded: true, apiKeys: { KREA_API_TOKEN: 'set' } } });
+  usePricingStore.setState({ table: table as unknown as PricingTable });
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => {
+  get().resetExecution();
+  useGraphStore.setState(initial[0]);
+  usePricingStore.setState(initial[1]);
+  useUIStore.setState(initial[2]);
+  vi.restoreAllMocks();
+});
+
+it.each(['node', 'graph', 'cluster', 'concurrent', 'rerun', 'retry'] as const)(
+  'binds a below-limit %s run to what the person saw, with a separate choice to replay history', async (kind) => {
+    const before = Date.now();
+    await ({
+      node: () => get().executeNode('n2'), graph: () => get().executeGraph(),
+      cluster: () => get().executeCluster(['n1', 'n2']), concurrent: () => get().executeClusterConcurrent(['n1', 'n2']),
+      rerun: () => get().rerunHistoryRecord('old'), retry: () => get().retryFailedRun('failed'),
+    }[kind])();
+    expect(window.confirm).not.toHaveBeenCalled();
+    const [first, second] = starts();
+    expect(first.runReceipt).toMatchObject({ passes: 1, lines: [{
+      id: 'n2', provider: 'krea', routeId: 'krea', mode: 'fallback', billing: 'paid', runs: 1, maximum: '0.94',
+    }] });
+    expect(first.runReceipt.decidedAt).toBeGreaterThanOrEqual(before);
+    expect(first.runReceipt.scope === 'history').toBe(kind === 'rerun' || kind === 'retry');
+    expect(second).toEqual({ ...first, costReviewId: 'once' });
+  });
+
+it('records the answer time, the exact ceiling and provider above the preference', async () => {
+  useGraphStore.setState({ nodes: [prompt, node('n2', 'kling-v4', { duration: 5, resolution: '4k' })] });
+  const click = Date.now();
+  vi.spyOn(Date, 'now').mockReturnValue(click);
+  vi.mocked(window.confirm).mockImplementation(() => {
+    vi.mocked(Date.now).mockReturnValue(click + 50_000);
+    return true;
+  });
+  await get().executeGraph();
+  expect(window.confirm).toHaveBeenCalledOnce();
+  expect(starts()[0].runReceipt).toMatchObject({ decidedAt: click + 50_000, lines: [{ maximum: '2.195', provider: 'krea' }] });
+});
+
+it.each(['new prompt', 'elapsed time', 'refusal'] as const)(
+  'does not send a second request after a change or refusal (%s)', async (how) => {
+    usePricingStore.setState({ table: null });
+    send.mockImplementation(async (_url, options) => {
+      const { runId } = JSON.parse(options.body);
+      if (how === 'new prompt') useGraphStore.setState({ nodes: [node('n1', 'text-input', { value: 'Blue ocean' }), card] });
+      if (how === 'elapsed time') vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 303_500);
+      if (how === 'refusal') return response({ detail: {
+        code: 'run_cost_review_required', runId, reviewId: 'old', subtotal: null,
+        items: [{ id: 'n2', provider: 'krea', name: 'n2', reason: 'the price table is unavailable' }],
+        message: 'The canvas changed.',
+      } }, 409);
+      return response({ status: 'reviewed', runId, costReviewId: 'once' });
+    });
+    await get().executeGraph();
+    expect(window.confirm).toHaveBeenCalledOnce();
+    expect(starts()).toHaveLength(1);
+    expect(starts()[0].runReceipt.lines[0].maximum).toBe('unknown');
+    expect(get().isExecuting).toBe(false);
+    if (how === 'new prompt') expect(get().nodes[0].data.params.value).toBe('Blue ocean');
+  });
+
+it('shows the reason for a changed receipt and waits for another click', async () => {
+  const message = 'Nothing ran. The provider or billing method changed. Refresh the page and check the provider before you run again.';
+  const notice = vi.spyOn(get(), 'notify');
+  send.mockImplementation(async () => response({ detail: { code: 'run_receipt_changed', message } }, 409));
+  await get().executeGraph();
+  expect(starts()).toHaveLength(1);
+  expect(notice).toHaveBeenCalledWith(message, 'info');
+  expect(window.confirm).not.toHaveBeenCalled();
+  expect(get().isExecuting).toBe(false);
+});

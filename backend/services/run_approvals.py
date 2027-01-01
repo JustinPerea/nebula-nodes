@@ -192,6 +192,11 @@ class RunApprovals:
         self._sweep()
         return list(self._items.values())
 
+    def peek(self, approval_id: str) -> RunApproval | None:
+        """Preparing a receipt does not spend the approval needed to start."""
+        self._sweep()
+        return self._items.get(approval_id)
+
     def take(self, approval_id: str) -> RunApproval | None:
         """Use an approval up. None when unknown, already used or expired."""
         self._sweep()

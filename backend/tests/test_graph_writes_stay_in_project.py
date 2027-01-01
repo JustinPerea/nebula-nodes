@@ -22,6 +22,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import PERSON
+from tests.reviewed_run import reviewed_run
 from tests.test_canvas_pins import AGENT, api  # noqa: F401  (fixture)
 from tests.test_journal_write_project import CLAUDE, KEY, Race, _png
 
@@ -516,8 +517,11 @@ def test_a_cinema_shot_merges_nothing_once_its_canvas_was_cleared(race, monkeypa
     async def go():
         async with _ac(main) as c:
             nodes, edges = race.graph.to_execute_format()
-            started = await c.post("/api/cinema/generate-shot", headers=PERSON, json={
-                "nodes": nodes, "edges": edges, "nodeId": target, "shotId": "opening", "runId": "held-shot"})
+            route = "/api/cinema/generate-shot"
+            body = {"nodes": nodes, "edges": edges, "nodeId": target, "shotId": "opening", "runId": "held-shot"}
+            offer = await c.post(route, headers=PERSON, json=body)
+            assert offer.status_code == 409 and offer.json()["detail"]["code"] == "run_cost_review_required"
+            started = await c.post(route, headers=PERSON, json={**body, "costReviewId": offer.json()["detail"]["reviewId"]})
             assert started.status_code == 200, started.text
             await _until(lambda: "ev" in gate)
             cleared = await c.request("DELETE", "/api/graph?force=true", headers=PERSON)
@@ -643,7 +647,9 @@ def test_a_canvas_run_refuses_a_moved_canvas_before_its_approval_and_spend(race,
         body["targetNodeId"] = a1
     if route == "/api/cinema/generate-shot":
         body.update({"nodeId": a1, "shotId": "opening"})
-    answer = race.client.post(route, headers=PERSON, json=body)
+        answer = reviewed_run(race.client, route, body)
+    else:
+        answer = race.client.post(route, headers=PERSON, json=body)
     _refused(answer, PERSON_LINE)
     assert calls == []
     assert race.main.execution_runs.has_active() is False

@@ -1,3 +1,7 @@
+import type { CostClass } from './costClass';
+import { decimalUsd } from './decimalUsd';
+import type { RunScope, RunScopeSummary } from './runScope';
+
 /** A partial estimate is a subtotal. The server binds the second POST to
  * the exact inputs, selected routes, workspace and freshly measured costs. */
 export interface ReviewItem {
@@ -22,28 +26,42 @@ export function missingRate(definition: string, ports: ReadonlyMap<string, numbe
   return sized ? 'the input’s billable size or length is unknown' : 'there’s no list price for these settings';
 }
 
-/** No hidden retries. Redeem only a matching, explicit decision, or show the
- * backend's fresh facts if a measurement, route or price changed. Never
- * retry an unanswered request or a different kind of refusal. */
-export async function reviewedStart(response: Response, reviewed?: CostReview): Promise<{ costReviewId: string; runId: string } | null> {
-  if (response.status !== 409 || typeof window === 'undefined') return null;
-  let detail;
-  try {
-    detail = (await response.clone().json())?.detail;
-  } catch {
-    return null;
-  }
-  if (detail?.code !== 'run_cost_review_required' || typeof detail.reviewId !== 'string'
-    || typeof detail.runId !== 'string' || !detail.runId || !detail.reviewId
-    || !Array.isArray(detail.items) || !(detail.subtotal === null || Number.isFinite(detail.subtotal))
-    || detail.items.some((row: ReviewItem) => !row || typeof row.id !== 'string' || typeof row.reason !== 'string')) return null;
-  const receipt = { costReviewId: detail.reviewId, runId: detail.runId };
-  const same = reviewed && reviewed.items.length === detail.items.length
-    && detail.items.every((row: ReviewItem) => reviewed.items.some((item) => item.id === row.id
-      && item.provider === row.provider && item.reason === row.reason))
-    && (detail.subtotal === null || (reviewed.subtotal !== null
-      && detail.subtotal - reviewed.subtotal <= reviewed.subtotal * Number.EPSILON * 4));
-  if (same) return receipt;
-  if (typeof detail.message !== 'string' || !detail.message) return null;
-  return window.confirm(`${detail.message}\n\nRun it?`) ? receipt : null;
+export interface Recipient {
+  id: string;
+  provider: string | null;
+  mode: string;
+  routeId: string | null;
+  billing: CostClass;
+  runs: number;
+}
+
+export interface RunLine extends Recipient {
+  /** Exact USD, or 'unknown' for a charge without a ceiling. */
+  maximum: string;
+  subtotal?: string;
+}
+
+export interface RunDecision {
+  decidedAt: number;
+  scope: RunScope['kind'] | 'history' | 'studio';
+  passes: number;
+  lines: RunLine[];
+  /** Stays in this tab, never part of the wire format. */
+  current: () => boolean;
+}
+
+/** Keep the charge for each card separate, even when a cheaper card
+ * cancels a price increase in the total. Mirror run_cost_review.check. */
+export function receiptLines(summary: RunScopeSummary, passes: number): RunLine[] {
+  const amounts = new Map(summary.cost?.lines.map((line) => [line.nodeId, line.high]));
+  const open = new Set(summary.review?.items.map((item) => item.id));
+  const free = new Set(summary.cost?.ids?.free);
+  return (summary.recipients ?? []).map((recipient) => {
+    const high = amounts.get(recipient.id);
+    const billing = free.has(recipient.id) ? 'free' : recipient.billing;
+    const unknown = open.has(recipient.id) || (billing === 'paid' && high === undefined);
+    const amount = decimalUsd([high ?? 0]);
+    return { ...recipient, billing, runs: recipient.runs * passes, maximum: unknown ? 'unknown' : amount,
+      ...(unknown && high !== undefined ? { subtotal: amount } : {}) };
+  });
 }
