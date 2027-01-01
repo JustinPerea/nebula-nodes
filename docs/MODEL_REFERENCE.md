@@ -3964,7 +3964,7 @@ No settings.
 | Krea connection | enum | api-token | API key · API balance, Krea account · workspace compute |
 | Source video | string | — | — |
 | References · JSON | textarea | — | — |
-| Model | enum | happywan | Happywan, Happywan prime, seedance-2-5, Wan30, Minimax h3max recast |
+| Model | enum | happywan | Happy-Wan, Happy-Wan Prime, Standard (Seedance 2.5), Lite (Wan 3.0), Recast (people only) |
 | Resolution | enum | 720p | 480p, 720p, 768p, 1080p, 4K |
 | Prompt | textarea | — | — |
 

@@ -55,6 +55,42 @@ def test_new_inputs_are_typed_for_their_actual_jobs():
     assert REGISTRY["krea-image-meta-muse-image-2-edit"]["displayName"] == "Muse Image 2 Edit (Krea)"
 
 
+def test_video_swap_shows_the_model_names_and_keeps_the_original_request_ids():
+    definition = REGISTRY["krea-video-krea-video-swap"]
+    model = next(p for p in definition["params"] if p["key"] == "model")
+    assert {r["value"]: r["label"] for r in model["options"]} == {
+        "happywan": "Happy-Wan", "happywan_prime": "Happy-Wan Prime",
+        "seedance-2-5": "Standard (Seedance 2.5)", "wan30": "Lite (Wan 3.0)",
+        "minimax_h3max_recast": "Recast (people only)",
+    }
+    assert "per second" in definition["capabilityNote"]
+    assert model["default"] == "happywan"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("choice,invalid,valid", [
+    ("happywan", "4k", "720p"), ("happywan_prime", "768p", "1080p"),
+    ("seedance-2-5", "768p", "4k"), ("wan30", "4k", "480p"),
+    ("minimax_h3max_recast", "480p", "1080p"), ("minimax_h3max_recast", "720p", "768p"),
+    ("minimax_h3max_recast", None, "768p"), (None, "768p", "720p"),
+])
+async def test_video_swap_only_sends_the_selected_resolution(choice, invalid, valid):
+    name = "krea-video-krea-video-swap"
+    model = gateway._model(name)
+    inputs = {"source_video": PortValueDict(type="Video", value="https://example.test/scene.mp4"),
+              "references": PortValueDict(type="Image", value="https://example.test/photo.png")}
+    params = {"model": choice} if choice else {}
+    if invalid:
+        params["resolution"] = invalid
+    with pytest.raises(ValueError, match="Video Swap resolution"):
+        await gateway._request_body(GraphNode(id="swap", definitionId=name, params=params), inputs, model)
+    params["resolution"] = valid
+    body = await gateway._request_body(GraphNode(id="swap", definitionId=name, params=params), inputs, model)
+    gateway._validate(body, model["requestSchema"])
+    assert body["resolution"] == valid and body.get("model") == choice
+    assert body["references"] == ["https://example.test/photo.png"]
+
+
 def test_new_gateway_fields_cannot_be_dropped_by_the_maker_or_change_older_defaults():
     for suffix in ("v2", "v2-5"):
         music = REGISTRY["krea-audio-elevenlabs-music-" + suffix]

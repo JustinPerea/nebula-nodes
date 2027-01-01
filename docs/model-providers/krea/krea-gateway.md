@@ -94,6 +94,23 @@ Image nodes emit `image` (Image), `images` (Array), and `job` (Any). Video nodes
 
 Scribe v2 and v3 take a video or audio file on `media_url`. Set `media_type` for a pasted URL. A connected Audio or Video port supplies the type. Open `text`, `language` or `words` for the transcript, language code or timed words and audio events. The complete response stays in `job`. Nano Banana 3 Layers and Ideogram 4.6 Layerize return PNG layers from back to front.
 
+### Video Swap
+
+[Krea's November 20 announcement](https://www.krea.ai/docs/changelog.md) says
+Video Swap needs a paid plan. The [Video Swap API guide](https://www.krea.ai/docs/api-reference/video/video-swap.md)
+lists an extra fee per second except on Recast. The amount was not found.
+Nebula shows **Unpriced**. Both pages were checked December 31, 2026.
+
+Connect the source video and one to four replacement images. Happy-Wan,
+Happy-Wan Prime and Standard (Seedance 2.5) take 4 to 29 seconds. Lite
+(Wan 3.0) takes 4 to 15 seconds. All four accept 480p, 720p or 1080p.
+Standard also accepts 4K.
+
+Recast swaps people only. Put the reference images in order from left to
+right. Use 5 to 30 seconds with no shot over 15 seconds. Choose 768p or
+1080p. Krea treats a 720p request as 768p, so Nebula asks you to choose
+the output size explicitly before uploading the source.
+
 ## Authentication and media
 
 API-token recipes use `KREA_API_TOKEN`; `KREA_API_KEY` remains a backward-compatible alias. Account/MCP recipes use the connected workspace's compute units. Send bearer credentials only to Krea's API. Never select a different connection or provider based on other configured keys.

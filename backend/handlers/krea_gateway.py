@@ -269,7 +269,27 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
         body["duration"] = int(duration)
     if "composition_plan" in properties:
         _check_music_controls(body, schema)
+    if model.get("endpoint") == "/generate/video/krea/video-swap":
+        _check_swap_resolution(body, properties)
     return body
+
+
+def _check_swap_resolution(body: dict, properties: dict) -> None:
+    """Krea's Video Swap enum spans five models. Recast treats 720p as 768p."""
+    choice = body.get("model", properties["model"]["default"])
+    size = body.get("resolution", properties["resolution"]["default"])
+    if choice == "minimax_h3max_recast":
+        if size in ("768p", "1080p"):
+            return
+        line = "For Recast, choose 768p or 1080p in “Resolution”."
+    elif size in ("480p", "720p", "1080p") or (choice == "seedance-2-5" and size == "4k"):
+        return
+    elif choice == "seedance-2-5":
+        line = "For Standard, choose 480p, 720p, 1080p or 4K in “Resolution”."
+    else:
+        line = "Choose 480p, 720p or 1080p in “Resolution” for this model."
+    raise with_person_line(ValueError("Krea Video Swap resolution does not match the model"),
+                           f"{line} Nothing was sent to Krea.")
 
 
 def _check_music_controls(body: dict, schema: dict) -> None:

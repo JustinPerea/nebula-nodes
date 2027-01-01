@@ -324,3 +324,18 @@ Happy-Wan and Prime failed before the change. All 53 picker logic tests pass.
 
 The architecture guide still counted 292 nodes. A catalog test now compares
 its total with the loaded registry. It failed at 292 and passes at 340.
+
+## Video Swap model and resolution
+
+The narrow screen check showed request IDs in Video Swap’s menu. The
+generator now uses the model names and keeps their values.
+[Krea’s November 20 announcement](https://www.krea.ai/docs/changelog.md)
+requires a paid plan. The [Video Swap guide](https://www.krea.ai/docs/api-reference/video/video-swap.md)
+lists the extra fee per second for all but Recast. The amount was not
+found. Both pages were checked December 31, 2026.
+
+The schema lists every resolution in one menu. The guide restricts each
+model to a subset and says Recast would turn 720p into 768p. Nebula now
+stops before upload so the person can choose the size. The name test and
+eight resolution cases first failed on the generated labels and on
+requests that would have used an unsupported or different size.

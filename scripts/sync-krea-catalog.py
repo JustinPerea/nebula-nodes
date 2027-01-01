@@ -1161,8 +1161,13 @@ def label(field):
 # a plain-words label in sentence case: "dolly_in" is "Dolly in", "landscape_16_9"
 # is "Landscape 16:9". Other values (png, 2K, 1080p, auto) are their own label.
 RAW_KEY = re.compile(r"^(?:[a-z]+(?:[A-Z][a-z0-9]*)+|[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+|[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+)$")
-OPTION_LABELS = {"hdr_prores": "HDR ProRes", "videogame_assets": "Video game assets", "magnific_illusio": "Magnific Illusio",
-                 "magnific_sharpy": "Magnific Sharpy", "magnific_sparkle": "Magnific Sparkle"}
+OPTION_LABELS = {
+    "hdr_prores": "HDR ProRes", "videogame_assets": "Video game assets", "magnific_illusio": "Magnific Illusio",
+    "magnific_sharpy": "Magnific Sharpy", "magnific_sparkle": "Magnific Sparkle",
+    # Krea's names for Video Swap modes. Only the label changes.
+    "happywan": "Happy-Wan", "happywan_prime": "Happy-Wan Prime", "seedance-2-5": "Standard (Seedance 2.5)",
+    "wan30": "Lite (Wan 3.0)", "minimax_h3max_recast": "Recast (people only)",
+}
 LOWER_KEY = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
 
 
@@ -1523,6 +1528,10 @@ def definitions(catalog):
         result[node_id].update(direct_route_definition(model["endpoint"], params))
         if model["endpoint"] in SUNSET_NOTES:
             result[node_id]["capabilityNote"] = SUNSET_NOTES[model["endpoint"]]
+        if model["endpoint"] == "/generate/video/krea/video-swap":
+            result[node_id]["capabilityNote"] = (
+                "Video Swap needs a paid Krea plan. The price depends on the length of your video. "
+                "Krea adds a fee per second for every model except Recast.")
         if model["endpoint"] == "/generate/video/minimax/h3-max":
             result[node_id]["capabilityNote"] = (
                 "Krea accepts up to 9 reference images, 3 videos and 3 audio files. "

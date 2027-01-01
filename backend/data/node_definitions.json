@@ -56633,23 +56633,23 @@
         "type": "enum",
         "options": [
           {
-            "label": "Happywan",
+            "label": "Happy-Wan",
             "value": "happywan"
           },
           {
-            "label": "Happywan prime",
+            "label": "Happy-Wan Prime",
             "value": "happywan_prime"
           },
           {
-            "label": "seedance-2-5",
+            "label": "Standard (Seedance 2.5)",
             "value": "seedance-2-5"
           },
           {
-            "label": "Wan30",
+            "label": "Lite (Wan 3.0)",
             "value": "wan30"
           },
           {
-            "label": "Minimax h3max recast",
+            "label": "Recast (people only)",
             "value": "minimax_h3max_recast"
           }
         ],
@@ -56691,7 +56691,8 @@
         "type": "textarea"
       }
     ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
+    "docUrl": "docs/model-providers/krea/krea-gateway.md",
+    "capabilityNote": "Video Swap needs a paid Krea plan. The price depends on the length of your video. Krea adds a fee per second for every model except Recast."
   },
   "krea-video-veed-fabric-2-0": {
     "id": "krea-video-veed-fabric-2-0",
