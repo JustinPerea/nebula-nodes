@@ -1859,7 +1859,13 @@ def propose_hint(run_ids: list[str], where: str = "mcp") -> str:
     for MCP, `nebula propose --note "<why>" --run n2` for the CLI), worded
     here, never rewritten on the way out (PR #203)."""
     from services import agent_words
+    from services.canvas_proposals import MAX_RUN
 
+    if len(run_ids) > MAX_RUN:
+        calls = [agent_words.propose_run(run_ids[i:i + MAX_RUN], where) for i in range(0, len(run_ids), MAX_RUN)]
+        return (f"Each proposal can run up to {MAX_RUN} targets. Shared inputs may be billed again. "
+                "Propose these groups one at a time. Wait for each decision and stop if the person declines.\n"
+                + "\n".join(calls))
     return (
         f"Propose it instead: {agent_words.propose_run(run_ids, where)}. "
         "The person accepts on the canvas, and the canvas runs it."

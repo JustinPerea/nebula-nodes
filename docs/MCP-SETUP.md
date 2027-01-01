@@ -1011,7 +1011,8 @@ And these canvas tools:
   real node ids). A requested run has its own `runStatus`. While `pending`,
   the person can still decline the cost. Read the proposal again to see
   whether the run `started` or was `canceled`. A cancellation keeps the edits,
-  empties `runNodeIds` and gives a `runReason`. Don’t start the run yourself.
+  empties `runNodeIds` and gives a `runReason`. This includes an expired
+  approval or a change to the approved graph. Don’t start the run yourself.
 - `withdraw_proposal`: takes back one of your open proposals. Withdraw one
   that can't run here before proposing something else instead.
 - `propose_asset_change`: proposes a change outside the canvas that is the
@@ -3099,7 +3100,9 @@ Rules:
 - Limits: 12 new nodes, 24 connections, 12 param changes and 6 run targets per
   proposal (the person reviews each item; direct edits have no such limit);
   3 open per agent and 12 in total (429 beyond); a 160-character
-  note. Proposals expire after 15 minutes.
+  note. Proposals expire after 15 minutes. For more than six targets,
+  the refusal lists separate proposals. Send one at a time and wait for
+  each decision. Stop on a decline. Shared inputs may be billed again.
 - Deleting a node a proposal refers to invalidates it; so do import, opening
   or making another project and Clear canvas. Reopening the project already
   open (yours, the person's, or Nebula's own at boot) doesn't: its open

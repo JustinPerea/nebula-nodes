@@ -4358,6 +4358,7 @@ async def _require_run_spend_approval(
     (_graph_fence, taken before the route's first await) is checked right
     after the measure, before the approval is used up or anything counts
     (PR #114, as run_graph does)."""
+    approval = None
     try:
         measured = await _measure_run_inputs(nodes, edges)
         if fence is not None:
@@ -4365,6 +4366,8 @@ async def _require_run_spend_approval(
         approval = _check_run_approval(approval_id, *(approval_scope or (nodes, edges)))
         _require_spend_approval(nodes, edges, run_id=run_id, measured=measured, **kwargs)
     except (HTTPException, PersonGateError, _WaitForOk):
+        if approval is not None:
+            _cancel_proposal_run(approval.proposal_id)
         canvas_events.forget_run(run_id)
         raise
     if approval is not None:
@@ -4411,7 +4414,9 @@ def _check_run_approval(approval_id: str | None, nodes: list[GraphNode], edges: 
     changed = set(approvals.changed_nodes(approval.fingerprint, live))
     changed.update(key for key in set(requested) | set(approval.shape) if requested.get(key) != approval.shape.get(key))
     if changed:
-        if not consume:
+        if consume:
+            _cancel_proposal_run(approval.proposal_id)
+        else:
             run_approvals.drop(approval_id)
         names = sorted(changed, key=_node_order)
         raise HTTPException(status_code=409, detail=(
@@ -11181,6 +11186,7 @@ async def _broadcast_closed_proposals(proposals: list[Proposal], *, actor: dict[
 async def _sweep_proposals() -> None:
     """Expire overdue proposals; called before every proposal read and decision."""
     try:
+        run_approvals.sweep()
         expired = canvas_proposals.sweep()
     except Exception:  # noqa: BLE001 - never fail a read over housekeeping
         return
@@ -12426,6 +12432,7 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
         run_node_ids=run_ids,
         fingerprint=approvals.fingerprint(cli_graph.nodes, cli_graph.edges, run_ids),
         shape=_approval_shape(cli_graph, run_ids),
+        on_cancel=_cancel_proposal_run,
     ) if run_ids else None
     # Journaled here, before any await (PR #114): each event names
     # the project the accept changed and reads the canvas as it left it.
@@ -12516,15 +12523,30 @@ async def release_run_approval(approval_id: str) -> dict[str, Any]:
     if approval is None:
         # The canvas also releases in finally after a successful start.
         return {"status": "not_found"}
-    proposal = canvas_proposals.get(approval.proposal_id)
+    proposal = _cancel_proposal_run(approval.proposal_id)
+    if proposal is not None:
+        await _say_agent_action("Run canceled", log="The proposal was accepted. The run didn’t start.",
+                                agent=proposal.agent)
+    return {"status": "released"}
+
+
+def _cancel_proposal_run(proposal_id: str) -> Proposal | None:
+    """Settling the edits and settling the run are separate decisions."""
+    proposal = canvas_proposals.get(proposal_id)
     if proposal is not None and proposal.run_status == "pending":
         proposal.run_status = "canceled"
         _journal("proposal.run_canceled", actor=dict(_PERSON_ACTOR), project_id=proposal.project_id,
                  data={"proposalId": proposal.id, "agentId": proposal.agent.id},
                  summary=f"The run for accepted proposal {proposal.id} didn’t start.")
-        await _say_agent_action("Run canceled", log="The proposal was accepted. The run didn’t start.",
-                                agent=proposal.agent)
-    return {"status": "released"}
+        return proposal
+    return None
+
+
+def _forget_refused_start(run_id: str) -> None:
+    """An approval was consumed, but the run failed its last admission checks."""
+    if proposal_id := canvas_events.run_proposal(run_id):
+        _cancel_proposal_run(proposal_id)
+    canvas_events.forget_run(run_id)
 
 
 # ---------- Questions: agents ask, the person answers ----------
@@ -15276,7 +15298,7 @@ async def execute(request: ExecuteRequest) -> dict:
         _claim_fresh_paid_worldlabs_starts(run_id=run_id, nodes=nodes)
     except BaseException:
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise
 
     async def _run() -> None:
@@ -15341,7 +15363,7 @@ async def execute(request: ExecuteRequest) -> dict:
             await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=409, detail=_stopped_id_refusal(run_id)) from exc
     except ExecutionCancellationCapacityError as exc:
         if task is None:
@@ -15350,7 +15372,7 @@ async def execute(request: ExecuteRequest) -> dict:
             await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         if task is None:
@@ -15360,7 +15382,7 @@ async def execute(request: ExecuteRequest) -> dict:
             await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception:
         if task is None:
@@ -15370,7 +15392,7 @@ async def execute(request: ExecuteRequest) -> dict:
             await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)  # it never had a turn
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise
 
     synced = await _broadcast_admitted_run(run_id, placeholders_changed)
@@ -15468,7 +15490,7 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
         _claim_fresh_paid_worldlabs_starts(run_id=run_id, nodes=sub_nodes)
     except BaseException:
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise
 
     async def _run() -> None:
@@ -15513,20 +15535,20 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
         await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=409, detail=_stopped_id_refusal(run_id)) from exc
     except ExecutionCancellationCapacityError as exc:
         await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception:
         # The task never had a turn (nothing awaited since it was made): it
@@ -15535,7 +15557,7 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
         await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise
 
     synced = await _broadcast_admitted_run(run_id, placeholders_changed)

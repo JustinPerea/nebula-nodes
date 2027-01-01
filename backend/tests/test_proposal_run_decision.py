@@ -107,3 +107,35 @@ def test_a_canceled_proposal_keeps_requested_targets_but_no_longer_predicts_a_ru
     view = _view(api, result)
     assert view["run"] == ["+img"] and not runs
     assert view["plan"] == view["runReason"] == "The run didn’t start."
+
+
+@pytest.mark.parametrize("why", ["edit", "expiry", "sweep", "claim"])
+def test_a_definitive_refusal_finishes_the_pending_run_once(api, runs, monkeypatch, why):
+    from fastapi import HTTPException
+    from services.run_approvals import APPROVAL_TTL_SECONDS
+
+    source, target, result = _accept_cheap_image(api)
+    nodes, edges = api.graph.to_execute_format()
+    body = {"nodes": nodes, "edges": edges, "targetNodeId": target, "approvalId": result["approvalId"]}
+    if why == "edit":
+        api.graph.update_params(source, {"value": "A later edit"})
+    elif why == "claim":
+        def refuse(**_kwargs):
+            raise HTTPException(status_code=409, detail="A different start is still settling.")
+        monkeypatch.setattr(api.main, "_claim_fresh_paid_worldlabs_starts", refuse)
+    else:
+        monkeypatch.setattr(api.approvals, "_clock", lambda: api.clock.now + APPROVAL_TTL_SECONDS + 1)
+    if why != "sweep":
+        if why == "claim":
+            answer = reviewed_run(api.client, "/api/execute-node", body)
+        else:
+            answer = api.client.post("/api/execute-node", json=body, headers=PERSON)
+        assert answer.status_code == 409 and not runs
+        api.client.delete(f"/api/canvas/approvals/{result['approvalId']}", headers=PERSON)
+    for _ in range(2):
+        view = _view(api, result)
+        assert view["status"] == "accepted" and view["runStatus"] == "canceled"
+        assert view["runNodeIds"] == [] and "didn’t start" in format_proposal_outcome(view)
+    canceled = [event for event in api.journal.read(after=0, limit=100)["events"]
+                if event["kind"] == "proposal.run_canceled"]
+    assert len(canceled) == 1 and canceled[0]["data"]["proposalId"] == result["proposalId"]

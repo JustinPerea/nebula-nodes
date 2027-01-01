@@ -646,3 +646,16 @@ handler now receives the three-second ID. Five uncached prompts with the
 output cache enabled count $4.80 against the $5 daily total. The sixth
 needs approval. The same check covers a missing ID ahead of a 45-second
 draft and a change of provider in that later slot.
+
+### Proposal outcomes and requests with more than six targets
+
+A run that expires or loses its approval now records the same cancellation
+as a declined cost question, once. A refusal at registration after taking
+the approval also settles the run. Polling a proposal checks the deadline
+even when the canvas never releases it. The edits remain accepted.
+
+The CLI and MCP split only the suggested commands at the existing
+six-target limit. Each group still needs a separate decision. The
+refusal warns that shared inputs may be billed again. The tests parse
+every suggested group for 7, 11 and 13 targets with the server’s proposal
+validator and check the original order.

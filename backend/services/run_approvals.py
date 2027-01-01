@@ -150,12 +150,13 @@ class RunApproval:
     fingerprint: dict[str, str]
     shape: dict[str, list[Any]]
     expires_at: float
+    on_cancel: Callable[[str], None] | None = None
 
 
 class RunApprovals:
     """Open approvals, keyed by an unguessable id that only the person's canvas receives."""
 
-    def __init__(self, clock: Callable[[], float] = time.time, ttl: float = APPROVAL_TTL_SECONDS) -> None:
+    def __init__(self, clock: Callable[[], float] = time.monotonic, ttl: float = APPROVAL_TTL_SECONDS) -> None:
         self._clock = clock
         self._ttl = ttl
         self._items: OrderedDict[str, RunApproval] = OrderedDict()
@@ -168,6 +169,7 @@ class RunApprovals:
         run_node_ids: list[str],
         fingerprint: dict[str, str],
         shape: dict[str, list[Any]],
+        on_cancel: Callable[[str], None] | None = None,
     ) -> RunApproval:
         approval = RunApproval(
             id="ra_" + secrets.token_urlsafe(18),
@@ -177,33 +179,38 @@ class RunApprovals:
             fingerprint=dict(fingerprint),
             shape=dict(shape),
             expires_at=self._clock() + self._ttl,
+            on_cancel=on_cancel,
         )
         self._items[approval.id] = approval
         while len(self._items) > MAX_APPROVALS:
-            self._items.popitem(last=False)
+            self.drop(next(iter(self._items)))
         return approval
 
-    def _sweep(self) -> None:
+    def sweep(self) -> None:
         now = self._clock()
         for approval_id in [key for key, item in self._items.items() if item.expires_at <= now]:
-            del self._items[approval_id]
+            self.drop(approval_id)
 
     def open_list(self) -> list[RunApproval]:
-        self._sweep()
+        self.sweep()
         return list(self._items.values())
 
     def peek(self, approval_id: str) -> RunApproval | None:
         """Preparing a receipt does not spend the approval needed to start."""
-        self._sweep()
+        self.sweep()
         return self._items.get(approval_id)
 
     def take(self, approval_id: str) -> RunApproval | None:
         """Use an approval up. None when unknown, already used or expired."""
-        self._sweep()
+        self.sweep()
         return self._items.pop(approval_id, None)
 
     def drop(self, approval_id: str) -> bool:
-        return self._items.pop(approval_id, None) is not None
+        approval = self._items.pop(approval_id, None)
+        if approval and approval.on_cancel:
+            approval.on_cancel(approval.proposal_id)
+        return approval is not None
 
     def clear(self) -> None:
-        self._items.clear()
+        for approval_id in list(self._items):
+            self.drop(approval_id)

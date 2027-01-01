@@ -52,3 +52,19 @@ def test_the_price_and_the_limit_can_both_be_smaller_than_a_cent():
 def test_three_variations_of_a_measured_amount_reach_the_exact_limit(where):
     assert decision(1, 0.0030004, passes=3, threshold=0.0090012, where=where).refusal
     assert decision(1, 0.0030004, passes=3, threshold=0.0090013, where=where).refusal is None
+
+
+@pytest.mark.parametrize("where", ["cli", "mcp"])
+@pytest.mark.parametrize("count", [7, 11, 13])
+def test_every_suggested_proposal_fits_and_together_they_cover_the_run(where, count):
+    import re
+    from services.canvas_proposals import parse_spec
+
+    refusal = decision(count, 0.2, where=where).refusal
+    assert refusal
+    pattern = r"`nebula propose ([^`]+)`" if where == "cli" else r"propose_change \(run: ([^)]+)\)"
+    calls = re.findall(pattern, refusal)
+    proposed = [parse_spec({"note": "Render the river shots", "run": re.findall(r"\bn\d+\b", call)})
+                for call in calls]
+    assert [node for proposal in proposed for node in proposal.run] == [f"n{i+1}" for i in range(count)]
+    assert "one at a time" in refusal and "again" in refusal
