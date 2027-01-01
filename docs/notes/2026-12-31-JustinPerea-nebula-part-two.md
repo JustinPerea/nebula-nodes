@@ -274,3 +274,12 @@ change. It now checks each surviving input once, using the same rule.
 A second wire that still supplies the end image keeps the shot on Pro.
 The history retains the original wires. Both migration files passed,
 along with the v0.2.1 model tests.
+
+## Error messages
+
+The first wording check caught five errors with no message for the
+person and three messages that did not quote the field labels. Krea now
+names the settings to change and says when the request stopped before
+submission. If Ideogram returns an incomplete layer file, Nebula points
+to the account result before the person pays for another run. The
+wording tests and the affected handler tests pass.

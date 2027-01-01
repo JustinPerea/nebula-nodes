@@ -220,7 +220,8 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
     body = {key: copy.deepcopy(value) for key, value in node.params.items() if key not in _RUNTIME_PARAMS}
     for field, value in model.get("endpointParams", {}).items():
         if body.pop(field, None) != value:
-            raise ValueError(f"Krea path does not match the selected {field}")
+            raise with_person_line(ValueError(f"Krea path does not match the selected {field}"),
+                                   "Choose a speed again in “Mode”. Nothing was sent to Krea.")
     for field, value in model.get("requestDefaults", {}).items():
         if body.get(field) in (None, ""):
             body[field] = value
@@ -237,7 +238,7 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
         kind = media.type.lower()
         if kind not in {"audio", "video"} or (body.get("media_type") and body["media_type"] != kind):
             raise with_person_line(ValueError("Krea transcription needs a matching media type"),
-                                   "Connect an audio or video file and set Media type to match it.")
+                                   "Connect an audio or video file and set “Media type” to match it. Nothing was sent to Krea.")
         body["media_type"] = kind
     for field in model.get("jsonParams", []):
         if field in body and isinstance(body[field], str):
@@ -264,7 +265,7 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
     if properties.get("duration", {}).get("type") == "integer" and isinstance(duration, float):
         if not duration.is_integer():
             raise with_person_line(ValueError("Krea needs whole seconds for duration"),
-                                   "Krea needs whole seconds. Choose a whole number in Duration.")
+                                   "Choose a whole number of seconds in “Duration”. Nothing was sent to Krea.")
         body["duration"] = int(duration)
     if "composition_plan" in properties:
         _check_music_controls(body, schema)
@@ -276,21 +277,22 @@ def _check_music_controls(body: dict, schema: dict) -> None:
     plan = "composition_plan" in body
     if bool(body.get("prompt")) == plan:
         raise with_person_line(ValueError("Krea music needs either a prompt or a composition plan"),
-                               "Enter a prompt or a composition plan. Use just one.")
+                               "Enter a prompt or a composition plan. Use just one. Nothing was sent to Krea.")
     if not plan:
         if "seed" in body:
             raise with_person_line(ValueError("Krea music uses a seed only with a composition plan"),
-                                   "Clear Seed or use a composition plan instead of a prompt.")
+                                   "Clear “Seed” or use a composition plan instead of a prompt. Nothing was sent to Krea.")
         return
     if "music_length_ms" in body or body.get("force_instrumental"):
         raise with_person_line(ValueError("Krea music uses length and instrumental settings only with a prompt"),
-                               "The composition plan sets the length and vocals. Clear Music length and turn off Force instrumental.")
+                               "The plan sets the length and vocals. Clear “Music length ms” and turn off “Force instrumental”. "
+                               "Nothing was sent to Krea.")
     body.pop("prompt", None)
     body.pop("force_instrumental", None)
     _validate(body, schema)
     if sum(chunk["duration_ms"] for chunk in body["composition_plan"]["chunks"]) > 600_000:
         raise with_person_line(ValueError("Krea music composition plan exceeds 600 seconds"),
-                               "Shorten the composition plan to 10 minutes or less.")
+                               "Shorten the composition plan to 10 minutes or less. Nothing was sent to Krea.")
 
 
 async def _map_body(body: dict, model: dict, convert) -> dict:

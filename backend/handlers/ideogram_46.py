@@ -109,7 +109,8 @@ async def _layers(entry: dict[str, Any]) -> dict[str, Any]:
     so replace each one with a portable pointer to its local image."""
     document = entry.get("document") or {}
     if document.get("schema_version") != 1 or not isinstance(document.get("layers"), list):
-        raise RuntimeError("Ideogram returned no layer document")
+        raise with_person_line(RuntimeError("Ideogram returned no layer document"),
+                               "Ideogram sent a layer file Nebula couldn’t read. Check the result in Ideogram.")
     layers, paths, references = [], [], []
     run_dir = get_run_dir()
     for layer in document["layers"]:
@@ -117,14 +118,16 @@ async def _layers(entry: dict[str, Any]) -> dict[str, Any]:
         if layer.get("type") == "image":
             url = (layer.get("image") or {}).get("url")
             if not url:
-                raise RuntimeError("Ideogram returned a layer without an image")
+                raise with_person_line(RuntimeError("Ideogram returned a layer without an image"),
+                                       "An image is missing from a layer. Check the result in Ideogram.")
             path = await download_run_media(url, "Image", run_dir)
             paths.append(str(path))
             references.append(portable_output_ref(str(path), require_file=True))
             saved["image"] = {"url": references[-1]}
         layers.append(saved)
     if not paths:
-        raise RuntimeError("Ideogram returned no image layers")
+        raise with_person_line(RuntimeError("Ideogram returned no image layers"),
+                               "Ideogram returned no image layers. Check the result in Ideogram.")
     return {"image": {"type": "Image", "value": paths[0]},
             "images": {"type": "Array", "value": references},
             "details": {"type": "Any", "value": {"canvas": document["canvas"], "layers": layers}}}
@@ -136,7 +139,8 @@ async def run(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: dict[
     from execution.route_clients import Where, one_value, port_values, refuse_unwired
 
     if path not in (GENERATE, PRECISE, REMIX, LAYERIZE):
-        raise ValueError("Unknown Ideogram 4.6 endpoint")
+        raise with_person_line(ValueError("Unknown Ideogram 4.6 endpoint"),
+                               "Nebula couldn’t load this Ideogram model. Reopen the project. Nothing was sent to Ideogram.")
     where = Where(path, "Ideogram 4.6")
     allowed = {GENERATE: {"prompt", "images"}, PRECISE: {"prompt", "image", "reference_images", "mask"},
                REMIX: {"prompt", "image", "reference_images"}, LAYERIZE: {"image"}}
