@@ -112,7 +112,12 @@ describe('the cursor layer paints inside the canvas', () => {
     const flow = canvas.slice(canvas.indexOf('<ReactFlow'), canvas.indexOf('</ReactFlow>'));
     expect(flow).toContain('<AgentCursorLayer />');
     const app = read('App.tsx');
-    for (const mount of ['<AgentLog />', '<Toolbar />', '<NodeInspectorPopover />', '<AgentNotes />', '<CanvasTabs />', '<WorkspaceRail />', '<ChatLauncher />']) {
+    // The workspace fragment keeps the toolbar beside the canvas at the
+    // app root. Inside React Flow it would share the cursor's stacking context.
+    expect(app).toContain('<DeferredCanvasWorkspace />');
+    expect(read('components/CanvasWorkspace.tsx')).toMatch(/<>\s*<Canvas \/>\s*<NodeLibrary \/>\s*<Toolbar \/>/);
+    expect(canvas).not.toContain('<Toolbar />');
+    for (const mount of ['<AgentLog />', '<NodeInspectorPopover />', '<AgentNotes />', '<CanvasTabs />', '<WorkspaceRail />', '<ChatLauncher />']) {
       expect(app).toContain(mount);
       expect(canvas).not.toContain(mount);
     }

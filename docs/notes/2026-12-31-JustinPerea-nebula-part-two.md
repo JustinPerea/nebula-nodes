@@ -303,3 +303,12 @@ Five new inspector cases failed before this change. They cover old and
 new nodes, an unknown charge, different billing choices and a run where
 the total includes another node. The focused inspector, layout and
 run estimate tests pass.
+
+## Provider counts and canvas layering
+
+The provider catalog checks expected six Black Forest Labs nodes and now
+count eight, including both new FLUX 3.1 nodes. The settings example still
+names FLUX 3 Image. The cursor test checked that the toolbar mounted
+directly in App. It now checks the workspace fragment there and confirms
+the toolbar is a sibling of the canvas, outside React Flow’s stacking
+context. All 24 checks in the two files pass.
