@@ -143,7 +143,10 @@ def connected(items: Iterable[Mapping[str, Any]], links: Iterable[Link],
                 if len(wires) != 1:
                     uncertain = True
                 pending.extend((src, out, selections) for src, out in wires)
-        if origins and builder_slots is not None:
+        # Only builders feeding a Preview draft input reach this trace.
+        # The selected slot may itself be empty. Its neighbours must
+        # not move into it even when a provider was chosen by hand.
+        if builder_slots is not None:
             builder_slots.update(builders)
         if len(origins) != 1:
             return Draft(None, False, None, uncertain=True, mixed=bool(origins))

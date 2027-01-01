@@ -1369,6 +1369,15 @@ async def _execute_graph(
         resolved_inputs = resolve_inputs(nid, context)
 
         try:
+            if node.definition_id == preview_drafts.MODEL and any(
+                edge.target_handle == preview_drafts.PORT for edge in incoming_edges[nid]
+            ):
+                draft = resolved_inputs.get(preview_drafts.PORT)
+                if draft is None or not isinstance(draft.value, str) or not draft.value.strip():
+                    raise with_person_line(
+                        ValueError("The connected draft ID is empty"),
+                        "The selected item has no draft ID. Connect a 480p draft or choose one in the array.",
+                    )
             validate_file_references(node.params)
             validate_file_references({key: port.value for key, port in resolved_inputs.items()})
             if node.definition_id not in _PASSTHROUGH_NODE_IDS:

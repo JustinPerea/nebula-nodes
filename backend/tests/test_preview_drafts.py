@@ -224,7 +224,7 @@ def _three_items(first, *, middle="krea", last="krea", seconds=45, index=1):
     return nodes, edges
 
 
-async def _run_items(nodes, edges, *, cache=None):
+async def _run_items(nodes, edges, *, cache=None, emit=None):
     from execution.maker_routes import multi_route
 
     finishes = []
@@ -249,7 +249,7 @@ async def _run_items(nodes, edges, *, cache=None):
     handler = multi_route({name: recorder(name) for name in ("fal", "krea")})
     assert not engine.validate_graph(nodes, edges, dict(KEYS))
     await engine.execute_graph(nodes, edges, dict(KEYS), {PREVIEW: handler, "nebula-moodboard": board},
-                               AsyncMock(), cache=cache)
+                               emit or AsyncMock(), cache=cache)
     return finishes, issued
 
 
@@ -269,6 +269,17 @@ async def test_missing_array_values_do_not_move_a_longer_or_different_draft_into
     rate = 0.1968 if middle == "krea" else 0.246
     assert estimate["nodes"]["finish"]["high"] == pytest.approx(issued[finishes[0][1]] * rate)
     assert [n.model_dump() for n in nodes] == before
+
+
+@pytest.mark.asyncio
+async def test_an_empty_selected_slot_never_becomes_the_next_draft_on_an_explicit_provider():
+    nodes, edges = _three_items("board", index=0)
+    next(n for n in nodes if n.id == "finish").params["_provider"] = "krea"
+    emit = AsyncMock()
+    finishes, _ = await _run_items(nodes, edges, emit=emit)
+    assert not finishes
+    errors = [event for (event,), _ in emit.await_args_list if event.type == "error"]
+    assert len(errors) == 1 and errors[0].node_id == "finish" and "480p" in errors[0].person
 
 
 @pytest.mark.asyncio

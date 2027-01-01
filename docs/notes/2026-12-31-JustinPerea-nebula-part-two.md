@@ -647,6 +647,13 @@ output cache enabled count $4.80 against the $5 daily total. The sixth
 needs approval. The same check covers a missing ID ahead of a 45-second
 draft and a change of provider in that later slot.
 
+An explicit provider can also accompany a pasted ID. An empty selected
+item then has no known origin, so checking for a known provider before
+preserving the slots let the next draft move into place. Scope the rule
+by tracing back from the wired draft input itself. If the selected value
+is empty at execution, stop before the finish, even if a prompt is also
+connected. Any earlier paid steps still count.
+
 ### Proposal outcomes and requests with more than six targets
 
 A run that expires or loses its approval now records the same cancellation
