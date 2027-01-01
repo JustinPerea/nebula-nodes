@@ -127,3 +127,17 @@ Multi-shot, fal elements and custom voices are outside these controls.
 The mocked requests for all 13 fal paths and four Krea paths, draft output,
 file limits, route blocks and shared price cases failed before their changes.
 The tests compare every Krea point with the displayed output-only rate.
+
+## Happy-Wan and Prime
+
+[Dates, schemas and rates](../model-providers/fal/happy-wan.md) were checked
+December 31. The first video is the source in Edit or Extend. A reference
+set stays together on Krea. fal takes the first video separately. The
+other videos keep their order. Both nodes allow a last frame alone, which
+fal specifically supports. The earlier nodes' frame checks stay in place.
+
+The two providers' list rates agree at all 352 published Krea output
+points. fal's temporary 50% discount isn't built into an estimate that
+will outlast it. An input video adds a charge and keeps the estimate
+unpriced. The 44 request, file limit, combination and pricing tests and
+the shared price cases failed before adding these nodes.

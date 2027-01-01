@@ -133,10 +133,9 @@ def refuse_unwired(inputs: Mapping[str, Any], takes: set[str], where: str) -> No
 
 
 def refuse_end_alone(inputs: Mapping[str, Any], where: str) -> None:
-    """A video node's end image needs a start image or keyframes before it,
-    or the provider would open the clip on the frame meant to close it. Every
-    video client checks this before its first request, so the recipe stops
-    the same way on every route (and none bills it)."""
+    """For routes that need a start frame, keep the provider from opening
+    the clip on an image the person meant to close it with. Happy-Wan
+    explicitly accepts a last frame alone."""
     if port_values(inputs, "end_image") and not (port_values(inputs, "start_image") or port_values(inputs, "keyframes")):
         raise refuse(where, "needs a start image (or keyframes) to end on an end image",
                      "needs a start image or keyframes to end on an end image.")
@@ -410,7 +409,23 @@ FAL_DEFAULT_KEYFRAME_DURATION = 5
 _KLING_FRAMES = {"start_image": ("start_image_url", False), "end_image": ("end_image_url", False)}
 _KLING_KEYS = {**_KLING_FRAMES, "keyframes": ("middle_image_urls", True)}
 _KLING_REFS = {"reference_images": ("image_urls", True), "reference_videos": ("video_urls", True)}
+_HAPPY_WAN_BASES = ("alibaba/happy-wan/", "alibaba/happy-wan/prime/")
+_HAPPY_WAN_REFS = {"reference_images": ("reference_image_urls", True),
+                   "reference_videos": ("reference_video_urls", True),
+                   "reference_audios": ("reference_audio_urls", True)}
+_HAPPY_WAN_ROUTES = {
+    root + operation: fields
+    for root in _HAPPY_WAN_BASES
+    for operation, fields in (
+        ("text-to-video", {}),
+        ("image-to-video", {"start_image": ("start_image_url", False), "end_image": ("end_image_url", False)}),
+        ("reference-to-video", _HAPPY_WAN_REFS),
+        ("edit-video", _HAPPY_WAN_REFS),
+        ("extend-video", {"reference_videos": ("reference_video_urls", True)}),
+    )
+}
 _FAL_MEDIA_ROUTES: dict[str, dict[str, tuple[str, bool]]] = {
+    **_HAPPY_WAN_ROUTES,
     "kling/v4/text-to-image": {},
     "kling/v4/image-to-image": {"images": ("image_urls", True)},
     "kling/v4/text-to-video": {},
@@ -474,6 +489,7 @@ FAL_ENDPOINT_SWITCHES = frozenset({"draft"})
 # hidden by their own visibleWhen the same way.
 _FLUX2_SWITCHES = frozenset({"model"})
 FAL_ENDPOINT_DROPS: dict[str, frozenset[str]] = {
+    **{path: frozenset({"task"}) for path in _HAPPY_WAN_ROUTES},
     # On fal a frame-only animation takes its proportions from the image.
     "kling/v4/image-to-video": frozenset({"aspect_ratio", "keep_audio"}),
     "kling/v4/text-to-video": frozenset({"keep_audio"}),
@@ -525,6 +541,9 @@ _FAL_AUDIO_DRIVEN = frozenset({"fal-ai/bytedance/omnihuman/v1.5", "bytedance/omn
 # so they get a fixed cap that keeps the request a sane size.
 FAL_DATA_URI_MAX_BYTES = 20 * 1024 * 1024
 FAL_MEDIA_MAX_BYTES: dict[tuple[str, str], int] = {
+    # Happy-Wan gives these limits in its reference input descriptions.
+    **{(path, port): size * 1024 * 1024 for path in _HAPPY_WAN_ROUTES
+       for port, size in (("reference_videos", 100), ("reference_audios", 15))},
     # Each Kling 4 schema gives the same x-fal.max_file_size per type.
     **{(path, port): (300 if "video" in field else 30) * 1024 * 1024
        for path, fields in _FAL_MEDIA_ROUTES.items() if path.startswith("kling/")
@@ -610,7 +629,8 @@ def fal_fields(endpoint: str, params: Mapping[str, Any], inputs: Mapping[str, An
     fields: dict[str, Any] = {}
     table = _FAL_FIELDS[shape]
     refuse_unwired(inputs, {"prompt", *table}, where)
-    refuse_end_alone(inputs, where)
+    if shape not in _HAPPY_WAN_ROUTES:
+        refuse_end_alone(inputs, where)
     for port, (field, many) in table.items():
         values = port_values(inputs, port)
         if not values:
@@ -629,6 +649,14 @@ def fal_fields(endpoint: str, params: Mapping[str, Any], inputs: Mapping[str, An
             # sends both to fal's storage
             as_field = lambda v: str(v) if local_media_path(v) is not None else media_url(v)  # noqa: E731
         fields[field] = [as_field(v) for v in values] if many else as_field(one_value(inputs, port, where))
+    if shape in _HAPPY_WAN_ROUTES and shape.endswith(("/edit-video", "/extend-video")):
+        # Video 1 is the source. Keep every additional video in wire order.
+        clips = fields.pop("reference_video_urls", [])
+        if not clips:
+            raise refuse_needs(where, "a video")
+        fields["video_url"] = clips[0]
+        if len(clips) > 1:
+            fields["reference_video_urls"] = clips[1:]
     # The talking heads need both media; fal would answer a missing one with a
     # raw 422, so stop here in the same words as the Replicate route.
     if shape in _FAL_AUDIO_DRIVEN:
@@ -981,8 +1009,8 @@ async def run_krea(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: 
 
     definition = _definition(node)
     key = catalog_key_for(endpoint if endpoint is not None else route.get("endpoint"))
-    if output_port(definition)[1] == "Video":
-        # Krea's catalog schema leaves end_image optional on its own.
+    if output_port(definition)[1] == "Video" and node.definition_id not in {"happy-wan", "happy-wan-prime"}:
+        # Only Happy-Wan offers a last frame on its own.
         refuse_end_alone(inputs, where_for(node, route, f"Krea's {key}"))
     preview = node.definition_id == "kling-v4-5-preview"
     if preview:

@@ -12,8 +12,8 @@ FAL is a *universal gateway* — a single provider that proxies many different d
 - **Vector art (SVG):** true scalable vector graphics from a text prompt with Recraft V4 SVG — logos, icons, flat illustrations.
 - **Image editing / reference images:** edit or remix existing images with FLUX Kontext and GPT Image 2 Edit (feed one or more reference images + an instruction).
 - **Image editing — inpaint / outpaint (mask-based):** edit only the masked region of an image with FLUX Fill (Inpaint) — feed an image, a mask (white = the region to edit; resized to the image's size if it differs), and a prompt; inpaint to replace objects in a frame or outpaint to extend its borders, while unmasked regions stay untouched.
-- **Video — from text:** Kling 4, Kling 4 Flash, Kling 4.5 Preview, Kling V3, Wan 2.6 T2V, PixVerse (V4.5, V7), Seedance (2.0, 2.0 Fast, 2.6, 2.6 Flash), LTX (2.3 Fast, 2.5 Fast, 2.5 Pro).
-- **Video — from a still image:** animate a photo with Kling 4, Kling 4 Flash, Kling 4.5 Preview, Kling v2.1, Kling V3, Kling Omni 3, Wan I2V (2.7, 2.6), PixVerse V7, LTX 2.3, Seedance I2V (2.0 Mini, 1.0 Pro, 1.0 Pro Fast), Seedance 2.0 I2V (+ Fast). Many support a start frame *and* an end frame.
+- **Video — from text:** Happy-Wan and Prime, Kling 4, Kling 4 Flash, Kling 4.5 Preview, Kling V3, Wan 2.6 T2V, PixVerse (V4.5, V7), Seedance (2.0, 2.0 Fast, 2.6, 2.6 Flash), LTX (2.3 Fast, 2.5 Fast, 2.5 Pro).
+- **Video — from a still image:** animate a photo with Happy-Wan and Prime, Kling 4, Kling 4 Flash, Kling 4.5 Preview, Kling v2.1, Kling V3, Kling Omni 3, Wan I2V (2.7, 2.6), PixVerse V7, LTX 2.3, Seedance I2V (2.0 Mini, 1.0 Pro, 1.0 Pro Fast), Seedance 2.0 I2V (+ Fast). Many support a start frame *and* an end frame.
 - **Video — from reference clips/images:** drive a new video off reference footage with Wan R2V 2.6 or 2.7 (up to 3 reference videos) and Seedance 2.0 R2V (reference image set).
 > **Retired in v0.2.1 (2026-12-31):** Luma Ray 2 (all three nodes), LTX Video 2, Pika 2.2, HunyuanVideo and GPT Image 1.5. fal turned these endpoints off or sends them to another model. A saved node either opens as the nearest working node or becomes a note that keeps its prompt and says what to use; the project says which when it opens.
 - **3D models (.glb mesh):** generate game-/web-ready 3D from text or images with Meshy (text & image to 3D), Hunyuan3D V3 (text to 3D, and multi-view image to 3D using front/back/left/right photos).
@@ -41,6 +41,8 @@ Names, node IDs, and parameter keys below are taken directly from `backend/data/
 | Kling v2.1 | `kling-v2-1` | video-gen | image, prompt, tail_image | `duration`, `negative_prompt`, `cfg_scale` | Animate a photo (with optional end frame) |
 | FLUX Schnell | `flux-schnell` | image-gen | prompt | `image_size`, `num_inference_steps`, `guidance_scale`, `num_images`, `output_format`, `acceleration`, `enable_safety_checker`, `seed` | Fast, cheap image drafts |
 | Fast SDXL | `fast-sdxl` | image-gen | prompt | `image_size`, `num_images`, `num_inference_steps`, `guidance_scale`, `negative_prompt`, `expand_prompt`, `loras`, `embeddings`, `format`, `enable_safety_checker`, `safety_checker_version`, `seed` | SDXL with LoRA/embedding support |
+| Happy-Wan | `happy-wan` | video-gen | prompt, frames or references | `task`, `duration`, `resolution`, `generate_audio` | [Generate, edit or extend](../model-providers/fal/happy-wan.md) a video |
+| Happy-Wan Prime | `happy-wan-prime` | video-gen | prompt, frames or references | `task`, `dynamic_range`, `resolution` | Same tasks with 4K and optional HDR |
 | Wan 2.6 T2V | `wan-2-6-t2v` | video-gen | prompt | `duration`, `resolution`, `aspect_ratio`, `negative_prompt`, `seed`, `generate_audio`, `enable_prompt_expansion`, `multi_shots`, `enable_safety_checker` | Text-to-video with optional audio |
 | Meshy 6 Text-to-3D | `meshy-text-to-3d` | 3d-gen | prompt | *(defaults only)* | 3D mesh from a text prompt |
 | Meshy 6 Image-to-3D | `meshy-image-to-3d` | 3d-gen | image | *(defaults only)* | 3D mesh from one image |
@@ -133,8 +135,8 @@ FAL is a gateway, so "the API surface" here means *capabilities* — auth, the c
 | **Image — background removal** | Yes | **full** | `remove-background` (`imageutils/rembg`). |
 | **Image — upscaling** | Yes | **partial** | Two image upscalers exposed: `seedvr2-upscale` (faithful) and `clarity-upscaler` (creative/added detail); FAL has more (ESRGAN, etc.). |
 | **Video — upscaling / restoration** | Yes | **partial** | `seedvr-video-upscale` (`fal-ai/seedvr/upscale/video`, ByteDance SeedVR2 — one-step, temporally-consistent upscale to up to 4K); FAL hosts other video upscalers/restorers that remain unwired. |
-| **Video — text-to-video** | Yes | **full** | Kling 4, 4 Flash, 4.5 Preview, V3, Wan 2.6, PixVerse, Seedance 2.0 (+ Fast) and 2.6, LTX 2.3 / 2.5. |
-| **Video — image-to-video** | Yes | **full** | Kling 4, 4 Flash, 4.5 Preview, v2.1 / V3 / Omni 3, Wan 2.6 / 2.7, PixVerse V7, LTX 2.3, Seedance 1.0 Pro / 2.0. |
+| **Video — text-to-video** | Yes | **full** | Kling 4, 4 Flash, 4.5 Preview, V3, Happy-Wan and Prime, Wan 2.6, PixVerse, Seedance 2.0 (+ Fast) and 2.6, LTX 2.3 / 2.5. |
+| **Video — image-to-video** | Yes | **full** | Happy-Wan and Prime, Kling 4, 4 Flash, 4.5 Preview, v2.1 / V3 / Omni 3, Wan 2.6 / 2.7, PixVerse V7, LTX 2.3, Seedance 1.0 Pro / 2.0. |
 | **Video — reference-to-video** | Yes | **full** | Wan 2.6 / 2.7 R2V, Seedance 2.0 R2V. |
 | **Video — video-to-video / modify** | Yes | **partial** | Kling Motion Control and Wan Animate; FAL has many v2v / video-edit models. |
 | **3D — text-to-3D & image-to-3D** | Yes | **full** | Meshy, Hunyuan3D V3 (incl. multi-view image-to-3D). |

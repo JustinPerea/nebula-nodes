@@ -2749,6 +2749,92 @@ No settings.
 
 ---
 
+### Happy-Wan
+
+| | |
+|---|---|
+| **ID** | `happy-wan` |
+| **Provider** | FAL |
+| **API Key** | FAL_KEY, KREA_API_TOKEN |
+| **Endpoint** | `alibaba/happy-wan/text-to-video` |
+| **Execution** | async-poll |
+| **Inputs** | Prompt (Text)*, Start image (Image), End image (Image), Reference images (Image ×n), Videos (Video ×n), Reference audio (Audio ×n) |
+| **Outputs** | Video (Video)* |
+| **Audited** | 2026-12-31 |
+
+**Routes** (Auto tries them in this order; `_provider` picks one)
+
+| Route | Provider | Keys | Endpoint | Notes |
+|---|---|---|---|---|
+| `fal` | fal.ai | FAL_KEY | `alibaba/happy-wan/text-to-video` | — |
+| `krea` | Krea | KREA_API_TOKEN | `/generate/video/alibaba/happywan` | Krea plan: optional |
+
+**fal.ai (`fal`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Task | `task` | enum | generate | `generate` Generate, `edit` Edit, `extend` Extend | always |
+| Duration | `duration` | int | 5 | 2–45 | `task` = `generate` / `extend` |
+| Resolution | `resolution` | enum | 720p | `480p`, `720p`, `1080p` | always |
+| Aspect ratio | `aspect_ratio` | enum | adaptive | `adaptive` Adaptive, `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` | `task` = `generate` |
+| Generate audio | `generate_audio` | bool | true | — | always |
+
+**Krea (`krea`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Task | `task` | enum | generate | `generate` Generate, `edit` Edit, `extend` Extend | always |
+| Duration | `duration` | int | 5 | 2–45 | `task` = `generate` / `extend` |
+| Resolution | `resolution` | enum | 720p | `480p`, `720p`, `1080p` | always |
+| Aspect ratio | `aspect_ratio` | enum | adaptive | `adaptive` Adaptive, `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` | `task` = `generate` |
+| Generate audio | `generate_audio` | bool | true | — | always |
+
+---
+
+### Happy-Wan Prime
+
+| | |
+|---|---|
+| **ID** | `happy-wan-prime` |
+| **Provider** | FAL |
+| **API Key** | FAL_KEY, KREA_API_TOKEN |
+| **Endpoint** | `alibaba/happy-wan/prime/text-to-video` |
+| **Execution** | async-poll |
+| **Inputs** | Prompt (Text)*, Start image (Image), End image (Image), Reference images (Image ×n), Videos (Video ×n), Reference audio (Audio ×n) |
+| **Outputs** | Video (Video)* |
+| **Audited** | 2026-12-31 |
+
+**Routes** (Auto tries them in this order; `_provider` picks one)
+
+| Route | Provider | Keys | Endpoint | Notes |
+|---|---|---|---|---|
+| `fal` | fal.ai | FAL_KEY | `alibaba/happy-wan/prime/text-to-video` | — |
+| `krea` | Krea | KREA_API_TOKEN | `/generate/video/alibaba/happywan-prime` | Krea plan: optional |
+
+**fal.ai (`fal`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Task | `task` | enum | generate | `generate` Generate, `edit` Edit, `extend` Extend | always |
+| Duration | `duration` | int | 5 | 2–45 | `task` = `generate` / `extend` |
+| Resolution | `resolution` | enum | 720p | `480p`, `720p`, `1080p`, `4k` 4K | always |
+| Dynamic range | `dynamic_range` | enum | sdr | `sdr` SDR, `hdr` HDR | always |
+| Aspect ratio | `aspect_ratio` | enum | adaptive | `adaptive` Adaptive, `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` | `task` = `generate` |
+| Generate audio | `generate_audio` | bool | true | — | always |
+
+**Krea (`krea`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Task | `task` | enum | generate | `generate` Generate, `edit` Edit, `extend` Extend | always |
+| Duration | `duration` | int | 5 | 2–45 | `task` = `generate` / `extend` |
+| Resolution | `resolution` | enum | 720p | `480p`, `720p`, `1080p`, `4k` 4K | always |
+| Dynamic range | `dynamic_range` | enum | sdr | `sdr` SDR, `hdr` HDR | always |
+| Aspect ratio | `aspect_ratio` | enum | adaptive | `adaptive` Adaptive, `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` | `task` = `generate` |
+| Generate audio | `generate_audio` | bool | true | — | always |
+
+---
+
 ### Higgsfield
 
 | | |
@@ -3058,69 +3144,6 @@ No settings.
 | Resolution | `resolution` | enum | 720p | `720p` | always |
 | Aspect ratio | `aspect_ratio` | enum | 16:9 | `16:9`, `9:16`, `1:1`, `21:9` | always |
 | Tagged references (JSON) | `element_references` | textarea | — | — | always |
-
----
-
-### HappyWan (Krea)
-
-| | |
-|---|---|
-| **ID** | `krea-video-alibaba-happywan` |
-| **Provider** | Krea |
-| **API Key** | KREA_API_TOKEN |
-| **Endpoint** | `/generate/video/alibaba/happywan` |
-| **Execution** | async-poll |
-| **Inputs** | Prompt (Text), Start image (Image), End image (Image), Reference images (Image ×n), Reference videos (Video ×n), Reference audios (Audio ×n) |
-| **Outputs** | Video (Video)*, All videos (Array), All artifacts (Array), Job (Any) |
-| **Audited** | — |
-
-| Parameter | Type | Default | Options/Range |
-|-----------|------|---------|---------------|
-| Krea connection | enum | api-token | API key · API balance, Krea account · workspace compute |
-| Prompt | textarea | — | — |
-| Start image | string | — | — |
-| Task | enum | generate | Generate, Edit, Extend |
-| Extend direction | enum | after | After |
-| Aspect ratio | enum | adaptive | Adaptive, 21:9, 16:9, 4:3, 1:1, 3:4, 9:16 |
-| Resolution | enum | 720p | 480p, 720p, 1080p |
-| Duration | int | 5 | 2–45 |
-| Generate audio | bool | true | — |
-| End image | string | — | — |
-| Reference images · JSON | textarea | — | — |
-| Reference videos · JSON | textarea | — | — |
-| Reference audios · JSON | textarea | — | — |
-
----
-
-### HappyWan Prime (Krea)
-
-| | |
-|---|---|
-| **ID** | `krea-video-alibaba-happywan-prime` |
-| **Provider** | Krea |
-| **API Key** | KREA_API_TOKEN |
-| **Endpoint** | `/generate/video/alibaba/happywan-prime` |
-| **Execution** | async-poll |
-| **Inputs** | Prompt (Text), Start image (Image), End image (Image), Reference images (Image ×n), Reference videos (Video ×n), Reference audios (Audio ×n) |
-| **Outputs** | Video (Video)*, All videos (Array), All artifacts (Array), Job (Any) |
-| **Audited** | — |
-
-| Parameter | Type | Default | Options/Range |
-|-----------|------|---------|---------------|
-| Krea connection | enum | api-token | API key · API balance, Krea account · workspace compute |
-| Prompt | textarea | — | — |
-| Start image | string | — | — |
-| Task | enum | generate | Generate, Edit, Extend |
-| Extend direction | enum | after | After |
-| Aspect ratio | enum | adaptive | Adaptive, 21:9, 16:9, 4:3, 1:1, 3:4, 9:16 |
-| Resolution | enum | 720p | 480p, 720p, 1080p, 4K |
-| Dynamic range | enum | sdr | Sdr, HDR |
-| Duration | int | 5 | 2–45 |
-| Generate audio | bool | true | — |
-| End image | string | — | — |
-| Reference images · JSON | textarea | — | — |
-| Reference videos · JSON | textarea | — | — |
-| Reference audios · JSON | textarea | — | — |
 
 ---
 

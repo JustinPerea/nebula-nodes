@@ -3227,6 +3227,781 @@
     "resolution"
    ]
   },
+  "happy-wan": {
+   "routes": [
+    {
+     "id": "fal",
+     "provider": "fal",
+     "keys": [
+      "FAL_KEY"
+     ],
+     "handler": "fal",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "task": "edit",
+         "reference_videos": "(unset)"
+        },
+        "label": "an edit or extension without a video"
+       },
+       {
+        "match": {
+         "task": "edit",
+         "start_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "edit",
+         "end_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_videos": "(unset)"
+        },
+        "label": "an edit or extension without a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "start_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "end_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_images": "(set)"
+        },
+        "label": "image or audio references when extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_audios": "(set)"
+        },
+        "label": "image or audio references when extending a video"
+       }
+      ],
+      "ports": {
+       "reference_images": {
+        "max": 50
+       },
+       "reference_videos": {
+        "max": 10
+       },
+       "reference_audios": {
+        "max": 10
+       }
+      }
+     }
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "task": "edit",
+         "reference_videos": "(unset)"
+        },
+        "label": "an edit or extension without a video"
+       },
+       {
+        "match": {
+         "task": "edit",
+         "start_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "edit",
+         "end_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_videos": "(unset)"
+        },
+        "label": "an edit or extension without a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "start_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "end_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_images": "(set)"
+        },
+        "label": "image or audio references when extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_audios": "(set)"
+        },
+        "label": "image or audio references when extending a video"
+       }
+      ],
+      "ports": {
+       "reference_images": {
+        "max": 50
+       },
+       "reference_videos": {
+        "max": 10
+       },
+       "reference_audios": {
+        "max": 10
+       }
+      }
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "task",
+    "duration",
+    "resolution",
+    "aspect_ratio",
+    "generate_audio"
+   ],
+   "routeParams": {
+    "fal": [
+     {
+      "key": "task",
+      "options": [
+       "generate",
+       "edit",
+       "extend"
+      ]
+     },
+     {
+      "key": "duration",
+      "min": 2,
+      "max": 45,
+      "visibleWhen": {
+       "task": [
+        "generate",
+        "extend"
+       ]
+      }
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "480p",
+       "720p",
+       "1080p"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "adaptive",
+       "21:9",
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16"
+      ],
+      "visibleWhen": {
+       "task": [
+        "generate"
+       ]
+      }
+     },
+     {
+      "key": "generate_audio"
+     }
+    ],
+    "krea": [
+     {
+      "key": "task",
+      "options": [
+       "generate",
+       "edit",
+       "extend"
+      ]
+     },
+     {
+      "key": "duration",
+      "min": 2,
+      "max": 45,
+      "visibleWhen": {
+       "task": [
+        "generate",
+        "extend"
+       ]
+      }
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "480p",
+       "720p",
+       "1080p"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "adaptive",
+       "21:9",
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16"
+      ],
+      "visibleWhen": {
+       "task": [
+        "generate"
+       ]
+      }
+     },
+     {
+      "key": "generate_audio"
+     }
+    ]
+   }
+  },
+  "happy-wan-prime": {
+   "routes": [
+    {
+     "id": "fal",
+     "provider": "fal",
+     "keys": [
+      "FAL_KEY"
+     ],
+     "handler": "fal",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "task": "edit",
+         "reference_videos": "(unset)"
+        },
+        "label": "an edit or extension without a video"
+       },
+       {
+        "match": {
+         "task": "edit",
+         "start_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "edit",
+         "end_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_videos": "(unset)"
+        },
+        "label": "an edit or extension without a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "start_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "end_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_images": "(set)"
+        },
+        "label": "image or audio references when extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_audios": "(set)"
+        },
+        "label": "image or audio references when extending a video"
+       },
+       {
+        "match": {
+         "dynamic_range": "hdr",
+         "resolution": "480p"
+        },
+        "label": "HDR below 4K. Choose 4K or SDR"
+       },
+       {
+        "match": {
+         "dynamic_range": "hdr",
+         "resolution": "720p"
+        },
+        "label": "HDR below 4K. Choose 4K or SDR"
+       },
+       {
+        "match": {
+         "dynamic_range": "hdr",
+         "resolution": "1080p"
+        },
+        "label": "HDR below 4K. Choose 4K or SDR"
+       }
+      ],
+      "ports": {
+       "reference_images": {
+        "max": 50
+       },
+       "reference_videos": {
+        "max": 10
+       },
+       "reference_audios": {
+        "max": 10
+       }
+      }
+     }
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "task": "edit",
+         "reference_videos": "(unset)"
+        },
+        "label": "an edit or extension without a video"
+       },
+       {
+        "match": {
+         "task": "edit",
+         "start_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "edit",
+         "end_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_videos": "(unset)"
+        },
+        "label": "an edit or extension without a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "start_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "end_image": "(set)"
+        },
+        "label": "a start or end frame when editing or extending a video"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_videos": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_audios": "(set)"
+        },
+        "label": "frames and references in the same clip"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_images": "(set)"
+        },
+        "label": "image or audio references when extending a video"
+       },
+       {
+        "match": {
+         "task": "extend",
+         "reference_audios": "(set)"
+        },
+        "label": "image or audio references when extending a video"
+       },
+       {
+        "match": {
+         "dynamic_range": "hdr",
+         "resolution": "480p"
+        },
+        "label": "HDR below 4K. Choose 4K or SDR"
+       },
+       {
+        "match": {
+         "dynamic_range": "hdr",
+         "resolution": "720p"
+        },
+        "label": "HDR below 4K. Choose 4K or SDR"
+       },
+       {
+        "match": {
+         "dynamic_range": "hdr",
+         "resolution": "1080p"
+        },
+        "label": "HDR below 4K. Choose 4K or SDR"
+       }
+      ],
+      "ports": {
+       "reference_images": {
+        "max": 50
+       },
+       "reference_videos": {
+        "max": 10
+       },
+       "reference_audios": {
+        "max": 10
+       }
+      }
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "task",
+    "duration",
+    "resolution",
+    "dynamic_range",
+    "aspect_ratio",
+    "generate_audio"
+   ],
+   "routeParams": {
+    "fal": [
+     {
+      "key": "task",
+      "options": [
+       "generate",
+       "edit",
+       "extend"
+      ]
+     },
+     {
+      "key": "duration",
+      "min": 2,
+      "max": 45,
+      "visibleWhen": {
+       "task": [
+        "generate",
+        "extend"
+       ]
+      }
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "480p",
+       "720p",
+       "1080p",
+       "4k"
+      ]
+     },
+     {
+      "key": "dynamic_range",
+      "options": [
+       "sdr",
+       "hdr"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "adaptive",
+       "21:9",
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16"
+      ],
+      "visibleWhen": {
+       "task": [
+        "generate"
+       ]
+      }
+     },
+     {
+      "key": "generate_audio"
+     }
+    ],
+    "krea": [
+     {
+      "key": "task",
+      "options": [
+       "generate",
+       "edit",
+       "extend"
+      ]
+     },
+     {
+      "key": "duration",
+      "min": 2,
+      "max": 45,
+      "visibleWhen": {
+       "task": [
+        "generate",
+        "extend"
+       ]
+      }
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "480p",
+       "720p",
+       "1080p",
+       "4k"
+      ]
+     },
+     {
+      "key": "dynamic_range",
+      "options": [
+       "sdr",
+       "hdr"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "adaptive",
+       "21:9",
+       "16:9",
+       "4:3",
+       "1:1",
+       "3:4",
+       "9:16"
+      ],
+      "visibleWhen": {
+       "task": [
+        "generate"
+       ]
+      }
+     },
+     {
+      "key": "generate_audio"
+     }
+    ]
+   }
+  },
   "higgsfield": {
    "routes": [
     {
@@ -9486,61 +10261,6 @@
    "allParamKeys": [
     "start_date",
     "end_date"
-   ]
-  },
-  "krea-video-alibaba-happywan": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "task",
-    "extend_direction",
-    "aspect_ratio",
-    "resolution",
-    "duration",
-    "generate_audio",
-    "end_image",
-    "reference_images",
-    "reference_videos",
-    "reference_audios"
-   ]
-  },
-  "krea-video-alibaba-happywan-prime": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "task",
-    "extend_direction",
-    "aspect_ratio",
-    "resolution",
-    "dynamic_range",
-    "duration",
-    "generate_audio",
-    "end_image",
-    "reference_images",
-    "reference_videos",
-    "reference_audios"
    ]
   },
   "krea-video-alibaba-wan-2-2": {

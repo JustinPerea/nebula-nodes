@@ -60,14 +60,6 @@ PRICE_GUARDS = {
         "match": {"reference_videos": ""},
         "note": "Input video seconds also count. A run with a video reference is unpriced.",
     },
-    "/generate/video/kling/kling-4-5-preview": {
-        "match": {"draft_job_id": ""},
-        "note": "A finished draft bills at its own length and final resolution, so it is unpriced.",
-    },
-    **{f"/generate/video/alibaba/{name}": {
-        "match": {"task": "generate", "reference_videos": ""},
-        "note": "Edits keep the source length. Edits, extensions and video references are unpriced.",
-    } for name in ("happywan", "happywan-prime")},
     "/generate/video/kling/kling-3.0": {
         "match": {"multi_prompt": ""},
         "note": "Multi-prompt runs are unpriced: Krea's price list keys on the duration field and doesn't say "
@@ -924,6 +916,8 @@ ENDPOINT_PARAMS = {
     for suffix, mode in [("", "quality"), ("-fast", "fast")]
 }
 FOLDED = {
+    "/generate/video/alibaba/happywan": ("happy-wan", "krea", {}),
+    "/generate/video/alibaba/happywan-prime": ("happy-wan-prime", "krea", {}),
     "/generate/image/kling/kling-4-image": ("kling-v4-image", "krea", {"images": "image_urls"}),
     "/generate/video/kling/kling-4": ("kling-v4", "krea", {}),
     "/generate/video/kling/kling-4-flash": ("kling-v4-flash", "krea", {}),

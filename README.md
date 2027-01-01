@@ -12,6 +12,10 @@ Drop nodes, connect their inputs and outputs, and run a creative pipeline using 
 
 ## Recently added
 
+### Happy-Wan
+
+[Happy-Wan and Prime](docs/model-providers/fal/happy-wan.md) can generate, edit or extend video on fal or Krea. Start from a prompt, a start or end frame, or a mix of image, video and audio references. Prime also offers 4K HDR.
+
 ### Kling 4
 
 Use [Kling 4 Image, Kling 4, Flash or 4.5 Preview](docs/model-providers/fal/kling-4.md) on fal or Krea. To finish a 480p preview, connect its draft ID to a second 4.5 Preview node on the same account. The 1080p run bills separately for the draft’s original length.

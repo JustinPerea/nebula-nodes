@@ -2695,6 +2695,15 @@
     }
   ],
   "shippedRouteCases": [
+    {"name": "Happy-Wan defaults to five seconds at 720p on both APIs", "nodeId": "happy-wan", "params": {}, "wired": [], "expected": {"fal": 0.5, "krea": 0.5}},
+    {"name": "Happy-Wan can finish on an image at no extra cost", "nodeId": "happy-wan", "params": {"duration": 45, "resolution": "1080p", "generate_audio": false}, "wired": ["end_image"], "expected": {"fal": 9, "krea": 9}},
+    {"name": "Happy-Wan with audio and image references keeps its output rate", "nodeId": "happy-wan", "params": {"duration": 10, "resolution": "480p"}, "wired": ["reference_audios", "reference_images"], "expected": {"fal": 0.5, "krea": 0.5}},
+    {"name": "Happy-Wan with video references needs input seconds", "nodeId": "happy-wan", "params": {}, "wired": ["reference_videos"], "expected": {"fal": null, "krea": null}},
+    {"name": "Happy-Wan Prime 4K without HDR", "nodeId": "happy-wan-prime", "params": {"resolution": "4k", "duration": 20}, "wired": [], "expected": {"fal": 10.2, "krea": 10.2}},
+    {"name": "Happy-Wan Prime 4K HDR", "nodeId": "happy-wan-prime", "params": {"resolution": "4k", "dynamic_range": "hdr", "duration": 10}, "wired": ["start_image", "end_image"], "expected": {"fal": 5.9, "krea": 5.9}},
+    {"name": "Happy-Wan Prime does not offer HDR at 1080p", "nodeId": "happy-wan-prime", "params": {"resolution": "1080p", "dynamic_range": "hdr"}, "wired": [], "expected": {"fal": null, "krea": null}},
+    {"name": "Happy-Wan Prime video edits are billed on the original length", "nodeId": "happy-wan-prime", "params": {"task": "edit"}, "wired": ["reference_videos"], "expected": {"fal": null, "krea": null}},
+    {"name": "Happy-Wan Prime extensions include the input length", "nodeId": "happy-wan-prime", "params": {"task": "extend"}, "wired": ["reference_videos"], "expected": {"fal": null, "krea": null}},
     {"name": "Kling 4 Image has no Krea list price", "nodeId": "kling-v4-image", "params": {}, "wired": [], "expected": {"fal": 0.063, "krea": null}},
     {"name": "Kling 4 Image adds one to ten reference fees to 8K", "nodeId": "kling-v4-image", "params": {"resolution": "8k"}, "wired": ["images"], "expected": {"fal": [0.16, 0.187], "krea": null}},
     {"name": "Kling 4 defaults to five seconds at 1080p", "nodeId": "kling-v4", "params": {}, "wired": [], "expected": {"fal": 1.175, "krea": 0.94}},

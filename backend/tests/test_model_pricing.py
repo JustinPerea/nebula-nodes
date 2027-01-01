@@ -212,7 +212,7 @@ def test_krea_kling_multi_shot_runs_are_unpriced_by_param_or_by_wire():
 
 
 @pytest.mark.parametrize("node_id", [
-    "krea-video-alibaba-happywan", "krea-video-alibaba-happywan-prime",
+    "happy-wan", "happy-wan-prime",
     "krea-video-alibaba-wan-2-5", "krea-video-black-forest-labs-flux-3-max",
     "krea-video-lightricks-ltx-video-2-19b", "krea-video-lightricks-ltx-video-2-5-fast",
     "krea-video-lightricks-ltx-video-2-5-pro", "krea-video-pixverse-pixverse-v7",
@@ -223,6 +223,8 @@ def test_krea_charges_nothing_extra_for_audio_on_these_models(node_id):
     list audio where it charges for it (Veo 3, Kling 3.0)."""
     definition = NodeRegistry().get_all()[node_id]
     entry = model_pricing.load_pricing()["nodes"][node_id]
+    if "routes" in entry:
+        entry = entry["routes"]["krea"]
     assert "generate_audio" not in model_pricing.priced_keys(entry)
     assert "doesn't vary with generate_audio" in entry["notes"]
     for row in entry["rows"]:

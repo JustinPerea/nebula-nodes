@@ -19930,7 +19930,8 @@
             }
           }
         ]
-      }
+      },
+      "foldedInto": "happy-wan"
     },
     "krea-video-alibaba-happywan-prime": {
       "endpoint": "/generate/video/alibaba/happywan-prime",
@@ -21873,7 +21874,8 @@
             }
           }
         ]
-      }
+      },
+      "foldedInto": "happy-wan-prime"
     },
     "krea-video-google-gemini-omni-flash-1-2": {
       "endpoint": "/generate/video/google/gemini-omni-flash-1.2",

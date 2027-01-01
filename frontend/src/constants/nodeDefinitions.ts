@@ -16257,6 +16257,1104 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ]
   },
 
+  // Happy-Wan on fal and Krea.
+  'happy-wan': {
+    "id": "happy-wan",
+    "displayName": "Happy-Wan",
+    "description": "Generate a clip from frames or references. For edits and extensions, the first video is the source. Video inputs also count toward the price.",
+    "category": "video-gen",
+    "apiProvider": "fal",
+    "apiEndpoint": "alibaba/happy-wan/text-to-video",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "FAL_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "start_image",
+        "label": "Start image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "end_image",
+        "label": "End image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "reference_images",
+        "label": "Reference images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 50
+      },
+      {
+        "id": "reference_videos",
+        "label": "Videos",
+        "dataType": "Video",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 10
+      },
+      {
+        "id": "reference_audios",
+        "label": "Reference audio",
+        "dataType": "Audio",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 10
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "video",
+        "label": "Video",
+        "dataType": "Video",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "fal.ai",
+            "value": "fal"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "task",
+        "label": "Task",
+        "type": "enum",
+        "required": false,
+        "default": "generate",
+        "options": [
+          {
+            "label": "Generate",
+            "value": "generate"
+          },
+          {
+            "label": "Edit",
+            "value": "edit"
+          },
+          {
+            "label": "Extend",
+            "value": "extend"
+          }
+        ]
+      },
+      {
+        "key": "duration",
+        "label": "Duration",
+        "type": "integer",
+        "required": false,
+        "default": 5,
+        "min": 2,
+        "max": 45,
+        "step": 1,
+        "visibleWhen": {
+          "task": [
+            "generate",
+            "extend"
+          ]
+        }
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "720p",
+        "options": [
+          {
+            "label": "480p",
+            "value": "480p"
+          },
+          {
+            "label": "720p",
+            "value": "720p"
+          },
+          {
+            "label": "1080p",
+            "value": "1080p"
+          }
+        ]
+      },
+      {
+        "key": "aspect_ratio",
+        "label": "Aspect ratio",
+        "type": "enum",
+        "required": false,
+        "default": "adaptive",
+        "options": [
+          {
+            "label": "Adaptive",
+            "value": "adaptive"
+          },
+          {
+            "label": "21:9",
+            "value": "21:9"
+          },
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          },
+          {
+            "label": "1:1",
+            "value": "1:1"
+          },
+          {
+            "label": "3:4",
+            "value": "3:4"
+          },
+          {
+            "label": "9:16",
+            "value": "9:16"
+          }
+        ],
+        "visibleWhen": {
+          "task": [
+            "generate"
+          ]
+        }
+      },
+      {
+        "key": "generate_audio",
+        "label": "Generate audio",
+        "type": "boolean",
+        "required": false,
+        "default": true
+      }
+    ],
+    "routes": [
+      {
+        "id": "fal",
+        "provider": "fal",
+        "keys": [
+          "FAL_KEY"
+        ],
+        "handler": "fal",
+        "endpoint": "alibaba/happy-wan/text-to-video",
+        "sendDefaults": true,
+        "params": [],
+        "endpointWhen": [
+          {
+            "when": {
+              "task": "edit"
+            },
+            "endpoint": "alibaba/happy-wan/edit-video"
+          },
+          {
+            "when": {
+              "task": "extend"
+            },
+            "endpoint": "alibaba/happy-wan/extend-video"
+          },
+          {
+            "when": {
+              "start_image": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/image-to-video"
+          },
+          {
+            "when": {
+              "end_image": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/image-to-video"
+          },
+          {
+            "when": {
+              "reference_images": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/reference-to-video"
+          },
+          {
+            "when": {
+              "reference_videos": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/reference-to-video"
+          },
+          {
+            "when": {
+              "reference_audios": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/reference-to-video"
+          }
+        ],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "task": "edit",
+                "reference_videos": "(unset)"
+              },
+              "label": "an edit or extension without a video"
+            },
+            {
+              "match": {
+                "task": "edit",
+                "start_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "edit",
+                "end_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_videos": "(unset)"
+              },
+              "label": "an edit or extension without a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "start_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "end_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_images": "(set)"
+              },
+              "label": "image or audio references when extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_audios": "(set)"
+              },
+              "label": "image or audio references when extending a video"
+            }
+          ],
+          "ports": {
+            "reference_images": {
+              "max": 50
+            },
+            "reference_videos": {
+              "max": 10
+            },
+            "reference_audios": {
+              "max": 10
+            }
+          }
+        },
+        "rename": {
+          "generate_audio": "audio"
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/video/alibaba/happywan",
+        "sendDefaults": true,
+        "params": [],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "task": "edit",
+                "reference_videos": "(unset)"
+              },
+              "label": "an edit or extension without a video"
+            },
+            {
+              "match": {
+                "task": "edit",
+                "start_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "edit",
+                "end_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_videos": "(unset)"
+              },
+              "label": "an edit or extension without a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "start_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "end_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_images": "(set)"
+              },
+              "label": "image or audio references when extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_audios": "(set)"
+              },
+              "label": "image or audio references when extending a video"
+            }
+          ],
+          "ports": {
+            "reference_images": {
+              "max": 50
+            },
+            "reference_videos": {
+              "max": 10
+            },
+            "reference_audios": {
+              "max": 10
+            }
+          }
+        }
+      }
+    ]
+  },
+  'happy-wan-prime': {
+    "id": "happy-wan-prime",
+    "displayName": "Happy-Wan Prime",
+    "description": "Generate a clip from frames or references. For edits and extensions, the first video is the source. Video inputs also count toward the price. Prime supports HDR at 4K.",
+    "category": "video-gen",
+    "apiProvider": "fal",
+    "apiEndpoint": "alibaba/happy-wan/prime/text-to-video",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "FAL_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "start_image",
+        "label": "Start image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "end_image",
+        "label": "End image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "reference_images",
+        "label": "Reference images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 50
+      },
+      {
+        "id": "reference_videos",
+        "label": "Videos",
+        "dataType": "Video",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 10
+      },
+      {
+        "id": "reference_audios",
+        "label": "Reference audio",
+        "dataType": "Audio",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 10
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "video",
+        "label": "Video",
+        "dataType": "Video",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "fal.ai",
+            "value": "fal"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "task",
+        "label": "Task",
+        "type": "enum",
+        "required": false,
+        "default": "generate",
+        "options": [
+          {
+            "label": "Generate",
+            "value": "generate"
+          },
+          {
+            "label": "Edit",
+            "value": "edit"
+          },
+          {
+            "label": "Extend",
+            "value": "extend"
+          }
+        ]
+      },
+      {
+        "key": "duration",
+        "label": "Duration",
+        "type": "integer",
+        "required": false,
+        "default": 5,
+        "min": 2,
+        "max": 45,
+        "step": 1,
+        "visibleWhen": {
+          "task": [
+            "generate",
+            "extend"
+          ]
+        }
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "720p",
+        "options": [
+          {
+            "label": "480p",
+            "value": "480p"
+          },
+          {
+            "label": "720p",
+            "value": "720p"
+          },
+          {
+            "label": "1080p",
+            "value": "1080p"
+          },
+          {
+            "label": "4K",
+            "value": "4k"
+          }
+        ]
+      },
+      {
+        "key": "dynamic_range",
+        "label": "Dynamic range",
+        "type": "enum",
+        "required": false,
+        "default": "sdr",
+        "options": [
+          {
+            "label": "SDR",
+            "value": "sdr"
+          },
+          {
+            "label": "HDR",
+            "value": "hdr"
+          }
+        ]
+      },
+      {
+        "key": "aspect_ratio",
+        "label": "Aspect ratio",
+        "type": "enum",
+        "required": false,
+        "default": "adaptive",
+        "options": [
+          {
+            "label": "Adaptive",
+            "value": "adaptive"
+          },
+          {
+            "label": "21:9",
+            "value": "21:9"
+          },
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          },
+          {
+            "label": "1:1",
+            "value": "1:1"
+          },
+          {
+            "label": "3:4",
+            "value": "3:4"
+          },
+          {
+            "label": "9:16",
+            "value": "9:16"
+          }
+        ],
+        "visibleWhen": {
+          "task": [
+            "generate"
+          ]
+        }
+      },
+      {
+        "key": "generate_audio",
+        "label": "Generate audio",
+        "type": "boolean",
+        "required": false,
+        "default": true
+      }
+    ],
+    "routes": [
+      {
+        "id": "fal",
+        "provider": "fal",
+        "keys": [
+          "FAL_KEY"
+        ],
+        "handler": "fal",
+        "endpoint": "alibaba/happy-wan/prime/text-to-video",
+        "sendDefaults": true,
+        "params": [],
+        "endpointWhen": [
+          {
+            "when": {
+              "task": "edit"
+            },
+            "endpoint": "alibaba/happy-wan/prime/edit-video"
+          },
+          {
+            "when": {
+              "task": "extend"
+            },
+            "endpoint": "alibaba/happy-wan/prime/extend-video"
+          },
+          {
+            "when": {
+              "start_image": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/prime/image-to-video"
+          },
+          {
+            "when": {
+              "end_image": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/prime/image-to-video"
+          },
+          {
+            "when": {
+              "reference_images": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/prime/reference-to-video"
+          },
+          {
+            "when": {
+              "reference_videos": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/prime/reference-to-video"
+          },
+          {
+            "when": {
+              "reference_audios": "(set)"
+            },
+            "endpoint": "alibaba/happy-wan/prime/reference-to-video"
+          }
+        ],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "task": "edit",
+                "reference_videos": "(unset)"
+              },
+              "label": "an edit or extension without a video"
+            },
+            {
+              "match": {
+                "task": "edit",
+                "start_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "edit",
+                "end_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_videos": "(unset)"
+              },
+              "label": "an edit or extension without a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "start_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "end_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_images": "(set)"
+              },
+              "label": "image or audio references when extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_audios": "(set)"
+              },
+              "label": "image or audio references when extending a video"
+            },
+            {
+              "match": {
+                "dynamic_range": "hdr",
+                "resolution": "480p"
+              },
+              "label": "HDR below 4K. Choose 4K or SDR"
+            },
+            {
+              "match": {
+                "dynamic_range": "hdr",
+                "resolution": "720p"
+              },
+              "label": "HDR below 4K. Choose 4K or SDR"
+            },
+            {
+              "match": {
+                "dynamic_range": "hdr",
+                "resolution": "1080p"
+              },
+              "label": "HDR below 4K. Choose 4K or SDR"
+            }
+          ],
+          "ports": {
+            "reference_images": {
+              "max": 50
+            },
+            "reference_videos": {
+              "max": 10
+            },
+            "reference_audios": {
+              "max": 10
+            }
+          }
+        },
+        "rename": {
+          "generate_audio": "audio",
+          "dynamic_range": "hdr"
+        },
+        "valueMap": {
+          "dynamic_range": {
+            "hdr": true,
+            "sdr": false
+          }
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/video/alibaba/happywan-prime",
+        "sendDefaults": true,
+        "params": [],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "task": "edit",
+                "reference_videos": "(unset)"
+              },
+              "label": "an edit or extension without a video"
+            },
+            {
+              "match": {
+                "task": "edit",
+                "start_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "edit",
+                "end_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_videos": "(unset)"
+              },
+              "label": "an edit or extension without a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "start_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "end_image": "(set)"
+              },
+              "label": "a start or end frame when editing or extending a video"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_videos": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_audios": "(set)"
+              },
+              "label": "frames and references in the same clip"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_images": "(set)"
+              },
+              "label": "image or audio references when extending a video"
+            },
+            {
+              "match": {
+                "task": "extend",
+                "reference_audios": "(set)"
+              },
+              "label": "image or audio references when extending a video"
+            },
+            {
+              "match": {
+                "dynamic_range": "hdr",
+                "resolution": "480p"
+              },
+              "label": "HDR below 4K. Choose 4K or SDR"
+            },
+            {
+              "match": {
+                "dynamic_range": "hdr",
+                "resolution": "720p"
+              },
+              "label": "HDR below 4K. Choose 4K or SDR"
+            },
+            {
+              "match": {
+                "dynamic_range": "hdr",
+                "resolution": "1080p"
+              },
+              "label": "HDR below 4K. Choose 4K or SDR"
+            }
+          ],
+          "ports": {
+            "reference_images": {
+              "max": 50
+            },
+            "reference_videos": {
+              "max": 10
+            },
+            "reference_audios": {
+              "max": 10
+            }
+          }
+        }
+      }
+    ]
+  },
+
   // BEGIN GENERATED KREA CATALOG (scripts/sync-krea-catalog.py)
   'krea-image-krea-krea-2-medium': {
     "id": "krea-image-krea-krea-2-medium",
@@ -38565,521 +39663,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
         "min": 0,
         "max": 15,
         "step": 0.01
-      },
-      {
-        "key": "reference_audios",
-        "label": "Reference audios · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-alibaba-happywan': {
-    "id": "krea-video-alibaba-happywan",
-    "displayName": "HappyWan (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/alibaba/happywan",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "end_image",
-        "label": "End image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "reference_images",
-        "label": "Reference images",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 50
-      },
-      {
-        "id": "reference_videos",
-        "label": "Reference videos",
-        "dataType": "Video",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 10
-      },
-      {
-        "id": "reference_audios",
-        "label": "Reference audios",
-        "dataType": "Audio",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 10
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "task",
-        "label": "Task",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Generate",
-            "value": "generate"
-          },
-          {
-            "label": "Edit",
-            "value": "edit"
-          },
-          {
-            "label": "Extend",
-            "value": "extend"
-          }
-        ],
-        "default": "generate"
-      },
-      {
-        "key": "extend_direction",
-        "label": "Extend direction",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "After",
-            "value": "after"
-          }
-        ],
-        "default": "after"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Adaptive",
-            "value": "adaptive"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          }
-        ],
-        "default": "adaptive"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "480p",
-            "value": "480p"
-          },
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          }
-        ],
-        "default": "720p"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "integer",
-        "min": 2,
-        "max": 45,
-        "step": 1,
-        "default": 5
-      },
-      {
-        "key": "generate_audio",
-        "label": "Generate audio",
-        "required": false,
-        "type": "boolean",
-        "default": true
-      },
-      {
-        "key": "end_image",
-        "label": "End image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "reference_images",
-        "label": "Reference images · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "reference_videos",
-        "label": "Reference videos · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "reference_audios",
-        "label": "Reference audios · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-alibaba-happywan-prime': {
-    "id": "krea-video-alibaba-happywan-prime",
-    "displayName": "HappyWan Prime (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/alibaba/happywan-prime",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "end_image",
-        "label": "End image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "reference_images",
-        "label": "Reference images",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 50
-      },
-      {
-        "id": "reference_videos",
-        "label": "Reference videos",
-        "dataType": "Video",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 10
-      },
-      {
-        "id": "reference_audios",
-        "label": "Reference audios",
-        "dataType": "Audio",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 10
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "task",
-        "label": "Task",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Generate",
-            "value": "generate"
-          },
-          {
-            "label": "Edit",
-            "value": "edit"
-          },
-          {
-            "label": "Extend",
-            "value": "extend"
-          }
-        ],
-        "default": "generate"
-      },
-      {
-        "key": "extend_direction",
-        "label": "Extend direction",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "After",
-            "value": "after"
-          }
-        ],
-        "default": "after"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Adaptive",
-            "value": "adaptive"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          }
-        ],
-        "default": "adaptive"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "480p",
-            "value": "480p"
-          },
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          },
-          {
-            "label": "4K",
-            "value": "4k"
-          }
-        ],
-        "default": "720p"
-      },
-      {
-        "key": "dynamic_range",
-        "label": "Dynamic range",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Sdr",
-            "value": "sdr"
-          },
-          {
-            "label": "HDR",
-            "value": "hdr"
-          }
-        ],
-        "default": "sdr"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "integer",
-        "min": 2,
-        "max": 45,
-        "step": 1,
-        "default": 5
-      },
-      {
-        "key": "generate_audio",
-        "label": "Generate audio",
-        "required": false,
-        "type": "boolean",
-        "default": true
-      },
-      {
-        "key": "end_image",
-        "label": "End image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "reference_images",
-        "label": "Reference images · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "reference_videos",
-        "label": "Reference videos · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
       },
       {
         "key": "reference_audios",
