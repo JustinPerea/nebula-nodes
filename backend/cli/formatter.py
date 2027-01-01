@@ -1312,7 +1312,12 @@ def format_proposal(view: dict[str, Any], *, created: bool = False, now_ms: floa
         if created:
             lines.append(f"Check the outcome: nebula proposal {proposal_id} --wait")
         return "\n".join(lines)
-    if view.get("plan"):
+    # After Accept the agent needs the result of the separate run decision.
+    # Printing the original plan here could promise a run the person declined.
+    has_run_status = status == "accepted" and bool(view.get("runStatus"))
+    if has_run_status:
+        lines.append(f"  outcome  {format_proposal_outcome(view)}")
+    elif view.get("plan"):
         # The card's own line under the note, word for word (node names, the
         # model and who pays, the run chip's price).
         lines.append(f"  card     {view['plan']}")
@@ -1333,11 +1338,12 @@ def format_proposal(view: dict[str, Any], *, created: bool = False, now_ms: floa
         # Wires its model change drops: the new model has no port for them.
         lines.append(f"  removes  {edge.get('source')}.{edge.get('sourceHandle')} → "
                      f"{edge.get('target')}.{edge.get('targetHandle')}")
-    run = view.get("run") or []
-    if run:
-        lines.append(f"  runs     {', '.join(run)} — {_cost_line(view.get('cost') or {})}")
-    else:
-        lines.append("  runs     nothing until the person chooses")
+    if not has_run_status:
+        run = view.get("run") or []
+        if run:
+            lines.append(f"  runs     {', '.join(run)} — {_cost_line(view.get('cost') or {})}")
+        else:
+            lines.append("  runs     nothing until the person chooses")
     if status == "open":
         # The run's nodes that can't run here: if the person accepts, it fails at them.
         for row in (view.get("cost") or {}).get("notReady") or []:
@@ -1504,7 +1510,7 @@ def _asset_change_lines(view: dict[str, Any], where: str | None) -> list[str]:
 
 
 def format_proposal_outcome(view: dict[str, Any]) -> str:
-    """The person's decision in one line, for `--wait`."""
+    """The person's decision in one line, with or without `--wait`."""
     status = view.get("status")
     if status == "accepted" and view.get("kind"):
         applied = view.get("applied") or {}

@@ -605,3 +605,8 @@ test, three variations at $0.0030004 each missed a limit of $0.0090012
 in v0.2.1 and the reviewed revision. The browser now multiplies each
 card’s amount in decimal units and keeps the exact product on its receipt.
 The browser, CLI and MCP tests cover both the limit and a price below it.
+
+The production Chrome check also exercised MCP and the CLI. After a person
+declined the cost, the CLI’s default proposal view still printed the original
+plan. It now uses the same outcome as `--wait`. The agent’s summary says
+the run didn’t start and keeps the original targets in the request history.

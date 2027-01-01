@@ -1,7 +1,13 @@
 """The decision about edits and the later choice to start a run are separate."""
+from argparse import Namespace
+from io import StringIO
+
+import pytest
+
+from cli.commands.proposals import run_proposal
 from cli.formatter import format_proposal_outcome
 from tests.conftest import PERSON
-from tests.test_canvas_proposals import CLAUDE, _accept_cheap_image, api, runs  # noqa: F401
+from tests.test_canvas_proposals import CLAUDE, FakeClient, _accept_cheap_image, api, runs  # noqa: F401
 from tests.test_mcp_channel import ChannelState, drain, ev, resp
 from tests.reviewed_run import reviewed_run
 
@@ -77,3 +83,27 @@ def test_a_channel_that_read_the_cancellation_needs_no_second_notice():
     state.observe(resp(ev(1, "proposal.run_canceled", data={"proposalId": "prop_a"})), now=6.0)
     assert not drain(state, 6.0, 150.0)
     assert "didn’t start" in format_proposal_outcome(result["proposal"])
+
+
+@pytest.mark.parametrize("status,expected", [
+    ("pending", "The run for n2 is pending."),
+    ("started", "The canvas started n2."),
+    ("canceled", "The run didn’t start."),
+])
+def test_the_cli_reports_the_run_outcome_without_waiting(status, expected):
+    view = {"id": "p_1", "status": "accepted", "runStatus": status, "idMap": {"+img": "n2"},
+            "runNodeIds": [] if status == "canceled" else ["n2"], "run": ["+img"], "plan": "Adds and runs an image"}
+    args = Namespace(id_or_action="p_1", proposal_id=None, agent_name=None, wait=False, json=False)
+    out = StringIO()
+    assert run_proposal(FakeClient([view]), args, out=out) == 0
+    printed = out.getvalue()
+    assert expected in printed and "+img → n2" in printed
+    assert "runs     +img" not in printed and "Adds and runs" not in printed
+
+
+def test_a_canceled_proposal_keeps_requested_targets_but_no_longer_predicts_a_run(api, runs):
+    _, _, result = _accept_cheap_image(api)
+    api.client.delete(f"/api/canvas/approvals/{result['approvalId']}", headers=PERSON)
+    view = _view(api, result)
+    assert view["run"] == ["+img"] and not runs
+    assert view["plan"] == view["runReason"] == "The run didn’t start."

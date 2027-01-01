@@ -1702,7 +1702,9 @@ class ProposalBook:
                 view.update(runNodeIds=[], runReason="The run didn’t start.")
         # One count for the card, the Update and MCP (design, PR #216).
         view["changeCount"] = change_count(spec, removed=len(proposal.removed_edges))
-        view["plan"] = plan_line(view)
+        # A canceled run keeps the original request for reference. Make sure
+        # the summary an agent reads no longer promises that run.
+        view["plan"] = view.get("runReason") or plan_line(view)
         return view
 
     def person_values(self, proposal: Proposal) -> dict[str, Any]:
