@@ -29,6 +29,7 @@ to 100 MB for video, WAV or MP3 up to 15 MB for audio. Local files use
 [fal storage](https://fal.ai/docs/documentation/model-apis/fal-cdn.md).
 The client checks the local video and audio file sizes before upload.
 
+On fal, prompts can have up to 25,000 characters.
 Krea uses one endpoint per model. All videos stay in `reference_videos`.
 [HappyWan](https://www.krea.ai/docs/api-reference/video/happywan.md)
 and [HappyWan Prime](https://www.krea.ai/docs/api-reference/video/happywan-prime.md)

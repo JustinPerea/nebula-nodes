@@ -248,3 +248,13 @@ async def test_krea_layer_details_keep_the_same_local_images_and_coordinates_as_
     assert details["layers"][1]["box"] == {"x": 20, "y": 10, "width": 50, "height": 70}
     assert [layer["image"]["url"] for layer in details["layers"]] == saved["images"]["value"]
     assert CDN not in json.dumps(details)
+
+
+@pytest.mark.asyncio
+async def test_layerize_checks_its_shorter_instruction_limit_before_sending_the_image(monkeypatch):
+    hosts = direct_hosts(monkeypatch)
+    limit = SCHEMAS[DIRECT[LAYERIZE]]["properties"]["prompt"]["maxLength"]
+    with pytest.raises(ValueError, match=f"{limit:,} characters"):
+        await registry_handler(LAYERIZE)(node(LAYERIZE, instructions="a" * (limit + 1)),
+                                         ports(image=SOURCE), dict(ACCOUNT))
+    assert not hosts.requests

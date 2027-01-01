@@ -148,6 +148,9 @@ async def run(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: dict[
     if path == LAYERIZE:
         fields["private"] = "true"
         ideogram._field(node, fields, "prompt", "resolution_tier")
+        if len(str(fields.get("prompt", ""))) > 2_048:
+            raise with_person_line(ValueError("Layerize accepts up to 2,048 characters"),
+                                   "Shorten the instructions to 2,048 characters or fewer.")
     else:
         fields.update(prompt=ideogram._required_text(inputs, "prompt", "Prompt"), num_images=1)
         if len(fields["prompt"]) > 10_000:

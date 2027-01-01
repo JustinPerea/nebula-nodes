@@ -610,8 +610,22 @@ def fal_fields(endpoint: str, params: Mapping[str, Any], inputs: Mapping[str, An
     the local paths with URLs after every input has been checked."""
     shape = fal_shape(endpoint)
     where = Where(f"fal.ai's {endpoint}", f"{node_name} on fal.ai")
-    if shape in _FAL_MEDIA_ROUTES and not (prompt_of(inputs) or "").strip():
-        raise refuse(where, "needs a prompt", "needs a prompt. Connect one, then run the node again.")
+    if shape in _FAL_MEDIA_ROUTES:
+        prompt = prompt_of(inputs) or ""
+        if not prompt.strip():
+            raise refuse(where, "needs a prompt", "needs a prompt. Connect one, then run the node again.")
+        # The published fal schemas cap the original text, including spaces.
+        if shape in _HAPPY_WAN_ROUTES:
+            limit = 25_000
+        elif shape.endswith("-to-image"):
+            limit = 50_000
+        elif shape.startswith("kling/v4.5-preview/"):
+            limit = 52_000
+        else:  # Kling 4 and 4 Flash video
+            limit = 26_000
+        if len(prompt) > limit:
+            raise refuse(where, f"takes a prompt of up to {limit:,} characters.",
+                         f"needs a shorter prompt. Use {limit:,} characters or fewer.")
     if shape == FAL_KEYFRAMES:
         refuse_unwired(inputs, {"prompt", "start_image", "keyframes", "end_image"}, where)
         frames = video_frames(inputs, where)

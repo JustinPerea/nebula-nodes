@@ -197,3 +197,16 @@ character counts leave the other ten additions unpriced. Workspace compute
 remains separate. [Krea's changelog](https://www.krea.ai/docs/changelog.md)
 dates product changes separately from the API schemas. Neither a product
 announcement nor a calculator row adds a route to the catalog.
+
+## Check text lengths before uploading
+
+The 22 fal endpoints that take a prompt now check its length before
+uploading any media. The tests read each endpoint's own published limit
+from the pinned schema. Each failed with one extra character before the
+change. The Ideogram Layerize test also reached the mock host with 2,049
+characters. It now stops at the documented 2,048. The focused handler,
+route client, Kling and Happy-Wan files passed after the change.
+
+With the new nodes, the startup set measured 1,797,406 bytes raw and
+447,589 compressed. The entry measured 203,676 and 67,196 respectively.
+The existing budget, dev-only and recovery checks passed.

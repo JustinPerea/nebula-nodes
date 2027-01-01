@@ -32,7 +32,7 @@ from models.graph import GraphNode, PortValueDict
 FIXTURES = Path(__file__).parent / "fixtures"
 DEFINITIONS = json.loads((FIXTURES / "route_client_definitions.json").read_text())["definitions"]
 SCHEMAS = {name: json.loads((FIXTURES / "provider_schemas" / f"{name}.json").read_text())["schemas"]
-           for name in ("bfl", "fal", "replicate", "openrouter")}
+           for name in ("bfl", "fal", "replicate", "openrouter", "happywan", "kling4")}
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==")
 MP4 = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + b"\x00" * 64
@@ -923,3 +923,17 @@ async def test_switch_cases_reach_the_right_client(monkeypatch, case):
     first = httpx.URL(request["url"]).host
     assert {httpx.URL(str(r.url)).host for r in hosts.requests} <= {first, "api.us1.bfl.ai", "delivery-us1.bfl.ai",
                                                                      "replicate.delivery", "gen.krea.ai"}
+
+
+@pytest.mark.parametrize("endpoint,spec", [
+    (endpoint, schema["properties"]["prompt"])
+    for family in ("happywan", "kling4")
+    for endpoint, schema in SCHEMAS[family].items() if "prompt" in schema["properties"]
+])
+def test_fal_checks_the_endpoint_prompt_limit_before_upload(endpoint, spec):
+    limit = next(field["maxLength"] for field in spec.get("anyOf", [spec]) if field["type"] == "string")
+    video = {"reference_videos": "https://example.test/source.mp4"} if endpoint.endswith(
+        ("/edit-video", "/extend-video")) else {}
+    route_clients.fal_fields(endpoint, {}, ports(prompt="a" * limit, **video), upload=True)
+    with pytest.raises(ValueError, match=f"{limit:,} characters"):
+        route_clients.fal_fields(endpoint, {}, ports(prompt="a" * (limit + 1), **video), upload=True)

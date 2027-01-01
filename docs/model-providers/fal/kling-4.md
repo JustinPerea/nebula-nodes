@@ -10,7 +10,8 @@ stale_after_days: 14
 Each node offers fal first and Krea second. Choose Krea to spend its API
 balance or workspace compute. Neither provider replaces an older Kling
 node. These controls are also available to the CLI and MCP through the
-same node definitions.
+same node definitions. On fal, prompts can have up to 50,000 characters
+for Image, 26,000 for video on 4 or Flash and 52,000 on 4.5 Preview.
 
 ## Image
 
