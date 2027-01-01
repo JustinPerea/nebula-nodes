@@ -630,3 +630,19 @@ minutes can thus end a few seconds early. A slow or suspended tab may
 need to refresh. A sample confers no permission. The server still checks
 the person, the actual graph and each charge, then consumes the receipt.
 Neither computer’s wall clock changes that deadline.
+
+### Missing values in a draft selection
+
+The engine now uses the same connected ports in the same order as the
+draft trace. A missing value on a connected input keeps its place only
+in the builders the trace followed to a draft. Ordinary arrays still omit
+empty values, and unwired gaps still don’t count. Selecting a full video
+as a draft stops before any upstream work. A random choice among drafts
+of different lengths still has no dependable price.
+
+With a board with no images and two drafts of three and four seconds, the
+old engine finished the four-second draft after pricing three. A recording
+handler now receives the three-second ID. Five uncached prompts with the
+output cache enabled count $4.80 against the $5 daily total. The sixth
+needs approval. The same check covers a missing ID ahead of a 45-second
+draft and a change of provider in that later slot.

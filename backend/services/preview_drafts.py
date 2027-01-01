@@ -24,6 +24,7 @@ class Draft:
     seconds: int | None
     uncertain: bool = False
     mixed: bool = False
+    missing: bool = False
 
     def routed(self, params: Mapping[str, Any]) -> dict[str, Any]:
         if not self.provider or self.uncertain or node_route.provider_choice(params) != node_route.AUTO:
@@ -32,6 +33,8 @@ class Draft:
         return {**params, "_provider": self.provider, **auth}
 
     def mismatch(self, params: Mapping[str, Any]) -> str | None:
+        if self.missing:
+            return "A full video has no draft ID. Connect a 480p draft or select one in the array."
         choice = node_route.provider_choice(params)
         if self.mixed:
             return _MIXED
@@ -62,7 +65,8 @@ def _selected(ports: list[str], selector: Mapping[str, Any]) -> list[str]:
 
 
 def connected(items: Iterable[Mapping[str, Any]], links: Iterable[Link],
-              definition: Mapping[str, Any], api_keys: Mapping[str, Any]) -> dict[str, Draft]:
+              definition: Mapping[str, Any], api_keys: Mapping[str, Any], *,
+              builder_slots: dict[str, list[str]] | None = None) -> dict[str, Draft]:
     """Resolve every draft before charging an upstream card. Keep selector
     positions across Router/Reroute. Never price a finish using the card's
     own duration or a duration from a different branch."""
@@ -77,6 +81,7 @@ def connected(items: Iterable[Mapping[str, Any]], links: Iterable[Link],
         pending = [(src, out, ()) for src, out in incoming[target][PORT]]
         seen = set()
         origins: set[tuple[str, bool]] = set()
+        builders: dict[str, list[str]] = {}
         lengths: set[int | None] = set()
         uncertain = len(pending) != 1
         while pending:
@@ -96,12 +101,14 @@ def connected(items: Iterable[Mapping[str, Any]], links: Iterable[Link],
             params = parent.get("params") or {}
             if kind == MODEL and output == PORT and not selections:
                 params = node_route.effective_values(definition, params)
+                if PORT in inputs or (params.get("resolution") != "480p" and "resolution" not in inputs):
+                    return Draft(None, False, None, missing=True)
                 route = node_route.select_route(definition, node_route.with_wired_blockers(
                     definition, params, {port: len(wires) for port, wires in inputs.items()}), api_keys)
                 if route.route_id in ("fal", "krea"):
                     origins.add((route.route_id, route.kind == node_route.PLAN))
                     seconds = params.get("duration")
-                    known = (params.get("resolution") == "480p" and PORT not in inputs and "duration" not in inputs
+                    known = (params.get("resolution") == "480p" and "resolution" not in inputs and "duration" not in inputs
                              and isinstance(seconds, int) and 3 <= seconds <= 45)
                     lengths.add(seconds if known else None)
                 else:
@@ -114,7 +121,10 @@ def connected(items: Iterable[Mapping[str, Any]], links: Iterable[Link],
                 ports = ["array"]
                 selections = (*selections, source)
             elif kind == "array-builder" and output == "array" and selections:
-                ports = _selected([f"item{i}" for i in range(1, 9) if f"item{i}" in inputs], by_id[selections[-1]])
+                # Execution uses these exact connected slots, including
+                # any that produce no value. Unwired gaps never count.
+                builders[source] = [f"item{i}" for i in range(1, 9) if f"item{i}" in inputs]
+                ports = _selected(builders[source], by_id[selections[-1]])
                 selections = selections[:-1]
             elif kind == "combine-text" and output == "text":
                 ports = [p for p in ("text1", "text2", "text3") if p in inputs]
@@ -133,6 +143,8 @@ def connected(items: Iterable[Mapping[str, Any]], links: Iterable[Link],
                 if len(wires) != 1:
                     uncertain = True
                 pending.extend((src, out, selections) for src, out in wires)
+        if origins and builder_slots is not None:
+            builder_slots.update(builders)
         if len(origins) != 1:
             return Draft(None, False, None, uncertain=True, mixed=bool(origins))
         provider, plan = origins.pop()
@@ -142,12 +154,12 @@ def connected(items: Iterable[Mapping[str, Any]], links: Iterable[Link],
             if item.get("definitionId") == MODEL and PORT in incoming.get(ref, {})}
 
 
-def build_array(ports: Iterable[PortValueDict]) -> dict[str, Any]:
+def build_array(ports: Iterable[PortValueDict | None]) -> dict[str, Any]:
     """Preserve the provenance of each item, including nested arrays."""
     items, tags = [], {}
     for port in ports:
         index = str(len(items))
-        items.append(port.value)
+        items.append(port.value if port is not None else None)
         if isinstance(port, DraftIDValue):
             tags[index] = {"draftProvider": port.draftProvider, "draftPlan": port.draftPlan}
         elif isinstance(port, DraftArrayValue):

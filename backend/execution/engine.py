@@ -867,14 +867,15 @@ def _renamed(node: GraphNode, definition: Mapping[str, Any], name_of: Callable[[
     return own if own and own != node_route.node_name(definition, None, node.id) else None
 
 
-def _bind_preview_drafts(nodes: list[GraphNode], edges: list[GraphEdge], api_keys: dict[str, str]
+def _bind_preview_drafts(nodes: list[GraphNode], edges: list[GraphEdge], api_keys: dict[str, str], *,
+                         builder_slots: dict[str, list[str]] | None = None
                          ) -> tuple[list[GraphNode], list[ValidationErrorDetail]]:
     if not any(edge.target_handle == preview_drafts.PORT for edge in edges):
         return nodes, []
     drafts = preview_drafts.connected(
         ({"id": n.id, "definitionId": n.definition_id, "params": n.params} for n in nodes),
         ((e.source, e.source_handle, e.target, e.target_handle) for e in edges),
-        _node_def_for(preview_drafts.MODEL) or {}, api_keys,
+        _node_def_for(preview_drafts.MODEL) or {}, api_keys, builder_slots=builder_slots,
     )
     errors = []
     bound = []
@@ -1138,7 +1139,8 @@ async def execute_graph(
     # saved before a shutdown date never reaches the provider after it.
     ports = wired_ports((edge.target, edge.target_handle) for edge in edges)
     nodes = [_with_current_params(node, ports.get(node.id, ())) for node in nodes]
-    nodes, draft_errors = _bind_preview_drafts(nodes, edges, api_keys)
+    draft_slots: dict[str, list[str]] = {}
+    nodes, draft_errors = _bind_preview_drafts(nodes, edges, api_keys, builder_slots=draft_slots)
     if draft_errors:
         raise ValueError(draft_errors[0].message)
     iterator_errors = _iterator_validation_errors(nodes, edges)
@@ -1160,6 +1162,7 @@ async def execute_graph(
             max_parallel_nodes=max_parallel_nodes,
             run_id=manifest_run_id,
             run_dir=run_dir,
+            draft_slots=draft_slots,
         )
     finally:
         execution_run_dir.reset(run_dir_token)
@@ -1180,6 +1183,7 @@ async def _execute_graph(
     max_parallel_nodes: int = 4,
     run_id: str | None = None,
     run_dir: Path | None = None,
+    draft_slots: dict[str, list[str]] | None = None,
 ) -> None:
     run_dir = run_dir or get_run_dir()
     bound_run_dir = run_dir
@@ -1559,6 +1563,12 @@ async def _execute_graph(
                         node_outputs = {"image": {"type": "Image", "value": str(out_path)}}
                     except FileNotFoundError:
                         raise with_person_line(ValueError("ffmpeg not found — install ffmpeg to use Frame Extractor"), "Frame Extractor needs ffmpeg, which isn’t installed on this computer. Install ffmpeg, then run the node again.")
+                elif node.definition_id == "array-builder" and draft_slots and nid in draft_slots:
+                    # Never slide a different draft into the slot that
+                    # validation, the receipt and agent spending priced.
+                    node_outputs = {"array": preview_drafts.build_array(
+                        resolved_inputs.get(slot) for slot in draft_slots[nid]
+                    )}
                 elif node.definition_id == "array-builder":
                     node_outputs = {"array": preview_drafts.build_array(
                         port for i in range(1, 9)

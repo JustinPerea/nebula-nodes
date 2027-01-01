@@ -76,3 +76,24 @@ it('asks for the original provider when a pasted ID has no origin', () => {
   expect(state.rows[0].label).not.toMatch(/runs on/i);
   expect(draftMismatch('krea', draft)).toBeNull();
 });
+
+it('blocks a selected full video before paying for it and prices the next connected slot on its own', () => {
+  const nodes = [
+    node('video', model, { _provider: 'krea', resolution: '1080p', duration: 3 }),
+    node('short', model, { _provider: 'krea', resolution: '480p', duration: 3 }),
+    node('long', model, { _provider: 'fal', resolution: '480p', duration: 45 }),
+    node('array', 'array-builder', {}), node('select', 'array-selector', { mode: 'index', index: 0 }),
+    node('finish', model, { _provider: 'auto' }),
+  ];
+  const wires = [
+    ...['video', 'short', 'long'].map((source, i) => ({ id: source, source, sourceHandle: 'draft_job_id',
+      target: 'array', targetHandle: `item${i + 1}` })),
+    { id: 'a', source: 'array', sourceHandle: 'array', target: 'select', targetHandle: 'array' },
+    { id: 'f', source: 'select', sourceHandle: 'item', target: 'finish', targetHandle: 'draft_job_id' },
+  ];
+  expect(draftMismatch('auto', connectedDrafts(nodes, wires, apiKeys).get('finish'))).toContain('480p');
+  nodes[4].data.params.index = 1;
+  expect(connectedDrafts(nodes, wires, apiKeys).get('finish')).toMatchObject({ provider: 'krea', seconds: 3 });
+  const cost = summarizeRunScope(nodes, wires, { kind: 'graph' }, { apiKeys, pricing }).cost;
+  expect(cost?.lines.find((line) => line.nodeId === 'finish')?.high).toBeCloseTo(0.5904);
+});

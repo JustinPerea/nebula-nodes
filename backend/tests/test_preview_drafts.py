@@ -194,3 +194,152 @@ async def test_nested_arrays_retain_draft_ids_on_each_selected_item():
     await engine.execute_graph(nodes, edges, dict(KEYS), {PREVIEW: handler}, AsyncMock())
     assert [nid for nid, _ in calls] == ["draft", "finish"]
     assert calls[-1][1].draftProvider == "krea"
+
+
+def _three_items(first, *, middle="krea", last="krea", seconds=45, index=1):
+    """The reviewer's graphs. A connected first port can produce no value."""
+    nodes, edges = via(middle, "auto", _paths()["paths"]["select"])
+    nodes[1].params["duration"] = 3
+    nodes[-1].params.update(mode="index", index=index)
+    edges[1].target_handle = "item2"
+
+    def add(source, output, target, port):
+        edges.append(GraphEdge(id=f"wire{len(edges)}", source=source, sourceHandle=output,
+                               target=target, targetHandle=port))
+
+    if first == "board":
+        nodes.extend([GraphNode(id="board", definitionId="nebula-moodboard", params={"moodboard": "direction"}),
+                      GraphNode(id="image", definitionId="array-selector")])
+        add("board", "representative_images", "image", "array")
+        add("image", "item", "w0", "item1")
+    else:
+        nodes.append(GraphNode(id="first", definitionId=PREVIEW, params={
+            "_provider": "krea", "resolution": first, "duration": 5 if first == "480p" else 3}))
+        add("prompt", "text", "first", "prompt")
+        add("first", "draft_job_id", "w0", "item1")
+    nodes.append(GraphNode(id="last", definitionId=PREVIEW,
+                           params={"_provider": last, "resolution": "480p", "duration": seconds}))
+    add("prompt", "text", "last", "prompt")
+    add("last", "draft_job_id", "w0", "item3")
+    return nodes, edges
+
+
+async def _run_items(nodes, edges, *, cache=None):
+    from execution.maker_routes import multi_route
+
+    finishes = []
+    issued = {}
+
+    async def board(*_args, **_kwargs):
+        return {"representative_images": {"type": "Array", "value": []}}
+
+    def recorder(provider):
+        async def run(node, inputs, *_args, **_kwargs):
+            if "draft_job_id" in inputs:
+                finishes.append((provider, inputs["draft_job_id"].value))
+            elif node.params.get("resolution") == "480p":
+                draft = f"job-{node.id}-{node.params['duration']}"
+                if cache is not None:
+                    draft += f"-{inputs['prompt'].value}"
+                issued[draft] = node.params["duration"]
+                return {"draft_job_id": {"type": "Text", "value": draft}}
+            return {}
+        return run
+
+    handler = multi_route({name: recorder(name) for name in ("fal", "krea")})
+    assert not engine.validate_graph(nodes, edges, dict(KEYS))
+    await engine.execute_graph(nodes, edges, dict(KEYS), {PREVIEW: handler, "nebula-moodboard": board},
+                               AsyncMock(), cache=cache)
+    return finishes, issued
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first,middle,last", [
+    ("1080p", "krea", "krea"), ("1080p", "fal", "fal"), ("1080p", "krea", "fal"),
+    ("board", "krea", "krea"), ("480p", "krea", "krea"),
+])
+async def test_missing_array_values_do_not_move_a_longer_or_different_draft_into_the_priced_slot(first, middle, last):
+    from main import _run_estimate
+
+    nodes, edges = _three_items(first, middle=middle, last=last)
+    before = [n.model_dump() for n in nodes]
+    estimate = _run_estimate(nodes, edges, api_keys=dict(KEYS))
+    finishes, issued = await _run_items(nodes, edges)
+    assert finishes == [(middle, "job-draft-3")]
+    rate = 0.1968 if middle == "krea" else 0.246
+    assert estimate["nodes"]["finish"]["high"] == pytest.approx(issued[finishes[0][1]] * rate)
+    assert [n.model_dump() for n in nodes] == before
+
+
+@pytest.mark.asyncio
+async def test_the_daily_ledger_and_cached_engine_follow_the_same_slot_after_an_empty_board():
+    from services import agent_spend, model_pricing
+    from services.cache import ExecutionCache
+    from services.node_registry import NodeRegistry
+
+    ledger = agent_spend.SpendLedger(None)
+    cache = ExecutionCache()
+    settings = {"apiKeys": dict(KEYS), "runCostConfirmUsd": 1, "agentSpend": {"dailyTotalUsd": 5}}
+    definitions = NodeRegistry().get_all()
+    for run in range(6):
+        nodes, edges = _three_items("board", seconds=4)
+        nodes[0].params["value"] = f"Boat {run}"
+        decision = agent_spend.decide(
+            [n.model_dump(by_alias=True) for n in nodes], [(e.source, e.target, e.target_handle) for e in edges],
+            settings=settings, definitions=definitions, pricing=model_pricing.load_pricing(), how_to_ask="Ask.",
+            budgets=[agent_spend.daily_budget(ledger.spent_daily(), agent_spend.caps_from_settings(settings))],
+            links=[(e.source, e.source_handle, e.target, e.target_handle) for e in edges])
+        if run == 5:
+            assert decision.wait and decision.wait.over
+            break
+        assert not decision.refusal
+        finishes, issued = await _run_items(nodes, edges, cache=cache)
+        assert len(finishes) == 1
+        finish_seconds = issued[finishes[0][1]]
+        cost = sum(issued.values()) * 0.0528 + finish_seconds * 0.1968
+        assert decision.charge[PREVIEW] == pytest.approx(cost)
+        ledger.record("outside:cli" if run % 2 else "outside:mcp", "Canvas", decision.charge)
+        assert ledger.spent_daily().total == pytest.approx((run + 1) * 0.96)
+
+
+@pytest.mark.asyncio
+async def test_selecting_the_full_video_itself_stops_before_making_any_drafts():
+    nodes, edges = _three_items("1080p", index=0)
+    record = AsyncMock()
+    assert any("480p" in e.person for e in engine.validate_graph(nodes, edges, dict(KEYS)))
+    with pytest.raises(ValueError, match="480p"):
+        await engine.execute_graph(nodes, edges, dict(KEYS), {PREVIEW: record}, AsyncMock())
+    record.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_an_array_without_drafts_still_compacts_missing_outputs_and_unwired_gaps():
+    from models.events import ExecutedEvent
+
+    nodes = [GraphNode(id="board", definitionId="nebula-moodboard", params={"moodboard": "direction"}),
+             GraphNode(id="empty", definitionId="array-selector"),
+             GraphNode(id="text", definitionId="text-input", params={"value": "first"}),
+             GraphNode(id="array", definitionId="array-builder")]
+    edges = [GraphEdge(id="a", source="board", sourceHandle="representative_images", target="empty", targetHandle="array"),
+             GraphEdge(id="b", source="empty", sourceHandle="item", target="array", targetHandle="item1"),
+             GraphEdge(id="c", source="text", sourceHandle="text", target="array", targetHandle="item8")]
+    board = AsyncMock(return_value={"representative_images": {"type": "Array", "value": []}})
+    emit = AsyncMock()
+    await engine.execute_graph(nodes, edges, {}, {"nebula-moodboard": board}, emit)
+    arrays = [event.outputs["array"]["value"] for (event,), _ in emit.await_args_list
+              if isinstance(event, ExecutedEvent) and event.node_id == "array"]
+    assert arrays == [["first"]]
+
+
+def test_random_drafts_with_different_lengths_stay_unpriced_for_agents():
+    from services import agent_spend, model_pricing
+    from services.node_registry import NodeRegistry
+
+    nodes, edges = _three_items("480p")
+    next(n for n in nodes if n.id == "w1").params["mode"] = "random"
+    decision = agent_spend.decide(
+        [n.model_dump(by_alias=True) for n in nodes], [(e.source, e.target, e.target_handle) for e in edges],
+        settings={"apiKeys": dict(KEYS), "runCostConfirmUsd": None}, definitions=NodeRegistry().get_all(),
+        pricing=model_pricing.load_pricing(), how_to_ask="Ask.",
+        links=[(e.source, e.source_handle, e.target, e.target_handle) for e in edges])
+    assert "finish" not in decision.per_node and decision.refusal and "no list price" in decision.refusal

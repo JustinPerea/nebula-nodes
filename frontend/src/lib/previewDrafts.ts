@@ -5,7 +5,7 @@ import { AUTO, effectiveValues, providerChoice, providerLabel, selectRoute, with
 
 export const PREVIEW = 'kling-v4-5-preview';
 export const DRAFT_ID = 'draft_job_id';
-export interface Draft { provider: string | null; plan?: boolean; seconds?: number; uncertain?: boolean; mixed?: boolean }
+export interface Draft { provider: string | null; plan?: boolean; seconds?: number; uncertain?: boolean; mixed?: boolean; missing?: boolean }
 type Params = Record<string, unknown>;
 
 function selected(ports: string[], selector: NodeData): string[] {
@@ -44,6 +44,7 @@ export function connectedDrafts(nodes: readonly Node<NodeData>[], edges: readonl
     const seen = new Set<string>();
     const origins = new Map<string, Draft>();
     const lengths = new Set<number | undefined>();
+    let missing = false;
     let uncertain = initial.length !== 1;
     while (pending.length) {
       const { edge, selections } = pending.pop()!;
@@ -57,13 +58,17 @@ export function connectedDrafts(nodes: readonly Node<NodeData>[], edges: readonl
       const inputs = incoming.get(source) ?? new Map<string, Edge[]>();
       if (kind === PREVIEW && output === DRAFT_ID && !selections.length) {
         const params = effectiveValues(definition, parent?.params);
+        if (inputs.has(DRAFT_ID) || (params.resolution !== '480p' && !inputs.has('resolution'))) {
+          missing = true;
+          break;
+        }
         const counts = new Map([...inputs].map(([port, wires]) => [port, wires.length]));
         const route = selectRoute(definition, withWiredBlockers(definition, params, counts), keys);
         if (route.routeId === 'krea' || route.routeId === 'fal') {
           origins.set(route.kind === 'plan' ? 'plan' : route.routeId, { provider: route.routeId, plan: route.kind === 'plan' });
           const duration = params.duration;
           const known = params.resolution === '480p' && typeof duration === 'number' && Number.isInteger(duration)
-            && duration >= 3 && duration <= 45 && !inputs.has(DRAFT_ID) && !inputs.has('duration');
+            && duration >= 3 && duration <= 45 && !inputs.has('resolution') && !inputs.has('duration');
           lengths.add(known ? duration : undefined);
         } else uncertain = true;
         continue;
@@ -95,7 +100,8 @@ export function connectedDrafts(nodes: readonly Node<NodeData>[], edges: readonl
         for (const wire of wires) pending.push({ edge: wire, selections: next });
       }
     }
-    drafts.set(target.id, origins.size !== 1 ? { provider: null, uncertain: true, mixed: origins.size > 1 } :
+    drafts.set(target.id, missing ? { provider: null, missing: true }
+      : origins.size !== 1 ? { provider: null, uncertain: true, mixed: origins.size > 1 } :
       { ...[...origins.values()][0], uncertain, seconds: !uncertain && lengths.size === 1 ? [...lengths][0] : undefined });
   }
   return drafts;
@@ -118,6 +124,7 @@ export function draftRoute(params: Params, draft?: Draft): Params {
 }
 
 export function draftMismatch(provider: string, draft?: Draft): string | null {
+  if (draft?.missing) return 'A full video has no draft ID. Connect a 480p draft or select one in the array.';
   if (draft?.mixed) return 'These drafts use different providers. Connect drafts from one provider to each finishing card.';
   if (draft && provider === AUTO && (draft.uncertain || !draft.provider)) {
     return 'Choose the provider that made this draft on the finishing card.';

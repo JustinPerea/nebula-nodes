@@ -53,6 +53,12 @@ provider that made it. The finish stays unpriced until Nebula knows
 the original draft length. The finishing card’s video settings apply
 only to new generations.
 
+When Array Selector chooses a draft, each connected input keeps its
+place in Array Builder, even if it produced nothing. Unconnected ports
+don’t count. A finished video has no draft ID. Selecting one stops the
+run before the first paid step. Arrays outside a draft selection keep
+their usual behavior.
+
 Rechecked January 1, 2027 against the [fal draft conversion guide](https://fal.ai/models/kling/v4.5-preview/draft-to-video/llms.txt)
 and [Krea's Preview reference](https://www.krea.ai/docs/api-reference/video/kling-45-preview.md).
 
