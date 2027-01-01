@@ -243,3 +243,13 @@ requires one of two inputs, like Kling 4.5 Preview's prompt or draft ID.
 It still checks that the handler supplies any required control defaults.
 The copy check also caught the capitalization in both providers' messages
 for the 4K and very low quality combination. Both use sentence case now.
+
+## Typed video durations
+
+A CLI or MCP recipe can set a value outside the range of a canvas
+control. Tests for all six new video nodes caught the router accepting a
+duration below the minimum. The two providers on each node now apply
+the same whole-second limits as the control. The tests cover the two
+endpoints of each range, both sides outside the range and a fraction.
+The route and request-schema tests passed in Python, as did the shared
+route table and route selector checks in TypeScript.

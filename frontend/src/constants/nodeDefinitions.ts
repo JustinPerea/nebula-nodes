@@ -15026,6 +15026,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
               ],
               "label": "references in total"
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 5,
+              "max": 20
+            }
           }
         }
       },
@@ -15081,6 +15088,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
                 "reference_audios"
               ],
               "label": "references in total"
+            }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 5,
+              "max": 20
             }
           }
         },
@@ -15568,6 +15582,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
               ],
               "label": "images including start, middle and end frames"
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 30
+            }
           }
         }
       },
@@ -15622,6 +15643,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
                 "1:1",
                 "21:9"
               ]
+            },
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 30
             }
           }
         }
@@ -15863,6 +15889,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
               ],
               "label": "videos including the clip to edit"
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 20
+            }
           }
         }
       },
@@ -15921,6 +15954,11 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
                 "1:1",
                 "21:9"
               ]
+            },
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 20
             }
           }
         }
@@ -16179,7 +16217,14 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
               },
               "label": "finishing a draft at 480p. Choose 1080p"
             }
-          ]
+          ],
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 45
+            }
+          }
         }
       },
       {
@@ -16251,7 +16296,14 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
               },
               "label": "finishing a draft at 480p. Choose 1080p"
             }
-          ]
+          ],
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 45
+            }
+          }
         }
       }
     ]
@@ -16638,6 +16690,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
             "reference_audios": {
               "max": 10
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 2,
+              "max": 45
+            }
           }
         },
         "rename": {
@@ -16765,6 +16824,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
             },
             "reference_audios": {
               "max": 10
+            }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 2,
+              "max": 45
             }
           }
         }
@@ -17193,6 +17259,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
             "reference_audios": {
               "max": 10
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 2,
+              "max": 45
+            }
           }
         },
         "rename": {
@@ -17348,6 +17421,13 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
             },
             "reference_audios": {
               "max": 10
+            }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 2,
+              "max": 45
             }
           }
         }

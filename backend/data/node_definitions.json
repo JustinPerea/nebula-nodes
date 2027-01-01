@@ -28253,6 +28253,13 @@
               ],
               "label": "references in total"
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 5,
+              "max": 20
+            }
           }
         }
       },
@@ -28308,6 +28315,13 @@
                 "reference_audios"
               ],
               "label": "references in total"
+            }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 5,
+              "max": 20
             }
           }
         },
@@ -28793,6 +28807,13 @@
               ],
               "label": "images including start, middle and end frames"
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 30
+            }
           }
         }
       },
@@ -28847,6 +28868,11 @@
                 "1:1",
                 "21:9"
               ]
+            },
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 30
             }
           }
         }
@@ -29088,6 +29114,13 @@
               ],
               "label": "videos including the clip to edit"
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 20
+            }
           }
         }
       },
@@ -29146,6 +29179,11 @@
                 "1:1",
                 "21:9"
               ]
+            },
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 20
             }
           }
         }
@@ -29404,7 +29442,14 @@
               },
               "label": "finishing a draft at 480p. Choose 1080p"
             }
-          ]
+          ],
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 45
+            }
+          }
         }
       },
       {
@@ -29476,7 +29521,14 @@
               },
               "label": "finishing a draft at 480p. Choose 1080p"
             }
-          ]
+          ],
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 3,
+              "max": 45
+            }
+          }
         }
       }
     ]
@@ -29861,6 +29913,13 @@
             "reference_audios": {
               "max": 10
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 2,
+              "max": 45
+            }
           }
         },
         "rename": {
@@ -29988,6 +30047,13 @@
             },
             "reference_audios": {
               "max": 10
+            }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 2,
+              "max": 45
             }
           }
         }
@@ -30416,6 +30482,13 @@
             "reference_audios": {
               "max": 10
             }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 2,
+              "max": 45
+            }
           }
         },
         "rename": {
@@ -30571,6 +30644,13 @@
             },
             "reference_audios": {
               "max": 10
+            }
+          },
+          "accepts": {
+            "duration": {
+              "integer": true,
+              "min": 2,
+              "max": 45
             }
           }
         }
