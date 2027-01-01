@@ -376,3 +376,10 @@ unchanged. A restored draft output also carries the provider for the
 router to check. Only a 480p source in this run supplies a known length.
 The regression tests reproduced the wrong provider and missing length
 before the change, with both providers simulated.
+
+The router checks the number of files on every media port before any
+client can upload. Its count includes files from Array Builder and Reroute.
+The [Kling schema limits](../model-providers/fal/kling-4.md) reproduced
+at 11 images, 10 Preview images and six videos. The tests also cover the
+exact boundary and every multiple media port on the twelve curated nodes.
+Route rules still check combinations such as a source plus references.

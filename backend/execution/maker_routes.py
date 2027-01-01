@@ -35,6 +35,7 @@ from execution import maker_routes_elevenlabs
 from execution.missing_credential import MissingCredentialError
 from models.graph import DraftIDValue, GraphNode, PortValueDict
 from services import node_route, preview_drafts
+from services.port_contracts import input_connection_limit
 from execution.person_line import as_person_line, count_field, key_line, key_phrase, with_call_facts, with_person_line
 
 Handler = Callable[[GraphNode, dict[str, PortValueDict], dict[str, str]], Awaitable[dict[str, Any]]]
@@ -145,6 +146,29 @@ def translate_params(route: Mapping[str, Any], params: Mapping[str, Any]) -> dic
     return translated
 
 
+def _check_file_counts(definition: Mapping[str, Any], inputs: Mapping[str, PortValueDict],
+                       counts: Mapping[str, int]) -> None:
+    """An Array Builder or Reroute can bring many files down a single wire.
+    Enforce the port limit before any client stages files. Stricter limits
+    for combinations of ports still go through the route's own rules."""
+    for port in definition.get("inputPorts", []):
+        if port.get("dataType") not in {"Image", "Video", "Audio", "Mask"}:
+            continue
+        key = port["id"]
+        count = counts.get(key, 0)
+        if not count:
+            continue
+        label = port.get("label") or "Input"
+        values = inputs[key].value
+        if isinstance(values, list) and any(isinstance(value, list) for value in values):
+            raise as_person_line(ValueError(f"“{label}” needs a single list of files. Remove the nested lists."))
+        limit = input_connection_limit(port)
+        if limit is not None and count > limit:
+            takes = "one file" if limit == 1 else f"up to {limit} files"
+            raise as_person_line(ValueError(
+                f"“{label}” takes {takes}. You connected {count}. Remove the extra files and try again."))
+
+
 def multi_route(clients: Mapping[str, Handler]) -> Handler:
     """The registry handler for a route-table node (definition ``routes``):
     one handler, many providers. ``clients`` maps a route id to the handler
@@ -172,7 +196,9 @@ def multi_route(clients: Mapping[str, Handler]) -> Handler:
             if line := draft.mismatch(node.params):
                 raise as_person_line(ValueError(line))
             node = node.model_copy(update={"params": draft.routed(node.params)})
-        routed_params = node_route.with_wired_blockers(definition, node.params, node_route.filled_counts(inputs))
+        counts = node_route.filled_counts(inputs)
+        _check_file_counts(definition, inputs, counts)
+        routed_params = node_route.with_wired_blockers(definition, node.params, counts)
         route = node_route.select_route(definition, routed_params, api_keys)
         if route.kind == node_route.UNSET:
             unavailable = node_route.route_unavailable(definition, routed_params, api_keys) or {}

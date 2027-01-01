@@ -33,6 +33,10 @@ A clip using only frames on fal takes its proportions from those frames.
 `kling-v4-flash` makes 3 to 20 seconds at 720p. It can edit a source video.
 With video on fal, turn on **Keep video audio** to use the first clip's sound.
 The numbered references in the prompt follow wire order within each type.
+Limits count the files that reach the card, including files sent through
+Array Builder and Reroute. Nebula checks those counts before uploading.
+Kling 4 and Flash take up to five video references, including an edit
+source when present. The fal schemas below were checked January 1, 2027.
 
 `kling-v4-5-preview` is labeled Preview. fal marks the listing public.
 Use a prompt with a start image and optional end image, or connect up to
