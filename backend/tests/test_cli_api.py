@@ -1854,6 +1854,18 @@ class TestCinemaScenePersistsScene:
         assert client.get("/api/graph").json()["nodes"] == []
 
 
+def _review_quick_edit(client, person, *, body):
+    """An edit omits input charges. An agent must ask, then a person
+    reviews that exact request before the image plumbing runs."""
+    denied = client.post("/api/quick", json=body)
+    assert denied.status_code == 403 and "subtotal" in denied.text
+    pending = client.post("/api/quick", json=body, headers=person.headers)
+    assert pending.status_code == 409, pending.text
+    review = pending.json()["detail"]
+    assert review["code"] == "run_cost_review_required" and review["subtotal"] is not None
+    return client.post("/api/quick", headers=person.headers, json={**body, "costReviewId": review["reviewId"]})
+
+
 @pytest.mark.usefixtures("spending_limits_off")  # quick plumbing, not spending limits
 class TestQuickImageInputParams:
     """Regression: /api/quick previously built image-input nodes with
@@ -1863,7 +1875,7 @@ class TestQuickImageInputParams:
     """
 
     def test_quick_image_reference_writes_filePath_not_value(
-        self, client, tmp_path, monkeypatch
+        self, client, person, tmp_path, monkeypatch
     ):
         import main
 
@@ -1879,9 +1891,9 @@ class TestQuickImageInputParams:
 
         monkeypatch.setattr(main, "execute_graph", _fake_execute_graph)
 
-        resp = client.post(
-            "/api/quick",
-            json={
+        resp = _review_quick_edit(
+            client, person,
+            body={
                 "definitionId": "gpt-image-1-edit",
                 "inputs": {"image": str(img)},
                 "params": {"prompt": "make it blue"},
@@ -2030,7 +2042,7 @@ class TestQuickMultiImageInput:
         assert isinstance(images_input.value, list)
         assert images_input.value == urls
 
-    def test_array_for_single_image_port_also_delivers_list(self, client, monkeypatch):
+    def test_array_for_single_image_port_also_delivers_list(self, client, person, monkeypatch):
         """A non-``multiple`` Image port (gpt-image-1-edit ``image``) still
         receives the array as an image list, not text."""
         import main
@@ -2049,9 +2061,9 @@ class TestQuickMultiImageInput:
         monkeypatch.setattr(main, "execution_cache", None)
 
         urls = ["https://example.com/x.png", "https://example.com/y.png"]
-        resp = client.post(
-            "/api/quick",
-            json={
+        resp = _review_quick_edit(
+            client, person,
+            body={
                 "definitionId": "gpt-image-1-edit",
                 "inputs": {"image": urls, "prompt": "combine these"},
                 "params": {},
@@ -2063,7 +2075,7 @@ class TestQuickMultiImageInput:
         assert image_input.type == "Image"
         assert image_input.value == urls
 
-    def test_single_url_still_creates_scalar_image_input(self, client, monkeypatch):
+    def test_single_url_still_creates_scalar_image_input(self, client, person, monkeypatch):
         """Backward compat: a single (non-array) string must keep building a
         scalar image-input node — never a multi-image node."""
         import main
@@ -2075,9 +2087,9 @@ class TestQuickMultiImageInput:
 
         monkeypatch.setattr(main, "execute_graph", _fake_execute_graph)
 
-        resp = client.post(
-            "/api/quick",
-            json={
+        resp = _review_quick_edit(
+            client, person,
+            body={
                 "definitionId": "gpt-image-1-edit",
                 "inputs": {"image": "https://example.com/ref.png"},
                 "params": {"prompt": "make it blue"},
@@ -2226,7 +2238,7 @@ class TestQuickScalarUrlAndErrorPropagation:
        what happens when only the ``_quick_main`` error key is checked.
     """
 
-    def test_scalar_http_url_not_path_resolved(self, client, monkeypatch):
+    def test_scalar_http_url_not_path_resolved(self, client, person, monkeypatch):
         import main
 
         captured = {}
@@ -2237,9 +2249,9 @@ class TestQuickScalarUrlAndErrorPropagation:
         monkeypatch.setattr(main, "execute_graph", _fake_execute_graph)
 
         url = "https://example.com/ref.png"
-        resp = client.post(
-            "/api/quick",
-            json={
+        resp = _review_quick_edit(
+            client, person,
+            body={
                 "definitionId": "gpt-image-1-edit",
                 "inputs": {"image": url},
                 "params": {"prompt": "make it blue"},
@@ -2255,7 +2267,7 @@ class TestQuickScalarUrlAndErrorPropagation:
         # into a bogus local path like "/cwd/https:/example.com/ref.png".
         assert image_nodes[0].params["filePath"] == url
 
-    def test_scalar_data_uri_not_path_resolved(self, client, monkeypatch):
+    def test_scalar_data_uri_not_path_resolved(self, client, person, monkeypatch):
         import main
 
         captured = {}
@@ -2266,9 +2278,9 @@ class TestQuickScalarUrlAndErrorPropagation:
         monkeypatch.setattr(main, "execute_graph", _fake_execute_graph)
 
         data_uri = "data:image/png;base64,iVBORw0KGgo="
-        resp = client.post(
-            "/api/quick",
-            json={
+        resp = _review_quick_edit(
+            client, person,
+            body={
                 "definitionId": "gpt-image-1-edit",
                 "inputs": {"image": data_uri},
                 "params": {"prompt": "make it blue"},
@@ -2282,7 +2294,7 @@ class TestQuickScalarUrlAndErrorPropagation:
         assert len(temp_nodes) == 1
         assert data_uri in temp_nodes[0].params.values()
 
-    def test_scalar_local_path_still_resolved(self, client, tmp_path, monkeypatch):
+    def test_scalar_local_path_still_resolved(self, client, person, tmp_path, monkeypatch):
         import main
 
         img = tmp_path / "ref.png"
@@ -2300,9 +2312,9 @@ class TestQuickScalarUrlAndErrorPropagation:
 
         monkeypatch.setattr(main, "execute_graph", _fake_execute_graph)
 
-        resp = client.post(
-            "/api/quick",
-            json={
+        resp = _review_quick_edit(
+            client, person,
+            body={
                 "definitionId": "gpt-image-1-edit",
                 "inputs": {"image": unnormalized},
                 "params": {"prompt": "make it blue"},
@@ -2341,7 +2353,7 @@ class TestQuickScalarUrlAndErrorPropagation:
         assert "nope.png" in detail
 
     def test_failed_temp_input_node_returns_error_not_empty_200(
-        self, client, monkeypatch
+        self, client, person, monkeypatch
     ):
         """Real-graph run: a missing scalar local file fails the temp
         image-input node, so the main node is never scheduled. The endpoint
@@ -2351,9 +2363,9 @@ class TestQuickScalarUrlAndErrorPropagation:
 
         monkeypatch.setattr(main, "execution_cache", None)
 
-        resp = client.post(
-            "/api/quick",
-            json={
+        resp = _review_quick_edit(
+            client, person,
+            body={
                 "definitionId": "gpt-image-1-edit",
                 "inputs": {"image": "/definitely/missing/nope.png"},
                 "params": {"prompt": "make it blue"},
