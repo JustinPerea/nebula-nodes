@@ -708,3 +708,17 @@ provider or edit the prompt through a second copy of the graph, and
 check a deferred run, a mixed selection and two consecutive starts. The
 202-card control advances the monotonic test clock by 65 seconds between
 requests. It makes no external calls.
+
+### Compare a saved file with an output the run can replace
+
+A proposal to upscale a fixed 1000 × 1000 image keeps the existing
+SeedVR2 estimate. When the generator itself can run again, its previous
+image cannot cap the next upscale. The earlier proposal test used that
+previous size. The checks now cover both sources, including the open
+price in the decision and the instructions for choosing a fixed file.
+
+The admission tests supply the original press for an accepted proposal
+and review the Cinema offer before checking the lock on an active shot.
+History checks use a saved price for a replay that should ask nothing.
+A record with no comparison still asks who receives the file, including
+when Krea uses the person’s plan.

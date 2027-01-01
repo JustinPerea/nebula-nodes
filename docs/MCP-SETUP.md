@@ -3031,10 +3031,11 @@ hasn’t confirmed a rate (`reason.kind` is `unconfirmed` on the affected node).
 The CLI calls the amount a listed subtotal. Krea runs billed to a
 Krea account's plan are listed in `plan`. `estimate` is `null` when no node
 in the run has a list price. Each entry in `cost.nodes` carries its own
-`price` ({low, high} or null). A node priced from its input file's size is
-priced from the file it would get (an upload, or an upstream output that
-already exists); while that file doesn't exist yet it is in `unpriced` and
-`awaitingInput`. These are list prices, not a quote.
+`price` ({low, high} or null). A node priced by size needs a fixed input
+such as an uploaded file. If the run can generate a replacement, the
+previous image or clip cannot set a limit. The price stays open until the
+new file exists. When the estimate includes a subtotal, the node appears
+in `unpriced` and `awaitingInput`. These amounts use list prices.
 
 **Nodes that can't run here.** `cost.notReady` lists every node the run
 reads, upstream nodes with outputs included, that can't run here as set up,
@@ -3963,9 +3964,11 @@ FLUX Video Upscale and Edit [fast], and the talking-head nodes, which are priced
 per second from the length of an Audio Input's file, and are unpriced (never priced
 from a size) when that length can't be read: `sizing` in
 [MODEL-PRICING](MODEL-PRICING.md#what-counts)). The check measures the file
-the run will send: an Image Input or Video Input's file, `nebula quick`'s
-file, or (in a proposal) an upstream output that already exists. The limit
-checks the top of the computed price.
+the run will send, including files supplied by input nodes and `nebula quick`.
+A proposal can use the size of an existing output only if that file is
+fixed for the run. If its generator may run again, connect the saved file
+through an input node to price that file. The limit checks the top of the
+computed price.
 
 Only inputs nothing can change after the check are measured, because the
 node reads its file later than the check (other nodes may run first): an

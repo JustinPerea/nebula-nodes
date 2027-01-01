@@ -55,9 +55,9 @@ loop it raises instead of blocking every other request.
 
 Where the input comes from (run_input_sizes): an Image Input, Video Input or
 Audio Input in the run gives the file it holds; a node outside the run gives the output
-it already has (a proposal's cached ancestor). Any other node in the same
-run makes its output during the run, so its size isn't known yet, and the
-node it feeds is unpriced until it is.
+it already has. A generator in a proposal can run again even when it has
+a previous output. Its next output's size isn't known yet, and the node
+it feeds is unpriced until it is.
 """
 from __future__ import annotations
 

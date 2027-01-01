@@ -29,6 +29,7 @@ from cli.commands import spend as spend_command
 from services import agent_spend, cinema_scene_spec, money
 from services.cli_graph import CLIGraph
 from tests.conftest import PERSON
+from tests.reviewed_run import reviewed_run
 from tests.test_agent_presence import _presence_events, api  # noqa: F401 - fixture
 from tests.test_params_version_gate import workspace  # noqa: F401 - fixture
 
@@ -361,7 +362,7 @@ def test_the_scenes_executed_event_frees_it(api, rendering):  # noqa: F811
     assert main_module._rendering_runs(node) == []
 
 
-def test_a_render_is_protected_while_its_run_is_admitted(api, rendering, monkeypatch):  # noqa: F811
+def test_a_render_is_protected_while_its_run_is_admitted(api, rendering, person, monkeypatch):  # noqa: F811
     """L1: between noting the render and registering the run (validation, the
     spending check's measuring), removing the shot is refused; a run refused
     there frees it again."""
@@ -381,7 +382,7 @@ def test_a_render_is_protected_while_its_run_is_admitted(api, rendering, monkeyp
     monkeypatch.setattr(main_module, "validate_graph", lambda *a, **k: [])
     monkeypatch.setattr(main_module, "_require_run_spend_approval", spend_check)
     nodes, edges = graph.to_execute_format()
-    response = client.post("/api/cinema/generate-shot", headers=PERSON, json={
+    response = reviewed_run(client, "/api/cinema/generate-shot", {
         "nodeId": node, "shotId": "s2", "nodes": nodes, "edges": edges, "runId": "cinema-shot-admit"})
     assert response.status_code == 402, response.text
     assert seen["inside"] == 409

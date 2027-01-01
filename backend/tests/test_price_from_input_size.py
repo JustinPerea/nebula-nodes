@@ -165,7 +165,7 @@ def test_an_input_made_in_the_same_run_is_not_known():
 
 
 def test_a_wired_output_that_already_exists_is_measured():
-    """An upstream node outside the run (a cached ancestor in a proposal) gives its existing output."""
+    """An upstream node outside the run gives its existing output."""
     _stored_png("existing.png", 800, 600)
     items = [{"id": "up", "definitionId": "seedvr2-upscale", "params": {}}]
     edges = [("gen", "image", "up", "image")]
@@ -340,7 +340,7 @@ def test_describe_and_find_nodes_say_it_is_priced_from_the_input(client):
     assert row["price"] == "by input size" and "megapixel" in row["priceNote"]
 
 
-def test_a_proposal_prices_seedvr2_from_an_upstream_output_that_exists(api):
+def test_a_proposal_cannot_cap_seedvr2_from_a_previous_image_the_run_may_replace(api):
     from services.output import OUTPUT_ROOT
 
     _png(OUTPUT_ROOT / "price-from-input" / "proposal.png", 1000, 1000)
@@ -349,6 +349,22 @@ def test_a_proposal_prices_seedvr2_from_an_upstream_output_that_exists(api):
                                                  "value": "/api/outputs/price-from-input/proposal.png"}}
     body = {"note": "Upscale it", "nodes": [{"ref": "+up", "definitionId": SEEDVR}],
             "edges": [{"source": gen, "sourceHandle": "image", "target": "+up", "targetHandle": "image"}],
+            "run": ["+up"]}
+    cost = _propose(api, body).json()["proposal"]["cost"]
+    rows = {node["ref"]: node for node in cost["nodes"]}
+    assert rows["+up"]["price"] is None
+    assert gen in rows
+    assert rows["+up"]["reason"]["kind"] == "awaitingInput"
+    assert next(line for line in cost["lines"] if line["id"] == "+up")["maximum"] == "unknown"
+
+
+def test_a_proposal_prices_seedvr2_from_the_existing_image_the_run_will_use(api):
+    from services.output import OUTPUT_ROOT
+
+    path = _png(OUTPUT_ROOT / "price-from-input" / "fixed.png", 1000, 1000)
+    source = api.graph.add_node("image-input", {"filePath": str(path)})
+    body = {"note": "Upscale it", "nodes": [{"ref": "+up", "definitionId": SEEDVR}],
+            "edges": [{"source": source, "sourceHandle": "image", "target": "+up", "targetHandle": "image"}],
             "run": ["+up"]}
     cost = _propose(api, body).json()["proposal"]["cost"]
     assert {node["ref"]: node["price"] for node in cost["nodes"]}["+up"] == {

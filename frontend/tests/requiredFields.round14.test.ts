@@ -27,7 +27,8 @@ vi.mock('../src/components/askPlaceholderRun', () => ({ askPlaceholderRun: askMo
 vi.mock('../src/lib/wsClient', () => ({ wsClient: { connect: vi.fn(), subscribe: vi.fn(), disconnect: vi.fn() } }));
 
 import { modelNotChosenText, unchosenOnRoute } from '../src/lib/placeholderRunConfirm';
-import { useGraphStore } from '../src/store/graphStore';
+import { noteRunClock } from '../src/lib/runCostReview';
+import { captureRunPress, useGraphStore } from '../src/store/graphStore';
 import { usePricingStore } from '../src/store/pricingStore';
 import { useUIStore } from '../src/store/uiStore';
 import * as api from '../src/lib/api';
@@ -93,6 +94,7 @@ describe('every run path follows the route', () => {
     useUIStore.setState({ settingsCache: { apiKeys, loaded: true, ...extra }, runCostConfirmUsd: 0 } as never);
 
   beforeEach(() => {
+    noteRunClock('before-accept');
     useGraphStore.getState().resetExecution();
     usePricingStore.setState({ table: { currencies: {}, nodes: {} } } as never);
     apiFetchMock.mockReset().mockRejectedValue(new TypeError('Offline fixture'));
@@ -107,6 +109,7 @@ describe('every run path follows the route', () => {
     window.localStorage.clear();
   });
   afterEach(() => {
+    noteRunClock(null);
     useGraphStore.getState().resetExecution();
     useUIStore.setState({ settingsCache: initialCache, runCostConfirmUsd: initialThreshold });
     usePricingStore.setState({ table: null });
@@ -115,7 +118,11 @@ describe('every run path follows the route', () => {
 
   const paths = [
     ["a node's Run", () => useGraphStore.getState().executeNode('n2')],
-    ["an accepted proposal's run", () => useGraphStore.getState().executeNode('n2', { approvalId: 'ap1' })],
+    ["an accepted proposal's run", () => {
+      const graph = useGraphStore.getState();
+      const press = captureRunPress(graph, { kind: 'node', nodeId: 'n2', direct: false });
+      return graph.executeNode('n2', { approvalId: 'ap1', press });
+    }],
     ['Run selected', () => useGraphStore.getState().executeCluster(['n1', 'n2'])],
     ["the toolbar's Run", () => useGraphStore.getState().executeGraph()],
     ["Creator Studio's run", () => useGraphStore.getState().executeClusterConcurrent(['n1', 'n2'])],
