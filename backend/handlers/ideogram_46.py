@@ -56,10 +56,10 @@ def _image_info(data: bytes, *, source: bool = False) -> tuple[str, tuple[int, i
                                "Connect a JPEG, PNG or WebP image, then run the node again.") from exc
 
 
-def _mask(data: bytes, size: tuple[int, int] | None, *, white_edits: bool) -> bytes:
+def _mask(data: bytes, size: tuple[int, int], *, white_edits: bool) -> bytes:
     """Mask Painter's Ideogram setting means black edits. Only Krea inverts it."""
     _, dimensions = _image_info(data)
-    if size and dimensions != size:
+    if dimensions != size:
         raise with_person_line(ValueError("Ideogram mask size differs from its source"),
                                "Use a mask with the same width and height as the image.")
     with Image.open(io.BytesIO(data)) as image:
@@ -72,10 +72,12 @@ def _mask(data: bytes, size: tuple[int, int] | None, *, white_edits: bool) -> by
     return output.getvalue()
 
 
-async def krea_mask(value: str) -> str:
-    """Convert before Krea uploads the mask. Workspace and API use the same bytes."""
+async def krea_mask(source: str, value: str) -> str:
+    """Check the pair before Krea uploads either file. Workspace and API use the same bytes."""
+    image, _ = await load_media(source, label="Ideogram image", max_bytes=LARGE_INPUT)
+    _, size = await asyncio.to_thread(_image_info, image)
     data, _ = await load_media(value, label="Ideogram mask", max_bytes=LARGE_INPUT)
-    png = await asyncio.to_thread(_mask, data, None, white_edits=True)
+    png = await asyncio.to_thread(_mask, data, size, white_edits=True)
     return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
 
 

@@ -1036,8 +1036,12 @@ async def run_krea(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: 
     if node.definition_id == "ideogram-4-6-precise" and port_values(inputs, "mask"):
         from handlers.ideogram_46 import krea_mask
 
-        mask = one_value(inputs, "mask", where_for(node, route, key))
-        inputs = {**inputs, "mask": PortValueDict(type="Mask", value=await krea_mask(str(mask)))}
+        where = where_for(node, route, key)
+        source = one_value(inputs, "image", where)
+        if not source:
+            raise refuse(where, "needs a source image", "needs an image. Connect the image to edit.")
+        mask = one_value(inputs, "mask", where)
+        inputs = {**inputs, "mask": PortValueDict(type="Mask", value=await krea_mask(str(source), str(mask)))}
     preview = node.definition_id == "kling-v4-5-preview"
     if preview:
         where = where_for(node, route, key)

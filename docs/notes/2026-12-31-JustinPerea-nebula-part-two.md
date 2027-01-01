@@ -383,3 +383,8 @@ The [Kling schema limits](../model-providers/fal/kling-4.md) reproduced
 at 11 images, 10 Preview images and six videos. The tests also cover the
 exact boundary and every multiple media port on the twelve curated nodes.
 Route rules still check combinations such as a source plus references.
+
+[Precise Edit](../model-providers/ideogram/4-6.md) passes the source
+dimensions to the same mask check on both providers. The Krea test
+reached the upload stub with the wrong dimensions before the fix. A
+matching four-level mask still selects the same pixels on each provider.

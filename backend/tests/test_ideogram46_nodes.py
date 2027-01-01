@@ -171,12 +171,15 @@ async def test_krea_uses_its_own_schema(monkeypatch, name, wires, params, expect
 @pytest.mark.asyncio
 async def test_black_means_edit_even_when_the_provider_switches_to_krea(monkeypatch):
     hosts = krea_hosts(monkeypatch, False)
+    source = base64.b64decode(png_row([10, 20, 30, 40]).split(",")[1])
+    hosts.routes.append(("GET", CDN + "/a.png", httpx.Response(200, content=source, headers={"content-type": "image/png"})))
     hosts.routes.append(("POST", KREA + "/assets", httpx.Response(200, json={"image_url": CDN + "/mask.png"})))
     await registry_handler(PRECISE)(node(PRECISE, _provider="krea"),
-                                    ports(prompt=PROMPT, image=CDN + "/a.png", mask=MASK), dict(ACCOUNT))
+                                    ports(prompt=PROMPT, image=CDN + "/a.png", mask=png_row([0, 127, 128, 255])),
+                                    dict(ACCOUNT))
     uploaded, = hosts.sent("POST", KREA + "/assets")
     _, files = multipart(uploaded)
-    assert pixels(files["file"][0]) == [255, 0]
+    assert pixels(files["file"][0]) == [255, 255, 0, 0]
     assert hosts.json("POST", KREA + "/generate/.*")["mask_url"] == CDN + "/mask.png"
 
 
@@ -257,4 +260,13 @@ async def test_layerize_checks_its_shorter_instruction_limit_before_sending_the_
     with pytest.raises(ValueError, match=f"{limit:,} characters"):
         await registry_handler(LAYERIZE)(node(LAYERIZE, instructions="a" * (limit + 1)),
                                          ports(image=SOURCE), dict(ACCOUNT))
+    assert not hosts.requests
+
+
+@pytest.mark.asyncio
+async def test_krea_precise_checks_dimensions_before_uploading_either_file(monkeypatch):
+    hosts = FakeHosts(monkeypatch, [])
+    inputs = ports(prompt=PROMPT, image=png_row([1, 2, 3, 4]), mask=png_row([0, 127, 255]))
+    with pytest.raises(ValueError, match="mask size differs"):
+        await registry_handler(PRECISE)(node(PRECISE, _provider="krea"), inputs, dict(ACCOUNT))
     assert not hosts.requests
