@@ -253,3 +253,10 @@ the same whole-second limits as the control. The tests cover the two
 endpoints of each range, both sides outside the range and a fraction.
 The route and request-schema tests passed in Python, as did the shared
 route table and route selector checks in TypeScript.
+
+## Catalog coverage
+
+The node name and video quality tests each counted 292 definitions.
+Both failed at 340 after this change. They now cover all 340, including
+36 new standalone Krea nodes and 12 new model nodes. All 28 tests in
+those files pass.
