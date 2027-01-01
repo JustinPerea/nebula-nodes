@@ -27,6 +27,7 @@ from services import agent_spend  # noqa: E402
 from tests.test_agent_spend import add_paid_node, client, price  # noqa: E402,F401 - client is a fixture
 from tests.test_daily_total import api  # noqa: E402,F401 - a fixture
 from tests.conftest import PERSON  # noqa: E402
+from tests.reviewed_run import reviewed_run  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parent.parent
 HOUR = 60 * 60
@@ -252,7 +253,7 @@ def test_a_run_route_answers_503_when_the_lock_is_held(client, held_lock, monkey
                              "is updating the spending record. Try again in a moment. Propose it instead:")
     assert not held_lock.exists()
     # The person's own runs never touch the ledger.
-    assert client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=PERSON).status_code == 200
+    assert reviewed_run(client, "/api/graph/run", {"targetNodeId": node_id}).status_code == 200
 
 
 # -- an unreadable file -------------------------------------------------------------------------

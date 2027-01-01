@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from services import agent_status
 from tests.conftest import PERSON
+from tests.reviewed_run import reviewed_node
 from tests.test_canvas_proposals import CLAUDE, CODEX, KEY, _key, api  # noqa: F401 - fixture
 from tests.test_pending_nodes import (  # noqa: F401 - fixture
     _apply, _execute_body, _owner, _paid_chain, pend,
@@ -36,7 +37,7 @@ def test_a_confirmed_total_in_cents_rounded_up_runs(pend):
     high = _estimate_high(pend, ids["+i"])
     shown = math.ceil(round(high * 1e6) / 1e4) / 100
     assert shown >= high
-    response = _run(pend, ids["+i"], confirmedPlaceholders=[], confirmedCost=shown)
+    response = reviewed_node(pend, ids["+i"], confirmedPlaceholders=[], confirmedCost=shown)
     assert response.status_code == 200, response.text
     assert pend.ran
 
@@ -51,7 +52,7 @@ def test_with_a_placeholder_left_the_confirmed_total_has_no_slack_either(pend):
     assert high and high > 0
     refused = _run(pend, target, confirmedPlaceholders=paid, confirmedCost=high - 0.0000005)
     assert refused.status_code == 409, refused.text
-    ok = _run(pend, target, confirmedPlaceholders=paid, confirmedCost=high)
+    ok = reviewed_node(pend, target, confirmedPlaceholders=paid, confirmedCost=high)
     assert ok.status_code == 200, ok.text
 
 

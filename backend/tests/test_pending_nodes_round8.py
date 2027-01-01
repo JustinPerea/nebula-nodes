@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from services import agent_presence, agent_status
 from tests.conftest import PERSON  # noqa: F401
+from tests.reviewed_run import reviewed_node
 from tests.test_canvas_proposals import CLAUDE, CODEX, KEY, _key, api  # noqa: F401 - fixture
 from tests.test_pending_nodes import (  # noqa: F401 - fixture
     _apply, _execute_body, _owner, _paid_chain, pend,
@@ -70,7 +71,7 @@ def test_a_confirmed_zero_does_not_pass_a_run_that_costs_something(pend, monkeyp
 def test_the_cent_the_canvas_shows_for_it_runs(pend, monkeypatch):
     ids = _finished_chain(pend)
     _tiny_prices(pend, monkeypatch)
-    response = _run(pend, ids["+i"], confirmedPlaceholders=[], confirmedCost=0.01)
+    response = reviewed_node(pend, ids["+i"], confirmedPlaceholders=[], confirmedCost=0.01)
     assert response.status_code == 200, response.text
     assert pend.ran
 

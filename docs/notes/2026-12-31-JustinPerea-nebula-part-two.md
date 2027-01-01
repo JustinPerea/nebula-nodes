@@ -593,3 +593,9 @@ If a prompt changes during that wait, Run stops before its first request.
 History makes the same comparison against the saved inputs it will replay.
 The existing reconnect handling clears this refusal on cards, shots and
 the run notice. Its coverage check now includes the receipt check.
+
+The full checks caught 16 old expectations. The placeholder, Cinema and
+shared spending tests now inspect and accept a review offer before they
+exercise a paid start. The replay tests check that both people and agents
+keep the saved prompt through completion or cancellation. Ordinary runs
+still record new handler metadata, and History still leaves it alone.
