@@ -3934,7 +3934,8 @@ that same request with the returned `costReviewId`. The server checks the
 saved inputs again and prices the run at admission. History deliberately
 uses the saved run snapshot and preserves the current card settings.
 
-A verified client without a receipt gets HTTP 409 with `detail.code`
+A tab opened before this change must refresh. A verified client outside
+the canvas without a receipt gets HTTP 409 with `detail.code`
 equal to `run_cost_review_required` for billable work. Show the person
 `detail.lines`, any unpriced `items` and the listed subtotal. Only after
 their approval, submit that same request with `detail.runId` as `runId`

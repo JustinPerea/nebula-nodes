@@ -146,7 +146,7 @@ def check(
     live_graph: Callable[[], tuple[list[GraphNode], list[GraphEdge]]],
     decision: RunDecision | None = None, history: bool = False, target: str | None = None,
     shot_id: str | None = None, seed: int | None = None, server_scope: str | None = None,
-    approval_id: str | None = None,
+    approval_id: str | None = None, from_tab: bool = False,
 ) -> dict[str, Any] | None:
     """None admits the run. A prepared receipt has status reviewed. All
     other replies refuse admission. Consume an attempted receipt even when
@@ -166,6 +166,10 @@ def check(
     classes = estimate["classes"]
     if not decision and not review_id and all(kind == model_pricing.FREE for kind in classes.values()):
         return None
+    # Earlier tabs could automatically redeem an offer using an answer
+    # given before the request arrived. Only a fresh click has a timestamp.
+    if from_tab and not decision:
+        return _refuse("Refresh the page to check the current cost before you run again.")
     if review_id and not previous:
         return _refuse(_DECISION)
     unknown = model_pricing.open_costs(estimate)

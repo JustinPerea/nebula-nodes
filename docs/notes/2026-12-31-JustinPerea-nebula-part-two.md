@@ -583,3 +583,7 @@ records one cancellation, keeps the accepted edits and tells the proposer.
 The CLI and MCP distinguish pending, started and canceled runs. A pending
 reply already on its way to the agent can’t hide the later cancellation.
 Releasing an approval already used for a start has no effect.
+
+An older tab could reuse an answer with no click time. It now needs to
+refresh before paid work. If the tab loses its person connection, preparing
+a run stops there. An agent’s spending allowance can’t start that request.

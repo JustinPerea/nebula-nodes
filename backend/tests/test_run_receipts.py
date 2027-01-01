@@ -248,3 +248,26 @@ def test_a_price_drop_for_the_same_provider_still_runs_once(canvas):
     approved = prepare(canvas, request)
     assert send(canvas, approved).status_code == 200 and canvas.ran == [["n1", "n2"]]
     assert send(canvas, approved).status_code == 409 and canvas.ran == [["n1", "n2"]]
+
+
+def test_a_preparation_cannot_become_an_agent_start_if_the_tab_needs_to_reconnect(canvas):
+    request = {**graph(canvas), "runReceipt": receipt()}
+    response = canvas.client.post("/api/execute", json=request)
+    assert response.status_code == 403 and not canvas.ran, response.text
+    assert response.json().get("code") == "person_required"
+
+
+@pytest.mark.parametrize("priced", [True, False])
+def test_an_older_tab_cannot_redeem_its_original_click_after_a_long_delay(canvas, monkeypatch, priced):
+    # The previous tab automatically resends a matching 409 offer with
+    # no timestamp. It must refresh instead, even below the preference.
+    if not priced:
+        monkeypatch.setattr(canvas.main.model_pricing, "load_pricing", lambda: {})
+    raw = graph(canvas)
+    headers = {**PERSON, "X-Nebula-Tab": "older-window",
+               "X-Nebula-Workspace-Revision": canvas.main._workspace_context()["workspaceRevision"]}
+    answer = canvas.client.post("/api/execute", headers=headers, json=raw)
+    assert_stopped(canvas, answer, "refresh")
+    raw["runReceipt"] = receipt("0.04" if priced else "unknown")
+    response = canvas.client.post("/api/execute", headers=headers, json=raw)
+    assert response.status_code == 200 and response.json()["status"] == "reviewed" and not canvas.ran

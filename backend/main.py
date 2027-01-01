@@ -4302,6 +4302,11 @@ async def _require_cost_review(
     """After scoping and validation, admit only the exact paid run the
     person reviewed. Agents have their own spend check and proposal gate."""
     if not _is_person_request():
+        if review_id or (request and request.run_receipt):
+            # A browser preparation is never permission for an agent run,
+            # even if the tab lost its person connection before the POST.
+            canvas_events.forget_run(run_id)
+            raise _person_only_refusal("Nothing ran. Reconnect the canvas and review the run again.")
         return None
     from services import run_cost_review
 
@@ -4323,7 +4328,7 @@ async def _require_cost_review(
         workspace=_graph_fence(), live_graph=_receipt_canvas, server_scope=server_scope,
         target=target, shot_id=shot.shot_id if shot else None, seed=shot.seed if shot else None,
         decision=request.run_receipt if request else None, history=bool(request and request.preserve_graph_params),
-        approval_id=approval_id)
+        approval_id=approval_id, from_tab=bool(request and _request_from_tab.get()))
     if detail:
         canvas_events.forget_run(run_id)
         if detail.get("status") == "reviewed":
