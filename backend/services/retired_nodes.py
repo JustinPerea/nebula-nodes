@@ -116,6 +116,7 @@ from __future__ import annotations
 import json
 import math
 from datetime import date
+from itertools import chain
 from typing import Any, Callable, Iterable
 
 from services.move_costs import cost_sentence
@@ -1110,8 +1111,35 @@ def needs_graph_migration(nodes: Iterable[Any]) -> bool:
 _OUTPUT_LABELS = {"videos": "All videos", "artifacts": "All artifacts", "job": "Job"}
 
 
+def needs_input_context(nodes: Iterable[Any]) -> bool:
+    """Read the project at boot only when a live node's move depends on a wire."""
+    return any(
+        isinstance(node, dict) and isinstance(kind := node.get("definitionId"), str)
+        and kind in _READS_CONNECTIONS and _param_notice(kind, node.get("params"))
+        for node in nodes
+    )
+
+
+def surviving_inputs(sources: dict[str, Any], edges: Iterable[Any]) -> Iterable[tuple[Any, Any]]:
+    """The wires still supplying an input after retirement and folding.
+
+    Keep the original edges for notes and warnings. An external source may
+    legitimately be absent from an imported group of nodes.
+    """
+    for edge in edges:
+        if not isinstance(edge, dict):
+            continue
+        kind = sources.get(str(edge.get("source")))
+        if retired_to_note(kind) or kind == "sticky-note":
+            continue
+        folded, port = folded_entry(kind), edge.get("sourceHandle")
+        if folded and isinstance(port, str) and folded["outputs"].get(port, port) is None:
+            continue
+        yield edge.get("target"), edge.get("targetHandle")
+
+
 def _migrate_retired_graph(
-    nodes: list[dict[str, Any]], edges: list[dict[str, Any]], key: str,
+    nodes: list[dict[str, Any]], edges: list[dict[str, Any]], key: str, snapshot_inputs: Iterable[tuple[Any, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
     """``migrate_graph``'s retired nodes (``RETIRED``): each becomes its
     replacement with its connections on the new port ids. One with no
@@ -1120,7 +1148,8 @@ def _migrate_retired_graph(
     every node on a retired model gets a line. A node whose connections change its
     replacement model gets that model here, because ``migrate_node``, which staging
     runs next, doesn't see them."""
-    ports = wired_ports((edge.get("target"), edge.get("targetHandle")) for edge in edges if isinstance(edge, dict))
+    sources = {str(node.get(key)): node.get("definitionId") for node in nodes if isinstance(node, dict)}
+    ports = wired_ports(chain(surviving_inputs(sources, edges), snapshot_inputs))
     moved: dict[int, dict[str, Any]] = {}
     retiring: dict[str, dict[str, Any]] = {}
     names: dict[str, str] = {}
@@ -1192,11 +1221,14 @@ def migrate_graph(
     *,
     key: str = "id",
     new_id: Callable[[str], str] | None = None,
+    snapshot_inputs: Iterable[tuple[Any, Any]] = (),
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
     """A saved graph with retired and folded nodes moved onto their replacements:
     (nodes, edges, warnings). Other nodes are left for ``migrate_node``; one it
     moves to another model has its line in the warnings already.
-    Retired nodes: ``_migrate_retired_graph``.
+    Retired nodes: ``_migrate_retired_graph``. At startup ``snapshot_inputs``
+    adds the project's browser-only connections to the model decision without
+    putting nodes or half-wires into the live graph.
 
     ``nodes`` carry ``key`` (their reference), ``definitionId``, ``params``
     and optionally ``label``, ``position`` and ``outputs``; ``edges`` carry
@@ -1219,7 +1251,7 @@ def migrate_graph(
     nothing here may raise on its shape: an item that isn't a dict, or a
     handle that isn't a string, passes through untouched for staging to
     refuse as it did before the fold."""
-    nodes, edges, warnings = _migrate_retired_graph(nodes, edges, key)
+    nodes, edges, warnings = _migrate_retired_graph(nodes, edges, key, snapshot_inputs)
     if not any(isinstance(node, dict) and folded_entry(node.get("definitionId")) for node in nodes):
         return nodes, edges, warnings
     taken = {str(node.get(key)) for node in nodes if isinstance(node, dict)}

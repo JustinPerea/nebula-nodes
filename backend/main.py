@@ -130,7 +130,7 @@ from services import graph_file_links, project_size
 from services.cli_graph import OWNER_UNKNOWN, OWNER_UNPROVEN, SHORT_ID_RE, CLIGraph, require_backend_ids
 from services.retired_nodes import (
     folded_entry, migrate_graph, migrate_node, migrate_param_update, migrate_params, needs_graph_migration,
-    retired_display_name, retired_message, retired_to_note, wired_ports,
+    retired_display_name, retired_message, retired_to_note, surviving_inputs, wired_ports,
 )
 from services.saved_graph_upgrades import PARAMS_VERSION, request_version, upgrade_flat_nodes, upgrade_project
 from services import project_store as project_store_module
@@ -799,10 +799,40 @@ _request_canvas_revision: ContextVar[str | None] = ContextVar("canvas_revision",
 _execution_workspace_context: ContextVar[dict[str, Any] | None] = ContextVar("execution_workspace", default=None)
 # A fenced route's request came from a canvas tab (X-Nebula-Tab).
 _request_from_tab: ContextVar[bool] = ContextVar("request_from_tab", default=False)
+
+
+def _boot_project_inputs(owner: Any, state: dict[str, Any]) -> list[tuple[Any, Any]]:
+    """A pasted node can supply a live node's end image only in the project.
+
+    Use the same overlay as the before-update copy. Never restore a catalog
+    here or borrow the active project's wires for another project's canvas.
+    """
+    if not project_store.path.exists():
+        return []
+    try:
+        catalog, _ = project_store._load(upgrade=False)
+        if owner is OWNER_UNKNOWN:
+            owner = catalog.get("activeProjectId")
+        if not isinstance(owner, str):
+            return []
+        project = catalog["projects"].get(owner) or catalog.get("trash", {}).get(owner)
+        if project is None:
+            return []
+        snapshot = with_live_canvas(project, state)
+        sources = {str(n["id"]): n["data"].get("definitionId") for n in snapshot["nodes"]
+                   if isinstance(n.get("data"), dict)}
+        live_ids = {edge.get("id") for edge in state["edges"] if isinstance(edge, dict)}
+        return list(surviving_inputs(sources, (edge for edge in snapshot["edges"]
+                                              if edge.get("id") not in live_ids and edge.get("source") in sources)))
+    except Exception as exc:  # A damaged catalog must not keep state.json from loading.
+        print(f"[projects] could not read the open project’s connections: {exc}", flush=True)
+        return []
+
+
 _live_graph_load_failed = False
 if _STATE_PATH is not None and _STATE_PATH.exists():
     try:
-        cli_graph.load(_STATE_PATH)
+        cli_graph.load(_STATE_PATH, project_inputs=_boot_project_inputs)
         print(f"[main] restored graph from {_STATE_PATH} — {len(cli_graph.nodes)} nodes, {len(cli_graph.edges)} edges", flush=True)
         if cli_graph.upgraded_on_load:
             print(f"[main] upgraded saved params on {cli_graph.upgraded_on_load} node(s)", flush=True)
@@ -17604,8 +17634,9 @@ async def create_node_and_connect(body: dict[str, Any]) -> dict:
     _validate_params(definition_id, params)
     _refuse_agent_internal_params(params, str(definition_id))
     _check_provider(str(definition_id), params, str(definition_id))
+    wired = (connect_spec["targetHandle"],) if connect_spec.get("newNodeIs") == "target" else ()
     params = migrate_params(definition_id, _coerce_params(definition_id, params,
-                                                          strict_scenes=_scene_writes_strict()))
+                                                          strict_scenes=_scene_writes_strict()), wired)
     _check_asset_refs(str(definition_id), params, str(definition_id))
     _refuse_agent_billing_change([(str(definition_id), str(definition_id), None, params)])
     carries_recovery = bool(

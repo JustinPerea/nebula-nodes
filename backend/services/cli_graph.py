@@ -7,7 +7,7 @@ import math
 import os
 import re
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 from uuid import uuid4
 
 from services.cinema_scene_spec import (
@@ -17,7 +17,7 @@ from services.cinema_scene_spec import (
     shot_port_ids,
 )
 from services.file_access import require_graph_storage, validate_file_references
-from services.retired_nodes import migrate_graph, migrate_node
+from services.retired_nodes import migrate_graph, migrate_node, needs_input_context
 from services.saved_graph_upgrades import PARAMS_VERSION, stored_version, upgrade_flat_nodes
 
 
@@ -502,7 +502,9 @@ class CLIGraph:
         finally:
             temporary.unlink(missing_ok=True)
 
-    def load(self, path: Path) -> None:
+    def load(
+        self, path: Path, *, project_inputs: Callable[[Any, dict[str, Any]], Iterable[tuple[Any, Any]]] | None = None,
+    ) -> None:
         """Replace current graph state with contents of a JSON file."""
         source = require_graph_storage(path, self._persist_path)
         data = json.loads(source.read_text())
@@ -526,7 +528,9 @@ class CLIGraph:
         upgraded = upgrade_flat_nodes(data["nodes"], version)
         # Retired nodes move onto their replacement, then folded Krea nodes onto
         # their new node (with any typed prompt or media on an input node).
-        migrated, edges, warnings = migrate_graph(data["nodes"], data["edges"], new_id=next_id)
+        owner = stored_owner(data.get("projectId"), "projectId" in data)
+        extra = project_inputs(owner, data) if project_inputs and needs_input_context(data["nodes"]) else ()
+        migrated, edges, warnings = migrate_graph(data["nodes"], data["edges"], new_id=next_id, snapshot_inputs=extra)
         for warning in warnings:
             print(f"[cli_graph] {warning}", flush=True)
         edge_ids = {str(e.get("id")) for e in edges if isinstance(e, dict) and e.get("id")}
@@ -575,7 +579,7 @@ class CLIGraph:
                 if isinstance(edge, dict) and edge.get("source") == node_id and edge.get("sourceHandle") in claimed:
                     edge["sourceHandle"] = claimed[edge["sourceHandle"]]
         self.nodes, self.edges, self._counter = nodes, edges, counter
-        self.owner = stored_owner(data.get("projectId"), "projectId" in data)
+        self.owner = owner
         found = data.get("projectCopy")
         self.copy_note = copy_note_of({**found, "of": self.owner}, self.owner) if isinstance(found, dict) else None
         self.removed_shot_media = {}
