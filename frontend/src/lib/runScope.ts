@@ -47,7 +47,7 @@ export interface RunCost {
   low: number;
   high: number;
   /** Priced paid nodes, each with how many times it would run. */
-  lines: Array<{ name: string; low: number; high: number; runs: [number, number]; nodeId?: string }>;
+  lines: Array<{ name: string; low: number; high: number; exactHigh?: string; runs: [number, number]; nodeId?: string }>;
   /** Paid nodes with no list price for these settings or this route. */
   unpriced: string[];
   /** Nodes billed to a subscription (a Krea account) rather than per run. */
@@ -586,10 +586,17 @@ export function repeatRun(summary: RunScopeSummary, passes: number): RunScopeSum
   if (times === 1 || !summary.cost) return summary;
   const { cost } = summary;
   const review = summary.review;
-  return { ...summary, ...(review && { review: { ...review, subtotal: review.subtotal === null ? null : review.subtotal * times } }),
-    cost: { ...cost, low: cost.low * times, high: cost.high * times,
-    lines: cost.lines.map((line) => ({ ...line, low: line.low * times, high: line.high * times,
-      runs: [line.runs[0] * times, line.runs[1] * times] as [number, number] })) } };
+  // Keep the exact product for the receipt and limit comparison. Converting
+  // a measured amount to a number again can tip it across the threshold.
+  const lines = cost.lines.map((line) => {
+    const exactHigh = decimalUsd([line.exactHigh ?? line.high], times);
+    return { ...line, low: Number(decimalUsd([line.low], times)), high: Number(exactHigh), exactHigh,
+      runs: [line.runs[0] * times, line.runs[1] * times] as [number, number] };
+  });
+  const high = Number(decimalUsd(lines.map((line) => line.exactHigh)));
+  const low = Number(decimalUsd(lines.map((line) => line.low)));
+  return { ...summary, ...(review && { review: { ...review, subtotal: review.subtotal === null ? null : high } }),
+    cost: { ...cost, low, high, lines } };
 }
 
 /** The Run chip: "~$0.04", "$0.04–0.43", "$0.04 + unpriced" when part of
@@ -881,5 +888,5 @@ export function shouldConfirmRunCost(summary: RunScopeSummary, thresholdUsd: num
   if (summary.review || summary.mayCost?.length) return true;
   if (!summary.cost) return summary.paid.length > 0;
   return costOpen(summary.cost) || (thresholdUsd !== null && summary.cost.lines.length > 0
-    && reachesUsd(summary.cost.lines.map((line) => line.high), thresholdUsd));
+    && reachesUsd(summary.cost.lines.map((line) => line.exactHigh ?? line.high), thresholdUsd));
 }

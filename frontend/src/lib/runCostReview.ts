@@ -55,14 +55,14 @@ export interface RunDecision {
 /** Keep the charge for each card separate, even when a cheaper card
  * cancels a price increase in the total. Mirror run_cost_review.check. */
 export function receiptLines(summary: RunScopeSummary, passes: number): RunLine[] {
-  const amounts = new Map(summary.cost?.lines.map((line) => [line.nodeId, line.high]));
+  const amounts = new Map(summary.cost?.lines.map((line) => [line.nodeId, line.exactHigh ?? decimalUsd([line.high])]));
   const open = new Set(summary.review?.items.map((item) => item.id));
   const free = new Set(summary.cost?.ids?.free);
   return (summary.recipients ?? []).map((recipient) => {
     const high = amounts.get(recipient.id);
     const billing = free.has(recipient.id) ? 'free' : recipient.billing;
     const unknown = open.has(recipient.id) || (billing === 'paid' && high === undefined);
-    const amount = decimalUsd([high ?? 0]);
+    const amount = high ?? '0';
     return { ...recipient, billing, runs: recipient.runs * passes, maximum: unknown ? 'unknown' : amount,
       ...(unknown && high !== undefined ? { subtotal: amount } : {}) };
   });

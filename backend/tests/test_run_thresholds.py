@@ -5,7 +5,7 @@ from services import agent_spend
 from tests.test_agent_spend import DEFINITIONS, pricing
 
 
-def decision(count, price, *, threshold=1, caps=None, spent=0, separate=False, where="mcp"):
+def decision(count, price, *, threshold=1, caps=None, spent=0, separate=False, where="mcp", passes=1):
     definitions = dict(DEFINITIONS)
     prices = pricing(price)
     targets = [f"n{i+1}" for i in range(count)]
@@ -18,7 +18,7 @@ def decision(count, price, *, threshold=1, caps=None, spent=0, separate=False, w
     return agent_spend.decide(
         items, [], settings={"runCostConfirmUsd": threshold, "agentSpend": caps or {}},
         pricing=prices, definitions=definitions, spent=agent_spend.Spent(total=spent),
-        how_to_ask=agent_spend.propose_hint(targets, where),
+        how_to_ask=agent_spend.propose_hint(targets, where), passes=passes,
     )
 
 
@@ -46,3 +46,9 @@ def test_model_limit_is_inclusive_while_a_session_can_spend_exactly_its_budget()
 def test_the_price_and_the_limit_can_both_be_smaller_than_a_cent():
     assert decision(7, 0.000001, threshold=0.000007).refusal
     assert decision(7, 0.000001, threshold=0.000008).refusal is None
+
+
+@pytest.mark.parametrize("where", ["cli", "mcp"])
+def test_three_variations_of_a_measured_amount_reach_the_exact_limit(where):
+    assert decision(1, 0.0030004, passes=3, threshold=0.0090012, where=where).refusal
+    assert decision(1, 0.0030004, passes=3, threshold=0.0090013, where=where).refusal is None

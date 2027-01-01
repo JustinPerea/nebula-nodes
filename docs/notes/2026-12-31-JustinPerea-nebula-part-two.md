@@ -599,3 +599,9 @@ shared spending tests now inspect and accept a review offer before they
 exercise a paid start. The replay tests check that both people and agents
 keep the saved prompt through completion or cancellation. Ordinary runs
 still record new handler metadata, and History still leaves it alone.
+
+A measured price can have more than six decimal places. In a synthetic
+test, three variations at $0.0030004 each missed a limit of $0.0090012
+in v0.2.1 and the reviewed revision. The browser now multiplies each
+card’s amount in decimal units and keeps the exact product on its receipt.
+The browser, CLI and MCP tests cover both the limit and a price below it.
