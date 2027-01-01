@@ -166,8 +166,15 @@ Seedream 5.5 show the range for the possible output tiers and reference
 counts. On Sound Effects v2 a blank duration lets the model choose 0.5
 to 22 seconds. A specific duration costs $0.002 per second.
 
-Workspace compute, jobs with unknown billable seconds or token counts,
-and routes with no published price stay unpriced. See the [refresh notes](../../notes/2026-12-31-JustinPerea-nebula-part-two.md)
+For a node that runs only on Krea, **This node** in the inspector gives
+its share of the toolbar estimate. That includes repeats in a batch.
+The toolbar adds any paid nodes feeding it. If the card has a provider
+picker, compare the prices beside the provider names.
+
+Workspace compute appears as **Krea plan**. Jobs with unknown billable
+seconds or token counts and routes with no published price stay
+**Unpriced**. The provider may still charge for them.
+See the [refresh notes](../../notes/2026-12-31-JustinPerea-nebula-part-two.md)
 for the checked routes and dates.
 
 ## Verification boundary

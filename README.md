@@ -46,6 +46,8 @@ Start at **Projects** to create a blank canvas or reopen recent work. Projects a
 
 Connect your Krea account in Settings or use a Krea API token for **147 Krea models** (51 image, 56 video, 10 audio, 16 enhancement and 14 3D), including GPT Image 2, Nano Banana, Veo, Kling, Seedance, ElevenLabs Music and Scribe, Topaz and Magnific. Choose **Krea** in Create's provider filter or search the node library. Saved recipes keep their account/API-token choice. Workspace nodes cover the rest of Krea: styles and moodboards, 3D export, job history, node apps, Krea Files, Krea Nodes, the Krea Agent, desktop apps and usage ([what each supports](docs/model-providers/krea/krea-workspace.md)). [Connect Krea with MCP](docs/KREA-MCP.md) · [Model workflows](docs/api-guides/krea.md).
 
+On cards that run only on Krea, look for **This node** in the inspector. It shows the card’s share of the run estimate, **Krea plan** for workspace compute or **Unpriced** when Nebula can’t estimate the charge. [How Krea prices are calculated](docs/model-providers/krea/krea-gateway.md#api-prices).
+
 ### Paper Source
 
 Link an editable logo or asset from **[Paper](https://paper.design)** to a canvas node and use its exported artwork downstream. **Open in Paper** takes you back to the original; edit it, return to Nebula, and **Refresh source** to capture the new artwork.
