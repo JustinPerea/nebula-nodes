@@ -167,24 +167,25 @@ export async function deleteProviderRecovery(
   );
 }
 
+function postRun(heading: string, path: string, json: string): Promise<Response> {
+  // The canvas could have unmounted while an input was being read or
+  // while the person was deciding about an incomplete estimate.
+  if (!isCanvasReady()) throw new ExecutionStartRejectedError(CANVAS_WAIT, 409, { heading });
+  return apiFetch(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json,
+  });
+}
+
 /** apiFetch for a run start: no answer stays ambiguous (a ConnectionLostError
  * under the heading); an answered failure is the start's error. */
 async function startRequest(heading: string, path: string, body: object, review?: CostReview): Promise<Response> {
   let response: Response;
   const payload = JSON.stringify(body);
-  const send = (json: string) => {
-    // The canvas could have unmounted while an input was being read or
-    // while the person was deciding about an incomplete estimate.
-    if (!isCanvasReady()) throw new ExecutionStartRejectedError(CANVAS_WAIT, 409, { heading });
-    return apiFetch(path, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json,
-    });
-  };
   try {
-    response = await send(payload);
+    response = await postRun(heading, path, payload);
     if (response.status === 409) {
       const receipt = await reviewedStart(response, review);
-      if (receipt) response = await send(JSON.stringify({ ...receipt, ...JSON.parse(payload) }));
+      if (receipt) response = await postRun(heading, path, JSON.stringify({ ...receipt, ...JSON.parse(payload) }));
     }
   } catch (error) {
     throw withHeading(error, heading);

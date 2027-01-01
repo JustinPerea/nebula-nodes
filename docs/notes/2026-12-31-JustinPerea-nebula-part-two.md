@@ -487,3 +487,10 @@ order for the local images and the optional boxes in Krea’s general job
 format. Only the source canvas or the base image supplies dimensions.
 Synthetic responses cover both published formats and missing metadata.
 No live job was needed.
+
+The check for requests limited to the person could no longer follow the
+three run paths through a closure. Both submissions now pass the path
+directly to the same function. The existing checks can follow the first
+request and its cost decision without an exception list. The mixed-cost
+test now pairs an unpriced Grok image with a priced five-second clip.
+Two unpriced images could never verify the subtotal.

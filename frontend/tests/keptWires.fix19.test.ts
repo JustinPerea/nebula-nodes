@@ -99,7 +99,7 @@ describe('each kept control its own verb', () => {
     expect(src('components/canvas/PinLayer.tsx')).toMatch(/aria-label="Delete note"\s*\{\.\.\.lock\.act\(\{ kept: 'delete-note' \}\)\}/);
     expect(src('components/panels/RunHistoryPanel.tsx'))
       .toContain("kept: recoveryReplayReady ? 'recover' : r.status === 'failed' ? 'retry' : 'rerun'");
-    expect(src('components/panels/RunHistoryPanel.tsx')).toMatch(/kept: 'rerun', disabled: !latestSourceReady/);
+    expect(src('components/panels/RunHistoryPanel.tsx')).toMatch(/kept: 'rerun', disabled: !canvasReady \|\| !latestSourceReady/);
     expect(src('components/nodes/ModelNode.tsx')).toMatch(/offline: 'rerun', kept: 'rerun'/);
   });
 });
