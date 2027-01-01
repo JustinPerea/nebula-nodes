@@ -1,8 +1,13 @@
 import { groupedCount } from '../../lib/groupedCount';
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, useId } from 'react';
+import type { Edge, Node } from '@xyflow/react';
 import { useOfflineFirstBecause } from '../../hooks/useOfflineFirstBecause';
 import { Brush, Copy, Info, Play, Plus, RefreshCw, Star, Trash2, Upload, X } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
+import { usePricingStore } from '../../store/pricingStore';
+import { useInputSizeStore } from '../../store/inputSizeStore';
+import { summarizeRunScope } from '../../lib/runScope';
+import { formatChipEstimate } from '../../lib/pricing';
 import { storedAssetId } from '../../store/storedAssetsStore';
 import { StoredAssetPicker } from './StoredAssetPicker';
 import { canvasGeneration, sceneDeleteDisabledTitle, useGraphStore } from '../../store/graphStore';
@@ -98,6 +103,30 @@ function normalizeHex(input: string): string | null {
 /** The executed event's notes, one line each (backend text: curled where it shows, design). */
 export function LastRunNotes({ notes }: { notes: readonly string[] }) {
   return <>{notes.map((note) => <div key={note} className="inspector__notice" role="note">{curlApostrophes(note)}</div>)}</>;
+}
+
+// Single-provider Krea cards have no provider menu, and the selection toolbar
+// hides its total at narrow widths. Read this node's line from the same run
+// estimate, including any batch repeats but excluding the cost of its inputs.
+function KreaNodeCost({ nodeId, nodes, edges, plan }: {
+  nodeId: string; nodes: Node<NodeData>[]; edges: Edge[]; plan: boolean;
+}) {
+  const pricing = usePricingStore((s) => s.table);
+  const sizes = useInputSizeStore((s) => s.sizes);
+  const apiKeys = useUIStore((s) => s.settingsCache.apiKeys);
+  const amount = useMemo(() => {
+    // The billing choice is known even before the price table loads.
+    if (plan) return 'Krea plan';
+    const { cost } = summarizeRunScope(nodes, edges, { kind: 'node', nodeId }, { pricing, apiKeys, sizes });
+    if (cost?.ids?.free?.includes(nodeId)) return 'Free';
+    const line = cost?.lines.find((item) => item.nodeId === nodeId);
+    return line ? formatChipEstimate(line.low, line.high, false) : 'Unpriced';
+  }, [nodeId, nodes, edges, pricing, apiKeys, sizes, plan]);
+  return (
+    <div className="inspector__label inspector__node-cost" aria-live="polite" aria-atomic="true">
+      <span>This node</span> <span>{amount}</span>
+    </div>
+  );
 }
 
 export function Inspector({ embedded = false }: InspectorProps) {
@@ -1435,6 +1464,10 @@ export function Inspector({ embedded = false }: InspectorProps) {
         <div className="inspector__notice inspector__notice--key" role="status">
           Krea sign-in required. Sign in to Krea in Settings.
         </div>
+      )}
+
+      {definition?.apiProvider === 'krea' && !definition.directRoute && !switchable && (
+        <KreaNodeCost nodeId={activeNode.id} nodes={nodes} edges={edges} plan={usesKreaMcp} />
       )}
 
       {definition?.capabilityNote && (

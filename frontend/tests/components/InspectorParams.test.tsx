@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Inspector } from '../../src/components/panels/Inspector';
 import { useGraphStore } from '../../src/store/graphStore';
 import { useUIStore } from '../../src/store/uiStore';
+import { usePricingStore } from '../../src/store/pricingStore';
+import { runChipLabel, summarizeRunScope } from '../../src/lib/runScope';
+import type { PricingTable } from '../../src/lib/pricing';
+import shippedTable from '../../../backend/data/model_pricing.json';
 
 vi.mock('../../src/lib/api', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../src/lib/api')>(),
@@ -38,6 +42,70 @@ function renderModel(definitionId: string, params: Record<string, unknown> = {})
 function currentParams() {
   return useGraphStore.getState().nodes[0].data.params;
 }
+
+describe('Krea cost in the Inspector', () => {
+  const table = shippedTable as unknown as PricingTable;
+  const initial = usePricingStore.getState();
+  beforeEach(() => { usePricingStore.setState({ table }); });
+  afterEach(() => { act(() => { usePricingStore.setState(initial, true); }); });
+
+  function price() {
+    return screen.getByText('This node').parentElement!;
+  }
+
+  function toolbar() {
+    const { nodes, edges } = useGraphStore.getState();
+    return runChipLabel(summarizeRunScope(nodes, edges, { kind: 'node', nodeId: 'test-krea' },
+      { pricing: usePricingStore.getState().table, apiKeys: {} }));
+  }
+
+  it.each([
+    ['krea-image-krea-krea-2-medium', '~$0.03'],
+    ['krea-video-bytedance-seedance-2-6', '~$1.22'],
+  ])('shows the toolbar estimate once for %s without changing saved settings', async (id, amount) => {
+    await act(async () => renderModel(id));
+    expect(toolbar()).toBe(amount);
+    expect(price()).toHaveTextContent(amount);
+    expect(screen.getAllByText(amount)).toHaveLength(1);
+    expect(currentParams()).toEqual({});
+  });
+
+  it('calls Video Swap unpriced without treating an unknown charge as zero', async () => {
+    await act(async () => renderModel('krea-video-krea-video-swap'));
+    expect(price()).toHaveTextContent('Unpriced');
+    expect(price()).not.toHaveTextContent('$0');
+  });
+
+  it('follows the current length, the loaded table and the selected billing method', async () => {
+    await act(async () => renderModel('krea-video-bytedance-seedance-2-6', { duration: 10 }));
+    expect(price()).toHaveTextContent('~$2.44');
+    act(() => { usePricingStore.setState({ table: null }); });
+    expect(price()).toHaveTextContent('Unpriced');
+    act(() => { usePricingStore.setState({ table }); });
+    expect(price()).toHaveTextContent(toolbar()!);
+    act(() => useGraphStore.setState(({ nodes }) => ({
+      nodes: nodes.map((n) => ({ ...n, data: { ...n.data, params: { _kreaAuth: 'mcp' } } })),
+    })));
+    expect(price()).toHaveTextContent('Krea plan');
+    expect(price()).not.toHaveTextContent('$');
+    act(() => { usePricingStore.setState({ table: null }); });
+    expect(price()).toHaveTextContent('Krea plan');
+  });
+
+  it('separates the node from upstream costs and leaves a provider picker to show its own prices', async () => {
+    await act(async () => renderModel('krea-image-meta-muse-image-2'));
+    act(() => useGraphStore.setState(({ nodes }) => ({
+      nodes: [...nodes, { ...nodes[0], id: 'style' }],
+      edges: [{ id: 'reference', source: 'style', target: 'test-krea', sourceHandle: 'image', targetHandle: 'style_images' }],
+    })));
+    expect(toolbar()).toBe('~$0.02');
+    expect(price()).toHaveTextContent('~$0.01');
+    act(() => useGraphStore.setState(({ nodes }) => ({
+      nodes: [{ ...nodes[0], data: { ...nodes[0].data, definitionId: 'kling-v4' } }], edges: [],
+    })));
+    expect(screen.queryByText('This node')).toBeNull();
+  });
+});
 
 describe('Inspector maker size note', () => {
   const ideogramKeys = { IDEOGRAM_API_KEY: 'fixture-only', KREA_API_TOKEN: 'fixture-only' };

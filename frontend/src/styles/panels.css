@@ -355,6 +355,14 @@ body.app-slava-restraint :is(.node-library__count, .node-library__metadata, .nod
   margin-bottom: 4px;
 }
 
+.inspector__node-cost {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .inspector__field {
   width: 100%;
   outline: none;

@@ -283,3 +283,23 @@ names the settings to change and says when the request stopped before
 submission. If Ideogram returns an incomplete layer file, Nebula points
 to the account result before the person pays for another run. The
 wording tests and the affected handler tests pass.
+
+## Cost in the Krea inspector
+
+At 390 pixels the toolbar hides the selected run’s price. A card
+with a provider picker still lists its prices there, but a Krea card
+with one provider had no other price in view. The inspector now shows
+the selected node’s share of the estimate. That covers 36 new cards
+and 70 existing ones, including Krea 3D Export and Krea Usage.
+
+The line comes from the same run summary and money formatter as the
+toolbar. It includes batch repeats and leaves out upstream costs.
+A missing amount reads “Unpriced”. A Krea plan selection remains
+“Krea plan” even before the price table loads. This is a display
+change only. Saved values, billing, provider choice and confirmation
+rules stay the same.
+
+Five new inspector cases failed before this change. They cover old and
+new nodes, an unknown charge, different billing choices and a run where
+the total includes another node. The focused inspector, layout and
+run estimate tests pass.
