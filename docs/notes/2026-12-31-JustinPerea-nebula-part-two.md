@@ -321,3 +321,6 @@ that case, including in Auto when the route is available. This uses the
 same connected port rules as the estimate. The plan and unavailable
 routes keep their dash. Five cases covering Kling 4, Flash, 4.5 Preview,
 Happy-Wan and Prime failed before the change. All 53 picker logic tests pass.
+
+The architecture guide still counted 292 nodes. A catalog test now compares
+its total with the loaded registry. It failed at 292 and passes at 340.

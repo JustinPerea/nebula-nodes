@@ -385,6 +385,12 @@ def test_generated_model_reference_matches_committed_file() -> None:
     )
 
 
+def test_architecture_node_count_matches_registry(definitions: dict[str, dict[str, Any]]) -> None:
+    guide = (REPO_ROOT / "ARCHITECTURE.md").read_text()
+    counts = re.findall(r"\b(\d+) node definitions\b", guide)
+    assert counts == [str(len(definitions))], "Update the node catalog count in ARCHITECTURE.md"
+
+
 @pytest.mark.parametrize("count", [r"\d+(?= Krea models)", r"\d+(?= image, \d+ video)"])
 def test_contract_script_rejects_an_outdated_krea_count(tmp_path: Path, count: str) -> None:
     import subprocess
