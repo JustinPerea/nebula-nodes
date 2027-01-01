@@ -55,7 +55,7 @@ Rates from [official pricing](https://ai.google.dev/gemini-api/docs/pricing) as 
 | Model (registry id) | Notes |
 |---------------------|-------|
 | `gemini-embedding-001` | Default text embeddings |
-| `gemini-embedding-2-preview` | Multimodal (registry option; handler text-only today) |
+| `gemini-embedding-2` | Multimodal (registry option; handler text-only today) |
 
 **Nebula params that move the bill**
 
@@ -108,7 +108,7 @@ Rates from [official pricing](https://ai.google.dev/gemini-api/docs/pricing) as 
 
 | `key` | `type` | `default` | Values |
 |-------|--------|-----------|--------|
-| `model` | enum | `gemini-embedding-001` | `gemini-embedding-001`, `gemini-embedding-2-preview` |
+| `model` | enum | `gemini-embedding-001` | `gemini-embedding-001`, `gemini-embedding-2` |
 | `taskType` | enum | `SEMANTIC_SIMILARITY` | `SEMANTIC_SIMILARITY`, `RETRIEVAL_QUERY`, `RETRIEVAL_DOCUMENT`, `CLASSIFICATION`, `CLUSTERING`, `CODE_RETRIEVAL_QUERY`, `QUESTION_ANSWERING`, `FACT_VERIFICATION` |
 | `outputDimensionality` | enum | `768` | `768`, `1536`, `3072` → **`outputDimensionality`** (camelCase) |
 
@@ -169,7 +169,7 @@ Content-Type: application/json
 |--------|------|
 | `text` port | `content.parts[0].text` |
 | `model` param | URL path **and** body `model: "models/{id}"` |
-| `taskType` param | Top-level `taskType` when set |
+| `taskType` param | Top-level `taskType` when set, on `gemini-embedding-001` only |
 | `outputDimensionality` param | Top-level `outputDimensionality` as **integer** (camelCase key) |
 | Batch embed | **Not exposed** — single text per call |
 
@@ -212,7 +212,7 @@ Final port output:
 | Missing `text` | `ValueError("Text input is required for embeddings")` |
 | Missing `GOOGLE_API_KEY` | `ValueError("GOOGLE_API_KEY is required")` |
 | `outputDimensionality` key casing | Must be camelCase — snake_case rejected by API |
-| `gemini-embedding-2-preview` | In registry; handler still text-only via `text` port |
+| `gemini-embedding-2` | In registry; handler still text-only via `text` port |
 | Empty embedding | Unlikely — would yield `"[]"` and `"0"` dimensions |
 
 ---

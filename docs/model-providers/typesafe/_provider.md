@@ -30,7 +30,7 @@ on and what to re-check. Written in our own words from the vendor docs
 | Endpoint | `POST https://api.typesafe.ai/v1/systemone` |
 | Auth | `Authorization: Bearer ${TYPESAFE_API_KEY}` |
 | Key check | `GET https://api.typesafe.ai/v1/models` with the Bearer key: 401 for a bad key, 200 for a good one (live probe 2026-10-14); not billed |
-| Models | `jev-1.14.0`, `jev-1.13.0` pinned; `jev-latest`, `jev-preview` aliases. `/v1/models` lists only the aliases, but `jev-1.14.0` requests are answered as `jev-1.14.0` |
+| Models | `jev-1.16.0` default; `jev-1.14.0`, `jev-1.13.0` pinned; `jev-latest`, `jev-preview` aliases |
 | Price | input tokens only, $0.042 / Mtok; images billed as input tokens. Measured: ~305 tokens for a short text question, ~2,750 more per 1024 x 1024 image |
 | Context | 64k per request / 32k per question; 262k with the long-context header |
 | Headers | `TypeSafe-Danger-Zone-Images: true` with images or Box; `TypeSafe-Danger-Zone-Long-Context: true` for long context |

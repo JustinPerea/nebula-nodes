@@ -24,26 +24,35 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 # "What's new in Gemini 4 Argon", checked that day). From Gemini 3.6 Flash and
 # 3.5 Flash-Lite on, temperature/top_p/top_k are ignored and Google says future
 # models will return HTTP 400 for them, so Nebula stops sending them to these.
-# Gemini 4 Argon and Gemini 3.8 Flash return an error for thinkingLevel
-# "minimal". Argon's synchronous output limit is 65,536 tokens; above that
-# generateContent returns HTTP 400. Older models keep the request they sent.
+# The Gemini 4 models and Gemini 3.8 Flash return an error for thinkingLevel
+# "minimal". The Gemini 4 models' synchronous output limit is 65,536 tokens;
+# above that generateContent returns HTTP 400. Older models keep the request they sent.
 # gemini-3.5-flash is deprecated and Google routes its requests to
 # gemini-3.6-flash (ai.google.dev/gemini-api/docs/models/gemini-3.5-flash), so
 # its sampling params are ignored too; it joined this list 2026-10-16.
 GEMINI_CHAT_NO_SAMPLING = frozenset({
-    "gemini-4-argon",
+    "gemini-4-carbon",
+    "gemini-4-neon",
+    "gemini-4-hydrogen",
+    "gemini-helium",
     "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.5-flash",
 })
 GEMINI_CHAT_THINKING_LEVELS = {
-    "gemini-4-argon": ("low", "medium", "high"),
+    "gemini-4-carbon": ("low", "medium", "high"),
+    "gemini-4-neon": ("low", "medium", "high", "xhigh"),
+    "gemini-4-hydrogen": ("low", "medium", "high", "xhigh"),
+    "gemini-helium": ("minimal", "low", "medium", "high", "xhigh"),
     "gemini-3.8-flash": ("low", "medium", "high"),
     "gemini-3.6-flash": ("minimal", "low", "medium", "high"),
     "gemini-3.5-flash-lite": ("minimal", "low", "medium", "high"),
 }
-GEMINI_CHAT_MAX_OUTPUT = {"gemini-4-argon": 65_536}
+GEMINI_CHAT_MAX_OUTPUT = {
+    model: 65_536
+    for model in ("gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium")
+}
 # generationConfig.stopSequences takes "up to 5" sequences
 # (https://ai.google.dev/api/generate-content, checked 2026-10-16).
 GEMINI_MAX_STOP_SEQUENCES = 5
@@ -101,14 +110,14 @@ async def handle_gemini_chat(
                     }
                 })
 
-    model = node.params.get("model", "gemini-4-argon")
+    model = node.params.get("model", "gemini-4-carbon")
 
     generation_config: dict[str, Any] = {}
     temperature = node.params.get("temperature")
     if temperature is not None and model not in GEMINI_CHAT_NO_SAMPLING:
         generation_config["temperature"] = float(temperature)
     # Missing or cleared sends no maxOutputTokens, so Google applies the model's
-    # own default (65,536 on Argon). The per-model default (defaultBy) is written
+    # own default (65,536 on Carbon). The per-model default (defaultBy) is written
     # by the canvas, not here: a fallback would send a smaller cap than unset.
     max_tokens = node.params.get("max_tokens")
     if max_tokens:
@@ -214,12 +223,18 @@ async def handle_gemini_chat(
 # (https://ai.google.dev/gemini-api/docs/image-generation, checked 2026-10-10),
 # so it doesn't go through generateContent like the older image models.
 INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
-INTERACTIONS_IMAGE_MODELS = {"gemini-nano-banana-2.1"}
-_INTERACTION_SIZES = {"gemini-nano-banana-2.1": {"1K", "2K", "4K"}}
+INTERACTIONS_IMAGE_MODELS = {"gemini-nano-banana-3", "gemini-nano-banana-2.1"}
+_INTERACTION_SIZES = {
+    "gemini-nano-banana-3": {"1K", "2K", "4K", "8K"},
+    "gemini-nano-banana-2.1": {"1K", "2K", "4K"},
+}
 # "Gemini Nano Banana 2.1 | minimal, medium, high | medium", sent as
 # generation_config.thinking_level (image-generation guide, checked 2026-10-14).
 # Only the Krea copy sends it (execution/maker_routes_google.py).
-_INTERACTION_THINKING = {"gemini-nano-banana-2.1": {"minimal", "medium", "high"}}
+_INTERACTION_THINKING = {
+    "gemini-nano-banana-3": {"minimal", "medium", "high"},
+    "gemini-nano-banana-2.1": {"minimal", "medium", "high"},
+}
 _INTERACTION_ASPECTS = {
     "1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9",
 }
@@ -322,7 +337,7 @@ async def handle_nano_banana(
     if not api_key:
         raise MissingCredentialError("GOOGLE_API_KEY is required")
 
-    model = str(node.params.get("model", "gemini-3.1-flash-image"))
+    model = str(node.params.get("model", "gemini-nano-banana-3"))
 
     if model in INTERACTIONS_IMAGE_MODELS:
         return await _nano_banana_interaction(node, str(prompt_input.value), inputs, api_key, model)
@@ -437,6 +452,11 @@ async def handle_lyria3(
     # Support image inputs for mood-based music generation
     images_input = inputs.get("images")
     if images_input and images_input.value:
+        if model == "lyria-4":
+            raise with_person_line(
+                ValueError("Lyria 4 doesn't accept image references."),
+                "Disconnect the image references or choose Lyria 3.5, then run the node again.",
+            )
         image_values = images_input.value if isinstance(images_input.value, list) else [images_input.value]
         for img_val in image_values:
             img_str = str(img_val)
@@ -460,7 +480,7 @@ async def handle_lyria3(
     # (AUDIO_WAV), not the literal mime string "audio/wav" — verified via live API
     # call 2026-05-17 (the proto enum rejected "audio/wav").
     output_format = node.params.get("outputFormat")
-    if output_format == "wav" and "pro" in model:
+    if output_format == "wav" and ("pro" in model or model in {"lyria-3.5", "lyria-4"}):
         generation_config["responseFormat"] = {"audio": {"mimeType": "AUDIO_WAV"}}
 
     body: dict[str, Any] = {
@@ -624,8 +644,9 @@ async def handle_gemini_embeddings(
         },
     }
 
+    # Gemini Embedding 2 takes no task type: Google puts the task in the text instead.
     task_type = node.params.get("taskType")
-    if task_type:
+    if task_type and not str(model).startswith("gemini-embedding-2"):
         body["taskType"] = task_type
 
     output_dim = node.params.get("outputDimensionality")

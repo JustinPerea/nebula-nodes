@@ -20,7 +20,7 @@ Read 2026-10-14 from the makers' own references:
 - Meshy (docs.meshy.ai/openapi.yaml): ai_model "`meshy-7` is deprecated,
   superseded by `meshy-7.1` (same parameters, same cost)", and "`meshy-7`,
   `meshy-7.1`, and `meshy-t2` require account entitlement"; the changelog says
-  "`meshy-7` is deprecated but keeps working unchanged". Text to 3D is a
+  "`meshy-7` is deprecated but keeps working unchanged" (Nebula sends meshy-7.1). Text to 3D is a
   preview (geometry, 20 credits) then a refine (texture, 10 credits);
   ``should_texture`` on text-to-3D is "Not generally available yet". Image to 3D
   takes one ``image_url``; Multi-Image to 3D "1-4 images of the same object".
@@ -213,8 +213,8 @@ def krea_meshy_to_meshy(model: str) -> Translate:
     with enable_pbr when generate_texture, else the preview alone). input_mode
     image -> Image to 3D for one image, Multi-Image to 3D for 2-4
     (should_texture = generate_texture, enable_pbr, target_polycount).
-    ai_model is ``model`` ("meshy-7", the model this Krea node is named for;
-    Meshy keeps it working at 7.1's price). Dropped on the image routes, which
+    ai_model is ``model`` ("meshy-7.1", which Meshy names as Meshy 7's
+    replacement at the same price). Dropped on the image routes, which
     document no such field: seed, and prompt (what Krea does with a prompt in
     image mode isn't documented, so it isn't guessed into texture_prompt)."""
 

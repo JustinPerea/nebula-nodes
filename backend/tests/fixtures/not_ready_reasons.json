@@ -403,11 +403,11 @@
   },
   {
    "kind": "key",
-   "node": "gpt-image-1-5",
-   "name": "GPT Image 1.5",
+   "node": "gpt-image-2-fal-edit",
+   "name": "GPT Image 2 Edit (FAL)",
    "one": "needs your OpenAI or fal.ai API key. Add one in Settings.",
    "many": "need your OpenAI or fal.ai API key. Add one in Settings.",
-   "line": "“GPT Image 1.5” needs your OpenAI or fal.ai API key. Add one in Settings.",
+   "line": "“GPT Image 2 Edit (FAL)” needs your OpenAI or fal.ai API key. Add one in Settings.",
    "logOne": "needs your OpenAI or fal.ai API key. Add one in Settings, then run the node again.",
    "logMany": "need your OpenAI or fal.ai API key. Add one in Settings, then run the nodes again."
   },
@@ -573,11 +573,11 @@
   },
   {
    "kind": "key",
-   "node": "krea-image-ideogram-ideogram-2-turbo",
-   "name": "Ideogram 2.0A Turbo (Krea)",
+   "node": "krea-image-ideogram-ideogram-3",
+   "name": "Ideogram 3.0 (Krea)",
    "one": "needs your Ideogram or Krea API key. Add one in Settings.",
    "many": "need your Ideogram or Krea API key. Add one in Settings.",
-   "line": "“Ideogram 2.0A Turbo (Krea)” needs your Ideogram or Krea API key. Add one in Settings.",
+   "line": "“Ideogram 3.0 (Krea)” needs your Ideogram or Krea API key. Add one in Settings.",
    "logOne": "needs your Ideogram or Krea API key. Add one in Settings, then run the node again.",
    "logMany": "need your Ideogram or Krea API key. Add one in Settings, then run the nodes again."
   },
@@ -730,16 +730,6 @@
    "line": "“Veo 3.1 First-Last Frame” needs your Vertex AI service account key or fal.ai API key. Add one in Settings.",
    "logOne": "needs your Vertex AI service account key or fal.ai API key. Add one in Settings, then run the node again.",
    "logMany": "need your Vertex AI service account key or fal.ai API key. Add one in Settings, then run the nodes again."
-  },
-  {
-   "kind": "key",
-   "node": "worldlabs-environment",
-   "name": "World Labs Environment",
-   "one": "needs your World Labs API key. Add it in Settings.",
-   "many": "need your World Labs API key. Add it in Settings.",
-   "line": "“World Labs Environment” needs your World Labs API key. Add it in Settings.",
-   "logOne": "needs your World Labs API key. Add it in Settings, then run the node again.",
-   "logMany": "need your World Labs API key. Add it in Settings, then run the nodes again."
   },
   {
    "kind": "route_key",

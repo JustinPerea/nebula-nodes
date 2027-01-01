@@ -316,10 +316,10 @@ def test_a_moodboard_read_over_the_total_is_refused_in_its_words(tmp_path, monke
     monkeypatch.setattr(main, "load_settings", lambda: json.loads(json.dumps(settings)))
     client = TestClient(main.app)
     board = reader_tests._board(client, 2)
-    estimate = client.post(f"/api/moodboards/{board['id']}/read/estimate", json={"model": "gemini-4-argon"}).json()
+    estimate = client.post(f"/api/moodboards/{board['id']}/read/estimate", json={"model": "gemini-4-carbon"}).json()
     # Used: the total less half of this read's upper bound, so the read passes it and nothing else.
     main.agent_spend_ledger.record("outside:shared", "Agents", {"gemini-chat": round(5.0 - estimate["high"] / 2, 6)})
-    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-argon"},
+    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-carbon"},
                            headers=CLAUDE)
     assert response.status_code == 403, response.text
     assert "would pass their $5 daily total for everything that isn’t them" in response.json()["detail"]

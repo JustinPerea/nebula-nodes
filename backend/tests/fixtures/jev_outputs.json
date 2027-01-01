@@ -8,7 +8,7 @@
       },
       "context": "Studio shot of a white ceramic mug on a seamless white backdrop.",
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "decide": {
             "type": "noul",
@@ -43,7 +43,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Decide (yes/no)\nQuestion: Is the product on a plain white background?\nAnswer: yes\nPass: true\nProbability: 0.93\nConfidence: 0.86\nModel: jev-1.14.0\nInput tokens: 312"
+          "value": "Jev Decide (yes/no)\nQuestion: Is the product on a plain white background?\nAnswer: yes\nPass: true\nProbability: 0.93\nConfidence: 0.86\nModel: jev-1.16.0\nInput tokens: 312"
         },
         "on_pass": {
           "type": "Text",
@@ -73,11 +73,11 @@
             "Pass": "true",
             "Probability": "0.93",
             "Confidence": "0.86",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "312"
           },
           "notes": [],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 312
         },
         "branch": "pass"
@@ -90,7 +90,7 @@
       },
       "context": "A mug turned slightly away from the camera.",
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "decide": {
             "type": "noul",
@@ -125,7 +125,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Decide (yes/no)\nQuestion: Is the logo fully visible?\nAnswer: yes\nPass: unsure\nProbability: 0.6\nConfidence: 0.2\nModel: jev-1.14.0\nInput tokens: 298\nNote: Confidence 0.2 is below the minimum 0.5, so pass is unsure."
+          "value": "Jev Decide (yes/no)\nQuestion: Is the logo fully visible?\nAnswer: yes\nPass: unsure\nProbability: 0.6\nConfidence: 0.2\nModel: jev-1.16.0\nInput tokens: 298\nNote: Confidence 0.2 is below the minimum 0.5, so pass is unsure."
         },
         "on_pass": {
           "type": "Any",
@@ -155,13 +155,13 @@
             "Pass": "unsure",
             "Probability": "0.6",
             "Confidence": "0.2",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "298"
           },
           "notes": [
             "Confidence 0.2 is below the minimum 0.5, so pass is unsure."
           ],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 298
         },
         "branch": "fail"
@@ -177,7 +177,7 @@
       },
       "context": "A mug on a white backdrop, no people.",
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "decide": {
             "type": "choice",
@@ -218,7 +218,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Decide (choice)\nQuestion: What kind of image is this?\nOptions: 3\nAnswer: Product photo\nPass: true\nProbability: 0.88\nConfidence: 0.82\nModel: jev-1.14.0\nInput tokens: 341"
+          "value": "Jev Decide (choice)\nQuestion: What kind of image is this?\nOptions: 3\nAnswer: Product photo\nPass: true\nProbability: 0.88\nConfidence: 0.82\nModel: jev-1.16.0\nInput tokens: 341"
         },
         "on_pass": {
           "type": "Text",
@@ -250,11 +250,11 @@
             "Pass": "true",
             "Probability": "0.88",
             "Confidence": "0.82",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "341"
           },
           "notes": [],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 341
         },
         "branch": "pass"
@@ -269,7 +269,7 @@
       },
       "context": "Brief: a red mug on white. Image: a red mug on a wooden table.",
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "decide": {
             "type": "score",
@@ -315,7 +315,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Decide (score)\nQuestion: How well does it match the brief?\nScore: 1.43 on 0..2\nAnswer: Partly on brief\nPass: unsure\nProbability: 0.715\nConfidence: 0.35\nModel: jev-1.14.0\nInput tokens: 356\nNote: Confidence 0.35 is below the minimum 0.5, so pass is unsure."
+          "value": "Jev Decide (score)\nQuestion: How well does it match the brief?\nScore: 1.43 on 0..2\nAnswer: Partly on brief\nPass: unsure\nProbability: 0.715\nConfidence: 0.35\nModel: jev-1.16.0\nInput tokens: 356\nNote: Confidence 0.35 is below the minimum 0.5, so pass is unsure."
         },
         "on_pass": {
           "type": "Any",
@@ -347,13 +347,13 @@
             "Pass": "unsure",
             "Probability": "0.715",
             "Confidence": "0.35",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "356"
           },
           "notes": [
             "Confidence 0.35 is below the minimum 0.5, so pass is unsure."
           ],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 356
         },
         "branch": "fail"
@@ -449,7 +449,7 @@
       },
       "context": "Studio shot of a white ceramic mug on a seamless white backdrop.",
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "decide": {
             "type": "noul",
@@ -484,7 +484,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Decide (yes/no)\nQuestion: Judge this product photo against the full brief before it goes to the catalog. Is the product the only object in frame, centred, lit evenly from the front with no hard shadows, shown on a plain white seamless background with no visible horizon line, props, hands, packaging, price tags, watermarks o…\nAnswer: yes\nPass: true\nProbability: 0.93\nConfidence: 0.86\nModel: jev-1.14.0\nInput tokens: 312"
+          "value": "Jev Decide (yes/no)\nQuestion: Judge this product photo against the full brief before it goes to the catalog. Is the product the only object in frame, centred, lit evenly from the front with no hard shadows, shown on a plain white seamless background with no visible horizon line, props, hands, packaging, price tags, watermarks o…\nAnswer: yes\nPass: true\nProbability: 0.93\nConfidence: 0.86\nModel: jev-1.16.0\nInput tokens: 312"
         },
         "on_pass": {
           "type": "Text",
@@ -514,11 +514,11 @@
             "Pass": "true",
             "Probability": "0.93",
             "Confidence": "0.86",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "312"
           },
           "notes": [],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 312
         },
         "branch": "pass"
@@ -545,7 +545,7 @@
         ]
       ],
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "pick": {
             "type": "choice",
@@ -582,7 +582,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Pick Best\nQuestion: Which image best matches the brief?\nBrief: A red ceramic mug on a plain white background, soft studio light.\nCandidates: 3\nWinner: 1\nProbability: 0.87\nConfidence: 0.81\nModel: jev-1.14.0\nInput tokens: 2810\nImages: 3 (experimental)"
+          "value": "Jev Pick Best\nQuestion: Which image best matches the brief?\nBrief: A red ceramic mug on a plain white background, soft studio light.\nCandidates: 3\nWinner: 1\nProbability: 0.87\nConfidence: 0.81\nModel: jev-1.16.0\nInput tokens: 2810\nImages: 3 (experimental)"
         }
       },
       "parsed": {
@@ -604,12 +604,12 @@
             "Winner": "1",
             "Probability": "0.87",
             "Confidence": "0.81",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "2810",
             "Images": "3 (experimental)"
           },
           "notes": [],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 2810
         }
       }
@@ -633,7 +633,7 @@
         ]
       ],
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "pick": {
             "type": "choice",
@@ -670,7 +670,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Pick Best\nQuestion: Which image best matches the brief?\nBrief: A red ceramic mug on a plain white background, soft studio light.\nCandidates: 3\nWinner: 0\nProbability: 0.36\nConfidence: 0.04\nModel: jev-1.14.0\nInput tokens: 2790\nImages: 3 (experimental)\nNote: Confidence 0.04 is below the minimum 0.5: the candidates are close, so any would do.\nNote: Jev can lean toward the first option when options are close; reorder the candidates to check."
+          "value": "Jev Pick Best\nQuestion: Which image best matches the brief?\nBrief: A red ceramic mug on a plain white background, soft studio light.\nCandidates: 3\nWinner: 0\nProbability: 0.36\nConfidence: 0.04\nModel: jev-1.16.0\nInput tokens: 2790\nImages: 3 (experimental)\nNote: Confidence 0.04 is below the minimum 0.5: the candidates are close, so any would do.\nNote: Jev can lean toward the first option when options are close; reorder the candidates to check."
         }
       },
       "parsed": {
@@ -692,7 +692,7 @@
             "Winner": "0",
             "Probability": "0.36",
             "Confidence": "0.04",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "2790",
             "Images": "3 (experimental)"
           },
@@ -700,7 +700,7 @@
             "Confidence 0.04 is below the minimum 0.5: the candidates are close, so any would do.",
             "Jev can lean toward the first option when options are close; reorder the candidates to check."
           ],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 2790
         }
       }
@@ -801,7 +801,7 @@
         768
       ],
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "present": {
             "type": "noul",
@@ -846,7 +846,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Box\nTarget: the coffee mug\nFound: true\nPresence: 0.97\nBox: x 450, y 192, 411 x 438 px of 1024 x 768\nBox confidence: 0.92\nCrop: x 398, y 153, 515 x 516 px (pad 0.05)\nModel: jev-1.14.0\nInput tokens: 290\nImages: 1 (experimental)"
+          "value": "Jev Box\nTarget: the coffee mug\nFound: true\nPresence: 0.97\nBox: x 450, y 192, 411 x 438 px of 1024 x 768\nBox confidence: 0.92\nCrop: x 398, y 153, 515 x 516 px (pad 0.05)\nModel: jev-1.16.0\nInput tokens: 290\nImages: 1 (experimental)"
         }
       },
       "parsed": {
@@ -881,12 +881,12 @@
             "Box": "x 450, y 192, 411 x 438 px of 1024 x 768",
             "Box confidence": "0.92",
             "Crop": "x 398, y 153, 515 x 516 px (pad 0.05)",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "290",
             "Images": "1 (experimental)"
           },
           "notes": [],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 290
         }
       }
@@ -901,7 +901,7 @@
         768
       ],
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "present": {
             "type": "noul",
@@ -945,7 +945,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Box\nTarget: the coffee mug\nFound: true\nPresence: 0.95\nBox: x 450, y 192, 411 x 438 px of 1024 x 768\nBox confidence: unknown\nCrop: x 398, y 153, 515 x 516 px (pad 0.05)\nModel: jev-1.14.0\nInput tokens: 290\nImages: 1 (experimental)"
+          "value": "Jev Box\nTarget: the coffee mug\nFound: true\nPresence: 0.95\nBox: x 450, y 192, 411 x 438 px of 1024 x 768\nBox confidence: unknown\nCrop: x 398, y 153, 515 x 516 px (pad 0.05)\nModel: jev-1.16.0\nInput tokens: 290\nImages: 1 (experimental)"
         }
       },
       "parsed": {
@@ -980,12 +980,12 @@
             "Box": "x 450, y 192, 411 x 438 px of 1024 x 768",
             "Box confidence": "unknown",
             "Crop": "x 398, y 153, 515 x 516 px (pad 0.05)",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "290",
             "Images": "1 (experimental)"
           },
           "notes": [],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 290
         }
       }
@@ -1001,7 +1001,7 @@
         150
       ],
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "present": {
             "type": "noul",
@@ -1046,7 +1046,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Box\nTarget: the logo\nFound: true\nPresence: 0.9\nBox: x 72, y 47, 56 x 56 px of 200 x 150\nBox confidence: 0.7\nCrop: x 62, y 39, 76 x 72 px (pad 0.05)\nModel: jev-1.14.0\nInput tokens: 260\nImages: 1 (experimental)\nNote: Image: PNG 200x150 -> PNG 280x280 (padded); the box is mapped back to the original."
+          "value": "Jev Box\nTarget: the logo\nFound: true\nPresence: 0.9\nBox: x 72, y 47, 56 x 56 px of 200 x 150\nBox confidence: 0.7\nCrop: x 62, y 39, 76 x 72 px (pad 0.05)\nModel: jev-1.16.0\nInput tokens: 260\nImages: 1 (experimental)\nNote: Image: PNG 200x150 -> PNG 280x280 (padded); the box is mapped back to the original."
         }
       },
       "parsed": {
@@ -1081,14 +1081,14 @@
             "Box": "x 72, y 47, 56 x 56 px of 200 x 150",
             "Box confidence": "0.7",
             "Crop": "x 62, y 39, 76 x 72 px (pad 0.05)",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "260",
             "Images": "1 (experimental)"
           },
           "notes": [
             "Image: PNG 200x150 -> PNG 280x280 (padded); the box is mapped back to the original."
           ],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 260
         }
       }
@@ -1103,7 +1103,7 @@
         768
       ],
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "present": {
             "type": "noul",
@@ -1151,7 +1151,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Box\nTarget: the coffee mug\nFound: unsure\nPresence: 0.62\nModel: jev-1.14.0\nInput tokens: 290\nImages: 1 (experimental)\nNote: Presence confidence 0.24 is below the minimum 0.5, so found is unsure; no box, crop or mask."
+          "value": "Jev Box\nTarget: the coffee mug\nFound: unsure\nPresence: 0.62\nModel: jev-1.16.0\nInput tokens: 290\nImages: 1 (experimental)\nNote: Presence confidence 0.24 is below the minimum 0.5, so found is unsure; no box, crop or mask."
         }
       },
       "parsed": {
@@ -1167,14 +1167,14 @@
             "Target": "the coffee mug",
             "Found": "unsure",
             "Presence": "0.62",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "290",
             "Images": "1 (experimental)"
           },
           "notes": [
             "Presence confidence 0.24 is below the minimum 0.5, so found is unsure; no box, crop or mask."
           ],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 290
         }
       }
@@ -1189,7 +1189,7 @@
         768
       ],
       "response": {
-        "model": "jev-1.14.0",
+        "model": "jev-1.16.0",
         "answers": {
           "present": {
             "type": "noul",
@@ -1237,7 +1237,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Box\nTarget: a red umbrella\nFound: false\nPresence: 0.03\nModel: jev-1.14.0\nInput tokens: 288\nImages: 1 (experimental)"
+          "value": "Jev Box\nTarget: a red umbrella\nFound: false\nPresence: 0.03\nModel: jev-1.16.0\nInput tokens: 288\nImages: 1 (experimental)"
         }
       },
       "parsed": {
@@ -1253,12 +1253,12 @@
             "Target": "a red umbrella",
             "Found": "false",
             "Presence": "0.03",
-            "Model": "jev-1.14.0",
+            "Model": "jev-1.16.0",
             "Input tokens": "288",
             "Images": "1 (experimental)"
           },
           "notes": [],
-          "model": "jev-1.14.0",
+          "model": "jev-1.16.0",
           "inputTokens": 288
         }
       }
@@ -1291,7 +1291,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Decide (yes/no)\nModel: jev-1.14.0\nInput tokens: 1"
+          "value": "Jev Decide (yes/no)\nModel: jev-1.16.0\nInput tokens: 1"
         }
       },
       "parsed": null
@@ -1322,7 +1322,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Decide (yes/no)\nModel: jev-1.14.0\nInput tokens: 1"
+          "value": "Jev Decide (yes/no)\nModel: jev-1.16.0\nInput tokens: 1"
         }
       },
       "parsed": null
@@ -1349,7 +1349,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Pick Best\nModel: jev-1.14.0\nInput tokens: 1"
+          "value": "Jev Pick Best\nModel: jev-1.16.0\nInput tokens: 1"
         }
       },
       "parsed": null
@@ -1368,7 +1368,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Box\nModel: jev-1.14.0\nInput tokens: 1"
+          "value": "Jev Box\nModel: jev-1.16.0\nInput tokens: 1"
         }
       },
       "parsed": null
@@ -1387,7 +1387,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Box\nModel: jev-1.14.0\nInput tokens: 1"
+          "value": "Jev Box\nModel: jev-1.16.0\nInput tokens: 1"
         }
       },
       "parsed": null
@@ -1410,7 +1410,7 @@
         },
         "report": {
           "type": "Text",
-          "value": "Jev Box\nModel: jev-1.14.0\nInput tokens: 1"
+          "value": "Jev Box\nModel: jev-1.16.0\nInput tokens: 1"
         }
       },
       "parsed": null

@@ -615,9 +615,9 @@ def test_seed_is_offered_on_both_text_to_3d_routes():
 
 
 @pytest.mark.parametrize("definition_id, expected", [
-    ("meshy-text-to-3d", ["latest", "meshy-6", "meshy-6-lite", "meshy-7.1"]),
-    ("meshy-image-to-3d", ["latest", "meshy-6", "meshy-6-lite", "meshy-7.1"]),
-    ("meshy-multi-image-to-3d", ["latest", "meshy-6", "meshy-6-lite", "meshy-7.1"]),
+    ("meshy-text-to-3d", ["latest", "meshy-6", "meshy-6-lite", "meshy-7.1", "meshy-7.5"]),
+    ("meshy-image-to-3d", ["latest", "meshy-6", "meshy-6-lite", "meshy-7.1", "meshy-7.5"]),
+    ("meshy-multi-image-to-3d", ["latest", "meshy-6", "meshy-6-lite", "meshy-7.1", "meshy-7.5"]),
     # Retexture's newest is meshy-7 and it rejects meshy-7.1 (https://docs.meshy.ai/llms.txt).
     ("meshy-retexture", ["latest", "meshy-6", "meshy-6-lite", "meshy-7"]),
 ])

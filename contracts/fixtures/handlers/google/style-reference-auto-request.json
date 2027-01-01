@@ -17,7 +17,9 @@
     }
   ],
   "generationConfig": {
-    "temperature": 0.4,
-    "maxOutputTokens": 200
+    "maxOutputTokens": 1024,
+    "thinkingConfig": {
+      "thinkingLevel": "minimal"
+    }
   }
 }

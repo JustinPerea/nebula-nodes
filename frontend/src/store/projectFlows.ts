@@ -11,6 +11,7 @@ import { GRAPH_PARAMS_VERSION } from '../lib/savedParamsUpgrades';
 import { getProjectContext, setProjectContext } from '../lib/projectContext';
 import { backendParamsVersion, reloadPage } from '../lib/paramsOutdated';
 import * as api from '../lib/projects';
+export { listCoverChoices } from '../lib/projects';
 import { recoveredCopyFallbackName } from '../lib/recoveredNames';
 import { wsClient } from '../lib/wsClient';
 import type { CutOffSave } from '../lib/savingCutOff';
@@ -739,8 +740,6 @@ async function activate(action: () => Promise<api.ProjectActivation>, retry: { a
     // Focus goes to the canvas it lands on (the reopen in place too, not only the held and
     // no-request ways).
     focusCanvasSoon();
-    // A canvas notice, not a window.alert.
-    if (result.warnings?.length) showNotice(`Opened.\n${result.warnings.map((line) => `• ${line}`).join('\n')}`, 'info');
     return true;
   } catch (error) {
     // The person's reopen in place refused after the press (a run or a World
@@ -1236,7 +1235,7 @@ export function applyProject(project: SavedProject, revision: string, bootstrap 
         commonsReturnView: 'canvas' });
     }
     useProjectStore.setState({
-      activeProject: summary(project), workspaceRevision: revision,
+      activeProject: summary(project), workspaceRevision: revision, updateNotice: project.updateNotice,
       initialized: true, dirty: false, saveStatus: 'saved', error: null, errorRetry: null, saveError: null,
     });
     core.lastSaved = JSON.stringify(captureProjectSnapshot());

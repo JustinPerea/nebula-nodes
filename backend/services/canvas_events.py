@@ -36,7 +36,7 @@ from typing import Any, Callable, Mapping
 
 from services.agent_presence import AgentIdentity, identify
 from services.person_gate import is_person
-from services.selection_context import _safe_value as safe_value
+from services.selection_context import safe_param
 from services.text_cut import clean_name
 
 MAX_EVENTS = 500
@@ -343,7 +343,8 @@ def param_changes(before: Mapping[str, Any] | None, after: Mapping[str, Any] | N
     )
     if not keys:
         return None
-    values = {key: safe_value(after.get(key), key=key) for key in keys[:MAX_LISTED_IDS]}
+    note = {**before, **after}
+    values = {key: safe_param(note, key, after.get(key)) for key in keys[:MAX_LISTED_IDS]}
     return {"keys": keys[:MAX_LISTED_IDS], "values": values}
 
 

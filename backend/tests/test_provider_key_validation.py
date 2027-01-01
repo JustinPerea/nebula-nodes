@@ -26,7 +26,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import services.settings as settings_service  # noqa: E402
-from services.credential_catalog import KEYS_AHEAD_OF_NODES  # noqa: E402
+from services.credential_catalog import KEYS_AHEAD_OF_NODES, KEYS_OF_RETIRED_NODES  # noqa: E402
 from services.nous_auth import (  # noqa: E402
     NousCredential,
     NousCredentialExpiredError,
@@ -638,7 +638,7 @@ def test_provider_checks_cover_every_catalog_credential():
     # GOOGLE_VERTEX_CREDENTIALS is a Settings credential that may be read by
     # a handler as an alternate route without being a node's envKeyName.
     optional = {"GOOGLE_VERTEX_CREDENTIALS"}
-    assert health_keys - optional == (catalog_keys | KEYS_AHEAD_OF_NODES) - optional
+    assert health_keys - optional == (catalog_keys | KEYS_AHEAD_OF_NODES | KEYS_OF_RETIRED_NODES) - optional
     # A key ahead of its nodes is still checked by health once it is saved.
     assert KEYS_AHEAD_OF_NODES <= health_keys
 

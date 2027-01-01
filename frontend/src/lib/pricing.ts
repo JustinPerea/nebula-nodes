@@ -40,7 +40,7 @@ export interface PriceEntry {
   sources?: Array<{ url: string; quote: string }>;
   checked?: string;
   /** Quantities measured from the input on `port` (model_pricing.py sizing). */
-  sizing?: { port: string; output?: 'upscale'; megapixel?: number; roundUp?: string[]; addSeconds?: number; say: string };
+  sizing?: { port: string; output?: 'upscale'; megapixel?: number; roundUp?: string[]; addSeconds?: number; frameRate?: { included: number; max: number }; say: string };
 }
 
 /** A run's measured input file (services/input_sizes.py). */
@@ -215,6 +215,14 @@ function sizedQuantities(entry: PriceEntry, values: Record<string, unknown>, siz
   return Object.fromEntries(wanted.map((key) => [key, out[key]]));
 }
 
+/** How many times its rate a fast clip can cost (model_pricing.frame_rate_surcharge). */
+function frameRateSurcharge(entry: PriceEntry, size: InputSize | null | undefined): number {
+  const rate = entry.sizing?.frameRate;
+  if (!rate) return 1;
+  const fps = size?.frames && size.seconds ? size.frames / size.seconds : rate.max;
+  return Math.max(1, fps / Math.max(1, Math.ceil(fps / rate.max - 1e-3)) / rate.included);
+}
+
 /** A video run's mode from its wired ports (VIDEO_MODE); a source video wins. */
 export function videoMode(wired: Iterable<string>): 't2v' | 'i2v' | 'v2v' {
   const ports = new Set(wired);
@@ -354,7 +362,7 @@ export function estimateNode(
     if (amount === null) return null;
     factor *= amount;
   }
-  const result: NodeEstimate = { currency: entry.currency, low: low * factor, high: high * factor };
+  const result: NodeEstimate = { currency: entry.currency, low: low * factor, high: high * factor * frameRateSurcharge(entry, size) };
   if (entry.plus) result.plus = String(entry.plus);
   return result;
 }

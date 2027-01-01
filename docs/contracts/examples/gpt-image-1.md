@@ -32,7 +32,7 @@ Template for porting agents. Implement **this vertical slice** before batching o
 
 **In scope:** `gpt-image-1-generate`, `gpt-image-1-edit` (OpenAI direct, `OPENAI_API_KEY`, **sync JSON** — not SSE).
 
-**Out of scope:** `gpt-image-2-*` stream nodes — see [gpt-image-2.md](./gpt-image-2.md). FAL-routed `gpt-image-1-5*` nodes use `FAL_KEY` and async-poll.
+**Out of scope:** `gpt-image-2-*` stream nodes — see [gpt-image-2.md](./gpt-image-2.md).
 
 ---
 
@@ -66,7 +66,7 @@ GPT Image 1 family models are billed by **tokens** (text + image in/out). Confir
 
 | Param | Cost effect |
 |-------|-------------|
-| `model` | `gpt-image-1` vs `gpt-image-1.5` vs `gpt-image-1-mini` |
+| `model` | see the node's `model` options in `node_definitions.json` |
 | `quality` | Largest lever within a model tier |
 | `size` | Output resolution scales token count |
 | `background: transparent` | Supported on GPT Image 1 (unlike gpt-image-2) |
@@ -118,9 +118,9 @@ GPT Image 1 family models are billed by **tokens** (text + image in/out). Confir
 
 | `key` | `type` | `default` | Allowed values |
 |-------|--------|-----------|----------------|
-| `model` | enum | `gpt-image-1` | `gpt-image-1`, `gpt-image-1.5`, `gpt-image-1-mini` |
-| `size` | enum | `auto` | `auto`, `1024x1024`, `1536x1024`, `1024x1536` |
-| `quality` | enum | `auto` | `auto`, `low`, `medium`, `high` |
+| `model` | enum | `gpt-image-2.5-flare` (edit: `gpt-image-2.5-sunburst`) | `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst` |
+| `size` | enum | `auto` | `auto`, `1024x1024`, `1536x1024`, `1024x1536`, `2048x2048`, `2048x1152`, `2560x1440`, `3840x2160`, `2160x3840` |
+| `quality` | enum | `auto` | `auto`, `low`, `medium`, `high`, `xhigh`, `max` |
 | `output_format` | enum | `png` | `png`, `jpeg`, `webp` |
 | `background` | enum | `auto` | `auto`, `transparent`, `opaque` |
 
@@ -331,7 +331,7 @@ Handler return value (both nodes):
     {
       "id": "n2",
       "definitionId": "gpt-image-1-generate",
-      "params": { "model": "gpt-image-1", "size": "1024x1024", "quality": "medium" },
+      "params": { "model": "gpt-image-2.5-flare", "size": "1024x1024", "quality": "medium" },
       "outputs": {}
     }
   ],

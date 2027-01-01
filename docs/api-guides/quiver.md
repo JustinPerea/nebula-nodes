@@ -9,7 +9,7 @@
 - **Icons, logos, and marks** from a text description ("a minimalist origami crane, single thin stroke").
 - **Flat illustrations and spot art** as resolution-independent SVG you can scale to any size without blur.
 - **Vectorized versions of existing images** — drop in a PNG/JPG logo or flat illustration and get back a traced, editable SVG.
-- **Style-guided variations** — steer generation with reference images (up to 16) plus free-form style instructions, and ask for several outputs at once.
+- **Style-guided variations** — steer generation with reference images (up to 14) plus free-form style instructions, and ask for several outputs at once.
 
 Everything Arrow produces is true SVG markup (not a rasterized preview), so the result is crisp at any scale and editable in any vector tool. Nebula streams the drawing in progressively, so you watch the graphic take shape while it generates.
 
@@ -17,18 +17,17 @@ Everything Arrow produces is true SVG markup (not a rasterized preview), so the 
 
 | Node (as shown in app) | Node ID | Type | Key inputs | Notable params | Use it for |
 |---|---|---|---|---|---|
-| Quiver Arrow Generate | `quiver-arrow-generate` | image-gen (`POST /v1/svgs/generations`) | `prompt` (Text, required); `references` (Image, optional, up to 16) | `model` (arrow-1.1 / arrow-1.1-max / arrow-1), `n` (1–16 outputs), `instructions`, `temperature`, `top_p`, `presence_penalty`, `max_output_tokens` | Making a brand-new icon, logo, or flat illustration as SVG from a written description, optionally guided by reference images. |
-| Quiver Arrow Vectorize | `quiver-arrow-vectorize` | image-gen (`POST /v1/svgs/vectorizations`) | `image` (Image, required, single) | `model` (arrow-1.1 / arrow-1.1-max / arrow-1), `auto_crop`, `target_size` (128–4096 px), `temperature`, `top_p`, `presence_penalty`, `max_output_tokens` | Converting a raster PNG/JPG (a logo, screenshot, flat illustration) into a clean, editable SVG. |
+| Quiver Arrow Generate | `quiver-arrow-generate` | image-gen (`POST /v1/svgs/generations`) | `prompt` (Text, required); `references` (Image, optional, up to 14) | `model` (Arrow 2.5 default / Arrow 2.5 Telos), `n` (1–16 outputs), `instructions`, `temperature`, `top_p`, `presence_penalty`, `max_output_tokens` | Making a brand-new icon, logo, or flat illustration as SVG from a written description, optionally guided by reference images. |
+| Quiver Arrow Vectorize | `quiver-arrow-vectorize` | image-gen (`POST /v1/svgs/vectorizations`) | `image` (Image, required, single) | `model` (Arrow 2.5 default / Arrow 2.5 Telos), `auto_crop`, `target_size` (128–4096 px), `temperature`, `top_p`, `presence_penalty`, `max_output_tokens` | Converting a raster PNG/JPG (a logo, screenshot, flat illustration) into a clean, editable SVG. |
 
 Both nodes output a single **`svg`** port (data type `SVG`), which you can preview on the canvas, download, or feed into any downstream node that accepts an SVG/image.
 
-**Models (shared by both nodes), cheapest first:**
+**Models (shared by both nodes), cheapest first.** QuiverAI bills both by the token, so a detailed SVG costs more than a simple one:
 
-- **Arrow 1.1** — the default. Generate = 20 credits, vectorize = 15 credits. Allows up to 4 reference images.
-- **Arrow 1.1 max** — higher-quality variant. Generate = 25 credits, vectorize = 20 credits. Allows up to 16 reference images.
-- **Arrow 1** — legacy. 30 credits for either operation. Allows up to 4 reference images.
+- **Arrow 2.5** — the default. $4.00 per 1M input tokens and $20.00 per 1M output tokens. QuiverAI's example of 10,000 input and 2,000 output tokens comes to $0.08.
+- **Arrow 2.5 Telos** — $6.00 and $30.00, or $0.12 for the same example. It takes no temperature, top-p or presence penalty, so the card hides them and Nebula doesn't send them.
 
-The credit cost is shown right in the model dropdown so you can see the price before you pick a variant.
+Both take up to 14 reference images and at most 65,536 output tokens. Prices and limits were read on 2026-12-31. Arrow 1, 1.1 and 1.1 Max are gone: a saved node runs Arrow 2.5, and the project says so when it opens.
 
 ## How to use it in Nebula
 
@@ -40,13 +39,13 @@ The credit cost is shown right in the model dropdown so you can see the price be
 2. Open Nebula **Settings** → **Providers**, choose **Add key** on the **QuiverAI (Arrow)** row (`QUIVER_API_KEY`), paste it and choose **Save key**. Saving checks the key without generating anything.
 3. Nebula stores it under `apiKeys.QUIVER_API_KEY` in the project-root `settings.json`; no restart is required. Every Quiver node uses this key; without it the node fails fast with "QUIVER_API_KEY is required."
 
-Billing is QuiverAI's prepaid **credit pool** (Free tier ≈ 200 credits/week, paid tiers more). Each call's exact cost comes back from QuiverAI and is what the dropdown labels quote. If you run out, the node surfaces "Insufficient QuiverAI credits — top up or upgrade plan."
+Billing is QuiverAI's prepaid **credit pool** (Free tier ≈ 200 credits/week, paid tiers more). Each call's exact cost comes back from QuiverAI. If you run out, the node surfaces "Insufficient QuiverAI credits — top up or upgrade plan."
 
 **Recipe 1 — Text → icon (the basic move).**
 1. Drop a **Quiver Arrow Generate** node (`quiver-arrow-generate`).
 2. Connect a text source (or type into the `prompt` port) like *"a minimalist mountain range logo, single continuous thin stroke, no fill."*
 3. In `instructions`, add formatting guidance such as *"uniform 2px stroke, transparent background."*
-4. Leave `model` on **Arrow 1.1**, `n` = 1, run it. Watch the SVG draw in progressively; the finished vector lands on the `svg` output.
+4. Leave `model` on **Arrow 2.5**, `n` = 1, run it. Watch the SVG draw in progressively; the finished vector lands on the `svg` output.
 
 **Recipe 2 — Raster logo → clean SVG.**
 1. Drop a **Quiver Arrow Vectorize** node (`quiver-arrow-vectorize`).
@@ -55,12 +54,12 @@ Billing is QuiverAI's prepaid **credit pool** (Free tier ≈ 200 credits/week, p
 4. Run it to get an editable SVG trace. Works best on clean logos and flat art; busy photographic input produces noisy paths.
 
 **Recipe 3 — Generate several on-brand variations.**
-1. Drop a **Quiver Arrow Generate** node and switch `model` to **Arrow 1.1 max** (so you can attach up to 16 references).
+1. Drop a **Quiver Arrow Generate** node and leave `model` on **Arrow 2.5**.
 2. Connect 2–4 existing brand marks into the `references` input (it accepts multiple image connections).
 3. Set `n` to 4 to get four candidate SVGs in one run, nudge `temperature` up slightly (e.g. 1.2) for more variety, and describe the new asset in `prompt`.
 4. Pick the SVG you like best from the outputs.
 
-> Tip: keep an eye on the per-model reference cap. **Arrow 1.1** and **Arrow 1** accept only **4** reference images; only **Arrow 1.1 max** accepts up to **16**. Attaching more references than the chosen model allows will be rejected by QuiverAI.
+> Tip: a run with more than 14 reference images stops before anything is sent, and the message says how many are connected.
 
 ## API coverage — what Nebula uses vs. what QuiverAI (Arrow) offers
 
@@ -69,7 +68,7 @@ Billing is QuiverAI's prepaid **credit pool** (Free tier ≈ 200 credits/week, p
 | Text → SVG generation (`POST /v1/svgs/generations`) | Yes | **full** | `Quiver Arrow Generate` node. All documented params wired: model, prompt, references, n, instructions, temperature, top_p, presence_penalty, max_output_tokens. |
 | Image → SVG vectorization (`POST /v1/svgs/vectorizations`) | Yes | **full** | `Quiver Arrow Vectorize` node. model, image, auto_crop, target_size, and all sampling params wired. |
 | SSE streaming on both POST endpoints | Yes | **full** | Both handlers always stream; progressive `draft` SVGs render live on the canvas, `content` is the final. |
-| Reference images on generate (up to 16) | Yes | **full** | `references` input port (multiple, max 16). Note: the per-model cap (4 for arrow-1/1.1) is enforced server-side by QuiverAI, not pre-validated in the node UI. |
+| Reference images on generate (up to 14) | Yes | **full** | `references` input port (multiple). The port takes 16 connections so older canvases open; the handler stops a run with more than 14. |
 | Multiple outputs per call (`n`, 1–16) | Yes | **full** | `n` param on the generate node. |
 | List models (`GET /v1/models`) | Yes | **partial** | Used internally by a backend proxy route (`/api/quiver/models`) to populate the model dropdown — not exposed as its own user-facing node. |
 | Get single model (`GET /v1/models/{id}`) | Yes | **none** | Implemented in the client (`QuiverClient.get_model`) but not surfaced anywhere in the UI. |
@@ -81,12 +80,12 @@ Notable unused capabilities: a user-facing **model-detail / model-list browser**
 
 ## Agent skill coverage
 
-**A complete skill exists** at `.claude/skills/quiver/SKILL.md` (new 2026-06-04). It covers both **2** QuiverAI (Arrow) SVG nodes, giving an agent the node-wiring reference, model-selection guidance, generate-vs-vectorize choice, input-plumbing rules, SVG prompt/instructions craft, and setup/failure modes.
+**A complete skill exists** at `.claude/skills/quiver/SKILL.md` (updated 2026-12-31). It covers both **2** QuiverAI (Arrow) SVG nodes, giving an agent the node-wiring reference, model-selection guidance, generate-vs-vectorize choice, input-plumbing rules, SVG prompt/instructions craft, and setup/failure modes.
 
 What it covers:
 
 - **Node-wiring reference** for both nodes — exact IDs (`quiver-arrow-generate`, `quiver-arrow-vectorize`), the `svg` output port, input ports (`prompt`, `references`, `image`), and every param with its type/range/default.
-- **Model-selection guidance** — the three model IDs, their credit costs (generate vs. vectorize differ), and the **per-model reference caps** (4 for arrow-1/arrow-1.1, 16 for arrow-1.1-max) so an agent never over-attaches references and triggers a 400.
+- **Model-selection guidance** — the two model IDs, their token prices, the **14-reference limit**, and the settings Telos doesn't take.
 - **When to generate vs. vectorize** — `generate` for net-new art, `vectorize` for converting a raster, with the "clean flat art vectorizes well, photos produce noisy paths" caveat.
 - **Input-plumbing & streaming** — `references` accepts external URLs, data URIs, `/api/outputs/...` paths, or local files; vectorize's `image` is a single input; both endpoints stream draft SVGs over SSE; how SVG outputs chain downstream.
 - **Setup + failure modes** — `QUIVER_API_KEY`, the credit-pool billing model, and the user-facing error strings (auth failed, insufficient credits, rate limit).

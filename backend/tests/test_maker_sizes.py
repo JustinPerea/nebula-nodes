@@ -20,9 +20,11 @@ DEFINITIONS = NodeRegistry().get_all()
 SHARED = json.loads((Path(__file__).parent / "fixtures" / "maker_size_cases.json").read_text())
 CASES = SHARED["cases"]
 START_SHAPE_CASES = SHARED["startShapeCases"]
+# A maker that takes a shape and picks the pixels itself (no node has one today).
+SHAPES = {"maker": "Ideogram", "field": "aspect_ratio", "kind": maker_sizes.SHAPE, "sep": "x",
+          "widthParam": "width", "heightParam": "height", "choices": ["1x1", "3x1", "16x9", "4x3", "4x5"]}
 SNAPPED = {
     "krea-image-ideogram-ideogram-3": "krea-ideogram-3",
-    "krea-image-ideogram-ideogram-2-turbo": "krea-ideogram-2a",
     "krea-image-runway-gen-4-image": "krea-runway-gen4-image",
 }
 
@@ -76,8 +78,8 @@ def test_nearest_keeps_the_shape_then_the_pixel_count():
     # Same shape, nearest pixel count: 1024:1024, not 720:720 or 1080:1080.
     assert maker_sizes.nearest(1024, 1024, ratios, ":") == "1024:1024"
     assert maker_sizes.nearest(700, 700, ratios, ":") == "720:720"
-    assert maker_sizes.nearest(3000, 1000, maker_sizes.IDEOGRAM_ASPECT_RATIOS, "x") == "3x1"
-    assert maker_sizes.nearest(1000, 1250, maker_sizes.IDEOGRAM_ASPECT_RATIOS, "x") == "4x5"
+    assert maker_sizes.nearest(3000, 1000, SHAPES["choices"], "x") == "3x1"
+    assert maker_sizes.nearest(1000, 1250, SHAPES["choices"], "x") == "4x5"
 
 
 def test_defaults_and_unusable_sizes():
@@ -95,7 +97,7 @@ def test_made_note_says_what_the_maker_made():
     snap = maker_sizes.snap(spec, 1000, 560)
     assert snap.made_note(1312, 736) == "Ideogram made 1312x736, the closest it could get to your 1000x560."
     assert maker_sizes.snap(spec, 1024, 1024).made_note(1024, 1024) is None
-    shape = maker_sizes.snap(maker_sizes.SNAPS["krea-ideogram-2a"], 1600, 900)
+    shape = maker_sizes.snap(SHAPES, 1600, 900)
     assert shape.note() is None  # exact shape: nothing to say before the run
     assert shape.made_note(1312, 736) == ("Ideogram made 1312x736 (its 16:9 size), the closest it could get "
                                           "to your 1600x900.")
@@ -139,9 +141,11 @@ def test_describe_node_says_sizes_round_on_the_maker_route(monkeypatch, keys, ro
 def test_cli_info_prints_the_size_rule():
     from cli.formatter import format_node_detail, format_run_results
 
-    text = format_node_detail(DEFINITIONS["krea-image-ideogram-ideogram-2-turbo"])
-    assert ("SIZE: On the maker route (Ideogram key), width/height round to the nearest of Ideogram's 15 aspect "
-            "ratios, and Ideogram picks the pixel size") in text
+    text = format_node_detail(DEFINITIONS["krea-image-ideogram-ideogram-3"])
+    assert "SIZE: On the maker route (Ideogram key), width/height round to the nearest of the 69 sizes Ideogram makes" in text
+    shapes = {**DEFINITIONS["krea-image-ideogram-ideogram-3"], "directRoute": {"snap": SHAPES}}
+    assert "round to the nearest of Ideogram's 5 aspect ratios, and Ideogram picks the pixel size" in (
+        maker_sizes.rule_note(shapes) or "")
     shown = format_run_results({"results": {"n1": {"image": {"type": "Image", "value": "/x.png"}}},
                                 "notes": {"n1": ["Ideogram made 1312x736, the closest it could get to your 1000x560."]}})
     assert "n1: note — Ideogram made 1312x736, the closest it could get to your 1000x560." in shown

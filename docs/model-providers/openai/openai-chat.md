@@ -43,8 +43,8 @@ The 2026-10-16 GPT-6 refresh was checked against OpenAI's own pages, fetched tha
 | Param key | Type | Required | Default | API field | Notes |
 |---|---|---|---|---|---|
 | `model` | enum | yes | `gpt-5.4` | `model` | See model list below |
-| `reasoning_effort` | enum | no | `medium` | `reasoning_effort` | **GPT-6, GPT-5.6 and gpt-5.x only** — `none`, `low`, `medium`, `high`, `xhigh`, plus `max` on GPT-6 and GPT-5.6. `none` is hidden for GPT-6 Astra and GPT-6.1 Sol (HTTP 400) |
-| `max_completion_tokens` | integer | no | 25000 (GPT-6 and GPT-5.6, incl. the default GPT-6.1 Sol); 4096 on GPT-5.5, GPT-5.4, GPT-4o and GPT-4.1 (`defaultBy`) | `max_completion_tokens` | 1–128000. Reasoning tokens count toward it; OpenAI's reasoning guide: "reserving at least 25,000 tokens for reasoning and outputs when you start experimenting". When the key is missing or empty, nothing is sent on any model (OpenAI applies the model's own limit) |
+| `reasoning_effort` | enum | no | `medium` | `reasoning_effort` | **GPT-6, GPT-5.6 and gpt-5.x only** — `none`, `low`, `medium`, `high`, `xhigh`, plus `max` on GPT-6 and GPT-5.6. `none` is hidden for GPT-6.3, 6.2 and 6 Astra and for GPT-6.2 and 6.1 Sol (HTTP 400) |
+| `max_completion_tokens` | integer | no | 25000 (GPT-6 and GPT-5.6, incl. the default GPT-6.2 Sol); 4096 on GPT-5.5, GPT-5.4, GPT-4o and GPT-4.1 (`defaultBy`) | `max_completion_tokens` | 1–128000. Reasoning tokens count toward it; OpenAI's reasoning guide: "reserving at least 25,000 tokens for reasoning and outputs when you start experimenting". When the key is missing or empty, nothing is sent on any model (OpenAI applies the model's own limit) |
 | `temperature` | float | no | 1 | `temperature` | **Legacy gpt-4o/4.1 only** — omitted for GPT-6 and gpt-5.x |
 | `top_p` | float | no | — | `top_p` | Legacy only; omitted when unset |
 | `frequency_penalty` | float | no | 0 | `frequency_penalty` | Legacy only |
@@ -53,12 +53,16 @@ The 2026-10-16 GPT-6 refresh was checked against OpenAI's own pages, fetched tha
 
 ## Model Lineup
 
-### GPT-6 (added 2026-10-16)
+### GPT-6 family (current through 2026-12-31)
 
 | Label | Value | Notes |
 |---|---|---|
-| GPT-6 Astra · flagship | `gpt-6-astra` | Effort low…max; **no `none`** (400) |
-| GPT-6.1 Sol | `gpt-6.1-sol` | **Node default** (from 2026-10-16), Effort `medium`. Effort low…max, default medium; **no `none` / `minimal`** |
+| GPT-6.3 Astra · flagship | `gpt-6.3-astra` | Effort low…max; no `none` |
+| GPT-6.2 Astra | `gpt-6.2-astra` | Effort low…max; no `none` |
+| GPT-6.2 Sol | `gpt-6.2-sol` | **Node default**, Effort low…max; no `none` |
+| GPT-6.1 Terra | `gpt-6.1-terra` | Effort none…max |
+| GPT-6 Astra | `gpt-6-astra` | Effort low…max; no `none` |
+| GPT-6.1 Sol | `gpt-6.1-sol` | Effort low…max; no `none` |
 | GPT-6 Sol | `gpt-6-sol` | Effort none…max, default medium. OpenAI points to GPT-6.1 Sol as "the newer Sol model"; no deprecation listed |
 | GPT-6 Luna | `gpt-6-luna` | Effort none…max, default medium |
 
@@ -68,9 +72,9 @@ The 2026-10-16 GPT-6 refresh was checked against OpenAI's own pages, fetched tha
 |---|---|---|
 | GPT-5.6 Sol | `gpt-5.6-sol` | Effort none…max, default medium. The `gpt-5.6` alias routes here |
 | GPT-5.6 Terra | `gpt-5.6-terra` | Effort none…max, default medium. OpenAI: "roughly corresponds to the mini model tier" |
-| GPT-5.6 Luna | `gpt-5.6-luna` | Effort none…max, default medium. OpenAI's named replacement for `gpt-4.1-nano` (shutdown 2026-10-23) |
+| GPT-5.6 Luna | `gpt-5.6-luna` | Effort none…max, default medium. OpenAI's named replacement for `gpt-4.1-nano`; Nebula moves saved nodes to the cheaper `gpt-6-luna` |
 
-All seven GPT-6 and GPT-5.6 models: 1,050,000 context, 128,000 max output, Chat
+The GPT-6 and GPT-5.6 models use the large-context reasoning request shape. Chat
 Completions supported (tool calling needs the Responses API, which Nebula doesn't
 use). The handler (`REASONING_EFFORTS` in `handlers/openai_chat.py`) sends `reasoning_effort` and never
 sends sampler params. A saved effort the model rejects (for example `none` on
@@ -102,7 +106,7 @@ Labels follow OpenAI's model pages (checked 2026-10-16): "GPT-5.4 Mini",
 | GPT-4o Mini | `gpt-4o-mini` | Shutdown 2027-01-14 |
 | GPT-4.1 | `gpt-4.1` | Shutdown 2027-01-14 |
 | GPT-4.1 Mini | `gpt-4.1-mini` | Shutdown 2027-01-14 |
-| GPT-4.1 nano | `gpt-4.1-nano` | Shutdown 2026-10-23; replacement `gpt-5.6-luna` |
+| GPT-4.1 nano | `gpt-4.1-nano` | Shutdown 2026-10-23; saved nodes move to `gpt-6-luna` with reasoning off |
 
 Retiring models stay on the menu with the date in the label, so saved graphs still open.
 

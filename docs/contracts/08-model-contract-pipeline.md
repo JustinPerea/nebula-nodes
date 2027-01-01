@@ -91,7 +91,7 @@ Copy the closest existing gold exemplar by **execution pattern**, not provider:
 | Sync JSON (image/audio) | [examples/nano-banana.md](./examples/nano-banana.md) or [examples/gpt-image-1.md](./examples/gpt-image-1.md) |
 | Stream SSE (image) | [examples/gpt-image-2.md](./examples/gpt-image-2.md) |
 | Stream SSE (chat) | [examples/gpt-4o-chat.md](./examples/gpt-4o-chat.md) or [examples/gemini-chat.md](./examples/gemini-chat.md) |
-| Async-poll (FAL) | [examples/nano-banana-fal.md](./examples/nano-banana-fal.md) or [examples/gpt-image-1-5.md](./examples/gpt-image-1-5.md) |
+| Async-poll (FAL) | [examples/nano-banana-fal.md](./examples/nano-banana-fal.md) |
 | Async-poll (Google) | [examples/veo-3.md](./examples/veo-3.md) or [examples/gemini-omni-flash.md](./examples/gemini-omni-flash.md) |
 | FAL stream passthrough | [examples/gpt-image-2-fal.md](./examples/gpt-image-2-fal.md) |
 

@@ -35,7 +35,7 @@ def test_canvas_title_strips_the_gateway_only_when_the_route_depends_on_keys():
 
 def test_the_count_matches_the_frontend_rule():
     stripped = [d for d in node_registry.get_all().values() if node_route.canvas_title(d) != d.get("displayName")]
-    assert len(stripped) == 44
+    assert len(stripped) == 43
 
 
 def test_either_form_is_no_name_of_its_own():
@@ -54,5 +54,5 @@ def test_an_unnamed_node_syncs_with_its_canvas_title():
     named = main_module._cli_node_to_rf({"id": "n2", "definitionId": GROK, "params": {}, "label": "Alt still"},
                                         {"x": 0, "y": 0}, all_defs)
     assert named["data"]["label"] == "Alt still"
-    other = main_module._cli_node_to_rf({"id": "n3", "definitionId": "gpt-image-1-5", "params": {}}, {"x": 0, "y": 0}, all_defs)
-    assert other["data"]["label"] == all_defs["gpt-image-1-5"]["displayName"]
+    other = main_module._cli_node_to_rf({"id": "n3", "definitionId": "gpt-image-1-generate", "params": {}}, {"x": 0, "y": 0}, all_defs)
+    assert other["data"]["label"] == all_defs["gpt-image-1-generate"]["displayName"]

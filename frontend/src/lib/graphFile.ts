@@ -79,6 +79,7 @@ export { GRAPH_BUNDLE_MAX_ASSET_BYTES, GRAPH_BUNDLE_MAX_IMPORT_BYTES, GRAPH_BUND
 // recovered copy can be downloaded even when this chunk can't load.
 export { serializeGraph };
 export { saveStepToFit } from './saveFixStep';
+export { importNote } from './importNote';
 export type { NebulaFile };
 // Load graph's limits and its shape walk live there too, so the unsaved
 // edits download can tell whether Load graph will open its file

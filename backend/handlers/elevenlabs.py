@@ -88,7 +88,7 @@ async def handle_elevenlabs_tts(
         raise MissingCredentialError("ELEVENLABS_API_KEY is required")
 
     voice_id = _voice_id(node)
-    model_id = node.params.get("model_id", "eleven_multilingual_v2")
+    model_id = node.params.get("model_id", "eleven_v4")
     stability = float(node.params.get("stability", 0.5))
     similarity_boost = float(node.params.get("similarity_boost", 0.75))
     style = float(node.params.get("style", 0))
@@ -608,7 +608,10 @@ async def handle_elevenlabs_sfx(
 
     body: dict[str, Any] = {
         "text": str(text_input.value),
-        "model_id": node.params.get("model_id", "eleven_text_to_sound_v2"),
+        "model_id": node.params.get(
+            "model_id",
+            "eleven_text_to_sound_v3",
+        ),
     }
 
     duration = node.params.get("duration_seconds")
@@ -654,8 +657,10 @@ async def handle_elevenlabs_sts(
 
     voice_id = _voice_id(node)
     output_format = node.params.get("output_format", "mp3_44100_128")
+    model_id = node.params.get("model_id", "eleven_voice_changer_v2")
 
-    url = _with_output_format(f"https://api.elevenlabs.io/v1/speech-to-speech/{voice_id}", output_format)
+    endpoint = "voice-changer" if model_id == "eleven_voice_changer_v2" else "speech-to-speech"
+    url = _with_output_format(f"https://api.elevenlabs.io/v1/{endpoint}/{voice_id}", output_format)
 
     # Read audio file
     audio_path = Path(str(audio_input.value))
@@ -666,7 +671,7 @@ async def handle_elevenlabs_sts(
     # STS uses multipart/form-data
     files = {"audio": (audio_path.name, audio_bytes, "audio/mpeg")}
     data: dict[str, str] = {
-        "model_id": node.params.get("model_id", "eleven_english_sts_v2"),
+        "model_id": model_id,
     }
 
     remove_noise = node.params.get("remove_background_noise")
@@ -833,7 +838,7 @@ async def handle_elevenlabs_stt(
     if not audio_path.exists():
         raise with_person_line(ValueError(f"Audio file not found: {audio_path}"), missing_file_line("audio file"))
 
-    model_id = node.params.get("model_id", "scribe_v1") or "scribe_v1"
+    model_id = node.params.get("model_id", "scribe_v3") or "scribe_v3"
 
     files = {"file": (audio_path.name, require_allowed_path(audio_path).read_bytes(), "audio/mpeg")}
     data: dict[str, str] = {"model_id": model_id}
@@ -893,7 +898,9 @@ ELEVENLABS_MUSIC_URL = "https://api.elevenlabs.io/v1/music"
 # `music_v1`, `music_v2`, `music_v2_5`"; `music_length_ms` "between 3000ms and
 # 600000ms" and only with `prompt`; output_format "auto" (the default when
 # omitted) gives mp3_44100_128 on v1 and mp3_48000_192 on v2, so the saved
-# file is always mp3.
+# file is always mp3. ElevenLabs removes music_v1 on January 31, 2027
+# (docs/overview/models, checked 2026-12-31), so Nebula sends music_v2_5 when
+# no model is set; every model costs the same.
 MUSIC_MODELS = ("music_v1", "music_v2", "music_v2_5")
 MUSIC_LENGTH_MS = (3000, 600000)
 
@@ -906,7 +913,7 @@ async def handle_elevenlabs_music(
     """Compose a track with ElevenLabs Music from a text prompt.
 
     Params: ``model_id`` (music_v1 / music_v2 / music_v2_5, default
-    music_v1), ``music_length_ms`` (3000-600000; omitted lets the model pick
+    music_v2_5), ``music_length_ms`` (3000-600000; omitted lets the model pick
     the length) and ``force_instrumental``."""
     prompt_input = inputs.get("prompt")
     if not prompt_input or prompt_input.value in (None, ""):
@@ -916,7 +923,7 @@ async def handle_elevenlabs_music(
     if not api_key or not str(api_key).strip():
         raise MissingCredentialError("ELEVENLABS_API_KEY is required")
 
-    model_id = node.params.get("model_id") or "music_v1"
+    model_id = node.params.get("model_id") or "music_v2_5"
     if model_id not in MUSIC_MODELS:
         raise ValueError(f"ElevenLabs Music model_id must be one of {', '.join(MUSIC_MODELS)} (received {model_id!r})")
     body: dict[str, Any] = {"prompt": str(prompt_input.value), "model_id": model_id}

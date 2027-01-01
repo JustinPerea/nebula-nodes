@@ -38,7 +38,7 @@ from typing import Any
 
 from services import asset_trash
 from services.asset_trash import is_trash_folder
-from services.retired_nodes import migrate_node
+from services.retired_nodes import migrate_node, retired_to_note
 from services.saved_graph_upgrades import PARAMS_VERSION, stored_version, upgrade_params
 
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -141,10 +141,14 @@ def _find_file(preset_id: str) -> Path | None:
 
 def _as_current(preset: dict[str, Any]) -> dict[str, Any]:
     """The preset as the current catalog reads it: a retired or folded
-    ``modelId`` becomes the node it is now, with its params migrated."""
+    ``modelId`` becomes the node it is now, with its params migrated. One with
+    no replacement leaves the Style with no model, as a Style saved without one:
+    its prompt and references still work."""
     model_id = preset.get("modelId")
     if not isinstance(model_id, str) or not model_id:
         return preset
+    if retired_to_note(model_id):
+        return {**preset, "modelId": None, "params": {}}
     params = preset.get("params") if isinstance(preset.get("params"), dict) else {}
     new_id, new_params, _label = migrate_node(model_id, dict(params))
     if new_id == model_id and new_params == params:
@@ -201,7 +205,7 @@ class PresetStore:
         path = _find_file(preset_id)
         if not path:
             return None
-        return _upgraded(_as_current(json.loads(path.read_text(encoding="utf-8"))))
+        return _as_current(_upgraded(json.loads(path.read_text(encoding="utf-8"))))
 
     def list(self, scope: str, projectId: str | None = None) -> list[dict[str, Any]]:
         directory = _scope_dir(scope, projectId)
@@ -210,7 +214,7 @@ class PresetStore:
         items: list[dict[str, Any]] = []
         for p in directory.glob("*.json"):
             try:
-                items.append(_upgraded(_as_current(json.loads(p.read_text(encoding="utf-8")))))
+                items.append(_as_current(_upgraded(json.loads(p.read_text(encoding="utf-8")))))
             except (json.JSONDecodeError, OSError):
                 continue
         items.sort(key=lambda x: x.get("createdAt", ""))
@@ -242,7 +246,7 @@ class PresetStore:
         except FileNotFoundError:  # moved to Recently deleted after it was found
             raise KeyError(preset_id) from None
         if base_version is not None and int(preset.get("version", 1)) != base_version:
-            raise VersionConflict(_upgraded(_as_current(preset)))
+            raise VersionConflict(_as_current(_upgraded(preset)))
         stored = stored_version(preset.get("paramsVersion"))
         new_params = fields.get("params") is not None
         for key, value in fields.items():

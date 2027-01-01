@@ -264,7 +264,8 @@ describe('in the region', () => {
   it('nothing else in the stack order moves (top to bottom)', () => {
     expect([...NOTICE_SLOTS]).toEqual([
       // Design (PR #199): the kept-edits line sits under the project switch.
-      'proposal', 'run-later', 'person-required', 'project-switch', 'kept-edits', 'save-paused', 'project-home',
+      // v0.2.1: what an update changed in the project sits with the other lines about the project.
+      'proposal', 'run-later', 'person-required', 'project-switch', 'kept-edits', 'save-paused', 'update', 'project-home',
       // A line beside an Undo has its own slot above the late count.
       // Design (PR #198): the scenes' stop lines, a state above every event.
       'pin', 'board', 'asset-trash', 'scene-clash', 'scene-stop', 'message', 'late', 'notice',

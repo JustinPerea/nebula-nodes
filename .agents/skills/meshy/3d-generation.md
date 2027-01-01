@@ -14,7 +14,7 @@ Two-stage workflow: **preview** creates a base mesh without texture, then **refi
 |---|---|---|---|---|
 | `mode` | string | ✅ | — | Must be `"preview"` |
 | `prompt` | string | ✅ | — | Max **600 characters**. Noun-phrase style works best ("a monster mask", "a futuristic robot warrior") |
-| `ai_model` | string | | `"latest"` | `"latest"` (= `meshy-7.1`), `"meshy-7.1"`, `"meshy-7"` (deprecated, superseded by 7.1), `"meshy-6"` (previous generation), `"meshy-6-lite"` (cheapest, 5 credits), `"meshy-t2"` (only with `model_type: "smart-topology"`). 7/7.1/T2 need account entitlement. `meshy-5` is no longer accepted (openapi.yaml, checked 2026-10-14) |
+| `ai_model` | string | | `"latest"` | `"latest"` (= `meshy-7.5`), `"meshy-7.5"`, `"meshy-7.1"`, `"meshy-6"` (shuts down January 28, 2027; saved nodes move to `latest` that day), `"meshy-6-lite"` (cheapest, 5 credits), `"meshy-t2"` (only with `model_type: "smart-topology"`). 7.1/7.5/T2 need account entitlement. `meshy-5` and `meshy-7` are gone here; saved nodes move to `meshy-6` and `meshy-7.1` (openapi.yaml and changelog, read 2026-12-31) |
 | `model_type` | string | | `"standard"` | `"standard"` (high detail), `"smart-topology"` (Meshy T2: clean triangles at a face count you choose, 100–15,000, no quad) or `"lowpoly"`. **`lowpoly` is deprecated and retires 2026-10-30; after that it returns an error.** Use `smart-topology` + `meshy-t2` instead |
 | `should_remesh` | boolean | | `false` on meshy-6; `true` on others | When `false`, returns the highest-precision triangular mesh. Turn on for quad topology or polycount control |
 | `topology` | string | | `"triangle"` | `"quad"` or `"triangle"`. Only applied when `should_remesh=true` |
@@ -85,7 +85,7 @@ One-stage workflow. Single reference image → textured 3D model.
 | Param | Type | Required | Default | Notes |
 |---|---|---|---|---|
 | `image_url` | string | ✅ | — | Public URL OR base64 data URI. Formats: `.jpg`, `.jpeg`, `.png`. Example: `data:image/jpeg;base64,<data>` |
-| `ai_model` | string | | `"latest"` | Same values as text-to-3d: `latest` (= `meshy-7.1`), `meshy-7.1`, `meshy-7`, `meshy-6`, `meshy-6-lite`, `meshy-t2` |
+| `ai_model` | string | | `"latest"` | Same values as text-to-3d: `latest` (= `meshy-7.5`), `meshy-7.5`, `meshy-7.1`, `meshy-6`, `meshy-6-lite`, `meshy-t2` |
 | `model_type` | string | | `"standard"` | `"standard"`, `"smart-topology"` (Meshy T2) or `"lowpoly"` (retires 2026-10-30) |
 | `should_texture` | boolean | | `true` | Skip texture phase with `false` — returns mesh only |
 | `enable_pbr` | boolean | | `false` | Metallic + roughness + normal maps |
@@ -109,7 +109,7 @@ One-stage workflow. Single reference image → textured 3D model.
 
 **Lowpoly caveat:** `model_type="lowpoly"` retires 2026-10-30. Until then it ignores `ai_model`, `topology`, `target_polycount`, `should_remesh`, `save_pre_remeshed_model`. Nebula moves saved lowpoly nodes to `smart-topology` from that date (`backend/services/retired_nodes.py`).
 
-**Smart topology:** the direct handler sends `ai_model: "meshy-t2"` and drops `image_enhancement`/`remove_lighting`; it refuses `topology: "quad"` and `target_polycount` above 15,000 before calling Meshy. The fal fallback (`fal-ai/meshy/v6/text-to-3d`, same limits) is checked the same way before it bills.
+**Smart topology:** the direct handler sends `ai_model: "meshy-t2"` and drops `image_enhancement`/`remove_lighting`; it refuses `topology: "quad"` and `target_polycount` above 15,000 before calling Meshy. The fal fallback (`fal-ai/meshy/v6/text-to-3d`, same limits) is checked the same way before it bills. From January 28, 2027 the fallback is `meshy/v7.5/...`, which has no smart topology or `seed`; Nebula refuses smart topology there before calling fal.
 
 **Seed:** `meshy-text-to-3d` sends `seed` on the preview request on both routes (Meshy's TextTo3DRequest has it; image-to-3d and multi-image-to-3d don't, so there it stays fal-only). **Meshy 6 Lite** makes 2K textures only, so the handlers refuse it with `hd_texture: true`.
 
@@ -150,7 +150,7 @@ Meshy's official prompting advice is sparse. What's confirmed:
 2. **Noun-phrase descriptions** work well — `"a monster mask"`, `"a futuristic robot warrior"`.
 3. **Describe materials separately in `texture_prompt`** when you want precise surface detail. E.g. preview prompt: `"a medieval shield"`. Texture prompt: `"weathered iron rim, dark cracked leather center, tarnished bronze boss"`.
 4. **For character rigging later**, use `pose_mode: "a-pose"` or `"t-pose"` — cleaner topology around limbs = better rig.
-5. **`ai_model: latest`** (Meshy 7.1) is the newest. Use `meshy-6` for the previous generation and `meshy-6-lite` for the cheapest mesh (5 credits, 2k textures only).
+5. **`ai_model: latest`** (Meshy 7.5) is the newest. Use `meshy-6-lite` for the cheapest mesh (5 credits, 2k textures only).
 6. **Don't ask for text in the mesh.** Meshy doesn't render legible glyphs on 3D surfaces — use retexture with a `texture_image_url` that already has the text baked in.
 7. **Use `should_texture: false` for quick iterations** on silhouette/form. Once the geometry is right, run a retexture pass.
 8. **For 3D printing**, set `target_polycount` near your slicer's comfort zone (often ~50k). For a clean low-poly mesh use `model_type: "smart-topology"` (up to 15,000 triangles).

@@ -64,12 +64,16 @@ describe('the shipped price table', () => {
         ? Object.entries(entry.routes).map(([provider, priced]) => [id, entry, provider, `${id} (${provider})`, priced] as const)
         : [[id, entry, entry.provider, id, entry] as const]));
     expect(routed.filter(([, , , , priced]) => runTime(priced)).map(([, , , label]) => label)).toEqual([
+      // Speech in: priced from the source audio's length.
+      'elevenlabs-sts', 'elevenlabs-stt',
       'flux-video-edit (bfl)', 'flux-video-edit (fal)',
       'flux-video-upscale (bfl)', 'flux-video-upscale (fal)', 'flux-video-upscale (replicate)',
       // Talking heads: priced from the audio track's length.
       'kling-ai-avatar-v2 (fal)', 'kling-ai-avatar-v2 (replicate)',
+      // Priced from the source video's length.
+      'kling-motion',
       'omnihuman-1-5 (fal)', 'omnihuman-1-5 (replicate)', 'omnihuman-2 (fal)',
-      'seedvr-video-upscale', 'seedvr2-upscale',
+      'seedvr-video-upscale', 'seedvr2-upscale', 'sync-lipsync',
     ]);
     expect(routed.filter(([, , , , priced]) => runTime(priced) && !awaitsInput(priced)).map(([, , , label]) => label))
       .toEqual(['flux-video-upscale (fal)']);

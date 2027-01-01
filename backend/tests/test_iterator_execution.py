@@ -126,7 +126,8 @@ async def test_recovery_aware_worldlabs_batch_rejected_before_paid_handler():
     nodes, edges = batch_graph()
     nodes += [node("world", "worldlabs-environment")]
     edges += [edge("iterator", "world", target="prompt")]
-    assert any("recovery-aware" in issue.message for issue in validate_graph(nodes, edges, {}))
+    # An old run can still hold one. It is refused because the node is retired; the engine keeps its own guard.
+    assert any("was retired" in issue.message for issue in validate_graph(nodes, edges, {}))
     handler = AsyncMock()
     with pytest.raises(ValueError, match="recovery-aware"):
         await run(nodes, edges, {"worldlabs-environment": handler})

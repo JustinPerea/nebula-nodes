@@ -57,7 +57,7 @@ Params:
 
 | Param | Default | Meaning |
 |---|---|---|
-| `model` | `jev-1.14.0` | Pinned ids `jev-1.14.0`, `jev-1.13.0`; aliases `jev-latest`, `jev-preview` move to new versions, so thresholds tuned on one may shift. `GET /v1/models` lists only the two aliases, but a request for `jev-1.14.0` is answered as `jev-1.14.0` (live probe, 2026-10-14) |
+| `model` | `jev-1.16.0` | Pinned ids `jev-1.16.0`, `jev-1.14.0`, `jev-1.13.0`; aliases `jev-latest`, `jev-preview` move to new versions, so thresholds tuned on one may shift. |
 | `answer_type` | `yes_no` | `yes_no`, `choice` or `score` |
 | `question` | required | One atomic question |
 | `yes_means`, `no_means` | empty | Optional definitions of yes and no (yes/no only) |
@@ -145,7 +145,7 @@ Params:
 | Param | Default | Meaning |
 |---|---|---|
 | `target` | empty | What to find, e.g. `the red car`. One thing per node |
-| `model` | `jev-1.14.0` | `jev-1.14.0` or `jev-preview` only: Box needs Jev 1.14 |
+| `model` | `jev-1.16.0` | `jev-1.16.0`, `jev-1.14.0` or `jev-preview`: Box needs Jev 1.14 or later |
 | `presence_threshold` | 0.5 | Found when the "is it there?" probability is at least this |
 | `min_confidence` | 0.5 | `found` is `unsure` when the presence probability is this close to a coin flip: confidence is twice its distance from 0.5 |
 | `pad` | 0.05 | Grows the crop and mask by this fraction of the image on each side, clamped to the image. The `box` output stays unpadded |
@@ -185,7 +185,7 @@ Answer: yes
 Pass: true
 Probability: 0.93
 Confidence: 0.86
-Model: jev-1.14.0
+Model: jev-1.16.0
 Input tokens: 312
 ```
 
@@ -226,7 +226,7 @@ Nebula prepares every image before sending, because TypeSafe rejects images outs
 
 ## Cost
 
-TypeSafe charges per input token ($0.042 per million) and nothing for output; images count as input tokens. Measured on live calls (2026-10-14, `jev-1.14.0`):
+TypeSafe charges per input token ($0.042 per million) and nothing for output; images count as input tokens. The measurements below used `jev-1.14.0`:
 
 | Request | Input tokens | Cost |
 |---|---|---|
@@ -242,7 +242,7 @@ So one 1024 px image adds about 2,750 tokens. Only 1024 px images were measured,
 
 - One question per Decide node. Keep it atomic; ask several narrow questions rather than one compound one.
 - The context is 64k tokens per request and 32k per question. At about 2,750 tokens per 1024 px image, one question can look at roughly eleven 1024 px images.
-- Pick Best takes 2 to 10 candidates (about 28k tokens at 1024 px). Box finds one target per node and needs Jev 1.14 (`jev-1.14.0` or `jev-preview`).
+- Pick Best takes 2 to 10 candidates (about 28k tokens at 1024 px). Box finds one target per node and needs Jev 1.14 or later (`jev-1.16.0`, `jev-1.14.0` or `jev-preview`).
 - Pick Best and Box have no Long context switch.
 - Rate limits are set per organization in the TypeSafe console.
 

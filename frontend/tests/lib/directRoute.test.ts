@@ -197,13 +197,13 @@ describe('when the direct route can\'t take a run', () => {
   });
 
   it('reads the day tests/setup.ts fixes on the real clock, and a faked Date\'s own day', () => {
-    // The fixed day (2026-11-30) is before OpenAI's gpt-image-1.5 shutdown,
-    // whatever the wall clock says; a test that fakes Date chooses the day.
-    const gpt15 = NODE_DEFINITIONS['gpt-image-1-5'];
-    expect(directBlock(gpt15, {})).toBeNull();
+    // The fixed day (2026-11-30) is before Google's gemini-2.5-flash-image
+    // shutdown, whatever the wall clock says; a test that fakes Date chooses the day.
+    const nano = NODE_DEFINITIONS['krea-image-google-nano-banana'];
+    expect(directBlock(nano, {})).toBeNull();
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-01T12:00:00'));
-    expect(directBlock(gpt15, {})).toEqual({ reason: 'retired', param: null, on: '2026-12-01' });
+    vi.setSystemTime(new Date('2027-03-15T12:00:00'));
+    expect(directBlock(nano, {})).toEqual({ reason: 'retired', param: null, on: '2027-03-15' });
   });
 
   it('names the reason: a missing direct param, a Krea-only size, a retired model', () => {

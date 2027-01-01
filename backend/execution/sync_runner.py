@@ -14,7 +14,7 @@ from handlers.openai_image import handle_openai_image_generate
 from handlers.openai_image_edit import handle_openai_image_edit
 from handlers.google_gemini import handle_nano_banana, handle_lyria3, handle_gemini_tts, handle_gemini_embeddings
 from handlers.elevenlabs import handle_elevenlabs_tts, handle_elevenlabs_dialogue, handle_elevenlabs_sfx, handle_elevenlabs_sts, handle_elevenlabs_isolation, handle_elevenlabs_dubbing, handle_elevenlabs_stt
-from handlers.openai_audio import handle_openai_stt, handle_openai_translate, handle_openai_tts
+from handlers.openai_audio import handle_openai_stt, handle_openai_translate
 from handlers.krea import (
     handle_krea_image_style_reference,
     handle_krea_moodboard,
@@ -27,7 +27,7 @@ from handlers.jev_decide import handle_jev_decide
 from handlers.jev_pick_best import handle_jev_pick_best
 from handlers.moodboard import handle_moodboard_node
 from handlers.paper_source import handle_paper_source
-from execution.person_line import count_field, with_call_facts, with_person_line
+from execution.person_line import as_person_line, count_field, with_call_facts, with_person_line
 
 
 SYNC_HANDLERS: dict[
@@ -50,7 +50,6 @@ SYNC_HANDLERS: dict[
     "elevenlabs-stt": handle_elevenlabs_stt,
     "openai-stt": handle_openai_stt,
     "openai-translate": handle_openai_translate,
-    "openai-tts": handle_openai_tts,
     "lyria-3": handle_lyria3,
     "gemini-tts": handle_gemini_tts,
     "gemini-embeddings": handle_gemini_embeddings,
@@ -149,6 +148,24 @@ def _fal_wrapper_node(
         params.pop(key, None)
     params["endpoint_id"] = endpoint_id
     return node.model_copy(update={"params": params})
+
+
+def _meshy_fal_node(node: GraphNode, kind: str) -> GraphNode:
+    """A Meshy node on fal. fal retires its Meshy 6 endpoints with Meshy, on
+    January 28, 2027; from then the node runs Meshy 7.5 (fal.ai/models/meshy/v7.5/…,
+    read 2026-12-31), without the settings that endpoint doesn't list."""
+    from handlers.meshy import check_smart_topology
+    from services import retired_nodes
+
+    # fal's Meshy 6 takes smart topology too, with Meshy's limits; refuse before it bills.
+    check_smart_topology(node.params)
+    if retired_nodes._today() < retired_nodes.MESHY_6_SHUTDOWN:
+        return _fal_wrapper_node(node, f"fal-ai/meshy/v6/{kind}")
+    if node.params.get("model_type") == "smart-topology":
+        raise as_person_line(ValueError(
+            "fal no longer offers Smart Topology for this node. Set “Mesh type” to Standard, or add a Meshy key in Settings."))
+    unsupported = ("model_type", "seed", "symmetry_mode") if kind == "text-to-3d" else ("seed",)
+    return _fal_wrapper_node(node, f"meshy/v7.5/{kind}", internal_params=unsupported)
 
 
 def _ideogram_fal_node(node: GraphNode, endpoint_id: str) -> GraphNode:
@@ -383,11 +400,18 @@ def get_handler_registry(
         from handlers.openrouter import handle_openrouter_universal
         from handlers.replicate_universal import handle_replicate_universal
         from handlers.fal_universal import handle_fal_universal, handle_demucs
+        from execution import fal_model_routes
+
+        def _fal_model_handler(definition_id: str):
+            """The fal handler for a node whose Model setting picks its endpoint."""
+            plan = fal_model_routes.PLANNERS[definition_id]
+
+            async def _run(node, inputs, api_keys):
+                routed_node, routed_inputs = plan(node, inputs)
+                return await handle_fal_universal(routed_node, routed_inputs, api_keys, emit=emit)
+            return _run
+
         from handlers.krea import handle_krea_generate, handle_krea_style_train
-        from handlers.worldlabs import (
-            handle_worldlabs_environment,
-            handle_worldlabs_export,
-        )
 
         async def _runway_video_handler(
             node: GraphNode,
@@ -574,22 +598,6 @@ def get_handler_registry(
             routed_node = _fal_wrapper_node(node, endpoint_id, internal_params=("model",))
             return await handle_fal_universal(routed_node, inputs, api_keys, emit=emit)
 
-        async def _luma_ray2_handler(
-            node: GraphNode,
-            inputs: dict[str, PortValueDict],
-            api_keys: dict[str, str],
-        ) -> dict[str, Any]:
-            node.params.setdefault("endpoint_id", "fal-ai/luma-dream-machine/ray-2")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
-        async def _ltx_video2_handler(
-            node: GraphNode,
-            inputs: dict[str, PortValueDict],
-            api_keys: dict[str, str],
-        ) -> dict[str, Any]:
-            node.params.setdefault("endpoint_id", "fal-ai/ltx-2/image-to-video")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
         async def _stable_audio_handler(
             node: GraphNode,
             inputs: dict[str, PortValueDict],
@@ -650,25 +658,20 @@ def get_handler_registry(
             elif str(model) == "veed-lipsync":
                 endpoint_id = "veed/lipsync"
                 internal_params = ("model", "sync_mode")
+            elif str(model) == "veed-lipsync-v2":
+                endpoint_id = "veed/lipsync/v2"
+                internal_params = ("model", "sync_mode")
             else:
                 endpoint_id = "fal-ai/sync-lipsync/v3"
                 internal_params = ("model",)
             routed_node = _fal_wrapper_node(node, endpoint_id, internal_params=internal_params)
             return await handle_fal_universal(routed_node, inputs, api_keys, emit=emit)
 
-        def _fal_endpoint(endpoint_id: str):
-            """A fallback that sends the route-filtered copy to one fal endpoint."""
-            async def _run(node, inputs, api_keys):
-                return await handle_fal_universal(
-                    _fal_wrapper_node(node, endpoint_id), inputs, api_keys, emit=emit)
-            return _run
-
         async def _meshy_text_to_3d_fal(node, inputs, api_keys):
-            # fal takes smart-topology too, with Meshy's limits; refuse before it bills.
-            from handlers.meshy import check_smart_topology
-            check_smart_topology(node.params)
-            return await handle_fal_universal(
-                _fal_wrapper_node(node, "fal-ai/meshy/v6/text-to-3d"), inputs, api_keys, emit=emit)
+            return await handle_fal_universal(_meshy_fal_node(node, "text-to-3d"), inputs, api_keys, emit=emit)
+
+        async def _meshy_image_to_3d_fal(node, inputs, api_keys):
+            return await handle_fal_universal(_meshy_fal_node(node, "image-to-3d"), inputs, api_keys, emit=emit)
 
         # Prefer the direct Meshy API, fall back to fal. The router drops each
         # route's foreign params (fal used to receive ai_model, hd_texture,
@@ -685,7 +688,7 @@ def get_handler_registry(
             direct=_meshy_text_to_3d_direct, fallback=_meshy_text_to_3d_fal,
         )
         _meshy_image_to_3d_handler = maker_routes.dual_route(
-            direct=_meshy_image_to_3d_direct, fallback=_fal_endpoint("fal-ai/meshy/v6/image-to-3d"),
+            direct=_meshy_image_to_3d_direct, fallback=_meshy_image_to_3d_fal,
         )
 
         async def _meshy_multi_image_to_3d_handler(
@@ -759,15 +762,6 @@ def get_handler_registry(
             node.params.setdefault("endpoint_id", "fal-ai/imageutils/rembg")
             return await handle_fal_universal(node, inputs, api_keys, emit=emit)
 
-        async def _recraft_raster_handler(
-            node: GraphNode,
-            inputs: dict[str, PortValueDict],
-            api_keys: dict[str, str],
-        ) -> dict[str, Any]:
-            node.params.setdefault("endpoint_id", "fal-ai/recraft/v4/text-to-image")
-            _apply_recraft_color_params(node)
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
         async def _recraft_svg_handler(
             node: GraphNode,
             inputs: dict[str, PortValueDict],
@@ -777,43 +771,6 @@ def get_handler_registry(
             _apply_recraft_color_params(node)
             return await handle_fal_universal(node, inputs, api_keys, emit=emit)
 
-        async def _kling_v3_handler(
-            node: GraphNode,
-            inputs: dict[str, PortValueDict],
-            api_keys: dict[str, str],
-        ) -> dict[str, Any]:
-            model = node.params.get("model", "standard")
-            if str(model).lower() == "pro":
-                endpoint_id = "fal-ai/kling-video/v3/pro/text-to-video"
-            else:
-                endpoint_id = "fal-ai/kling-video/v3/standard/text-to-video"
-            routed_node = _fal_wrapper_node(node, endpoint_id, internal_params=("model",))
-            mp = routed_node.params.get("multi_prompt")
-            if isinstance(mp, str) and mp.strip():
-                try:
-                    routed_node.params["multi_prompt"] = json.loads(mp)
-                except json.JSONDecodeError:
-                    routed_node.params.pop("multi_prompt", None)
-            elif mp == "":
-                routed_node.params.pop("multi_prompt", None)
-            return await handle_fal_universal(routed_node, inputs, api_keys, emit=emit)
-
-        async def _luma_ray2_i2v_handler(
-            node: GraphNode,
-            inputs: dict[str, PortValueDict],
-            api_keys: dict[str, str],
-        ) -> dict[str, Any]:
-            node.params.setdefault("endpoint_id", "fal-ai/luma-dream-machine/ray-2/image-to-video")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
-        async def _wan26_i2v_handler(
-            node: GraphNode,
-            inputs: dict[str, PortValueDict],
-            api_keys: dict[str, str],
-        ) -> dict[str, Any]:
-            node.params.setdefault("endpoint_id", "wan/v2.6/image-to-video")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
         async def _minimax_handler(
             node: GraphNode,
             inputs: dict[str, PortValueDict],
@@ -821,47 +778,6 @@ def get_handler_registry(
         ) -> dict[str, Any]:
             from handlers.minimax import handle_minimax_video
             return await handle_minimax_video(node, inputs, api_keys, emit=emit)
-
-        async def _luma_ray2_flash_modify_handler(node, inputs, api_keys):
-            node.params.setdefault("endpoint_id", "fal-ai/luma-dream-machine/ray-2-flash/modify")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
-        async def _wan26_r2v_handler(
-            node: GraphNode,
-            inputs: dict[str, PortValueDict],
-            api_keys: dict[str, str],
-        ) -> dict[str, Any]:
-            node.params.setdefault("endpoint_id", "wan/v2.6/reference-to-video")
-            # Collate video1/video2/video3 ports into the video_urls array the API expects.
-            # handle_fal_universal has no mapping for numbered video ports, so we inject
-            # video_urls into params before calling it; the universal handler will forward
-            # any param key whose value is not None/"" straight to the FAL payload.
-            video_urls: list[str] = []
-            from handlers.fal_universal import _to_fal_url
-            for port_id in ("video1", "video2", "video3"):
-                port_val = inputs.get(port_id)
-                if port_val and port_val.value:
-                    video_urls.append(_to_fal_url(str(port_val.value)))
-            if video_urls:
-                node.params["video_urls"] = video_urls
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
-        async def _pixverse_handler(node, inputs, api_keys):
-            node.params.setdefault("endpoint_id", "fal-ai/pixverse/v4.5/text-to-video")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
-        async def _seedance_handler(
-            node: GraphNode,
-            inputs: dict[str, PortValueDict],
-            api_keys: dict[str, str],
-        ) -> dict[str, Any]:
-            model = node.params.get("model", "1.5")
-            if str(model) == "1.0":
-                endpoint_id = "fal-ai/bytedance/seedance/v1/pro/image-to-video"
-            else:
-                endpoint_id = "fal-ai/bytedance/seedance/v1.5/pro/image-to-video"
-            routed_node = _fal_wrapper_node(node, endpoint_id, internal_params=("model",))
-            return await handle_fal_universal(routed_node, inputs, api_keys, emit=emit)
 
         async def _topaz_image_upscale_handler(
             node: GraphNode,
@@ -929,14 +845,6 @@ def get_handler_registry(
             modified_inputs = {k: v for k, v in inputs.items() if k not in ("image",)}
             routed_node = node.model_copy(update={"params": params})
             return await handle_fal_universal(routed_node, modified_inputs, api_keys, emit=emit)
-
-        async def _kling_motion_handler(
-            node: GraphNode,
-            inputs: dict[str, PortValueDict],
-            api_keys: dict[str, str],
-        ) -> dict[str, Any]:
-            node.params.setdefault("endpoint_id", "fal-ai/kling-video/v2.6/pro/motion-control")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
 
         async def _topaz_video_upscale_handler(
             node: GraphNode,
@@ -1056,8 +964,6 @@ def get_handler_registry(
         registry["fast-sdxl"] = _fast_sdxl_handler
         registry["flux-fill-inpaint"] = _flux_fill_inpaint_handler
         registry["wan-2-6-t2v"] = _wan26_t2v_handler
-        registry["luma-ray2-t2v"] = _luma_ray2_handler
-        registry["ltx-video-2"] = _ltx_video2_handler
         registry["stable-audio-25"] = _stable_audio_handler
         registry["ace-step"] = _ace_step_handler
         registry["mmaudio-v2"] = _mmaudio_handler
@@ -1219,23 +1125,21 @@ def get_handler_registry(
         registry["hunyuan3d-text-to-3d"] = _hunyuan3d_text_to_3d_handler
         registry["hunyuan3d-image-to-3d"] = _hunyuan3d_image_to_3d_handler
         registry["remove-background"] = _remove_bg_handler
-        registry["recraft-v4-raster"] = _recraft_raster_handler
+        registry["recraft-v4-raster"] = _fal_model_handler("recraft-v4-raster")
         registry["recraft-v4-svg"] = _recraft_svg_handler
-        registry["kling-v3"] = _kling_v3_handler
-        registry["luma-ray2-i2v"] = _luma_ray2_i2v_handler
-        registry["wan-2-6-i2v"] = _wan26_i2v_handler
+        registry["kling-v3"] = _fal_model_handler("kling-v3")
+        registry["wan-2-6-i2v"] = _fal_model_handler("wan-2-6-i2v")
         registry["minimax-t2v"] = _minimax_handler
         registry["minimax-i2v"] = _minimax_handler
         registry["minimax-s2v"] = _minimax_handler
-        registry["luma-ray2-flash-modify"] = _luma_ray2_flash_modify_handler
-        registry["wan-2-6-r2v"] = _wan26_r2v_handler
-        registry["pixverse-v4-5"] = _pixverse_handler
-        registry["seedance-v1-5"] = _seedance_handler
+        registry["wan-2-6-r2v"] = _fal_model_handler("wan-2-6-r2v")
+        registry["pixverse-v4-5"] = _fal_model_handler("pixverse-v4-5")
+        registry["seedance-v1-5"] = _fal_model_handler("seedance-v1-5")
         registry["topaz-image-upscale"] = _topaz_image_upscale_handler
         registry["kling-o3"] = _kling_o3_handler
         registry["kling-pro"] = _kling_pro_handler
         registry["kling-o3-ref"] = _kling_o3_ref_handler
-        registry["kling-motion"] = _kling_motion_handler
+        registry["kling-motion"] = _fal_model_handler("kling-motion")
         registry["topaz-video-upscale"] = _topaz_video_upscale_handler
         # Grok Imagine's fal copies run on xAI's own API when XAI_API_KEY is
         # set (execution/maker_routes_xai.py translates fal's params), else on fal.
@@ -1252,10 +1156,6 @@ def get_handler_registry(
         registry["higgsfield"] = _higgsfield_handler
 
         # Pre-configured FAL nodes
-        async def _seedance2_t2v_handler(node, inputs, api_keys):
-            node.params.setdefault("endpoint_id", "bytedance/seedance-2.0/text-to-video")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
         async def _seedance2_i2v_handler(node, inputs, api_keys):
             node.params.setdefault("endpoint_id", "bytedance/seedance-2.0/image-to-video")
             return await handle_fal_universal(node, inputs, api_keys, emit=emit)
@@ -1280,14 +1180,6 @@ def get_handler_registry(
                 endpoint_id = "fal-ai/flux-pro/kontext"
             routed_node = _fal_wrapper_node(node, endpoint_id, internal_params=("model",))
             return await handle_fal_universal(routed_node, inputs, api_keys, emit=emit)
-
-        async def _gpt_image_15_handler(node, inputs, api_keys):
-            node.params.setdefault("endpoint_id", "fal-ai/gpt-image-1.5")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
-        async def _gpt_image_15_edit_handler(node, inputs, api_keys):
-            node.params.setdefault("endpoint_id", "fal-ai/gpt-image-1.5/edit")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
 
         from handlers.openai_image_v2 import (
             handle_gpt_image_2_edit, handle_gpt_image_2_generate, handle_gpt_image_25_edit, handle_gpt_image_25_generate,
@@ -1322,47 +1214,6 @@ def get_handler_registry(
             node.params.setdefault("endpoint_id", "fal-ai/seedvr/upscale/video")
             return await handle_fal_universal(node, inputs, api_keys, emit=emit)
 
-        async def _seedream45_handler(node, inputs, api_keys):
-            model = node.params.get("model", "4.5")
-            if str(model) != "5.0-lite" and node.params.get("image_size") == "auto_3K":
-                # Switching from 5 Lite can retain its saved size. The 4.5 text
-                # and edit schemas do not declare auto_3K; reject before billing
-                # rather than silently changing the recipe or posting a 422.
-                raise with_person_line(ValueError(
-                    "Seedream 4.5 does not support image_size auto_3K; "
-                    "choose a supported size or Seedream 5.0 Lite"
-                ),
-                    "Seedream 4.5 can’t make the Auto 3K size. Choose another size, or use Seedream 5.0 Lite.")
-            images_input = inputs.get("images")
-            raw_refs = images_input.value if images_input and images_input.value else None
-            if not raw_refs:
-                image_input = inputs.get("image")
-                raw_refs = image_input.value if image_input and image_input.value else None
-            refs = [str(ref) for ref in (raw_refs if isinstance(raw_refs, list) else [raw_refs]) if ref]
-            if len(refs) > 10:
-                # Both supported edit routes silently use only the last ten.
-                # Reject before submission so explicit references cannot vanish.
-                raise with_person_line(ValueError(
-                    f"Seedream accepts at most 10 reference images (received {len(refs)})"
-                ), f"Seedream takes at most 10 reference images, and {len(refs)} are connected. Disconnect the extra ones, then run the node again.")
-            operation = "edit" if refs else "text-to-image"
-            if str(model) == "5.0-lite":
-                endpoint_id = f"fal-ai/bytedance/seedream/v5/lite/{operation}"
-            else:
-                endpoint_id = f"fal-ai/bytedance/seedream/v4.5/{operation}"
-            # Seedream 5 Lite has no seed parameter in either exact route.
-            # Preserve saved seeds on the source recipe without sending a
-            # nonexistent determinism control to the provider.
-            internal_params = ("model", "seed") if str(model) == "5.0-lite" else ("model",)
-            routed_node = _fal_wrapper_node(node, endpoint_id, internal_params=internal_params)
-            routed_inputs = dict(inputs)
-            routed_inputs.pop("image", None)
-            if refs:
-                routed_inputs["images"] = PortValueDict(type="Image", value=refs)
-            else:
-                routed_inputs.pop("images", None)
-            return await handle_fal_universal(routed_node, routed_inputs, api_keys, emit=emit)
-
         async def _esrgan_upscale_handler(
             node: GraphNode,
             inputs: dict[str, PortValueDict],
@@ -1373,14 +1224,6 @@ def get_handler_registry(
 
         async def _recraft_crisp_upscale_handler(node, inputs, api_keys):
             node.params.setdefault("endpoint_id", "fal-ai/recraft/upscale/crisp")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
-        async def _pika_i2v_handler(node, inputs, api_keys):
-            node.params.setdefault("endpoint_id", "fal-ai/pika/v2.2/image-to-video")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
-        async def _hunyuan_video_handler(node, inputs, api_keys):
-            node.params.setdefault("endpoint_id", "fal-ai/hunyuan-video")
             return await handle_fal_universal(node, inputs, api_keys, emit=emit)
 
         async def _elevenlabs_music_handler(node, inputs, api_keys):
@@ -1409,10 +1252,6 @@ def get_handler_registry(
 
         async def _video_understanding_handler(node, inputs, api_keys):
             node.params.setdefault("endpoint_id", "fal-ai/video-understanding")
-            return await handle_fal_universal(node, inputs, api_keys, emit=emit)
-
-        async def _ltx_2_3_fast_t2v_handler(node, inputs, api_keys):
-            node.params.setdefault("endpoint_id", "fal-ai/ltx-2.3/text-to-video/fast")
             return await handle_fal_universal(node, inputs, api_keys, emit=emit)
 
         def _nano_banana_on_fal(*, edit: bool):
@@ -1548,7 +1387,7 @@ def get_handler_registry(
         _ideogram_edit_prompt_handler = _ideogram_direct(handle_ideogram_edit_prompt)
         _ideogram_train_model_handler = _ideogram_direct(handle_ideogram_train_model)
 
-        registry["seedance-2-t2v"] = _seedance2_t2v_handler
+        registry["seedance-2-t2v"] = _fal_model_handler("seedance-2-t2v")
         registry["seedance-2-i2v"] = _seedance2_i2v_handler
         registry["seedance-2-r2v"] = _seedance2_r2v_handler
         registry["seedance-2-fast-t2v"] = _seedance2_fast_t2v_handler
@@ -1558,12 +1397,6 @@ def get_handler_registry(
         # is set (execution/maker_routes_openai.py), else on fal.
         from execution import maker_routes_openai
         _openai_direct = maker_routes_openai.fal_direct(emit=emit)
-        registry["gpt-image-1-5"] = maker_routes.dual_route(
-            direct=_openai_direct, fallback=_gpt_image_15_handler,
-            translate=maker_routes_openai.fal_gpt_image_to_openai(maker_routes_openai.GPT_IMAGE_15))
-        registry["gpt-image-1-5-edit"] = maker_routes.dual_route(
-            direct=_openai_direct, fallback=_gpt_image_15_edit_handler,
-            translate=maker_routes_openai.fal_gpt_image_to_openai(maker_routes_openai.GPT_IMAGE_15))
         async def _gpt_image_2_fal_generate_handler(node, inputs, api_keys):
             node.params.setdefault("endpoint_id", "openai/gpt-image-2")
             return await handle_fal_universal(node, inputs, api_keys, emit=emit)
@@ -1589,13 +1422,11 @@ def get_handler_registry(
         # else on fal (execution/maker_routes_byteplus.py).
         from execution import maker_routes_byteplus
         registry["seedream-4-5"] = maker_routes.dual_route(
-            direct=maker_routes_byteplus.byteplus_seedream, fallback=_seedream45_handler,
+            direct=maker_routes_byteplus.byteplus_seedream, fallback=_fal_model_handler("seedream-4-5"),
             translate=maker_routes_byteplus.seedream_fal_to_byteplus,
         )
         registry["esrgan-upscale"] = _esrgan_upscale_handler
         registry["recraft-crisp-upscale"] = _recraft_crisp_upscale_handler
-        registry["pika-i2v"] = _pika_i2v_handler
-        registry["hunyuan-video"] = _hunyuan_video_handler
         registry["elevenlabs-music"] = _elevenlabs_music_handler
         # ElevenLabs Music (fal) and Runway's ElevenLabs TTS/STS/dubbing run on
         # ElevenLabs' own API with the person's key (maker_routes_elevenlabs).
@@ -1616,7 +1447,7 @@ def get_handler_registry(
             )
         registry["ltx-audio-to-video"] = _ltx_audio_to_video_handler
         registry["video-understanding"] = _video_understanding_handler
-        registry["ltx-2-3-fast-t2v"] = _ltx_2_3_fast_t2v_handler
+        registry["ltx-2-3-fast-t2v"] = _fal_model_handler("ltx-2-3-fast-t2v")
         registry["nano-banana-fal"] = _nano_banana_fal_handler
         registry["nano-banana-fal-edit"] = _nano_banana_fal_edit_handler
         registry["identity-edit"] = _identity_edit_handler
@@ -1636,18 +1467,6 @@ def get_handler_registry(
         registry["ideogram-train-model"] = _ideogram_train_model_handler
         registry["krea-2-generate"] = _krea_generate_handler
         registry["krea-style-train"] = _krea_style_train_handler
-        # Bind the event sink with ``partial`` so the capability gate can
-        # still prove the exact provider handler identity before execution.
-        # An opaque wrapper would make a lookalike callable indistinguishable
-        # from the audited Marble implementation.
-        registry["worldlabs-environment"] = partial(
-            handle_worldlabs_environment,
-            emit=emit,
-        )
-        registry["worldlabs-world-export"] = partial(
-            handle_worldlabs_export,
-            emit=emit,
-        )
         # Route-table nodes (definition `routes`): one handler over every
         # provider route, chosen by `_provider` or Auto (execution/route_clients.py).
         from execution import route_clients

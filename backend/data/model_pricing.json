@@ -35,6 +35,105 @@
         }
       }
     },
+    "elevenlabs-sfx": {
+      "currency": "usd",
+      "per": "request",
+      "priceParams": [
+        "duration_seconds"
+      ],
+      "rows": [
+        {
+          "match": {
+            "duration_seconds": ""
+          },
+          "price": [
+            0.001,
+            0.06
+          ]
+        },
+        {
+          "match": {},
+          "price": 0.002
+        }
+      ],
+      "notes": "$0.12 per minute, so $0.002 per second of duration_seconds, for either model (the page lists one Sound Effects price). With no duration set the model picks the length, so the price is the 0.5-30 second range the API takes.",
+      "sources": [
+        {
+          "url": "https://elevenlabs.io/pricing/api",
+          "quote": "Sound Effects | Audio Generation | $0.12 | Price per minute"
+        },
+        {
+          "url": "https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert",
+          "quote": "Must be at least 0.5 and at most 30. If set to None we will guess the optimal duration using the prompt."
+        }
+      ],
+      "checked": "2026-12-31",
+      "multiplyBy": [
+        "duration_seconds"
+      ]
+    },
+    "elevenlabs-sts": {
+      "currency": "usd",
+      "per": "second",
+      "priceParams": [
+        "(source seconds)"
+      ],
+      "rows": [
+        {
+          "match": {},
+          "price": 0.002
+        }
+      ],
+      "notes": "$0.12 per minute of source audio for every model (the page lists one Voice Changer price), measured when the run is checked and rounded up to a whole second.",
+      "sources": [
+        {
+          "url": "https://elevenlabs.io/pricing/api",
+          "quote": "Voice Changer | Audio Processing | $0.12 | Price per minute"
+        }
+      ],
+      "checked": "2026-12-31",
+      "multiplyBy": [
+        "(source seconds)"
+      ],
+      "sizing": {
+        "port": "audio",
+        "roundUp": [
+          "(source seconds)"
+        ],
+        "say": "$0.002 per second of source audio, rounded up"
+      }
+    },
+    "elevenlabs-stt": {
+      "currency": "usd",
+      "per": "second",
+      "priceParams": [
+        "(source seconds)"
+      ],
+      "rows": [
+        {
+          "match": {},
+          "price": 5.55556e-05
+        }
+      ],
+      "notes": "$0.20 per hour of source audio for both models, measured when the run is checked and rounded up to a whole second.",
+      "sources": [
+        {
+          "url": "https://elevenlabs.io/pricing/api",
+          "quote": "Batch transcription with Scribe v3, Scribe v2 or Scribe v2 Medical costs $0.20 per hour."
+        }
+      ],
+      "checked": "2026-12-31",
+      "multiplyBy": [
+        "(source seconds)"
+      ],
+      "sizing": {
+        "port": "audio",
+        "roundUp": [
+          "(source seconds)"
+        ],
+        "say": "$0.20 per hour of source audio"
+      }
+    },
     "exa-contents": {
       "currency": "usd",
       "per": "request",
@@ -163,18 +262,18 @@
               "match": {
                 "model": "klein-9b"
               },
-              "price": 0.011,
+              "price": 0.006,
               "unconfirmed": true
             },
             {
               "match": {
                 "model": "klein-4b"
               },
-              "price": 0.009,
+              "price": 0.005,
               "unconfirmed": true
             }
           ],
-          "notes": "Pro, Max and Flex are BFL's API resold on fal (endpointBilling is_partner_api), billed per megapixel rounded up, and fal's own examples put 1024 x 1024 at one megapixel, so every preset (at most 1024 x 1024) is the first-megapixel price. Flash and Klein run on fal's own servers (provider_type fal), billed per megapixel of input and output with no rounding stated, so a preset under 1 MP may bill pro rata (landscape_4_3 is 0.75 MP): the 1 MP price is an upper bound, marked unconfirmed on those rows. Klein's own endpointBilling says $0.006 (9B) and $0.005 (4B) per megapixel, while the price text on the same pages reads $0.011 and $0.009 and may describe the Klein edit and Base cards listed there; the higher is kept. Flash's page states no price text; its endpointBilling is $0.005.",
+          "notes": "Pro, Max and Flex are BFL's API resold on fal (endpointBilling is_partner_api), billed per megapixel rounded up, and fal's own examples put 1024 x 1024 at one megapixel, so every preset (at most 1024 x 1024) is the first-megapixel price. Flash and Klein run on fal's own servers (provider_type fal), billed per megapixel of input and output with no rounding stated, so a preset under 1 MP may bill pro rata (landscape_4_3 is 0.75 MP): the 1 MP price is an upper bound, marked unconfirmed on those rows. Klein's pages list $0.006 (9B) and $0.005 (4B) per megapixel. Flash's page states no price text; its endpointBilling is $0.005.",
           "sources": [
             {
               "url": "https://fal.ai/models/fal-ai/flux-2-pro",
@@ -194,14 +293,14 @@
             },
             {
               "url": "https://fal.ai/models/fal-ai/flux-2/klein/9b",
-              "quote": "Requests cost **$0.011** per megapixel of input and output. (endpointBilling: {\"endpoint\":\"fal-ai/flux-2/klein/9b\",\"billing_unit\":\"megapixels\",\"price\":0.006})"
+              "quote": "megapixel | $0.006"
             },
             {
               "url": "https://fal.ai/models/fal-ai/flux-2/klein/4b",
-              "quote": "Requests cost **$0.009** per megapixel of input and output. (endpointBilling: {\"endpoint\":\"fal-ai/flux-2/klein/4b\",\"billing_unit\":\"megapixels\",\"price\":0.005})"
+              "quote": "megapixel | $0.005"
             }
           ],
-          "checked": "2026-10-15"
+          "checked": "2026-12-31"
         }
       }
     },
@@ -312,41 +411,41 @@
               "match": {
                 "resolution": "768sq"
               },
-              "price": 0.0205
+              "price": 0.041
             },
             {
               "match": {
                 "resolution": "1k"
               },
-              "price": 0.024
+              "price": 0.048
             },
             {
               "match": {
                 "resolution": "1.5k"
               },
-              "price": 0.035
+              "price": 0.07
             },
             {
               "match": {
                 "resolution": "2k"
               },
-              "price": 0.05
+              "price": 0.1
             },
             {
               "match": {
                 "resolution": "4k"
               },
-              "price": 0.3035
+              "price": 0.607
             }
           ],
           "notes": "Replicate's per output image tiers by target resolution (criteria resolution equals 768sq/1k/1.5k/2k/4k).",
           "sources": [
             {
               "url": "https://replicate.com/black-forest-labs/flux-3-image",
-              "quote": "768sq $0.0205, 1k $0.024, 1.5k $0.035, 2k $0.05, 4k $0.3035 per output image"
+              "quote": "768sq $0.041, 1k $0.048, 1.5k $0.07, 2k $0.1, 4k $0.607 per output image"
             }
           ],
-          "checked": "2026-10-15"
+          "checked": "2026-12-31"
         },
         "openrouter": {
           "currency": "usd",
@@ -508,7 +607,7 @@
               "match": {
                 "image_size": "square_hd"
               },
-              "price": 0.0283
+              "price": 0.027
             },
             {
               "match": {
@@ -541,18 +640,18 @@
               "price": 0.024
             }
           ],
-          "notes": "fal states two prices: the page's 'Planned per-image pricing by output resolution: 768x768: $0.024, 1K: $0.027, 1.5K: $0.033, 2K: $0.042, and 4K: $0.108' and its billing record, $0.027 per megapixel. Neither maps a preset exactly, so each row is the higher of (a) the page tier covering the preset's area (<= 768x768 -> $0.024, <= 1024x1024 -> $0.027) and (b) $0.027 x the preset's megapixels (1 MP = 1,000,000 px): square_hd 1.05 MP -> $0.0283. Preset pixel sizes are fal's standard ones (repo .agents/skills/fal/skills/fal-ai__fast-sdxl.md); fal's Klein Base schema names the presets but not their sizes. Whether edit inputs are billed is not stated. All rows unconfirmed until a billed run.",
+          "notes": "fal states two prices: the page's 'Planned per-image pricing by output resolution: 768x768: $0.024, 1K: $0.027, 1.5K: $0.033, 2K: $0.042, and 4K: $0.108' and its billing record, $0.027 per megapixel. Neither maps a preset exactly, so each row is the higher of (a) the page tier covering the preset's area (<= 768x768 -> $0.024, <= 1024x1024 -> $0.027) and (b) $0.027 x the preset's megapixels (1 MP = 1,000,000 px): square_hd is billed at the 1K tier -> $0.027. Preset pixel sizes are fal's standard ones (repo .agents/skills/fal/skills/fal-ai__fast-sdxl.md); fal's Klein Base schema names the presets but not their sizes. Whether edit inputs are billed is not stated. All rows unconfirmed until a billed run.",
           "sources": [
             {
               "url": "https://fal.ai/models/blackforestlabs/flux-3/klein/base/text-to-image",
-              "quote": "Planned per-image pricing by output resolution: **768x768: $0.024**, **1K: $0.027**, **1.5K: $0.033**, **2K: $0.042**, and **4K: $0.108**."
+              "quote": "Pricing per output image is $0.024 at 768 × 768, $0.027 at 1K, $0.033 at 1.5K, $0.042 at 2K, and $0.108 at 4K."
             },
             {
               "url": "https://api.fal.ai/v1/models/pricing",
               "quote": "\"endpoint_id\":\"blackforestlabs/flux-3/klein/base/text-to-image\",\"unit_price\":0.027,\"unit\":\"megapixels\" (keyed; read earlier on 2026-10-15)"
             }
           ],
-          "checked": "2026-10-15"
+          "checked": "2026-12-31"
         }
       }
     },
@@ -974,20 +1073,20 @@
               "match": {
                 "creativity": 0
               },
-              "price": 0.07
+              "price": 0.035
             },
             {
               "match": {
                 "creativity": 1
               },
-              "price": 0.1
+              "price": 0.05
             }
           ],
           "multiplyBy": [
             "(output megapixels)",
             "(source seconds)"
           ],
-          "notes": "Per megapixel-second of output (1 MP = 1,048,576 px), $0.07 precise and $0.10 creative (BFL's cards mpSecondPrice 7 and 10 credits). Output frame size is the source's size times upscale_factor on each side and the duration is the source's: priced from the source clip when the run is checked, unpriced while the clip doesn't exist yet. Nebula rounds a clip's length up to the next whole second (the page doesn't say how a part second bills, so Nebula prices the side that costs more).",
+          "notes": "Per megapixel-second of output (1 MP = 1,048,576 px), $0.035 precise and $0.05 creative (BFL's cards mpSecondPrice 3.5 and 5 credits). Output frame size is the source's size times upscale_factor on each side and the duration is the source's: priced from the source clip when the run is checked, unpriced while the clip doesn't exist yet. Nebula rounds a clip's length up to the next whole second (the page doesn't say how a part second bills, so Nebula prices the side that costs more). The rate is for 24 frames a second and BFL says charges scale with a higher frame rate; it keeps the source's rate up to 30 (a faster clip keeps every nth frame) and doesn't say whether keeping it counts as asking for it, so a clip above 24 shows a range.",
           "sources": [
             {
               "url": "https://docs.bfl.ai/quick_start/pricing",
@@ -995,22 +1094,34 @@
             },
             {
               "url": "https://bfl.ai/pricing",
-              "quote": "/v1/flux-tools/video-upscale-v1 FLUX 3 Upscale [precise] mpSecondPrice 7, FLUX 3 Upscale [creative] mpSecondPrice 10 (credits, read from the page's CMS data)"
+              "quote": "/v1/flux-tools/video-upscale-v1 FLUX 3 Upscale [precise] mpSecondPrice 3.5, FLUX 3 Upscale [creative] mpSecondPrice 5 (credits, read from the page's CMS data)"
             },
             {
               "url": "https://docs.bfl.ai/quick_start/pricing",
               "quote": "1 credit equals $0.01 USD."
+            },
+            {
+              "url": "https://docs.bfl.ai/quick_start/pricing",
+              "quote": "Rates apply to output at the standard frame rate of 24 frames per second. Where output at a higher frame rate is requested and supported, charges scale proportionally with frame rate"
+            },
+            {
+              "url": "https://docs.bfl.ai/flux_tools/flux_video_upscale",
+              "quote": "Keeps the source frame rate up to 30 fps (faster clips keep every nth frame: 50 → 25 fps, 60 → 30 fps)"
             }
           ],
-          "checked": "2026-10-15",
+          "checked": "2026-12-31",
           "sizing": {
             "port": "video",
             "output": "upscale",
             "megapixel": 1048576,
+            "frameRate": {
+              "included": 24,
+              "max": 30
+            },
             "roundUp": [
               "(source seconds)"
             ],
-            "say": "$0.07 (precise) or $0.10 (creative) per megapixel-second of output (1 MP = 1,048,576 px; output = the clip's size times upscale_factor), seconds rounded up"
+            "say": "$0.035 (precise) or $0.05 (creative) per megapixel-second of output (1 MP = 1,048,576 px; output = the clip's size times upscale_factor), seconds rounded up; up to 25% more for a clip above 24 frames a second"
           }
         },
         "fal": {
@@ -1114,229 +1225,133 @@
         }
       }
     },
-    "gpt-image-1-5": {
-      "routes": {
-        "openai": {
-          "currency": "usd",
-          "per": "image",
-          "priceParams": [
-            "quality",
-            "image_size"
-          ],
-          "rows": [
-            {
-              "match": {
-                "quality": "low",
-                "image_size": "1024x1024"
-              },
-              "price": 0.009
-            },
-            {
-              "match": {
-                "quality": "low",
-                "image_size": "1024x1536"
-              },
-              "price": 0.013
-            },
-            {
-              "match": {
-                "quality": "low",
-                "image_size": "1536x1024"
-              },
-              "price": 0.013
-            },
-            {
-              "match": {
-                "quality": "medium",
-                "image_size": "1024x1024"
-              },
-              "price": 0.034
-            },
-            {
-              "match": {
-                "quality": "medium",
-                "image_size": "1024x1536"
-              },
-              "price": 0.05
-            },
-            {
-              "match": {
-                "quality": "medium",
-                "image_size": "1536x1024"
-              },
-              "price": 0.05
-            },
-            {
-              "match": {
-                "quality": "high",
-                "image_size": "1024x1024"
-              },
-              "price": 0.133
-            },
-            {
-              "match": {
-                "quality": "high",
-                "image_size": "1024x1536"
-              },
-              "price": 0.2
-            },
-            {
-              "match": {
-                "quality": "high",
-                "image_size": "1536x1024"
-              },
-              "price": 0.2
-            }
-          ],
-          "multiplyBy": [
-            "num_images"
-          ],
-          "notes": "OpenAI Images API standard price for runs on the person's OPENAI_API_KEY (model gpt-image-1.5): OpenAI's per-image figures for the output image, times Count (each image is its own call). Prompt text input ($5 per 1M tokens) isn't counted. OpenAI shuts gpt-image-1.5 down on Dec 1, 2026; from that day the run takes the fal copy (services/node_route.py DIRECT_RETIRES).",
-          "sources": [
-            {
-              "url": "https://developers.openai.com/api/docs/models/gpt-image-1.5",
-              "quote": "Quality Low: 1024x1024 $0.009, 1024x1536 $0.013, 1536x1024 $0.013; Medium: $0.034, $0.05, $0.05; High: $0.133, $0.2, $0.2 (per image)"
-            },
-            {
-              "url": "https://developers.openai.com/api/docs/pricing",
-              "quote": "gpt-image-1.5 | Image | $8.00 | $2.00 | $32.00"
-            }
-          ],
-          "checked": "2026-10-14"
-        }
-      }
-    },
-    "gpt-image-1-5-edit": {
-      "routes": {
-        "openai": {
-          "currency": "usd",
-          "per": "image",
-          "priceParams": [
-            "quality",
-            "image_size"
-          ],
-          "rows": [
-            {
-              "match": {
-                "quality": "low",
-                "image_size": "1024x1024"
-              },
-              "price": 0.009
-            },
-            {
-              "match": {
-                "quality": "low",
-                "image_size": "1024x1536"
-              },
-              "price": 0.013
-            },
-            {
-              "match": {
-                "quality": "low",
-                "image_size": "1536x1024"
-              },
-              "price": 0.013
-            },
-            {
-              "match": {
-                "quality": "low",
-                "image_size": "auto"
-              },
-              "price": [
-                0.009,
-                0.013
-              ]
-            },
-            {
-              "match": {
-                "quality": "medium",
-                "image_size": "1024x1024"
-              },
-              "price": 0.034
-            },
-            {
-              "match": {
-                "quality": "medium",
-                "image_size": "1024x1536"
-              },
-              "price": 0.05
-            },
-            {
-              "match": {
-                "quality": "medium",
-                "image_size": "1536x1024"
-              },
-              "price": 0.05
-            },
-            {
-              "match": {
-                "quality": "medium",
-                "image_size": "auto"
-              },
-              "price": [
-                0.034,
-                0.05
-              ]
-            },
-            {
-              "match": {
-                "quality": "high",
-                "image_size": "1024x1024"
-              },
-              "price": 0.133
-            },
-            {
-              "match": {
-                "quality": "high",
-                "image_size": "1024x1536"
-              },
-              "price": 0.2
-            },
-            {
-              "match": {
-                "quality": "high",
-                "image_size": "1536x1024"
-              },
-              "price": 0.2
-            },
-            {
-              "match": {
-                "quality": "high",
-                "image_size": "auto"
-              },
-              "price": [
-                0.133,
-                0.2
-              ]
-            }
-          ],
-          "multiplyBy": [
-            "num_images"
-          ],
-          "plus": "input images",
-          "notes": "OpenAI Images API standard price for runs on the person's OPENAI_API_KEY (model gpt-image-1.5): OpenAI's per-image figures for the output image, times Count (each image is its own call). Prompt text input ($5 per 1M tokens) isn't counted. OpenAI shuts gpt-image-1.5 down on Dec 1, 2026; from that day the run takes the fal copy (services/node_route.py DIRECT_RETIRES). 'auto' size is the range across OpenAI's three sizes. Edits also bill each reference image as image input tokens ($8 per 1M); OpenAI publishes no per-image figure for them, so that part isn't estimated.",
-          "sources": [
-            {
-              "url": "https://developers.openai.com/api/docs/models/gpt-image-1.5",
-              "quote": "Quality Low: 1024x1024 $0.009, 1024x1536 $0.013, 1536x1024 $0.013; Medium: $0.034, $0.05, $0.05; High: $0.133, $0.2, $0.2 (per image)"
-            },
-            {
-              "url": "https://developers.openai.com/api/docs/pricing",
-              "quote": "gpt-image-1.5 | Image | $8.00 | $2.00 | $32.00"
-            }
-          ],
-          "checked": "2026-10-14"
-        }
-      }
-    },
-    "gpt-image-2-5-edit": {
+    "gpt-image-1-edit": {
       "currency": "usd",
       "per": "image",
       "priceParams": [
+        "model",
         "quality",
         "size"
       ],
       "rows": [
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "low"
+          },
+          "price": [
+            0.0198,
+            0.05004
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "medium"
+          },
+          "price": [
+            0.03396,
+            0.08832
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "high"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "xhigh"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "max"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare"
+          },
+          "price": [
+            0.0198,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "low"
+          },
+          "price": [
+            0.0198,
+            0.05004
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "medium"
+          },
+          "price": [
+            0.03396,
+            0.08832
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "high"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "xhigh"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "max"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst"
+          },
+          "price": [
+            0.0198,
+            0.42816
+          ]
+        },
         {
           "match": {
             "quality": "low",
@@ -1758,28 +1773,1285 @@
           ]
         }
       ],
-      "notes": "Output image tokens at $30/1M, per OpenAI's image-cost calculator on its docs (sizes OpenAI doesn't tabulate are computed with the same formula). 'auto' quality or size is left to the API, which picks per image, so those settings show a range. Text input is negligible; one image per run (the handler streams, so n is never sent). Edits also bill each input image and mask as image input tokens ($8/1M); OpenAI publishes no token formula for GPT Image 2/2.5 inputs, so that part isn't estimated.",
+      "notes": "Output image tokens at $30/1M, per OpenAI's image-cost calculator on its docs (sizes OpenAI doesn't tabulate are computed with the same formula). GPT Image 2.6 rows span the sizes the node offers; GPT Image 2.5 rows are exact for a chosen size. 'auto' quality or size is left to the API, which picks per image, so those settings show a range. Text input is negligible; edits also bill their input images, which this doesn't count. A run makes n images (default 1), each at this price.",
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/pricing",
-          "quote": "gpt-image-2.5-flare | $8.00 image input | $30.00 image output (per 1M tokens, Standard)"
+          "quote": "gpt-image-2.6-flare | Image | $8.00 | $30.00 | $2.00"
         },
         {
           "url": "https://developers.openai.com/api/docs/guides/image-generation",
-          "quote": "Use explicit quality and size values for this estimate; auto depends on the generated image."
+          "quote": "Image output costs $30 per million billable tokens."
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/guides/image-generation",
+          "quote": "GPT-Image-2.6 | low | 824 tokens · $0.02472 | 664 tokens · $0.01992"
         }
       ],
-      "checked": "2026-10-10",
+      "checked": "2026-12-31",
+      "plus": "input images",
+      "multiplyBy": [
+        "n"
+      ]
+    },
+    "gpt-image-1-generate": {
+      "currency": "usd",
+      "per": "image",
+      "priceParams": [
+        "model",
+        "quality",
+        "size"
+      ],
+      "rows": [
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "low"
+          },
+          "price": [
+            0.0198,
+            0.05004
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "medium"
+          },
+          "price": [
+            0.03396,
+            0.08832
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "high"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "xhigh"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "max"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare"
+          },
+          "price": [
+            0.0198,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "low"
+          },
+          "price": [
+            0.0198,
+            0.05004
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "medium"
+          },
+          "price": [
+            0.03396,
+            0.08832
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "high"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "xhigh"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "max"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst"
+          },
+          "price": [
+            0.0198,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "1024x1024"
+          },
+          "price": 0.00588
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "1536x1024"
+          },
+          "price": 0.00474
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "1024x1536"
+          },
+          "price": 0.00474
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "2048x2048"
+          },
+          "price": 0.01191
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "2048x1152"
+          },
+          "price": 0.00471
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "2560x1440"
+          },
+          "price": 0.00615
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "3840x2160"
+          },
+          "price": 0.01113
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "2160x3840"
+          },
+          "price": 0.01113
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "1024x1024"
+          },
+          "price": 0.01317
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "1536x1024"
+          },
+          "price": 0.01029
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "1024x1536"
+          },
+          "price": 0.01029
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "2048x2048"
+          },
+          "price": 0.02676
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "2048x1152"
+          },
+          "price": 0.01101
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "2560x1440"
+          },
+          "price": 0.01434
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "3840x2160"
+          },
+          "price": 0.02595
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "2160x3840"
+          },
+          "price": 0.02595
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "1024x1024"
+          },
+          "price": 0.05268
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "1536x1024"
+          },
+          "price": 0.04116
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "1024x1536"
+          },
+          "price": 0.04116
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "2048x2048"
+          },
+          "price": 0.10704
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "2048x1152"
+          },
+          "price": 0.04239
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "2560x1440"
+          },
+          "price": 0.05529
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "3840x2160"
+          },
+          "price": 0.10008
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "2160x3840"
+          },
+          "price": 0.10008
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "1024x1024"
+          },
+          "price": 0.09366
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "1536x1024"
+          },
+          "price": 0.07377
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "1024x1536"
+          },
+          "price": 0.07377
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "2048x2048"
+          },
+          "price": 0.19029
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "2048x1152"
+          },
+          "price": 0.07533
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "2560x1440"
+          },
+          "price": 0.09828
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "3840x2160"
+          },
+          "price": 0.1779
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "2160x3840"
+          },
+          "price": 0.1779
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "1024x1024"
+          },
+          "price": 0.21072
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "1536x1024"
+          },
+          "price": 0.16464
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "1024x1536"
+          },
+          "price": 0.16464
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "2048x2048"
+          },
+          "price": 0.42816
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "2048x1152"
+          },
+          "price": 0.1695
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "2560x1440"
+          },
+          "price": 0.2211
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "3840x2160"
+          },
+          "price": 0.40026
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "2160x3840"
+          },
+          "price": 0.40026
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "1024x1024"
+          },
+          "price": [
+            0.00588,
+            0.21072
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "1536x1024"
+          },
+          "price": [
+            0.00474,
+            0.16464
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "1024x1536"
+          },
+          "price": [
+            0.00474,
+            0.16464
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "2048x2048"
+          },
+          "price": [
+            0.01191,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "2048x1152"
+          },
+          "price": [
+            0.00471,
+            0.1695
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "2560x1440"
+          },
+          "price": [
+            0.00615,
+            0.2211
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "3840x2160"
+          },
+          "price": [
+            0.01113,
+            0.40026
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "2160x3840"
+          },
+          "price": [
+            0.01113,
+            0.40026
+          ]
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "auto"
+          },
+          "price": [
+            0.00471,
+            0.01191
+          ]
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "auto"
+          },
+          "price": [
+            0.01029,
+            0.02676
+          ]
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "auto"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "auto"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "auto"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "auto"
+          },
+          "price": [
+            0.00471,
+            0.42816
+          ]
+        }
+      ],
+      "notes": "Output image tokens at $30/1M, per OpenAI's image-cost calculator on its docs (sizes OpenAI doesn't tabulate are computed with the same formula). GPT Image 2.6 rows span the sizes the node offers; GPT Image 2.5 rows are exact for a chosen size. 'auto' quality or size is left to the API, which picks per image, so those settings show a range. Text input is negligible.",
+      "sources": [
+        {
+          "url": "https://developers.openai.com/api/docs/pricing",
+          "quote": "gpt-image-2.6-flare | Image | $8.00 | $30.00 | $2.00"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/guides/image-generation",
+          "quote": "Image output costs $30 per million billable tokens."
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/guides/image-generation",
+          "quote": "GPT-Image-2.6 | low | 824 tokens · $0.02472 | 664 tokens · $0.01992"
+        }
+      ],
+      "checked": "2026-12-31"
+    },
+    "gpt-image-2-5-edit": {
+      "currency": "usd",
+      "per": "image",
+      "priceParams": [
+        "model",
+        "quality",
+        "size"
+      ],
+      "rows": [
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "low"
+          },
+          "price": [
+            0.0198,
+            0.05004
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "medium"
+          },
+          "price": [
+            0.03396,
+            0.08832
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "high"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "xhigh"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "max"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare"
+          },
+          "price": [
+            0.0198,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "low"
+          },
+          "price": [
+            0.0198,
+            0.05004
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "medium"
+          },
+          "price": [
+            0.03396,
+            0.08832
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "high"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "xhigh"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "max"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst"
+          },
+          "price": [
+            0.0198,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "1024x1024"
+          },
+          "price": 0.00588
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "1536x1024"
+          },
+          "price": 0.00474
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "1024x1536"
+          },
+          "price": 0.00474
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "2048x2048"
+          },
+          "price": 0.01191
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "2048x1152"
+          },
+          "price": 0.00471
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "2560x1440"
+          },
+          "price": 0.00615
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "3840x2160"
+          },
+          "price": 0.01113
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "2160x3840"
+          },
+          "price": 0.01113
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "1024x1024"
+          },
+          "price": 0.01317
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "1536x1024"
+          },
+          "price": 0.01029
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "1024x1536"
+          },
+          "price": 0.01029
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "2048x2048"
+          },
+          "price": 0.02676
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "2048x1152"
+          },
+          "price": 0.01101
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "2560x1440"
+          },
+          "price": 0.01434
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "3840x2160"
+          },
+          "price": 0.02595
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "2160x3840"
+          },
+          "price": 0.02595
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "1024x1024"
+          },
+          "price": 0.05268
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "1536x1024"
+          },
+          "price": 0.04116
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "1024x1536"
+          },
+          "price": 0.04116
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "2048x2048"
+          },
+          "price": 0.10704
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "2048x1152"
+          },
+          "price": 0.04239
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "2560x1440"
+          },
+          "price": 0.05529
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "3840x2160"
+          },
+          "price": 0.10008
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "2160x3840"
+          },
+          "price": 0.10008
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "1024x1024"
+          },
+          "price": 0.09366
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "1536x1024"
+          },
+          "price": 0.07377
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "1024x1536"
+          },
+          "price": 0.07377
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "2048x2048"
+          },
+          "price": 0.19029
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "2048x1152"
+          },
+          "price": 0.07533
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "2560x1440"
+          },
+          "price": 0.09828
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "3840x2160"
+          },
+          "price": 0.1779
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "2160x3840"
+          },
+          "price": 0.1779
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "1024x1024"
+          },
+          "price": 0.21072
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "1536x1024"
+          },
+          "price": 0.16464
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "1024x1536"
+          },
+          "price": 0.16464
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "2048x2048"
+          },
+          "price": 0.42816
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "2048x1152"
+          },
+          "price": 0.1695
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "2560x1440"
+          },
+          "price": 0.2211
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "3840x2160"
+          },
+          "price": 0.40026
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "2160x3840"
+          },
+          "price": 0.40026
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "1024x1024"
+          },
+          "price": [
+            0.00588,
+            0.21072
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "1536x1024"
+          },
+          "price": [
+            0.00474,
+            0.16464
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "1024x1536"
+          },
+          "price": [
+            0.00474,
+            0.16464
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "2048x2048"
+          },
+          "price": [
+            0.01191,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "2048x1152"
+          },
+          "price": [
+            0.00471,
+            0.1695
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "2560x1440"
+          },
+          "price": [
+            0.00615,
+            0.2211
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "3840x2160"
+          },
+          "price": [
+            0.01113,
+            0.40026
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "2160x3840"
+          },
+          "price": [
+            0.01113,
+            0.40026
+          ]
+        },
+        {
+          "match": {
+            "quality": "low",
+            "size": "auto"
+          },
+          "price": [
+            0.00471,
+            0.01191
+          ]
+        },
+        {
+          "match": {
+            "quality": "medium",
+            "size": "auto"
+          },
+          "price": [
+            0.01029,
+            0.02676
+          ]
+        },
+        {
+          "match": {
+            "quality": "high",
+            "size": "auto"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "quality": "xhigh",
+            "size": "auto"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "quality": "max",
+            "size": "auto"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "quality": "auto",
+            "size": "auto"
+          },
+          "price": [
+            0.00471,
+            0.42816
+          ]
+        }
+      ],
+      "notes": "Output image tokens at $30/1M, per OpenAI's image-cost calculator on its docs (sizes OpenAI doesn't tabulate are computed with the same formula). GPT Image 2.6 rows span the sizes the node offers; GPT Image 2.5 rows are exact for a chosen size. 'auto' quality or size is left to the API, which picks per image, so those settings show a range. Text input is negligible; edits also bill their input images, which this doesn't count.",
+      "sources": [
+        {
+          "url": "https://developers.openai.com/api/docs/pricing",
+          "quote": "gpt-image-2.6-flare | Image | $8.00 | $30.00 | $2.00"
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/guides/image-generation",
+          "quote": "Image output costs $30 per million billable tokens."
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/guides/image-generation",
+          "quote": "GPT-Image-2.6 | low | 824 tokens · $0.02472 | 664 tokens · $0.01992"
+        }
+      ],
+      "checked": "2026-12-31",
       "plus": "input images"
     },
     "gpt-image-2-5-generate": {
       "currency": "usd",
       "per": "image",
       "priceParams": [
+        "model",
         "quality",
         "size"
       ],
       "rows": [
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "low"
+          },
+          "price": [
+            0.0198,
+            0.05004
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "medium"
+          },
+          "price": [
+            0.03396,
+            0.08832
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "high"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "xhigh"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare",
+            "quality": "max"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-flare"
+          },
+          "price": [
+            0.0198,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "low"
+          },
+          "price": [
+            0.0198,
+            0.05004
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "medium"
+          },
+          "price": [
+            0.03396,
+            0.08832
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "high"
+          },
+          "price": [
+            0.04116,
+            0.10704
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "xhigh"
+          },
+          "price": [
+            0.07377,
+            0.19029
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst",
+            "quality": "max"
+          },
+          "price": [
+            0.16464,
+            0.42816
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt-image-2.6-sunburst"
+          },
+          "price": [
+            0.0198,
+            0.42816
+          ]
+        },
         {
           "match": {
             "quality": "low",
@@ -2201,18 +3473,22 @@
           ]
         }
       ],
-      "notes": "Output image tokens at $30/1M, per OpenAI's image-cost calculator on its docs (sizes OpenAI doesn't tabulate are computed with the same formula). 'auto' quality or size is left to the API, which picks per image, so those settings show a range. Text input is negligible; one image per run (the handler streams, so n is never sent).",
+      "notes": "Output image tokens at $30/1M, per OpenAI's image-cost calculator on its docs (sizes OpenAI doesn't tabulate are computed with the same formula). GPT Image 2.6 rows span the sizes the node offers; GPT Image 2.5 rows are exact for a chosen size. 'auto' quality or size is left to the API, which picks per image, so those settings show a range. Text input is negligible.",
       "sources": [
         {
           "url": "https://developers.openai.com/api/docs/pricing",
-          "quote": "gpt-image-2.5-flare | $8.00 image input | $30.00 image output (per 1M tokens, Standard)"
+          "quote": "gpt-image-2.6-flare | Image | $8.00 | $30.00 | $2.00"
         },
         {
           "url": "https://developers.openai.com/api/docs/guides/image-generation",
-          "quote": "Use explicit quality and size values for this estimate; auto depends on the generated image."
+          "quote": "Image output costs $30 per million billable tokens."
+        },
+        {
+          "url": "https://developers.openai.com/api/docs/guides/image-generation",
+          "quote": "GPT-Image-2.6 | low | 824 tokens · $0.02472 | 664 tokens · $0.01992"
         }
       ],
-      "checked": "2026-10-10"
+      "checked": "2026-12-31"
     },
     "gpt-image-2-edit": {
       "currency": "usd",
@@ -3120,6 +4396,49 @@
         }
       }
     },
+    "kling-motion": {
+      "currency": "usd",
+      "per": "second",
+      "priceParams": [
+        "model"
+      ],
+      "rows": [
+        {
+          "match": {
+            "model": "v3-pro"
+          },
+          "price": 0.168
+        },
+        {
+          "match": {
+            "model": "v2.6-pro"
+          },
+          "price": 0.112
+        }
+      ],
+      "notes": "Kling Motion Control on fal, per second, measured from the motion video when the run is checked and rounded up to a whole second.",
+      "sources": [
+        {
+          "url": "https://fal.ai/models/fal-ai/kling-video/v3/pro/motion-control",
+          "quote": "second | $0.168"
+        },
+        {
+          "url": "https://fal.ai/models/fal-ai/kling-video/v2.6/pro/motion-control",
+          "quote": "second | $0.112"
+        }
+      ],
+      "checked": "2026-12-31",
+      "multiplyBy": [
+        "(source seconds)"
+      ],
+      "sizing": {
+        "port": "video",
+        "roundUp": [
+          "(source seconds)"
+        ],
+        "say": "$0.112 per second of the motion-reference video on Kling 2.6 Pro, $0.168 on Kling 3 Pro, rounded up"
+      }
+    },
     "kling-v3": {
       "currency": "usd",
       "per": "second",
@@ -3487,8 +4806,8 @@
                 "image_size": "auto"
               },
               "price": [
-                0.1,
-                0.1006
+                0.03,
+                0.06
               ]
             },
             {
@@ -3496,8 +4815,8 @@
                 "image_size": "auto"
               },
               "price": [
-                0.1,
-                0.9056
+                0.03,
+                0.62
               ]
             }
           ],
@@ -3506,25 +4825,21 @@
               "match": {
                 "reasoning_level": "high"
               },
-              "price": 0.125
+              "price": 0.02
             }
           ],
-          "notes": "fal bills $0.025 per megapixel (1 MP = 1024x1024), counting the output plus each reference image at no more than the output's size. auto is 'about 2048x2048' (4 MP, $0.10), so the price isn't exact; the output can't exceed 4,220,160 px ($0.1006). (references) is read from the wired ports: with nothing wired to images the run bills the output only ($0.10-0.1006); with references wired the high end adds 8 references at that cap. reasoning_level high (edit only) bills 5 MP more ($0.125). The preset sizes (square_hd, square, portrait_*, landscape_*) aren't given in pixels for this endpoint (fal presets differ per model), so runs on them are unpriced.",
+          "notes": "fal bills $0.03 for a 1K output and $0.06 above 1K. Each reference adds $0.02 at 1K or $0.07 above 1K; the high end counts all eight references at $0.07. High reasoning adds $0.02.",
           "sources": [
             {
-              "url": "https://fal.ai/models/krea/v3/text-to-image/llms.txt",
-              "quote": "Billed per megapixel at $0.025/MP, counting the output image plus each reference image as the model processes it (references larger than the output are counted at the output's size). 1 MP = 1024x1024 pixels."
+              "url": "https://fal.ai/models/krea/v3/text-to-image",
+              "quote": "Your request will cost $0.03 at 1K and $0.06 above 1K per image. High reasoning adds $0.02 per image."
             },
             {
               "url": "https://fal.ai/models/krea/v3/edit",
-              "quote": "endpointBilling {billing_unit: megapixels, price: 0.025}; reasoning_level high ... bills 5 megapixels more per request"
-            },
-            {
-              "url": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=krea/v3/text-to-image",
-              "quote": "auto lets the prompt expander pick the aspect ratio at about 2048x2048 ... at most 4,220,160 total pixels"
+              "quote": "Each reference image adds $0.02 at 1K and $0.07 above 1K. High reasoning adds $0.02."
             }
           ],
-          "checked": "2026-10-15"
+          "checked": "2026-12-31"
         }
       }
     },
@@ -4192,31 +5507,31 @@
                 "_kreaAuth": "api-token",
                 "resolution": "1K"
               },
-              "price": 0.03
+              "price": 0.045
             },
             {
               "match": {
                 "_kreaAuth": "api-token",
                 "resolution": "2K"
               },
-              "price": 0.0505
+              "price": 0.06
             },
             {
               "match": {
                 "_kreaAuth": "api-token",
                 "resolution": "4K"
               },
-              "price": 0.0755
+              "price": 0.12
             }
           ],
           "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
           "sources": [
             {
               "url": "https://api.krea.ai/openapi.json",
-              "quote": "x-krea-pricing on POST /generate/image/google/nano-banana-2.1 (spec sha256 9d5dd91a9e81)"
+              "quote": "x-krea-pricing on POST /generate/image/google/nano-banana-2.1 (spec sha256 b6f09d1f4fcc)"
             }
           ],
-          "checked": "2026-10-10"
+          "checked": "2026-12-31"
         },
         "google": {
           "currency": "usd",
@@ -4435,53 +5750,6 @@
             }
           ],
           "notes": "Gemini API standard (paid tier) price, for runs on the person's GOOGLE_API_KEY (model gemini-3-pro-image). The low end is the output image; the high end adds up to 14 reference images (Google's limit) at $0.0011 per reference image. Prompt text input isn't counted (well under $0.01 for a normal prompt). Ignores Batch/Flex/Priority rates.",
-          "checked": "2026-10-14"
-        }
-      },
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-image-ideogram-ideogram-2-turbo": {
-      "routes": {
-        "krea": {
-          "currency": "usd",
-          "per": "request",
-          "priceParams": [
-            "_kreaAuth"
-          ],
-          "rows": [
-            {
-              "match": {
-                "_kreaAuth": "api-token"
-              },
-              "price": 0.025
-            }
-          ],
-          "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-          "sources": [
-            {
-              "url": "https://api.krea.ai/openapi.json",
-              "quote": "x-krea-pricing on POST /generate/image/ideogram/ideogram-2-turbo (spec sha256 9d5dd91a9e81)"
-            }
-          ],
-          "checked": "2026-10-10"
-        },
-        "ideogram": {
-          "currency": "usd",
-          "per": "image",
-          "priceParams": [],
-          "rows": [
-            {
-              "match": {},
-              "price": 0.025
-            }
-          ],
-          "notes": "Ideogram API price for runs on the person's IDEOGRAM_API_KEY (POST /v2/image/generate/ideogram-2a, rendering_speed turbo, one image per run).",
-          "sources": [
-            {
-              "url": "https://ideogram.ai/pricing/?pricing_tab=api",
-              "quote": "Ideogram 2a Turbo — US $0.025"
-            }
-          ],
           "checked": "2026-10-14"
         }
       },
@@ -4940,30 +6208,6 @@
         {
           "url": "https://api.krea.ai/openapi.json",
           "quote": "x-krea-pricing on POST /generate/image/meta/muse-image (spec sha256 9d5dd91a9e81)"
-        }
-      ],
-      "checked": "2026-10-10",
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-image-openai-gpt-image": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token"
-          },
-          "price": 0.3747
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/image/openai/gpt-image (spec sha256 9d5dd91a9e81)"
         }
       ],
       "checked": "2026-10-10",
@@ -6901,18 +8145,18 @@
           "rows": [
             {
               "match": {},
-              "price": 0.10136
+              "price": 0.069504
             }
           ],
           "multiplyBy": [
             "duration"
           ],
           "plus": "input media and thinking tokens",
-          "notes": "Gemini API standard (paid tier) price for runs on the person's GOOGLE_API_KEY (model gemini-omni-1.1-flash): 5,792 output tokens per second of 720p video (the resolution the run uses) at $17.50 per 1M, times the node's duration. Input media (start image, reference images and videos) at $1.50 per 1M and thinking tokens at $9.00 per 1M bill extra; Google doesn't publish their token counts for Omni, so they aren't counted.",
+          "notes": "Gemini API standard (paid tier) price for runs on the person's GOOGLE_API_KEY (model gemini-omni-1.2-flash): 5,792 output tokens per second of 720p video (the resolution the run uses) at $12.00 per 1M, times the node's duration. Input media (start image, reference images and videos) at $1.50 per 1M and thinking tokens at $9.00 per 1M bill extra; Google doesn't publish their token counts for Omni, so they aren't counted.",
           "sources": [
             {
               "url": "https://ai.google.dev/gemini-api/docs/pricing",
-              "quote": "Output price (including thinking tokens) | Not available | $9.00 (text) $17.50 (video)*"
+              "quote": "Output price (including thinking tokens) | Not available | $9.00 (text) $12.00 (video)*"
             },
             {
               "url": "https://ai.google.dev/gemini-api/docs/pricing",
@@ -6920,111 +8164,12 @@
             },
             {
               "url": "https://ai.google.dev/gemini-api/docs/pricing",
-              "quote": "Input price | Not available | $1.50 (text / image / video / audio)"
+              "quote": "Input price | Not available | $1.50 (text / image / video)"
             }
           ],
-          "checked": "2026-10-14"
+          "checked": "2026-12-31"
         }
       },
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-video-google-veo-2": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth",
-        "duration"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 5
-          },
-          "price": 2.5
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 6
-          },
-          "price": 3
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 7
-          },
-          "price": 3.5
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 8
-          },
-          "price": 4
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/video/google/veo-2 (spec sha256 9d5dd91a9e81)"
-        }
-      ],
-      "checked": "2026-10-10",
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-video-google-veo-3": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth",
-        "duration",
-        "generate_audio"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "generate_audio": false,
-            "duration": 6
-          },
-          "price": 1.2
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "generate_audio": false,
-            "duration": 8
-          },
-          "price": 1.6
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "generate_audio": true,
-            "duration": 6
-          },
-          "price": 2.4
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "generate_audio": true,
-            "duration": 8
-          },
-          "price": 3.2
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/video/google/veo-3 (spec sha256 9d5dd91a9e81)"
-        }
-      ],
-      "checked": "2026-10-10",
       "generatedBy": "scripts/sync-krea-catalog.py"
     },
     "krea-video-google-veo-3-1": {
@@ -7635,58 +8780,6 @@
           "checked": "2026-10-14"
         }
       },
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-video-google-veo-3-fast": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth",
-        "duration",
-        "generate_audio"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "generate_audio": false,
-            "duration": 6
-          },
-          "price": 0.6
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "generate_audio": false,
-            "duration": 8
-          },
-          "price": 0.8
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "generate_audio": true,
-            "duration": 6
-          },
-          "price": 0.9
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "generate_audio": true,
-            "duration": 8
-          },
-          "price": 1.2
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/video/google/veo-3-fast (spec sha256 9d5dd91a9e81)"
-        }
-      ],
-      "checked": "2026-10-10",
       "generatedBy": "scripts/sync-krea-catalog.py"
     },
     "krea-video-kling-kling-2-5": {
@@ -8924,30 +10017,6 @@
       "checked": "2026-10-10",
       "generatedBy": "scripts/sync-krea-catalog.py"
     },
-    "krea-video-luma-ray-2": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token"
-          },
-          "price": 0.4
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/video/luma/ray-2 (spec sha256 9d5dd91a9e81)"
-        }
-      ],
-      "checked": "2026-10-10",
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
     "krea-video-minimax-h3-max-turbo": {
       "currency": "usd",
       "per": "request",
@@ -8963,13 +10032,37 @@
             "resolution": "480p",
             "duration": 5
           },
-          "price": 0.125
+          "price": 0.09375
         },
         {
           "match": {
             "_kreaAuth": "api-token",
             "resolution": "480p",
             "duration": 6
+          },
+          "price": 0.1125
+        },
+        {
+          "match": {
+            "_kreaAuth": "api-token",
+            "resolution": "480p",
+            "duration": 7
+          },
+          "price": 0.13125
+        },
+        {
+          "match": {
+            "_kreaAuth": "api-token",
+            "resolution": "480p",
+            "duration": 8
+          },
+          "price": 0.15
+        },
+        {
+          "match": {
+            "_kreaAuth": "api-token",
+            "resolution": "768p",
+            "duration": 5
           },
           "price": 0.15
         },
@@ -8977,31 +10070,47 @@
           "match": {
             "_kreaAuth": "api-token",
             "resolution": "480p",
-            "duration": 7
+            "duration": 9
           },
-          "price": 0.175
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 8
-          },
-          "price": 0.2
+          "price": 0.16875
         },
         {
           "match": {
             "_kreaAuth": "api-token",
             "resolution": "768p",
-            "duration": 5
+            "duration": 6
           },
-          "price": 0.2
+          "price": 0.18
         },
         {
           "match": {
             "_kreaAuth": "api-token",
             "resolution": "480p",
-            "duration": 9
+            "duration": 10
+          },
+          "price": 0.1875
+        },
+        {
+          "match": {
+            "_kreaAuth": "api-token",
+            "resolution": "480p",
+            "duration": 11
+          },
+          "price": 0.20625
+        },
+        {
+          "match": {
+            "_kreaAuth": "api-token",
+            "resolution": "768p",
+            "duration": 7
+          },
+          "price": 0.21
+        },
+        {
+          "match": {
+            "_kreaAuth": "api-token",
+            "resolution": "480p",
+            "duration": 12
           },
           "price": 0.225
         },
@@ -9009,7 +10118,7 @@
           "match": {
             "_kreaAuth": "api-token",
             "resolution": "768p",
-            "duration": 6
+            "duration": 8
           },
           "price": 0.24
         },
@@ -9017,49 +10126,9 @@
           "match": {
             "_kreaAuth": "api-token",
             "resolution": "480p",
-            "duration": 10
-          },
-          "price": 0.25
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 11
-          },
-          "price": 0.275
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "768p",
-            "duration": 7
-          },
-          "price": 0.28
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 12
-          },
-          "price": 0.3
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "768p",
-            "duration": 8
-          },
-          "price": 0.32
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
             "duration": 13
           },
-          "price": 0.325
+          "price": 0.24375
         },
         {
           "match": {
@@ -9067,7 +10136,7 @@
             "resolution": "480p",
             "duration": 14
           },
-          "price": 0.35
+          "price": 0.2625
         },
         {
           "match": {
@@ -9075,7 +10144,7 @@
             "resolution": "768p",
             "duration": 9
           },
-          "price": 0.36
+          "price": 0.27
         },
         {
           "match": {
@@ -9083,7 +10152,7 @@
             "resolution": "480p",
             "duration": 15
           },
-          "price": 0.375
+          "price": 0.28125
         },
         {
           "match": {
@@ -9091,7 +10160,7 @@
             "resolution": "1080p",
             "duration": 5
           },
-          "price": 0.4
+          "price": 0.3
         },
         {
           "match": {
@@ -9099,7 +10168,7 @@
             "resolution": "768p",
             "duration": 10
           },
-          "price": 0.4
+          "price": 0.3
         },
         {
           "match": {
@@ -9107,7 +10176,7 @@
             "resolution": "768p",
             "duration": 11
           },
-          "price": 0.44
+          "price": 0.33
         },
         {
           "match": {
@@ -9115,7 +10184,7 @@
             "resolution": "1080p",
             "duration": 6
           },
-          "price": 0.48
+          "price": 0.36
         },
         {
           "match": {
@@ -9123,7 +10192,7 @@
             "resolution": "768p",
             "duration": 12
           },
-          "price": 0.48
+          "price": 0.36
         },
         {
           "match": {
@@ -9131,7 +10200,7 @@
             "resolution": "768p",
             "duration": 13
           },
-          "price": 0.52
+          "price": 0.39
         },
         {
           "match": {
@@ -9139,7 +10208,7 @@
             "resolution": "1080p",
             "duration": 7
           },
-          "price": 0.56
+          "price": 0.42
         },
         {
           "match": {
@@ -9147,7 +10216,7 @@
             "resolution": "768p",
             "duration": 14
           },
-          "price": 0.56
+          "price": 0.42
         },
         {
           "match": {
@@ -9155,7 +10224,7 @@
             "resolution": "768p",
             "duration": 15
           },
-          "price": 0.6
+          "price": 0.45
         },
         {
           "match": {
@@ -9163,7 +10232,7 @@
             "resolution": "1080p",
             "duration": 8
           },
-          "price": 0.64
+          "price": 0.48
         },
         {
           "match": {
@@ -9171,7 +10240,7 @@
             "resolution": "1080p",
             "duration": 9
           },
-          "price": 0.72
+          "price": 0.54
         },
         {
           "match": {
@@ -9179,7 +10248,7 @@
             "resolution": "1080p",
             "duration": 10
           },
-          "price": 0.8
+          "price": 0.6
         },
         {
           "match": {
@@ -9187,7 +10256,7 @@
             "resolution": "1080p",
             "duration": 11
           },
-          "price": 0.88
+          "price": 0.66
         },
         {
           "match": {
@@ -9195,7 +10264,7 @@
             "resolution": "1080p",
             "duration": 12
           },
-          "price": 0.96
+          "price": 0.72
         },
         {
           "match": {
@@ -9203,7 +10272,7 @@
             "resolution": "1080p",
             "duration": 13
           },
-          "price": 1.04
+          "price": 0.78
         },
         {
           "match": {
@@ -9211,7 +10280,7 @@
             "resolution": "1080p",
             "duration": 14
           },
-          "price": 1.12
+          "price": 0.84
         },
         {
           "match": {
@@ -9219,17 +10288,17 @@
             "resolution": "1080p",
             "duration": 15
           },
-          "price": 1.2
+          "price": 0.9
         }
       ],
       "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
       "sources": [
         {
           "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/video/minimax/h3-max-turbo (spec sha256 9d5dd91a9e81)"
+          "quote": "x-krea-pricing on POST /generate/video/minimax/h3-max-turbo (spec sha256 b6f09d1f4fcc)"
         }
       ],
-      "checked": "2026-10-10",
+      "checked": "2026-12-31",
       "generatedBy": "scripts/sync-krea-catalog.py"
     },
     "krea-video-minimax-hailuo": {
@@ -11997,6 +13066,152 @@
       },
       "generatedBy": "scripts/sync-krea-catalog.py"
     },
+    "ltx-2-3-fast-t2v": {
+      "currency": "usd",
+      "per": "second",
+      "priceParams": [
+        "model",
+        "resolution",
+        "duration"
+      ],
+      "rows": [
+        {
+          "match": {
+            "model": "2.5-fast",
+            "resolution": "720p"
+          },
+          "price": 0.09
+        },
+        {
+          "match": {
+            "model": "2.5-fast",
+            "resolution": "1080p"
+          },
+          "price": 0.13
+        },
+        {
+          "match": {
+            "model": "2.5-fast",
+            "resolution": "1440p"
+          },
+          "price": 0.19
+        },
+        {
+          "match": {
+            "model": "2.5-fast",
+            "resolution": "2160p"
+          },
+          "price": 0.3
+        },
+        {
+          "match": {
+            "model": "2.5-pro",
+            "resolution": "720p"
+          },
+          "price": 0.12
+        },
+        {
+          "match": {
+            "model": "2.5-pro",
+            "resolution": "1080p"
+          },
+          "price": 0.17
+        },
+        {
+          "match": {
+            "model": "2.3-fast",
+            "resolution": "1080p"
+          },
+          "price": 0.06
+        },
+        {
+          "match": {
+            "model": "2.3-fast",
+            "resolution": "1440p"
+          },
+          "price": 0.12
+        },
+        {
+          "match": {
+            "model": "2.3-fast",
+            "resolution": "2160p"
+          },
+          "price": 0.24
+        }
+      ],
+      "notes": "LTX 2.5 and 2.3 on fal, per second of output.",
+      "sources": [
+        {
+          "url": "https://fal.ai/models/lightricks/ltx-2.5/text-to-video/fast",
+          "quote": "Billing is calculated per second of video generated: $0.09 at 720p, $0.13 at 1080p, $0.19 at 1440p, and $0.30 at 4K. Native audio is included at every resolution."
+        },
+        {
+          "url": "https://fal.ai/models/lightricks/ltx-2.5/text-to-video/pro",
+          "quote": "Your request will cost $0.12 per second for 720p or $0.17 per second for 1080p."
+        },
+        {
+          "url": "https://fal.ai/models/fal-ai/ltx-2.3/text-to-video/fast",
+          "quote": "Your request will cost $0.06 per second for 1080p, $0.12 per second for 1440p or $0.24 per second for 2160p."
+        }
+      ],
+      "checked": "2026-12-31",
+      "multiplyBy": [
+        "duration"
+      ]
+    },
+    "lyria-3": {
+      "currency": "usd",
+      "per": "request",
+      "priceParams": [
+        "model"
+      ],
+      "rows": [
+        {
+          "match": {
+            "model": "lyria-3.5"
+          },
+          "price": 0.08
+        },
+        {
+          "match": {
+            "model": "lyria-4"
+          },
+          "price": 0.1
+        },
+        {
+          "match": {
+            "model": "lyria-3-clip-preview"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
+            "model": "lyria-3-pro-preview"
+          },
+          "price": 0.08
+        }
+      ],
+      "notes": "Google's price per song; one song per run.",
+      "sources": [
+        {
+          "url": "https://ai.google.dev/gemini-api/docs/pricing",
+          "quote": "Lyria 4 (Full Song) ... $0.10 per song"
+        },
+        {
+          "url": "https://ai.google.dev/gemini-api/docs/pricing",
+          "quote": "Lyria 3.5 (Full Song) ... $0.08 per song"
+        },
+        {
+          "url": "https://ai.google.dev/gemini-api/docs/pricing",
+          "quote": "Lyria 3 Clip Preview (30s) ... $0.04"
+        },
+        {
+          "url": "https://ai.google.dev/gemini-api/docs/pricing",
+          "quote": "Lyria 3 Pro Preview (Full Song) ... $0.08"
+        }
+      ],
+      "checked": "2026-12-31"
+    },
     "nano-banana": {
       "currency": "usd",
       "per": "image",
@@ -12005,6 +13220,34 @@
         "imageSize"
       ],
       "rows": [
+        {
+          "match": {
+            "model": "gemini-nano-banana-3",
+            "imageSize": "1K"
+          },
+          "price": 0.0336
+        },
+        {
+          "match": {
+            "model": "gemini-nano-banana-3",
+            "imageSize": "2K"
+          },
+          "price": 0.0504
+        },
+        {
+          "match": {
+            "model": "gemini-nano-banana-3",
+            "imageSize": "4K"
+          },
+          "price": 0.113
+        },
+        {
+          "match": {
+            "model": "gemini-nano-banana-3",
+            "imageSize": "8K"
+          },
+          "price": 0.3402
+        },
         {
           "match": {
             "model": "gemini-nano-banana-2.1",
@@ -12123,9 +13366,13 @@
         {
           "url": "https://ai.google.dev/gemini-api/docs/pricing",
           "quote": "Output images up to 1024x1024px consume 1290 tokens and are equivalent to $0.039 per image."
+        },
+        {
+          "url": "https://ai.google.dev/gemini-api/docs/pricing",
+          "quote": "Output images at 2K (2048x2048px) consume 1,680 tokens ($0.0504 per image ...) ... images at 8K (8192x8192px) consume 11,340 tokens ($0.3402 per image ...)"
         }
       ],
-      "checked": "2026-10-10"
+      "checked": "2026-12-31"
     },
     "nano-banana-fal": {
       "routes": {
@@ -12197,13 +13444,13 @@
               "match": {
                 "model": "nano-banana"
               },
-              "price": 0.039
+              "price": 0.0398
             },
             {
               "match": {
                 "model": "gemini-25-flash-image"
               },
-              "price": 0.039
+              "price": 0.0398
             },
             {
               "match": {
@@ -12262,18 +13509,18 @@
             },
             {
               "url": "https://fal.ai/models/fal-ai/nano-banana",
-              "quote": "Your request will cost $0.039 per image."
+              "quote": "Each image costs $0.0398."
             },
             {
               "url": "https://fal.ai/models/fal-ai/gemini-25-flash-image",
-              "quote": "Your request will cost $0.039 per image."
+              "quote": "Each image costs $0.0398."
             },
             {
               "url": "https://fal.ai/models/fal-ai/gemini-3-pro-image-preview",
               "quote": "Your request will cost $0.15 per image."
             }
           ],
-          "checked": "2026-10-10"
+          "checked": "2026-12-31"
         },
         "google": {
           "currency": "usd",
@@ -12508,13 +13755,13 @@
               "match": {
                 "model": "nano-banana"
               },
-              "price": 0.039
+              "price": 0.0398
             },
             {
               "match": {
                 "model": "gemini-25-flash-image"
               },
-              "price": 0.039
+              "price": 0.0398
             },
             {
               "match": {
@@ -12573,18 +13820,18 @@
             },
             {
               "url": "https://fal.ai/models/fal-ai/nano-banana/edit",
-              "quote": "Your request will cost $0.039 per image."
+              "quote": "Each image costs $0.0398."
             },
             {
               "url": "https://fal.ai/models/fal-ai/gemini-25-flash-image/edit",
-              "quote": "Your request will cost $0.039 per image."
+              "quote": "Each image costs $0.0398."
             },
             {
               "url": "https://fal.ai/models/fal-ai/gemini-3-pro-image-preview/edit",
               "quote": "Your request will cost $0.15 per image."
             }
           ],
-          "checked": "2026-10-10"
+          "checked": "2026-12-31"
         },
         "google": {
           "currency": "usd",
@@ -12898,15 +14145,11 @@
           "notes": "$0.105 a second. Billed per second of output video, which runs as long as the audio. Priced from the audio's length when the run is checked, and unpriced while the audio doesn't exist yet. Nebula rounds the audio's length up to the next whole second (the page doesn't say how a part second bills, so Nebula prices the side that costs more). ByteDance's own page lists OmniHuman 2.0 at $0.07 a second on BytePlus, which this node doesn't offer yet (BytePlus signs its OmniHuman calls with an access key and secret, not the ModelArk key Nebula holds).",
           "sources": [
             {
-              "url": "https://fal.ai/models/fal-ai/bytedance/omnihuman/v2",
-              "quote": "Your request will cost $0.105 per second."
-            },
-            {
-              "url": "https://fal.ai/models/fal-ai/bytedance/omnihuman/v2/llms.txt",
-              "quote": "**Price**: $0.105 per seconds"
+              "url": "https://fal.ai/models/bytedance/omnihuman/v2/llms.txt",
+              "quote": "| second | $0.105 |"
             }
           ],
-          "checked": "2026-11-04",
+          "checked": "2026-12-31",
           "sizing": {
             "port": "audio",
             "roundUp": [
@@ -12916,6 +14159,92 @@
           }
         }
       }
+    },
+    "pixverse-v4-5": {
+      "currency": "usd",
+      "per": "second",
+      "priceParams": [
+        "model",
+        "resolution",
+        "duration"
+      ],
+      "rows": [
+        {
+          "match": {
+            "model": "v7",
+            "resolution": "480p"
+          },
+          "price": 0.03552
+        },
+        {
+          "match": {
+            "model": "v7",
+            "resolution": "720p"
+          },
+          "price": 0.07104
+        },
+        {
+          "match": {
+            "model": "v7",
+            "resolution": "1080p"
+          },
+          "price": 0.14208
+        },
+        {
+          "match": {
+            "model": "v7",
+            "resolution": "2k"
+          },
+          "price": 0.2664
+        },
+        {
+          "match": {
+            "model": "v4.5",
+            "resolution": "360p",
+            "duration": "5"
+          },
+          "price": 0.03
+        },
+        {
+          "match": {
+            "model": "v4.5",
+            "resolution": "540p",
+            "duration": "5"
+          },
+          "price": 0.03
+        },
+        {
+          "match": {
+            "model": "v4.5",
+            "resolution": "720p",
+            "duration": "5"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
+            "model": "v4.5",
+            "resolution": "1080p",
+            "duration": "5"
+          },
+          "price": 0.08
+        }
+      ],
+      "notes": "PixVerse on fal, per second of output; image-to-video costs the same. fal gives V4.5 prices for a 5-second video only, so 8 seconds is unpriced.",
+      "sources": [
+        {
+          "url": "https://fal.ai/models/pixverse/v7/text-to-video",
+          "quote": "Your request costs $0.03552 per second at 480p, $0.07104 at 720p, $0.14208 at 1080p, or $0.26640 at 2K. Audio generation is included at no additional charge."
+        },
+        {
+          "url": "https://fal.ai/models/fal-ai/pixverse/v4.5/text-to-video",
+          "quote": "For 5s video your request will cost $0.15 for 360p and 540p, $0.20 for 720p and $0.40 for 1080p."
+        }
+      ],
+      "checked": "2026-12-31",
+      "multiplyBy": [
+        "duration"
+      ]
     },
     "qc-camera-geometry": {
       "currency": "usd",
@@ -13041,6 +14370,59 @@
       ],
       "checked": "2026-10-14"
     },
+    "recraft-v4-raster": {
+      "currency": "usd",
+      "per": "image",
+      "priceParams": [
+        "model"
+      ],
+      "rows": [
+        {
+          "match": {
+            "model": "v4.1"
+          },
+          "price": 0.035
+        },
+        {
+          "match": {
+            "model": "v4.1-pro"
+          },
+          "price": 0.21
+        },
+        {
+          "match": {
+            "model": "v4.1-flash-v2"
+          },
+          "price": 0.007
+        },
+        {
+          "match": {
+            "model": "v4"
+          },
+          "price": 0.04
+        }
+      ],
+      "notes": "fal list price per image.",
+      "sources": [
+        {
+          "url": "https://fal.ai/models/fal-ai/recraft/v4.1/text-to-image",
+          "quote": "image | $0.035"
+        },
+        {
+          "url": "https://fal.ai/models/fal-ai/recraft/v4.1/pro/text-to-image",
+          "quote": "image | $0.21"
+        },
+        {
+          "url": "https://fal.ai/models/recraft/v4.1/flash/v2/text-to-image",
+          "quote": "image | $0.007"
+        },
+        {
+          "url": "https://fal.ai/models/fal-ai/recraft/v4/text-to-image",
+          "quote": "image | $0.04"
+        }
+      ],
+      "checked": "2026-12-31"
+    },
     "runway-image": {
       "currency": "usd",
       "per": "image",
@@ -13049,6 +14431,674 @@
         "ratio"
       ],
       "rows": [
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "1024:1024"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "832:1248"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "1248:832"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "756:1344"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "1344:756"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "1493:640"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "2048:2048"
+          },
+          "price": 0.06
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "1664:2496"
+          },
+          "price": 0.06
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "2496:1664"
+          },
+          "price": 0.06
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "1530:2720"
+          },
+          "price": 0.06
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "2720:1530"
+          },
+          "price": 0.06
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "3061:1312"
+          },
+          "price": 0.06
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "4096:4096"
+          },
+          "price": 0.12
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "3328:4992"
+          },
+          "price": 0.12
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "4992:3328"
+          },
+          "price": 0.12
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "3060:5440"
+          },
+          "price": 0.12
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "5440:3060"
+          },
+          "price": 0.12
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "6122:2624"
+          },
+          "price": 0.12
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "8192:8192"
+          },
+          "price": 0.35
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "6656:9984"
+          },
+          "price": 0.35
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "9984:6656"
+          },
+          "price": 0.35
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "6120:10880"
+          },
+          "price": 0.35
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "10880:6120"
+          },
+          "price": 0.35
+        },
+        {
+          "match": {
+            "model": "nano_banana_3",
+            "ratio": "12244:5248"
+          },
+          "price": 0.35
+        },
+        {
+          "match": {
+            "model": "nano_banana_3"
+          },
+          "price": 0.04
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_flare",
+            "ratio": "1920:1920"
+          },
+          "price": [
+            0.11,
+            0.27
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_flare",
+            "ratio": "2560:1440"
+          },
+          "price": [
+            0.06,
+            0.22
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_flare",
+            "ratio": "1440:2560"
+          },
+          "price": [
+            0.06,
+            0.22
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_flare",
+            "ratio": "3840:2160"
+          },
+          "price": [
+            0.11,
+            0.27
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_flare",
+            "ratio": "auto"
+          },
+          "price": [
+            0.19,
+            0.35
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_flare"
+          },
+          "price": [
+            0.02,
+            0.35
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_sunburst",
+            "ratio": "1920:1920"
+          },
+          "price": [
+            0.11,
+            0.27
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_sunburst",
+            "ratio": "2560:1440"
+          },
+          "price": [
+            0.06,
+            0.22
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_sunburst",
+            "ratio": "1440:2560"
+          },
+          "price": [
+            0.06,
+            0.22
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_sunburst",
+            "ratio": "3840:2160"
+          },
+          "price": [
+            0.11,
+            0.27
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_sunburst",
+            "ratio": "auto"
+          },
+          "price": [
+            0.19,
+            0.35
+          ]
+        },
+        {
+          "match": {
+            "model": "gpt_image_2_6_sunburst"
+          },
+          "price": [
+            0.02,
+            0.35
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1024:1024"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1152:864"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "864:1152"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1424:800"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "800:1424"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1248:832"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "832:1248"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1568:672"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1536:1536"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1792:1344"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1344:1792"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "2048:1152"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1152:2048"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1872:1248"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1248:1872"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "2352:1008"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "2048:2048"
+          },
+          "price": [
+            0.04,
+            0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "2368:1776"
+          },
+          "price": [
+            0.04,
+            0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1776:2368"
+          },
+          "price": [
+            0.04,
+            0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "2816:1584"
+          },
+          "price": [
+            0.04,
+            0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1584:2816"
+          },
+          "price": [
+            0.04,
+            0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "2496:1664"
+          },
+          "price": [
+            0.04,
+            0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "1664:2496"
+          },
+          "price": [
+            0.04,
+            0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "3136:1344"
+          },
+          "price": [
+            0.04,
+            0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "auto_1k"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "auto_1.5k"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5",
+            "ratio": "auto_2k"
+          },
+          "price": [
+            0.04,
+            0.12
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5.5"
+          },
+          "price": [
+            0.02,
+            0.1
+          ]
+        },
+        {
+          "match": {
+            "model": "seedream5_flash"
+          },
+          "price": 0.02
+        },
+        {
+          "match": {
+            "model": "krea_image_3"
+          },
+          "price": 0.06
+        },
+        {
+          "match": {
+            "model": "muse_image_2"
+          },
+          "price": 0.01
+        },
+        {
+          "match": {
+            "model": "minimax_h3_image",
+            "ratio": "1024:1024"
+          },
+          "price": [
+            0.03,
+            0.14
+          ]
+        },
+        {
+          "match": {
+            "model": "minimax_h3_image",
+            "ratio": "1376:768"
+          },
+          "price": [
+            0.03,
+            0.14
+          ]
+        },
+        {
+          "match": {
+            "model": "minimax_h3_image",
+            "ratio": "768:1376"
+          },
+          "price": [
+            0.03,
+            0.14
+          ]
+        },
+        {
+          "match": {
+            "model": "minimax_h3_image",
+            "ratio": "2048:2048"
+          },
+          "price": [
+            0.03,
+            0.15
+          ]
+        },
+        {
+          "match": {
+            "model": "minimax_h3_image",
+            "ratio": "2720:1536"
+          },
+          "price": [
+            0.03,
+            0.15
+          ]
+        },
+        {
+          "match": {
+            "model": "minimax_h3_image",
+            "ratio": "1536:2720"
+          },
+          "price": [
+            0.03,
+            0.15
+          ]
+        },
+        {
+          "match": {
+            "model": "minimax_h3_image",
+            "ratio": "4096:4096"
+          },
+          "price": [
+            0.07,
+            0.18
+          ]
+        },
+        {
+          "match": {
+            "model": "minimax_h3_image"
+          },
+          "price": [
+            0.03,
+            0.18
+          ]
+        },
         {
           "match": {
             "model": "gen4_image",
@@ -13448,7 +15498,7 @@
           "price": 0.04
         }
       ],
-      "notes": "Runway credits at $0.01 each, one image per run. Runway prices some models by tier (Gen-4 Image 720p/1080p, Nano Banana Pro 1K-2K/4K, GPT Image 2 1K-2K/4K, Seedream 5.0 Pro 1K/2K) but doesn't say which ratio is which tier. Ratios whose pixel size makes the tier plain are priced at it (e.g. 1280:720 as 720p, 4096:4096 as 4K, 1024:1024 as 1K); the rest are a range. GPT Image 2 is priced at Runway's default quality, high, and 'auto' at the 4K tier as Runway bills it.",
+      "notes": "Runway credits at $0.01 each, one image per run. Runway prices some models by tier (Gen-4 Image 720p/1080p, Nano Banana Pro 1K-2K/4K, GPT Image 2 1K-2K/4K, Seedream 5.0 Pro 1K/2K) but doesn't say which ratio is which tier. Ratios whose pixel size makes the tier plain are priced at it (e.g. 1280:720 as 720p, 4096:4096 as 4K, 1024:1024 as 1K); the rest are a range. GPT Image 2 is priced at Runway's default quality, high, and 'auto' at the 4K tier as Runway bills it. GPT Image 2.6 is priced at its default quality, high. GPT Image 2.6, Seedream 5.5 and MiniMax H3 Image add a charge for each reference image, so their prices run from no references to the most the model takes (16, 10 and the page's own table). Runway publishes no Seedream 5.5 price at 4K, so its 4K sizes are unpriced.",
       "sources": [
         {
           "url": "https://docs.dev.runwayml.com/guides/pricing.md",
@@ -13469,9 +15519,29 @@
         {
           "url": "https://docs.dev.runwayml.com/guides/pricing.md",
           "quote": "`seedream5_pro` | 5 credits per 1K image, 9 credits per 2K image; `seedream5_lite` | 4 credits per image, any resolution"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`nano_banana_3` | 4 credits per 1K image, 6 credits per 2K image, 12 credits per 4K image, 35 credits per 8K image"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`gpt_image_2_6_flare` | 2–19 credits per PNG, JPEG, or WebP image, plus 1 credit per reference image; `gpt_image_2_6_sunburst` | 2–19 credits per PNG, JPEG, or WebP image, plus 1 credit per reference image"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`seedream5.5` | 2 credits per 1K or 1.5K image, 4 credits per 2K image, plus 0.8 credits per reference image; `seedream5_flash` | 2 credits per image, any resolution"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`krea_image_3` | 6 credits per image, any ratio, thinking mode or variant. Reference images add no charge; `muse_image_2` | 1 credit per image, multiplied by `outputCount`; reference images add no charge"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`minimax_h3_image` | 3–18 credits per image, or 4–27 with `highspeed: true`, by resolution and reference count"
         }
       ],
-      "checked": "2026-10-14"
+      "checked": "2026-12-31"
     },
     "runway-video": {
       "currency": "usd",
@@ -13487,6 +15557,185 @@
         "duration"
       ],
       "rows": [
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "1470:630"
+          },
+          "price": 0.32
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "1280:720"
+          },
+          "price": 0.32
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "1112:834"
+          },
+          "price": 0.32
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "960:960"
+          },
+          "price": 0.32
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "834:1112"
+          },
+          "price": 0.32
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "720:1280"
+          },
+          "price": 0.32
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "2206:946"
+          },
+          "price": 0.72
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "1920:1080"
+          },
+          "price": 0.72
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "1664:1248"
+          },
+          "price": 0.72
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "1440:1440"
+          },
+          "price": 0.72
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "1248:1664"
+          },
+          "price": 0.72
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "1080:1920"
+          },
+          "price": 0.72
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "3840:1646"
+          },
+          "price": 1.17
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "3840:2160"
+          },
+          "price": 1.17
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "3840:2880"
+          },
+          "price": 1.17
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "3840:3840"
+          },
+          "price": 1.17
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "2880:3840"
+          },
+          "price": 1.17
+        },
+        {
+          "match": {
+            "model": "seedance2_6",
+            "ratio": "2160:3840"
+          },
+          "price": 1.17
+        },
+        {
+          "match": {
+            "model": "seedance2_6"
+          },
+          "price": [
+            0.32,
+            1.17
+          ]
+        },
+        {
+          "match": {
+            "model": "kling3.0_standard",
+            "audio": false
+          },
+          "price": 0.09
+        },
+        {
+          "match": {
+            "model": "kling3.0_standard"
+          },
+          "price": 0.13
+        },
+        {
+          "match": {
+            "model": "kling3.0_pro",
+            "audio": false
+          },
+          "price": 0.12
+        },
+        {
+          "match": {
+            "model": "kling3.0_pro"
+          },
+          "price": 0.17
+        },
+        {
+          "match": {
+            "model": "klingO3_standard"
+          },
+          "price": 0.13
+        },
+        {
+          "match": {
+            "model": "klingO3_pro"
+          },
+          "price": 0.17
+        },
+        {
+          "match": {
+            "model": "muse_video_2"
+          },
+          "price": 0.08
+        },
         {
           "match": {
             "model": "gen4.5"
@@ -13611,21 +15860,255 @@
         },
         {
           "match": {
-            "model": "seedance2"
+            "model": "seedance2",
+            "ratio": "992:432"
           },
-          "price": 0.36
+          "price": 0.14
         },
         {
           "match": {
-            "model": "seedance2_fast"
+            "model": "seedance2",
+            "ratio": "864:496"
           },
-          "price": 0.29
+          "price": 0.14
         },
         {
           "match": {
-            "model": "seedance2_mini"
+            "model": "seedance2",
+            "ratio": "752:560"
           },
-          "price": 0.16
+          "price": 0.14
+        },
+        {
+          "match": {
+            "model": "seedance2",
+            "ratio": "640:640"
+          },
+          "price": 0.14
+        },
+        {
+          "match": {
+            "model": "seedance2",
+            "ratio": "560:752"
+          },
+          "price": 0.14
+        },
+        {
+          "match": {
+            "model": "seedance2",
+            "ratio": "496:864"
+          },
+          "price": 0.14
+        },
+        {
+          "match": {
+            "model": "seedance2",
+            "ratio": "1470:630"
+          },
+          "price": 0.3
+        },
+        {
+          "match": {
+            "model": "seedance2",
+            "ratio": "1280:720"
+          },
+          "price": 0.3
+        },
+        {
+          "match": {
+            "model": "seedance2",
+            "ratio": "1112:834"
+          },
+          "price": 0.3
+        },
+        {
+          "match": {
+            "model": "seedance2",
+            "ratio": "960:960"
+          },
+          "price": 0.3
+        },
+        {
+          "match": {
+            "model": "seedance2",
+            "ratio": "834:1112"
+          },
+          "price": 0.3
+        },
+        {
+          "match": {
+            "model": "seedance2",
+            "ratio": "720:1280"
+          },
+          "price": 0.3
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "992:432"
+          },
+          "price": 0.11
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "864:496"
+          },
+          "price": 0.11
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "752:560"
+          },
+          "price": 0.11
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "640:640"
+          },
+          "price": 0.11
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "560:752"
+          },
+          "price": 0.11
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "496:864"
+          },
+          "price": 0.11
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "1470:630"
+          },
+          "price": 0.24
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "1280:720"
+          },
+          "price": 0.24
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "1112:834"
+          },
+          "price": 0.24
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "960:960"
+          },
+          "price": 0.24
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "834:1112"
+          },
+          "price": 0.24
+        },
+        {
+          "match": {
+            "model": "seedance2_fast",
+            "ratio": "720:1280"
+          },
+          "price": 0.24
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "992:432"
+          },
+          "price": 0.07
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "864:496"
+          },
+          "price": 0.07
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "752:560"
+          },
+          "price": 0.07
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "640:640"
+          },
+          "price": 0.07
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "560:752"
+          },
+          "price": 0.07
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "496:864"
+          },
+          "price": 0.07
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "1470:630"
+          },
+          "price": 0.15
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "1280:720"
+          },
+          "price": 0.15
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "1112:834"
+          },
+          "price": 0.15
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "960:960"
+          },
+          "price": 0.15
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "834:1112"
+          },
+          "price": 0.15
+        },
+        {
+          "match": {
+            "model": "seedance2_mini",
+            "ratio": "720:1280"
+          },
+          "price": 0.15
         },
         {
           "match": {
@@ -13824,7 +16307,7 @@
           "price": 0.15
         }
       ],
-      "notes": "Runway credits at $0.01 each, per second of the node's duration. Seedance and HappyHorse tiers (480p/720p/1080p/4K) are read from the ratio's pixel size; Runway's pricing table names tiers and the request schema names ratios, without a table joining them. HappyHorse image-to-video bills by the Resolution setting and text-to-video by the ratio, so settings that disagree price as a range. Duration 'auto' is billed at the model's maximum up front and refunded after, so it is unpriced. Runway's per-generation minimums (Seedance 2.0 Mini 64 credits, Seedance 2.5 80) equal the 4 s price, the shortest duration those models take, so they never raise a run. Seedance 2.5's input/reference-video surcharge doesn't apply: this node sends no video.",
+      "notes": "Runway credits at $0.01 each, per second of the node's duration. Seedance and HappyHorse tiers (480p/720p/1080p/4K) are read from the ratio's pixel size; Runway's pricing table names tiers and the request schema names ratios, without a table joining them. HappyHorse image-to-video bills by the Resolution setting and text-to-video by the ratio, so settings that disagree price as a range. Duration 'auto' is billed at the model's maximum up front and refunded after, so it is unpriced. Runway's per-generation minimums (Seedance 2.0 56 credits, Fast 44, Mini 28, 2.5 80, 2.6 128) equal the 4 s price of each model's cheapest tier, the shortest duration those models take, so they never raise a run. The input/reference-video surcharge of Seedance 2.5 and 2.6 doesn't apply: this node sends no video. Kling O3 costs the same with and without audio.",
       "sources": [
         {
           "url": "https://docs.dev.runwayml.com/guides/pricing.md",
@@ -13840,22 +16323,34 @@
         },
         {
           "url": "https://docs.dev.runwayml.com/guides/pricing.md",
-          "quote": "`seedance2` (480p/720p) | 36 credits per second; `seedance2` (1080p) | 40 credits per second; `seedance2` (4K) | 150 credits per second; `seedance2_fast` (480p/720p) | 29 credits per second"
-        },
-        {
-          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
-          "quote": "`seedance2_mini` (480p/720p) | 16 credits per second (64 credit minimum per generation)"
-        },
-        {
-          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
           "quote": "`seedance2_5` (480p) | 20 credits per second of output ... (720p) | 30 credits per second of output ... (1080p) | 68 credits per second of output ... (80 credit minimum per generation)"
         },
         {
           "url": "https://docs.dev.runwayml.com/guides/pricing.md",
           "quote": "`happyhorse_1_0` (720p) | 15 credits per second; `happyhorse_1_0` (1080p) | 30 credits per second"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`seedance2` (480p) | 14 credits per second; `seedance2` (720p) | 30 credits per second; `seedance2` (1080p) | 40 credits per second; `seedance2` (4K) | 150 credits per second (56 credit minimum per generation)"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`seedance2_fast` (480p) | 11 credits per second; (720p) | 24 credits per second (44 credit minimum per generation); `seedance2_mini` (480p) | 7 credits per second; (720p) | 15 credits per second (28 credit minimum per generation)"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`seedance2_6` (720p) | 32 credits per second of output ... (1080p) | 72 credits per second of output ... (4K) | 117 credits per second of output ... (128 credit minimum per generation)"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`kling3.0_standard` (no audio) | 9 credits per second; (audio) | 13 credits per second; `kling3.0_pro` (no audio) | 12 credits per second; (audio) | 17 credits per second; `klingO3_standard` | 13 credits per second; `klingO3_pro` | 17 credits per second"
+        },
+        {
+          "url": "https://docs.dev.runwayml.com/guides/pricing.md",
+          "quote": "`muse_video_2` (720p) | 8 credits per second of output, with no additional charge for image, video, or audio references"
         }
       ],
-      "checked": "2026-10-14"
+      "checked": "2026-12-31"
     },
     "seedance-1-0-t2v": {
       "routes": {
@@ -15344,6 +17839,689 @@
             }
           ],
           "checked": "2026-10-14"
+        },
+        "fal": {
+          "currency": "usd",
+          "per": "video",
+          "priceParams": [
+            "model",
+            "resolution",
+            "duration"
+          ],
+          "rows": [
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "auto"
+              },
+              "price": [
+                2.02176,
+                15.1632
+              ]
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "4"
+              },
+              "price": 2.02176
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "5"
+              },
+              "price": 2.5272
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "6"
+              },
+              "price": 3.03264
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "8"
+              },
+              "price": 4.04352
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "10"
+              },
+              "price": 5.0544
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "12"
+              },
+              "price": 6.06528
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "15"
+              },
+              "price": 7.5816
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "20"
+              },
+              "price": 10.1088
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "25"
+              },
+              "price": 12.636
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "720p",
+                "duration": "30"
+              },
+              "price": 15.1632
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "auto"
+              },
+              "price": [
+                4.97664,
+                37.3248
+              ]
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "4"
+              },
+              "price": 4.97664
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "5"
+              },
+              "price": 6.2208
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "6"
+              },
+              "price": 7.46496
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "8"
+              },
+              "price": 9.95328
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "10"
+              },
+              "price": 12.4416
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "12"
+              },
+              "price": 14.92992
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "15"
+              },
+              "price": 18.6624
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "20"
+              },
+              "price": 24.8832
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "25"
+              },
+              "price": 31.104
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "1080p",
+                "duration": "30"
+              },
+              "price": 37.3248
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "auto"
+              },
+              "price": [
+                8.08704,
+                60.6528
+              ]
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "4"
+              },
+              "price": 8.08704
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "5"
+              },
+              "price": 10.1088
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "6"
+              },
+              "price": 12.13056
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "8"
+              },
+              "price": 16.17408
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "10"
+              },
+              "price": 20.2176
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "12"
+              },
+              "price": 24.26112
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "15"
+              },
+              "price": 30.3264
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "20"
+              },
+              "price": 40.4352
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "25"
+              },
+              "price": 50.544
+            },
+            {
+              "match": {
+                "model": "2.6",
+                "resolution": "4k",
+                "duration": "30"
+              },
+              "price": 60.6528
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "auto"
+              },
+              "price": [
+                0.81216,
+                6.0912
+              ]
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "4"
+              },
+              "price": 0.81216
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "5"
+              },
+              "price": 1.0152
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "6"
+              },
+              "price": 1.21824
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "8"
+              },
+              "price": 1.62432
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "10"
+              },
+              "price": 2.0304
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "12"
+              },
+              "price": 2.43648
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "15"
+              },
+              "price": 3.0456
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "20"
+              },
+              "price": 4.0608
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "25"
+              },
+              "price": 5.076
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "720p",
+                "duration": "30"
+              },
+              "price": 6.0912
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "auto"
+              },
+              "price": [
+                1.63296,
+                12.2472
+              ]
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "4"
+              },
+              "price": 1.63296
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "5"
+              },
+              "price": 2.0412
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "6"
+              },
+              "price": 2.44944
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "8"
+              },
+              "price": 3.26592
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "10"
+              },
+              "price": 4.0824
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "12"
+              },
+              "price": 4.89888
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "15"
+              },
+              "price": 6.1236
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "20"
+              },
+              "price": 8.1648
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "25"
+              },
+              "price": 10.206
+            },
+            {
+              "match": {
+                "model": "2.6-flash",
+                "resolution": "1080p",
+                "duration": "30"
+              },
+              "price": 12.2472
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "480p",
+                "duration": "auto"
+              },
+              "price": [
+                0.562464,
+                2.10924
+              ]
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "480p",
+                "duration": "4"
+              },
+              "price": 0.562464
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "480p",
+                "duration": "5"
+              },
+              "price": 0.70308
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "480p",
+                "duration": "6"
+              },
+              "price": 0.843696
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "480p",
+                "duration": "8"
+              },
+              "price": 1.124928
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "480p",
+                "duration": "10"
+              },
+              "price": 1.40616
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "480p",
+                "duration": "12"
+              },
+              "price": 1.687392
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "480p",
+                "duration": "15"
+              },
+              "price": 2.10924
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "720p",
+                "duration": "auto"
+              },
+              "price": [
+                1.2136,
+                4.551
+              ]
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "720p",
+                "duration": "4"
+              },
+              "price": 1.2136
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "720p",
+                "duration": "5"
+              },
+              "price": 1.517
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "720p",
+                "duration": "6"
+              },
+              "price": 1.8204
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "720p",
+                "duration": "8"
+              },
+              "price": 2.4272
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "720p",
+                "duration": "10"
+              },
+              "price": 3.034
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "720p",
+                "duration": "12"
+              },
+              "price": 3.6408
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "720p",
+                "duration": "15"
+              },
+              "price": 4.551
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "1080p",
+                "duration": "auto"
+              },
+              "price": [
+                2.728,
+                10.23
+              ]
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "1080p",
+                "duration": "4"
+              },
+              "price": 2.728
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "1080p",
+                "duration": "5"
+              },
+              "price": 3.41
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "1080p",
+                "duration": "6"
+              },
+              "price": 4.092
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "1080p",
+                "duration": "8"
+              },
+              "price": 5.456
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "1080p",
+                "duration": "10"
+              },
+              "price": 6.82
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "1080p",
+                "duration": "12"
+              },
+              "price": 8.184
+            },
+            {
+              "match": {
+                "model": "2.0",
+                "resolution": "1080p",
+                "duration": "15"
+              },
+              "price": 10.23
+            }
+          ],
+          "notes": "Seedance on fal, per video. 2.6 is fal's token price at 24 fps and 16:9 (1280x720, 1920x1080, 3840x2160); 2.0 at 720p and 1080p is fal's per-second price, and 480p its token price at 864x496. Other ratios have nearly the same pixel count. A duration of auto is a range from 4 seconds to the model's longest (15 on 2.0, 30 on 2.6).",
+          "sources": [
+            {
+              "url": "https://fal.ai/models/bytedance/seedance-2.6/text-to-video",
+              "quote": "Your request will cost $0.0234 per 1,000 tokens for 720p, $0.0256 per 1,000 tokens for 1080p and $0.0104 per 1,000 tokens for 4K video. The number of tokens is roughly given by (height of output video * width of output video * output video duration * 24) / 1024."
+            },
+            {
+              "url": "https://fal.ai/models/bytedance/seedance-2.6/flash/text-to-video",
+              "quote": "Your request will cost $0.0094 per 1,000 tokens for 720p video and $0.0084 per 1,000 tokens for 1080p video."
+            },
+            {
+              "url": "https://fal.ai/models/bytedance/seedance-2.0/text-to-video",
+              "quote": "For every second of 720p video you generated, you will be charged $0.3034/second and for 1080p you will be charged $0.682/second. Your request will cost $0.014 per 1,000 tokens for 480p, 720p and 1080p."
+            }
+          ],
+          "checked": "2026-12-31"
         }
       }
     },
@@ -15354,657 +18532,206 @@
           "per": "video",
           "priceParams": [
             "duration",
-            "generate_audio",
             "model",
             "resolution"
           ],
           "rows": [
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "480p",
-                "duration": "4",
-                "generate_audio": true
+                "duration": "4"
               },
               "price": [
-                0.09216,
-                0.096422
+                0.1344,
+                0.140616
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "480p",
-                "duration": "4",
-                "generate_audio": false
+                "duration": "5"
               },
               "price": [
-                0.04608,
-                0.048211
+                0.168,
+                0.17577
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "480p",
-                "duration": "5",
-                "generate_audio": true
+                "duration": "6"
               },
               "price": [
-                0.1152,
-                0.120528
+                0.2016,
+                0.210924
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "480p",
-                "duration": "5",
-                "generate_audio": false
+                "duration": "7"
               },
               "price": [
-                0.0576,
-                0.060264
+                0.2352,
+                0.246078
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "480p",
-                "duration": "6",
-                "generate_audio": true
+                "duration": "8"
               },
               "price": [
-                0.13824,
-                0.144634
+                0.2688,
+                0.281232
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "480p",
-                "duration": "6",
-                "generate_audio": false
+                "duration": "9"
               },
               "price": [
-                0.06912,
-                0.072317
+                0.3024,
+                0.316386
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "480p",
-                "duration": "7",
-                "generate_audio": true
+                "duration": "10"
               },
               "price": [
-                0.16128,
-                0.168739
+                0.336,
+                0.35154
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "480p",
-                "duration": "7",
-                "generate_audio": false
+                "duration": "11"
               },
               "price": [
-                0.08064,
-                0.08437
+                0.3696,
+                0.386694
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "480p",
-                "duration": "8",
-                "generate_audio": true
+                "duration": "12"
               },
               "price": [
-                0.18432,
-                0.192845
+                0.4032,
+                0.421848
               ]
             },
             {
               "match": {
-                "model": "1.5",
-                "resolution": "480p",
-                "duration": "8",
-                "generate_audio": false
-              },
-              "price": [
-                0.09216,
-                0.096422
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "480p",
-                "duration": "9",
-                "generate_audio": true
-              },
-              "price": [
-                0.20736,
-                0.21695
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "480p",
-                "duration": "9",
-                "generate_audio": false
-              },
-              "price": [
-                0.10368,
-                0.108475
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "480p",
-                "duration": "10",
-                "generate_audio": true
-              },
-              "price": [
-                0.2304,
-                0.241056
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "480p",
-                "duration": "10",
-                "generate_audio": false
-              },
-              "price": [
-                0.1152,
-                0.120528
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "480p",
-                "duration": "11",
-                "generate_audio": true
-              },
-              "price": [
-                0.25344,
-                0.265162
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "480p",
-                "duration": "11",
-                "generate_audio": false
-              },
-              "price": [
-                0.12672,
-                0.132581
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "480p",
-                "duration": "12",
-                "generate_audio": true
-              },
-              "price": [
-                0.27648,
-                0.289267
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "480p",
-                "duration": "12",
-                "generate_audio": false
-              },
-              "price": [
-                0.13824,
-                0.144634
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "720p",
-                "duration": "4",
-                "generate_audio": true
+                "duration": "4"
               },
               "price": [
-                0.20736,
-                0.208667
+                0.3024,
+                0.304306
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "720p",
-                "duration": "4",
-                "generate_audio": false
+                "duration": "5"
               },
               "price": [
-                0.10368,
-                0.104333
+                0.378,
+                0.380382
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "720p",
-                "duration": "5",
-                "generate_audio": true
+                "duration": "6"
               },
               "price": [
-                0.2592,
-                0.260833
+                0.4536,
+                0.456459
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "720p",
-                "duration": "5",
-                "generate_audio": false
+                "duration": "7"
               },
               "price": [
-                0.1296,
-                0.130417
+                0.5292,
+                0.532535
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "720p",
-                "duration": "6",
-                "generate_audio": true
+                "duration": "8"
               },
               "price": [
-                0.31104,
-                0.313
+                0.6048,
+                0.608611
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "720p",
-                "duration": "6",
-                "generate_audio": false
+                "duration": "9"
               },
               "price": [
-                0.15552,
-                0.1565
+                0.6804,
+                0.684688
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "720p",
-                "duration": "7",
-                "generate_audio": true
+                "duration": "10"
               },
               "price": [
-                0.36288,
-                0.365167
+                0.756,
+                0.760764
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "720p",
-                "duration": "7",
-                "generate_audio": false
+                "duration": "11"
               },
               "price": [
-                0.18144,
-                0.182583
+                0.8316,
+                0.836841
               ]
             },
             {
               "match": {
-                "model": "1.5",
+                "model": "2.0-mini",
                 "resolution": "720p",
-                "duration": "8",
-                "generate_audio": true
+                "duration": "12"
               },
               "price": [
-                0.41472,
-                0.417334
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "720p",
-                "duration": "8",
-                "generate_audio": false
-              },
-              "price": [
-                0.20736,
-                0.208667
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "720p",
-                "duration": "9",
-                "generate_audio": true
-              },
-              "price": [
-                0.46656,
-                0.4695
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "720p",
-                "duration": "9",
-                "generate_audio": false
-              },
-              "price": [
-                0.23328,
-                0.23475
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "720p",
-                "duration": "10",
-                "generate_audio": true
-              },
-              "price": [
-                0.5184,
-                0.521667
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "720p",
-                "duration": "10",
-                "generate_audio": false
-              },
-              "price": [
-                0.2592,
-                0.260833
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "720p",
-                "duration": "11",
-                "generate_audio": true
-              },
-              "price": [
-                0.57024,
-                0.573834
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "720p",
-                "duration": "11",
-                "generate_audio": false
-              },
-              "price": [
-                0.28512,
-                0.286917
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "720p",
-                "duration": "12",
-                "generate_audio": true
-              },
-              "price": [
-                0.62208,
-                0.626
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "720p",
-                "duration": "12",
-                "generate_audio": false
-              },
-              "price": [
-                0.31104,
-                0.313
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "4",
-                "generate_audio": true
-              },
-              "price": [
-                0.46656,
-                0.469547
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "4",
-                "generate_audio": false
-              },
-              "price": [
-                0.23328,
-                0.234774
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "5",
-                "generate_audio": true
-              },
-              "price": [
-                0.5832,
-                0.586934
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "5",
-                "generate_audio": false
-              },
-              "price": [
-                0.2916,
-                0.293467
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "6",
-                "generate_audio": true
-              },
-              "price": [
-                0.69984,
-                0.704321
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "6",
-                "generate_audio": false
-              },
-              "price": [
-                0.34992,
-                0.35216
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "7",
-                "generate_audio": true
-              },
-              "price": [
-                0.81648,
-                0.821707
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "7",
-                "generate_audio": false
-              },
-              "price": [
-                0.40824,
-                0.410854
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "8",
-                "generate_audio": true
-              },
-              "price": [
-                0.93312,
-                0.939094
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "8",
-                "generate_audio": false
-              },
-              "price": [
-                0.46656,
-                0.469547
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "9",
-                "generate_audio": true
-              },
-              "price": [
-                1.04976,
-                1.056481
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "9",
-                "generate_audio": false
-              },
-              "price": [
-                0.52488,
-                0.52824
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "10",
-                "generate_audio": true
-              },
-              "price": [
-                1.1664,
-                1.173868
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "10",
-                "generate_audio": false
-              },
-              "price": [
-                0.5832,
-                0.586934
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "11",
-                "generate_audio": true
-              },
-              "price": [
-                1.28304,
-                1.291255
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "11",
-                "generate_audio": false
-              },
-              "price": [
-                0.64152,
-                0.645627
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "12",
-                "generate_audio": true
-              },
-              "price": [
-                1.39968,
-                1.408641
-              ]
-            },
-            {
-              "match": {
-                "model": "1.5",
-                "resolution": "1080p",
-                "duration": "12",
-                "generate_audio": false
-              },
-              "price": [
-                0.69984,
-                0.704321
+                0.9072,
+                0.912917
               ]
             },
             {
@@ -16303,17 +19030,318 @@
                 1.41984,
                 1.4688
               ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "4"
+              },
+              "price": [
+                0.03744,
+                0.03888
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "5"
+              },
+              "price": [
+                0.0468,
+                0.0486
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "6"
+              },
+              "price": [
+                0.05616,
+                0.05832
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "7"
+              },
+              "price": [
+                0.06552,
+                0.06804
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "8"
+              },
+              "price": [
+                0.07488,
+                0.07776
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "9"
+              },
+              "price": [
+                0.08424,
+                0.08748
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "10"
+              },
+              "price": [
+                0.0936,
+                0.0972
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "11"
+              },
+              "price": [
+                0.10296,
+                0.10692
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p",
+                "duration": "12"
+              },
+              "price": [
+                0.11232,
+                0.11664
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "4"
+              },
+              "price": [
+                0.082368,
+                0.09024
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "5"
+              },
+              "price": [
+                0.10296,
+                0.1128
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "6"
+              },
+              "price": [
+                0.123552,
+                0.13536
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "7"
+              },
+              "price": [
+                0.144144,
+                0.15792
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "8"
+              },
+              "price": [
+                0.164736,
+                0.18048
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "9"
+              },
+              "price": [
+                0.185328,
+                0.20304
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "10"
+              },
+              "price": [
+                0.20592,
+                0.2256
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "11"
+              },
+              "price": [
+                0.226512,
+                0.24816
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p",
+                "duration": "12"
+              },
+              "price": [
+                0.247104,
+                0.27072
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "4"
+              },
+              "price": [
+                0.189312,
+                0.19584
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "5"
+              },
+              "price": [
+                0.23664,
+                0.2448
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "6"
+              },
+              "price": [
+                0.283968,
+                0.29376
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "7"
+              },
+              "price": [
+                0.331296,
+                0.34272
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "8"
+              },
+              "price": [
+                0.378624,
+                0.39168
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "9"
+              },
+              "price": [
+                0.425952,
+                0.44064
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "10"
+              },
+              "price": [
+                0.47328,
+                0.4896
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "11"
+              },
+              "price": [
+                0.520608,
+                0.53856
+              ]
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p",
+                "duration": "12"
+              },
+              "price": [
+                0.567936,
+                0.58752
+              ]
             }
           ],
-          "notes": "BytePlus ModelArk online price for runs on the person's BYTEPLUS_API_KEY (seedance-1-5-pro-251215, seedance-1-0-pro-250528), from BytePlus's token estimate at 24 fps: width x height x 24 / 1024 tokens a second, times the duration. Each price spans the documented output sizes for that resolution (a set ratio sits inside it); a duration of auto spans the model's shortest to longest video. BytePlus bills the usage.completion_tokens it reports, which can differ a little, and doesn't bill failed runs.",
+          "notes": "BytePlus ModelArk online price for runs on the person's BYTEPLUS_API_KEY (dreamina-seedance-2-0-mini-260615, seedance-1-0-pro-250528, seedance-1-0-pro-fast-251015), from BytePlus's token estimate at 24 fps: width x height x 24 / 1024 tokens a second, times the duration. Each price spans the documented output sizes for that resolution (a set ratio sits inside it); a duration of auto spans the model's shortest to longest video. BytePlus bills the usage.completion_tokens it reports, which can differ a little, and doesn't bill failed runs.",
           "sources": [
             {
               "url": "https://docs.byteplus.com/en/docs/ModelArk/model-pricing",
-              "quote": "seedance-1-5-pro-251215 | Video with audio: 2.4 | Video without audio: 1.2"
+              "quote": "dreamina-seedance-2-0-mini-260615 | For 480p and 720p outputs: Input without video: 3.5"
             },
             {
               "url": "https://docs.byteplus.com/en/docs/ModelArk/model-pricing",
               "quote": "seedance-1-0-pro-250528 | 2.5"
+            },
+            {
+              "url": "https://docs.byteplus.com/en/docs/ModelArk/model-pricing",
+              "quote": "seedance-1-0-pro-fast-251015 | 1"
             },
             {
               "url": "https://docs.byteplus.com/en/docs/ModelArk/model-pricing",
@@ -16325,6 +19353,92 @@
             }
           ],
           "checked": "2026-10-14"
+        },
+        "fal": {
+          "currency": "usd",
+          "per": "second",
+          "priceParams": [
+            "model",
+            "resolution",
+            "duration"
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "rows": [
+            {
+              "match": {
+                "model": "2.0-mini",
+                "resolution": "480p"
+              },
+              "price": 0.0721
+            },
+            {
+              "match": {
+                "model": "2.0-mini",
+                "resolution": "720p"
+              },
+              "price": 0.1547
+            },
+            {
+              "match": {
+                "model": "1.0",
+                "resolution": "480p"
+              },
+              "price": 0.0243
+            },
+            {
+              "match": {
+                "model": "1.0",
+                "resolution": "720p"
+              },
+              "price": 0.054
+            },
+            {
+              "match": {
+                "model": "1.0",
+                "resolution": "1080p"
+              },
+              "price": 0.124
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "480p"
+              },
+              "price": 0.00972
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "720p"
+              },
+              "price": 0.0216
+            },
+            {
+              "match": {
+                "model": "1.0-fast",
+                "resolution": "1080p"
+              },
+              "price": 0.0486
+            }
+          ],
+          "notes": "Seedance on fal, per second of output; Mini costs the same with sound. 1.0 Pro and 1.0 Pro Fast at 1080p are fal's 5-second figures; their 480p and 720p rows are fal's token price at 24 fps and 16:9 (864x480, 1280x720).",
+          "sources": [
+            {
+              "url": "https://fal.ai/models/bytedance/seedance-2.0/mini/image-to-video",
+              "quote": "For every second of video generated, you will be charged roughly $0.0721/second for 480p and $0.1547/second for 720p."
+            },
+            {
+              "url": "https://fal.ai/models/fal-ai/bytedance/seedance/v1/pro/image-to-video",
+              "quote": "Each 1080p 5 second video costs roughly $0.62. For other resolutions, 1 million video tokens costs $2.50. tokens(video) = (height x width x FPS x duration) / 1024."
+            },
+            {
+              "url": "https://fal.ai/models/fal-ai/bytedance/seedance/v1/pro/fast/image-to-video",
+              "quote": "Each 1080p 5 second video costs roughly $0.243. For other resolutions, 1 million video tokens costs $1.00."
+            }
+          ],
+          "checked": "2026-12-31"
         }
       }
     },
@@ -16456,7 +19570,7 @@
           "multiplyBy": [
             "num_images"
           ],
-          "notes": "BytePlus ModelArk pay-as-you-go price per output image, for runs on the person's BYTEPLUS_API_KEY (4.5: seedream-4-5-251128, 5.0 Lite: seedream-5-0-lite-260128). Input (reference) images are free. Each of num_images is its own request; max_images above 1 asks for a sequential batch of up to that many, and BytePlus bills \"the actual number of generated images\", so it's a range from one image to max_images. Failed images (content moderation) aren't billed. The fal route has no list price here.",
+          "notes": "BytePlus ModelArk pay-as-you-go price per output image, for runs on the person's BYTEPLUS_API_KEY (4.5: seedream-4-5-251128, 5.0 Lite: seedream-5-0-lite-260128). Input (reference) images are free. Each of num_images is its own request; max_images above 1 asks for a sequential batch of up to that many, and BytePlus bills \"the actual number of generated images\", so it's a range from one image to max_images. Failed images (content moderation) aren't billed.",
           "sources": [
             {
               "url": "https://docs.byteplus.com/en/docs/ModelArk/model-pricing",
@@ -16472,6 +19586,243 @@
             }
           ],
           "checked": "2026-10-14"
+        },
+        "fal": {
+          "currency": "usd",
+          "per": "image",
+          "priceParams": [
+            "model",
+            "image_size",
+            "(wired images)",
+            "max_images",
+            "num_images"
+          ],
+          "rows": [
+            {
+              "match": {
+                "model": "5.5",
+                "image_size": "auto_1K",
+                "(wired images)": "no"
+              },
+              "price": 0.03
+            },
+            {
+              "match": {
+                "model": "5.5",
+                "image_size": "auto_1K"
+              },
+              "price": [
+                0.042,
+                0.15
+              ]
+            },
+            {
+              "match": {
+                "model": "5.5",
+                "image_size": "auto_1.5K",
+                "(wired images)": "no"
+              },
+              "price": 0.03
+            },
+            {
+              "match": {
+                "model": "5.5",
+                "image_size": "auto_1.5K"
+              },
+              "price": [
+                0.042,
+                0.15
+              ]
+            },
+            {
+              "match": {
+                "model": "5.5",
+                "image_size": "auto_2K",
+                "(wired images)": "no"
+              },
+              "price": 0.0525
+            },
+            {
+              "match": {
+                "model": "5.5",
+                "image_size": "auto_2K"
+              },
+              "price": [
+                0.0645,
+                0.1725
+              ]
+            },
+            {
+              "match": {
+                "model": "5.5",
+                "(wired images)": "no"
+              },
+              "price": [
+                0.03,
+                0.1185
+              ]
+            },
+            {
+              "match": {
+                "model": "5.5"
+              },
+              "price": [
+                0.042,
+                0.2385
+              ]
+            },
+            {
+              "match": {
+                "model": "5-flash"
+              },
+              "price": 0.027
+            },
+            {
+              "match": {
+                "model": "4.5",
+                "max_images": 1
+              },
+              "price": 0.04
+            },
+            {
+              "match": {
+                "model": "4.5",
+                "max_images": 2
+              },
+              "price": [
+                0.04,
+                0.08
+              ]
+            },
+            {
+              "match": {
+                "model": "4.5",
+                "max_images": 3
+              },
+              "price": [
+                0.04,
+                0.12
+              ]
+            },
+            {
+              "match": {
+                "model": "4.5",
+                "max_images": 4
+              },
+              "price": [
+                0.04,
+                0.16
+              ]
+            },
+            {
+              "match": {
+                "model": "4.5",
+                "max_images": 5
+              },
+              "price": [
+                0.04,
+                0.2
+              ]
+            },
+            {
+              "match": {
+                "model": "4.5",
+                "max_images": 6
+              },
+              "price": [
+                0.04,
+                0.24
+              ]
+            },
+            {
+              "match": {
+                "model": "5.0-lite",
+                "max_images": 1
+              },
+              "price": 0.035
+            },
+            {
+              "match": {
+                "model": "5.0-lite",
+                "max_images": 2
+              },
+              "price": [
+                0.035,
+                0.07
+              ]
+            },
+            {
+              "match": {
+                "model": "5.0-lite",
+                "max_images": 3
+              },
+              "price": [
+                0.035,
+                0.105
+              ]
+            },
+            {
+              "match": {
+                "model": "5.0-lite",
+                "max_images": 4
+              },
+              "price": [
+                0.035,
+                0.14
+              ]
+            },
+            {
+              "match": {
+                "model": "5.0-lite",
+                "max_images": 5
+              },
+              "price": [
+                0.035,
+                0.175
+              ]
+            },
+            {
+              "match": {
+                "model": "5.0-lite",
+                "max_images": 6
+              },
+              "price": [
+                0.035,
+                0.21
+              ]
+            }
+          ],
+          "notes": "fal list price per output image, times num_images. With images wired, Seedream 5.5 adds $0.012 for each input image (1 to 10). fal bills a named size (square_hd, portrait_4_3...) at the tier of the image it returns, so those are a range. On Seedream 4.5 and 5.0 Lite, max_images above 1 asks for a batch of up to that many, so the price is a range from one image to max_images.",
+          "sources": [
+            {
+              "url": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image",
+              "quote": "Each image costs $0.03 at 1K or 1.5K, $0.0525 at 2K, or $0.1185 at 4K."
+            },
+            {
+              "url": "https://fal.ai/models/bytedance/seedream/v5.5/text-to-image",
+              "quote": "Size presets and custom sizes outside the supported range are billed at the tier of the image actually returned."
+            },
+            {
+              "url": "https://fal.ai/models/bytedance/seedream/v5.5/edit",
+              "quote": "Each output costs $0.03 at 1K or 1.5K, $0.0525 at 2K, or $0.1185 at 4K, plus $0.012 per input image per output."
+            },
+            {
+              "url": "https://fal.ai/models/bytedance/seedream/v5/flash/text-to-image",
+              "quote": "image | $0.027"
+            },
+            {
+              "url": "https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/text-to-image",
+              "quote": "image | $0.04"
+            },
+            {
+              "url": "https://fal.ai/models/fal-ai/bytedance/seedream/v5/lite/text-to-image",
+              "quote": "image | $0.035"
+            }
+          ],
+          "checked": "2026-12-31",
+          "multiplyBy": [
+            "num_images"
+          ]
         }
       }
     },
@@ -16601,107 +19952,228 @@
         }
       }
     },
-    "veo-3": {
+    "sync-lipsync": {
       "currency": "usd",
       "per": "second",
-      "provider": "google",
       "priceParams": [
-        "model",
-        "resolution"
+        "model"
       ],
       "rows": [
         {
           "match": {
-            "model": "veo-3.1-generate-001",
-            "resolution": "720p"
+            "model": "veed-lipsync-v2"
           },
-          "price": 0.4
-        },
-        {
-          "match": {
-            "model": "veo-3.1-generate-001",
-            "resolution": "1080p"
-          },
-          "price": 0.4
-        },
-        {
-          "match": {
-            "model": "veo-3.1-generate-001",
-            "resolution": "4k"
-          },
-          "price": 0.6
-        },
-        {
-          "match": {
-            "model": "veo-3.1-fast-generate-001",
-            "resolution": "720p"
-          },
-          "price": 0.1
-        },
-        {
-          "match": {
-            "model": "veo-3.1-fast-generate-001",
-            "resolution": "1080p"
-          },
-          "price": 0.12
-        },
-        {
-          "match": {
-            "model": "veo-3.1-fast-generate-001",
-            "resolution": "4k"
-          },
-          "price": 0.3
-        },
-        {
-          "match": {
-            "model": "veo-3.1-lite-generate-001",
-            "resolution": "720p"
-          },
-          "price": 0.05
-        },
-        {
-          "match": {
-            "model": "veo-3.1-lite-generate-001",
-            "resolution": "1080p"
-          },
-          "price": 0.08
+          "price": 0.07
         }
       ],
-      "multiplyBy": [
-        "duration"
-      ],
-      "notes": "Google routes only (Vertex service-account key, or GOOGLE_API_KEY until the Gemini API previews end on 2026-10-22); the fal fallback is unpriced. Per second of the node's duration and resolution (defaults 8 s, 720p); audio is always generated, so these are the with-audio prices, which Vertex and the Gemini API list at the same amounts. Vertex lists them per \"count\" without saying what a count is; they are read as per second here, the higher reading. An extension renders at 720p whatever the setting. Lite has no 4K. Billed only when the video generates.",
+      "notes": "VEED Lipsync 2 on fal, measured from the source video when the run is checked and rounded up to a whole second. The other models are not priced here.",
       "sources": [
         {
-          "url": "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing",
-          "quote": "Veo 3.1 Video + Audio generation ... 720p, 1080p $0.40 / 1 count 4k $0.60 / 1 count"
-        },
-        {
-          "url": "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing",
-          "quote": "Veo 3.1 Fast Video + Audio generation ... 720p $0.10 / 1 count 1080p $0.12 / 1 count 4k $0.30 / 1 count"
-        },
-        {
-          "url": "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing",
-          "quote": "Veo 3.1 Lite Video + Audio generation ... 720p $0.05 / 1 count 1080p $0.08 / 1 count"
-        },
-        {
-          "url": "https://ai.google.dev/gemini-api/docs/pricing",
-          "quote": "Veo 3.1 Standard video with audio price (default) ... $0.40 (720p and 1080p) $0.60 (4k)"
-        },
-        {
-          "url": "https://ai.google.dev/gemini-api/docs/pricing",
-          "quote": "Veo 3.1 Fast video with audio price (default) ... $0.10 (720p) $0.12 (1080p) $0.30 (4k)"
-        },
-        {
-          "url": "https://ai.google.dev/gemini-api/docs/pricing",
-          "quote": "Veo 3.1 Lite video with audio price (default) ... $0.05 (720p) $0.08 (1080p) (4k output not supported)"
-        },
-        {
-          "url": "https://ai.google.dev/gemini-api/docs/pricing",
-          "quote": "Free Tier Paid Tier, per second in USD"
+          "url": "https://fal.ai/models/veed/lipsync/v2",
+          "quote": "Your request will cost $0.07 for every second of output video."
         }
       ],
-      "checked": "2026-10-14"
+      "checked": "2026-12-31",
+      "multiplyBy": [
+        "(source seconds)"
+      ],
+      "sizing": {
+        "port": "video",
+        "roundUp": [
+          "(source seconds)"
+        ],
+        "say": "$0.07 per second of the source video, rounded up"
+      }
+    },
+    "veo-3": {
+      "routes": {
+        "google": {
+          "currency": "usd",
+          "per": "second",
+          "priceParams": [
+            "model",
+            "resolution"
+          ],
+          "rows": [
+            {
+              "match": {
+                "model": "veo-3.1-generate-001",
+                "resolution": "720p"
+              },
+              "price": 0.4
+            },
+            {
+              "match": {
+                "model": "veo-3.1-generate-001",
+                "resolution": "1080p"
+              },
+              "price": 0.4
+            },
+            {
+              "match": {
+                "model": "veo-3.1-generate-001",
+                "resolution": "4k"
+              },
+              "price": 0.6
+            },
+            {
+              "match": {
+                "model": "veo-3.1-fast-generate-001",
+                "resolution": "720p"
+              },
+              "price": 0.1
+            },
+            {
+              "match": {
+                "model": "veo-3.1-fast-generate-001",
+                "resolution": "1080p"
+              },
+              "price": 0.12
+            },
+            {
+              "match": {
+                "model": "veo-3.1-fast-generate-001",
+                "resolution": "4k"
+              },
+              "price": 0.3
+            },
+            {
+              "match": {
+                "model": "veo-3.1-lite-generate-001",
+                "resolution": "720p"
+              },
+              "price": 0.05
+            },
+            {
+              "match": {
+                "model": "veo-3.1-lite-generate-001",
+                "resolution": "1080p"
+              },
+              "price": 0.08
+            }
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "notes": "Google routes only (Vertex service-account key, or GOOGLE_API_KEY until the Gemini API previews end on 2026-10-22). Per second of the node's duration and resolution (defaults 8 s, 720p); audio is always generated, so these are the with-audio prices, which Vertex and the Gemini API list at the same amounts. Vertex lists them per \"count\" without saying what a count is; they are read as per second here, the higher reading. An extension renders at 720p whatever the setting. Lite has no 4K. Billed only when the video generates.",
+          "sources": [
+            {
+              "url": "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing",
+              "quote": "Veo 3.1 Video + Audio generation ... 720p, 1080p $0.40 / 1 count 4k $0.60 / 1 count"
+            },
+            {
+              "url": "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing",
+              "quote": "Veo 3.1 Fast Video + Audio generation ... 720p $0.10 / 1 count 1080p $0.12 / 1 count 4k $0.30 / 1 count"
+            },
+            {
+              "url": "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing",
+              "quote": "Veo 3.1 Lite Video + Audio generation ... 720p $0.05 / 1 count 1080p $0.08 / 1 count"
+            },
+            {
+              "url": "https://ai.google.dev/gemini-api/docs/pricing",
+              "quote": "Veo 3.1 Standard video with audio price (default) ... $0.40 (720p and 1080p) $0.60 (4k)"
+            },
+            {
+              "url": "https://ai.google.dev/gemini-api/docs/pricing",
+              "quote": "Veo 3.1 Fast video with audio price (default) ... $0.10 (720p) $0.12 (1080p) $0.30 (4k)"
+            },
+            {
+              "url": "https://ai.google.dev/gemini-api/docs/pricing",
+              "quote": "Veo 3.1 Lite video with audio price (default) ... $0.05 (720p) $0.08 (1080p) (4k output not supported)"
+            },
+            {
+              "url": "https://ai.google.dev/gemini-api/docs/pricing",
+              "quote": "Free Tier Paid Tier, per second in USD"
+            }
+          ],
+          "checked": "2026-10-14"
+        },
+        "fal": {
+          "currency": "usd",
+          "per": "second",
+          "priceParams": [
+            "model",
+            "resolution"
+          ],
+          "rows": [
+            {
+              "match": {
+                "model": "veo-3.1-lite-generate-001",
+                "resolution": "720p"
+              },
+              "price": 0.05
+            },
+            {
+              "match": {
+                "model": "veo-3.1-lite-generate-001",
+                "resolution": "1080p"
+              },
+              "price": 0.08
+            },
+            {
+              "match": {
+                "model": "veo-3.1-generate-001",
+                "resolution": "720p"
+              },
+              "price": 0.4
+            },
+            {
+              "match": {
+                "model": "veo-3.1-generate-001",
+                "resolution": "1080p"
+              },
+              "price": 0.4
+            },
+            {
+              "match": {
+                "model": "veo-3.1-generate-001",
+                "resolution": "4k"
+              },
+              "price": 0.6
+            },
+            {
+              "match": {
+                "model": "veo-3.1-fast-generate-001",
+                "resolution": "720p"
+              },
+              "price": 0.15
+            },
+            {
+              "match": {
+                "model": "veo-3.1-fast-generate-001",
+                "resolution": "1080p"
+              },
+              "price": 0.15
+            },
+            {
+              "match": {
+                "model": "veo-3.1-fast-generate-001",
+                "resolution": "4k"
+              },
+              "price": 0.35
+            }
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "notes": "Veo 3.1 on fal, per second; the node always asks for audio.",
+          "sources": [
+            {
+              "url": "https://fal.ai/models/fal-ai/veo3.1/lite",
+              "quote": "For every second of video you generate you will be charged $0.05 for 720p with audio, $0.03 for 720p without audio, $0.08 for 1080p with audio or $0.05 for 1080p without audio."
+            },
+            {
+              "url": "https://fal.ai/models/fal-ai/veo3.1",
+              "quote": "For every second of video you generate you will be charged $0.20 without audio or $0.40 with audio for 720p or 1080p. At 4k, you will be charged $0.40 per second without audio, or $0.60 with."
+            },
+            {
+              "url": "https://fal.ai/models/fal-ai/veo3.1/fast",
+              "quote": "For every second of video you generate you will be charged $0.10 without audio or $0.15 with audio for 720p or 1080p. At 4k, you will be charged $0.30 per second without audio, or $0.35 with."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
     },
     "veo-3-flf": {
       "currency": "usd",
@@ -16874,6 +20346,60 @@
         }
       ],
       "checked": "2026-10-14"
+    },
+    "wan-2-6-i2v": {
+      "currency": "usd",
+      "per": "second",
+      "priceParams": [
+        "model",
+        "resolution",
+        "duration"
+      ],
+      "rows": [
+        {
+          "match": {
+            "model": "2.7",
+            "resolution": "720p"
+          },
+          "price": 0.1
+        },
+        {
+          "match": {
+            "model": "2.7",
+            "resolution": "1080p"
+          },
+          "price": 0.15
+        },
+        {
+          "match": {
+            "model": "2.6",
+            "resolution": "720p"
+          },
+          "price": 0.1
+        },
+        {
+          "match": {
+            "model": "2.6",
+            "resolution": "1080p"
+          },
+          "price": 0.15
+        }
+      ],
+      "notes": "Wan 2.7 and 2.6 image-to-video on fal, per second of output.",
+      "sources": [
+        {
+          "url": "https://fal.ai/models/fal-ai/wan/v2.7/image-to-video",
+          "quote": "Your request will cost $0.10 per second for 720p resolution. For 1080p your request will cost $0.15 per second."
+        },
+        {
+          "url": "https://fal.ai/models/wan/v2.6/image-to-video",
+          "quote": "Your request will cost $0.10 per second for 720p, $0.15 per second for 1080p."
+        }
+      ],
+      "checked": "2026-12-31",
+      "multiplyBy": [
+        "duration"
+      ]
     }
   }
 }

@@ -383,3 +383,41 @@ async def test_generate_wraps_401_as_friendly_message() -> None:
             {"prompt": PortValueDict(type="Text", value="x")},
             api_keys={"QUIVER_API_KEY": "qvr-bad"},
         )
+
+
+@pytest.mark.asyncio
+async def test_generate_stops_above_14_references_before_calling_quiver() -> None:
+    node = GraphNode(id="q", definitionId="quiver-arrow-generate", params={})
+    inputs = {
+        "prompt": PortValueDict(type="Text", value="a compass"),
+        "references": PortValueDict(type="Image", value=[f"https://x.test/{n}.png" for n in range(15)]),
+    }
+    with pytest.raises(ValueError, match="at most 14 reference images"):
+        await handle_quiver_arrow_generate(node, inputs, {"QUIVER_API_KEY": "test"})
+
+
+@respx.mock
+@pytest.mark.asyncio
+@pytest.mark.parametrize("node_id, endpoint, inputs", [
+    ("quiver-arrow-generate", "generations", {"prompt": PortValueDict(type="Text", value="logo")}),
+    ("quiver-arrow-vectorize", "vectorizations", {"image": PortValueDict(type="Image", value="https://a.png")}),
+])
+async def test_telos_gets_no_sampling_settings_and_no_more_than_65536_tokens(output_root, node_id, endpoint, inputs) -> None:
+    """docs.quiver.ai/developers/guides/arrow-2-5-migration, read 2026-12-31."""
+    bodies: list[dict] = []
+
+    def _capture(request):
+        bodies.append(json.loads(request.content))
+        return Response(200, headers={"Content-Type": "text/event-stream"},
+                        content=_sse_stream([{"type": "content", "id": "r1", "svg": "<svg/>"}]))
+
+    respx.post(f"https://api.quiver.ai/v1/svgs/{endpoint}").mock(side_effect=_capture)
+    handler = handle_quiver_arrow_generate if endpoint == "generations" else handle_quiver_arrow_vectorize
+    saved = {"temperature": 1, "top_p": 1, "presence_penalty": 0, "max_output_tokens": 131072}
+    for model in ("arrow-2.5-telos", "arrow-2.5"):
+        await handler(_node(node_id, {"model": model, **saved}), inputs, api_keys={"QUIVER_API_KEY": "qvr-test"})
+
+    telos, arrow = bodies
+    assert {"temperature", "top_p", "presence_penalty"}.isdisjoint(telos)
+    assert (arrow["temperature"], arrow["top_p"], arrow["presence_penalty"]) == (1, 1, 0)
+    assert telos["max_output_tokens"] == arrow["max_output_tokens"] == 65536

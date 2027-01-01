@@ -19,7 +19,7 @@ import { NODE_DEFINITIONS } from '../src/constants/nodeDefinitions';
 import { acceptChipTitle } from '../src/lib/canvasProposalsBar';
 import { hasRoutes, keyBilling, keyBillingAccount, keyBillingLabel } from '../src/lib/directRoute';
 import { chipEstimate, chipTitle, type PricingTable } from '../src/lib/pricing';
-import { providerKeyWarnings } from '../src/lib/providerSwitch';
+import { providerKeyWarnings } from '../src/lib/importNote';
 import { costTitle, runChipTitle, summarizeRunScope } from '../src/lib/runScope';
 import type { ProposalView } from '../src/lib/wsClient';
 import type { NodeData } from '../src/types';

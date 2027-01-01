@@ -98,6 +98,9 @@ parentheses and can never be a param's key:
     the side that costs more.
   - ``roundUp``: quantities rounded up to a whole number, as Nebula's
     conservative reading where the vendor doesn't say how it rounds.
+  - ``frameRate``: ``{included, max}`` where the price covers ``included``
+    frames a second and the vendor may charge in proportion above it, so a
+    faster clip shows a range (BFL).
   - ``say``: one line for agents, "$0.001 per megapixel of ...".
 
   The quantities: ``(input megapixels)``, ``(output megapixels)`` (one
@@ -145,6 +148,9 @@ SIZED_VARIABLES = ("(input megapixels)", "(output megapixels)", "(larger megapix
                    "(source frames)")
 RUN_TIME_VARIABLES = (*SIZED_VARIABLES, "(output tier)")
 SIZING_OUTPUTS = ("upscale",)
+# Params that ask for more than one output, so a price per output counts them.
+OUTPUT_COUNT_PARAMS = frozenset({"n", "num_images", "num_outputs", "num_videos", "num_samples", "number_of_images",
+                                 "numberOfImages", "sampleCount", "batch_size"})
 DEFAULT_MEGAPIXEL = 1_000_000
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -361,6 +367,16 @@ def _validate_entry(
     for key in entry.get("multiplyBy") or []:
         if key not in known_keys:
             problems.append(f"{where} multiplyBy names unknown param '{key}'")
+            continue
+        # estimate_node counts an unset multiplier once: one second of a clip
+        # the vendor picks the length of. It needs a default, or its own row.
+        unset = key in params and _as_match_value(effective_params(entry, definition, {}).get(key)) == ""
+        if unset and not any(isinstance(row, Mapping) and (row.get("match") or {}).get(key) == "" for row in rows):
+            problems.append(f"{where} multiplyBy '{key}' has no default, so a run without it would count one unit: "
+                            f"add a row matching {{'{key}': ''}} with its range, or a default")
+    for key in OUTPUT_COUNT_PARAMS & set(params):
+        if key not in priced_keys(entry):
+            problems.append(f"{where} the price doesn't count '{key}', which the node offers: add it to multiplyBy")
     for key in blank if isinstance(blank, list) else []:
         if key not in params:
             problems.append(f"{where} whitespaceUnset names unknown param '{key}'")
@@ -389,6 +405,10 @@ def _sizing_problems(where: str, entry: Mapping[str, Any], definition: Mapping[s
     pad = sizing.get("addSeconds")
     if pad is not None and (isinstance(pad, bool) or not isinstance(pad, (int, float)) or pad <= 0):
         problems.append(f"{where} sizing.addSeconds must be a positive number of seconds or left out")
+    rate = sizing.get("frameRate")
+    if rate is not None and (not isinstance(rate, Mapping) or _positive(rate.get("included")) is None
+                             or _positive(rate.get("max")) is None or rate["max"] < rate["included"]):
+        problems.append(f"{where} sizing.frameRate must be {{included, max}} frames a second, or left out")
     rounded = sizing.get("roundUp", [])
     if not isinstance(rounded, list) or any(key not in SIZED_VARIABLES for key in rounded):
         problems.append(f"{where} sizing.roundUp must list quantities from {SIZED_VARIABLES}")
@@ -516,7 +536,7 @@ def _price_values(entry: Mapping[str, Any], definition: Mapping[str, Any], param
     plus the price variables read from the wired ports."""
     priced = priced_keys(entry)
     # Price what will run: a retired value is replaced before the run (retired_nodes).
-    params = migrate_params(str(definition.get("id") or ""), dict(params or {}))
+    params = migrate_params(str(definition.get("id") or ""), dict(params or {}), wired)
     # A param the handler strips sends nothing when it's only whitespace.
     for key in entry.get("whitespaceUnset") or []:
         if isinstance(params.get(key), str) and not params[key].strip():
@@ -605,6 +625,20 @@ def sized_quantities(entry: Mapping[str, Any], values: Mapping[str, Any],
             # A hair over a whole number from float noise isn't another unit.
             quantities[key] = float(math.ceil(quantities[key] - 1e-9))
     return {key: quantities[key] for key in wanted}
+
+
+def frame_rate_surcharge(entry: Mapping[str, Any], size: Mapping[str, Any] | None) -> float:
+    """How many times its rate a clip can cost when the vendor's price is for
+    ``sizing.frameRate.included`` frames a second and it may charge more above
+    that. A clip faster than ``max`` keeps every nth frame. One with no frame
+    count is taken at ``max``."""
+    rate = entry["sizing"].get("frameRate") if isinstance(entry.get("sizing"), Mapping) else None
+    if not isinstance(rate, Mapping):
+        return 1.0
+    included, highest = float(rate["included"]), float(rate["max"])
+    seconds, frames = (_positive((size or {}).get(key)) for key in ("seconds", "frames"))
+    fps = frames / seconds if seconds and frames else highest
+    return max(1.0, fps / max(1, math.ceil(fps / highest - 1e-3)) / included)
 
 
 def awaits_input(entry: Mapping[str, Any] | None) -> bool:
@@ -710,7 +744,8 @@ def estimate_node(
                 if amount is None:
                     return None
                 factor *= amount
-            result = {"currency": entry["currency"], "low": bounds[0] * factor, "high": bounds[1] * factor}
+            result = {"currency": entry["currency"], "low": bounds[0] * factor,
+                      "high": bounds[1] * factor * frame_rate_surcharge(entry, size)}
             if entry.get("plus"):
                 result["plus"] = str(entry["plus"])
             return result

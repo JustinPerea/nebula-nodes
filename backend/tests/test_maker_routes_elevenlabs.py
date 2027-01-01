@@ -82,13 +82,13 @@ async def test_fal_music_runs_on_elevenlabs_with_the_key():
 
 @pytest.mark.asyncio
 async def test_fal_music_unset_settings_take_the_definition_defaults():
-    """Pricing reads the definition default (30 s, music_v1); the run sends it."""
+    """Pricing reads the definition default (30 s, music_v2_5); the run sends it."""
     node = GraphNode(id="m", definitionId="elevenlabs-music", params={})
     client = _client()
     with patch("handlers.elevenlabs.httpx.AsyncClient", return_value=client):
         await _run(node, PROMPT, ELEVEN)
     assert client.post.call_args.kwargs["json"] == {
-        "prompt": "a slow piano waltz", "model_id": "music_v1", "music_length_ms": 30000}
+        "prompt": "a slow piano waltz", "model_id": "music_v2_5", "music_length_ms": 30000}
 
 
 @pytest.mark.asyncio

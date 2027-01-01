@@ -33,7 +33,7 @@ MCP = {"X-Nebula-Agent": "Claude Code"}
 CLI = {"X-Nebula-Agent": "Claude Code", "X-Nebula-Surface": "cli"}
 GPT = "gpt-image-2-generate"
 GPT1 = "gpt-image-1-generate"
-TTS = "openai-tts"
+STT = "openai-stt"
 KEY = {"OPENAI_API_KEY": "sk-test-fake"}
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -71,8 +71,8 @@ INPUT_CASES = [
                  "then run the nodes again."),
     ([GPT, GPT1], f"{HEADING} “GPT Image 2” and “GPT Image 1” need a prompt. Connect a prompt to each, "
                   "then run the nodes again."),
-    ([GPT, GPT, TTS], f"{HEADING} 2 “GPT Image 2” nodes need a prompt. Connect a prompt to each, then run "
-                      "the nodes again. “OpenAI TTS” needs text. Connect it, then run the node again."),
+    ([GPT, GPT, STT], f"{HEADING} 2 “GPT Image 2” nodes need a prompt. Connect a prompt to each, then run "
+                      "the nodes again. “OpenAI Whisper STT” needs audio. Connect it, then run the node again."),
     # Design: the count inside the need's sentence from 4.
     ([GPT, GPT, GPT, GPT1], f"{HEADING} 4 nodes need a prompt. Connect a prompt to each, then run the nodes again."),
 ]
@@ -91,7 +91,7 @@ def test_inputs_with_no_wire_merge_in_the_log(monkeypatch, agent_log, chat_turn,
     assert "can’t run. Connect" not in said[0]
     assert set(body["errors"]) == set(ids)
     assert all("Required input port prompt is not connected" in body["errors"][i]
-               for i, d in zip(ids, definitions) if d != TTS)
+               for i, d in zip(ids, definitions) if d != STT)
 
 
 # -- L1: a reason and another stop on one node keep both --------------------------------

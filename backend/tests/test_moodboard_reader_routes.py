@@ -89,22 +89,22 @@ def _spent(key: str = agent_spend.OUTSIDE_SHARED) -> float:
 
 def test_the_estimate_route(client):
     board = _board(client, 7)
-    response = client.post(f"/api/moodboards/{board['id']}/read/estimate", json={"model": "gemini-4-argon"})
+    response = client.post(f"/api/moodboards/{board['id']}/read/estimate", json={"model": "gemini-4-carbon"})
     assert response.status_code == 200, response.text
     est = response.json()
     assert (est["count"], est["batches"], est["available"]) == (7, 2, True)
     assert 0 < est["low"] < est["high"] and est["unconfirmed"] is False and est["sources"]
-    assert est["reader"]["name"] == "Gemini 4 Argon"
+    assert est["reader"]["name"] == "Gemini 4 Carbon"
 
     SETTINGS["apiKeys"] = {}
     assert client.post(f"/api/moodboards/{board['id']}/read/estimate",
-                       json={"model": "gemini-4-argon"}).json()["available"] is False
+                       json={"model": "gemini-4-carbon"}).json()["available"] is False
 
 
 @pytest.mark.parametrize("body, detail", [
     ({"model": "gpt-vision"}, "No reader called gpt-vision"),
-    ({"model": "gemini-4-argon", "imageIds": ["nope"]}, "No image nope"),
-    ({"model": "gemini-4-argon", "thinkingLevel": "minimal"}, "thinking level"),
+    ({"model": "gemini-4-carbon", "imageIds": ["nope"]}, "No image nope"),
+    ({"model": "gemini-4-carbon", "thinkingLevel": "minimal"}, "thinking level"),
 ])
 def test_bad_requests_are_refused(client, body, detail):
     board = _board(client, 1)
@@ -115,7 +115,7 @@ def test_bad_requests_are_refused(client, body, detail):
 
 def test_a_read_that_is_not_a_dry_run_is_refused(client, google):
     board = _board(client, 1)
-    response = client.post(f"/api/moodboards/{board['id']}/read", json={"model": "gemini-4-argon"})
+    response = client.post(f"/api/moodboards/{board['id']}/read", json={"model": "gemini-4-carbon"})
     assert response.status_code == 422 and "dryRun=1" in response.json()["detail"]
     assert google.bodies == []
 
@@ -123,9 +123,9 @@ def test_a_read_that_is_not_a_dry_run_is_refused(client, google):
 def test_a_dry_run_reads_saves_nothing_and_gives_back_unstarted_requests(client, google):
     board = _board(client, 3)
     before = client.get(f"/api/moodboards/{board['id']}").json()
-    est = client.post(f"/api/moodboards/{board['id']}/read/estimate", json={"model": "gemini-4-argon"}).json()
+    est = client.post(f"/api/moodboards/{board['id']}/read/estimate", json={"model": "gemini-4-carbon"}).json()
 
-    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-argon"})
+    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-carbon"})
     assert response.status_code == 200, response.text
     result = response.json()
     assert result["dryRun"] is True and result["applied"] is False
@@ -145,11 +145,11 @@ def test_an_agent_is_refused_when_a_usd_limit_is_set_and_the_read_is_unpriced(cl
     from services import moodboard_reader as reader
 
     unpriced = reader.load_models()
-    unpriced["models"]["gemini-4-argon"]["prices"] = None
+    unpriced["models"]["gemini-4-carbon"]["prices"] = None
     monkeypatch.setattr(reader, "load_models", lambda path=None: unpriced)
     board = _board(client, 2)
 
-    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-argon"})
+    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-carbon"})
     assert response.status_code == 403
     detail = response.json()["detail"]
     assert "no list price" in detail and "Settings > Agent spending" in detail and "--estimate" in detail
@@ -159,19 +159,19 @@ def test_an_agent_is_refused_when_a_usd_limit_is_set_and_the_read_is_unpriced(cl
 def test_an_agent_over_the_per_run_limit_is_refused(client, google):
     board = _board(client, 6)
     SETTINGS["runCostConfirmUsd"] = 0.01
-    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-argon"})
+    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-carbon"})
     assert response.status_code == 403 and "per-run limit" in response.json()["detail"]
     assert google.bodies == []
     # The Gemini chat node's own limit replaces the general one.
     SETTINGS["agentSpend"] = {"sessionUsd": None, "models": {"gemini-chat": {"perRunUsd": 20.0, "sessionUsd": None}}}
     assert client.post(f"/api/moodboards/{board['id']}/read?dryRun=1",
-                       json={"model": "gemini-4-argon"}).status_code == 200
+                       json={"model": "gemini-4-carbon"}).status_code == 200
 
 
 def test_the_hold_is_given_back_when_the_key_is_missing(client, google):
     board = _board(client, 2)
     SETTINGS["apiKeys"] = {}
-    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-argon"})
+    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-carbon"})
     assert response.status_code == 400 and "GOOGLE_API_KEY" in response.json()["detail"]
     assert google.bodies == [] and _spent() == 0
 
@@ -179,7 +179,7 @@ def test_the_hold_is_given_back_when_the_key_is_missing(client, google):
 def test_the_person_passes_and_is_not_counted(client, google):
     board = _board(client, 2)
     SETTINGS["runCostConfirmUsd"] = 0.01
-    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-argon"},
+    response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-carbon"},
                            headers=PERSON)
     assert response.status_code == 200, response.text
     assert response.json()["requestedBy"]["kind"] == "person" and _spent() == 0
@@ -187,9 +187,9 @@ def test_the_person_passes_and_is_not_counted(client, google):
 
 def test_a_retry_keeps_its_share_and_only_unstarted_requests_come_back(client, google):
     board = _board(client, 3)
-    est = client.post(f"/api/moodboards/{board['id']}/read/estimate", json={"model": "gemini-4-argon"}).json()
+    est = client.post(f"/api/moodboards/{board['id']}/read/estimate", json={"model": "gemini-4-carbon"}).json()
     google.script[1] = lambda body: (200, sse(json.dumps({"readings": [reading("A")]})[:-2], finish="MAX_TOKENS"))
-    result = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-argon"}).json()
+    result = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-carbon"}).json()
     assert result["sent"] == ["batch:1", "retry:1", "sort"]
     shares = est["shares"]
     assert _spent() == pytest.approx(shares["batch:1"] + shares["retry:1"] + shares["sort"], abs=1e-5)
@@ -199,7 +199,7 @@ def test_only_some_images_are_read(client, google):
     board = _board(client, 5)
     ids = [board["images"][2]["id"], board["images"][4]["id"]]
     result = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1",
-                         json={"model": "gemini-4-argon", "imageIds": ids}).json()
+                         json={"model": "gemini-4-carbon", "imageIds": ids}).json()
     assert [r["number"] for r in result["results"]] == [3, 5]
     assert labels_of(google.bodies[0]) == ["A", "B"]
 
@@ -207,7 +207,7 @@ def test_only_some_images_are_read(client, google):
 def test_stream_answers_ndjson_lines_then_the_result(client):
     board = _board(client, 2)
     with client.stream("POST", f"/api/moodboards/{board['id']}/read?dryRun=1&stream=1",
-                       json={"model": "gemini-4-argon"}) as response:
+                       json={"model": "gemini-4-carbon"}) as response:
         assert response.status_code == 200 and response.headers["content-type"].startswith("application/x-ndjson")
         rows = [json.loads(line) for line in response.iter_lines() if line]
     traces = [row for row in rows if row["type"] == "moodboardReadTrace"]
@@ -234,8 +234,8 @@ def _cli(nebula, argv, capsys) -> str:
 
 def test_cli_dry_run_prints_the_trace_lines(cli, client, capsys):
     board = _board(client, 3)
-    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-argon", "--dry-run"], capsys)
-    assert "Gemini 4 Argon" in out and "$" in out
+    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-carbon", "--dry-run"], capsys)
+    assert "Gemini 4 Carbon" in out and "$" in out
     assert "Reading #1–#3" in out
     assert "#1  dither study → Dither (0.82)" in out and "#2  glass study → Glass (0.82)" in out
     assert "#2 → Glass (new look)" in out
@@ -244,14 +244,14 @@ def test_cli_dry_run_prints_the_trace_lines(cli, client, capsys):
 
 def test_cli_only_reads_the_named_images(cli, client, capsys, google):
     board = _board(client, 6)
-    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-argon", "--dry-run",
+    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-carbon", "--dry-run",
                      "--only", "3,5"], capsys)
     assert "Reading #3, #5" in out and labels_of(google.bodies[0]) == ["A", "B"]
 
 
 def test_cli_json_prints_one_line_per_trace_line(cli, client, capsys):
     board = _board(client, 2)
-    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-argon", "--dry-run", "--json"],
+    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-carbon", "--dry-run", "--json"],
                capsys)
     rows = [json.loads(line) for line in out.splitlines() if line.strip()]
     assert rows[0]["type"] == "moodboardReadTrace" and rows[-1]["type"] == "moodboardReadResult"
@@ -259,13 +259,13 @@ def test_cli_json_prints_one_line_per_trace_line(cli, client, capsys):
 
 def test_cli_estimate_reads_nothing(cli, client, capsys, google):
     board = _board(client, 7)
-    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-argon", "--estimate"], capsys)
+    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-carbon", "--estimate"], capsys)
     assert "7 references in 2 batches" in out and "$" in out and google.bodies == []
 
 
 def test_cli_quiet_prints_the_summary_only(cli, client, capsys):
     board = _board(client, 2)
-    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-argon", "--dry-run", "--quiet"],
+    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-carbon", "--dry-run", "--quiet"],
                capsys)
     assert "Reading #1" not in out and "Dry run: would sort 2" in out
     # Only the done and spent lines: no estimate block first.
@@ -276,7 +276,7 @@ def test_cli_quiet_prints_the_summary_only(cli, client, capsys):
 def test_cli_says_when_a_request_has_no_token_count(cli, client, capsys, google):
     google.script = {1: lambda body: (503, [])}  # no usageMetadata for that request; the retry answers
     board = _board(client, 2)
-    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-argon", "--dry-run"], capsys)
+    out = _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-carbon", "--dry-run"], capsys)
     assert "in 3 requests. Nothing was saved." in out
     assert ("1 request stopped without a token count, so it isn't in this figure; Google may still bill it, "
             "so read it as a minimum.") in out
@@ -285,7 +285,7 @@ def test_cli_says_when_a_request_has_no_token_count(cli, client, capsys, google)
 def test_cli_without_dry_run_is_refused_before_anything_is_sent(cli, client, capsys, google):
     board = _board(client, 2)
     with pytest.raises(SystemExit):
-        _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-argon"], capsys)
+        _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-carbon"], capsys)
     assert "--dry-run" in capsys.readouterr().err and google.bodies == []
 
 
@@ -300,13 +300,13 @@ def test_cli_refusal_is_printed(cli, client, capsys, google):
     board = _board(client, 6)
     SETTINGS["runCostConfirmUsd"] = 0.01
     with pytest.raises(SystemExit):
-        _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-argon", "--dry-run"], capsys)
+        _cli(cli, ["moodboard", "analyze", board["id"], "--read-with", "gemini-4-carbon", "--dry-run"], capsys)
     assert "per-run limit" in capsys.readouterr().err and google.bodies == []
 
 
 def test_mcp_moodboard_analyze_reads_with_a_model(cli, client):
     board = _board(client, 3)
-    result = mcp_server.moodboard_analyze(board["id"], read_with="gemini-4-argon", dry_run=True)
+    result = mcp_server.moodboard_analyze(board["id"], read_with="gemini-4-carbon", dry_run=True)
     assert result["summary"]["sorted"] == 3 and result["dryRun"] is True
     assert result["results"][0] == {"number": 1, "id": board["images"][0]["id"], "look": "Dither", "fit": 0.82,
                                     "reason": "dither study", "status": "sorted", "newLook": True}
@@ -316,10 +316,10 @@ def test_mcp_moodboard_analyze_reads_with_a_model(cli, client):
 
 def test_mcp_estimate_only_and_refusals(cli, client, google):
     board = _board(client, 2)
-    est = mcp_server.moodboard_analyze(board["id"], read_with="gemini-4-argon", estimate_only=True)
+    est = mcp_server.moodboard_analyze(board["id"], read_with="gemini-4-carbon", estimate_only=True)
     assert est["count"] == 2 and google.bodies == []
     with pytest.raises(RuntimeError, match="dry_run"):
-        mcp_server.moodboard_analyze(board["id"], read_with="gemini-4-argon")
+        mcp_server.moodboard_analyze(board["id"], read_with="gemini-4-carbon")
     with pytest.raises(RuntimeError, match="read_with"):
         mcp_server.moodboard_analyze(board["id"], dry_run=True, only=["1"])
 
@@ -328,7 +328,7 @@ def test_mcp_only_takes_numbers_as_the_docs_show(cli, client, google):
     board = _board(client, 6)
     # Through FastMCP's own argument validation, as an agent's call arrives.
     est = asyncio.run(mcp_server.mcp._tool_manager.call_tool(
-        "moodboard_analyze", {"board": board["id"], "read_with": "gemini-4-argon", "estimate_only": True,
+        "moodboard_analyze", {"board": board["id"], "read_with": "gemini-4-carbon", "estimate_only": True,
                               "only": [3, 5]}))
     assert est["count"] == 2 and google.bodies == []
 
@@ -345,9 +345,9 @@ def test_a_read_from_a_tab_not_connected_as_the_person_says_person_required(clie
     board = _board(client, 6)
     SETTINGS["runCostConfirmUsd"] = 0.01
     path = f"/api/moodboards/{board['id']}/read?dryRun=1"
-    agent = client.post(path, json={"model": "gemini-4-argon"}, headers={"X-Nebula-Agent": "Codex"})
+    agent = client.post(path, json={"model": "gemini-4-carbon"}, headers={"X-Nebula-Agent": "Codex"})
     assert agent.status_code == 403 and set(agent.json()) == {"detail"}, agent.text
-    unmarked = client.post(path, json={"model": "gemini-4-argon"}, headers=headers)
+    unmarked = client.post(path, json={"model": "gemini-4-carbon"}, headers=headers)
     assert unmarked.status_code == 403
     assert unmarked.json() == {"detail": agent.json()["detail"], "code": "person_required"}
     assert google.bodies == [] and _spent() == 0

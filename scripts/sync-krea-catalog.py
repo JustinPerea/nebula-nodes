@@ -227,18 +227,6 @@ IDEOGRAM_RUNWAY_DIRECT_ROUTES = {
                                  "quote": "Ideogram 3.0 Default with Character Reference — US $0.15"}],
                     "checked": MAKER_CHECKED},
     },
-    "/generate/image/ideogram/ideogram-2-turbo": {
-        # Krea's own docs call this model "Ideogram 2.0A Turbo", and Krea's
-        # $0.025 matches Ideogram's 2a Turbo price ($0.05 is 2.0 Turbo).
-        "directKeyName": "IDEOGRAM_API_KEY", "translation": "krea-ideogram-2a", "model": "ideogram-2a",
-        "kreaOnly": [], "directParams": [],
-        "pricing": {"provider": "ideogram", "per": "image", "priceParams": [],
-                    "rows": [{"match": {}, "price": 0.025}],
-                    "notes": "Ideogram API price for runs on the person's IDEOGRAM_API_KEY "
-                             "(POST /v2/image/generate/ideogram-2a, rendering_speed turbo, one image per run).",
-                    "sources": [{"url": IDEOGRAM_PRICING_URL, "quote": "Ideogram 2a Turbo — US $0.025"}],
-                    "checked": MAKER_CHECKED},
-    },
     "/generate/image/runway/gen-4-image": {
         "directKeyName": "RUNWAY_API_KEY", "translation": "krea-runway-gen4-image", "model": "gen4_image",
         "kreaOnly": [], "directParams": [],
@@ -460,26 +448,27 @@ GOOGLE_LANE_ROUTES = {
                     "sources": _VEO_LITE_SOURCES},
     },
     "/generate/video/google/gemini-omni-flash-1.1": {
-        "directKeyName": "GOOGLE_API_KEY", "translation": "krea-gemini-omni", "model": "gemini-omni-1.1-flash",
+        "directKeyName": "GOOGLE_API_KEY", "translation": "krea-gemini-omni", "model": "gemini-omni-1.2-flash",
         "kreaOnly": [], "directParams": [],
         "pricing": {"provider": "google", "per": "second", "priceParams": [],
-                    # 5,792 output tokens per second of 720p video x $17.50 per 1M.
-                    "rows": [{"match": {}, "price": 0.10136}],
+                    # 5,792 output tokens per second of 720p video x $12.00 per 1M.
+                    "rows": [{"match": {}, "price": 0.069504}],
                     "multiplyBy": ["duration"],
                     "plus": "input media and thinking tokens",
                     "notes": "Gemini API standard (paid tier) price for runs on the person's GOOGLE_API_KEY (model "
-                             "gemini-omni-1.1-flash): 5,792 output tokens per second of 720p video (the resolution "
-                             "the run uses) at $17.50 per 1M, times the node's duration. Input media (start image, "
+                             "gemini-omni-1.2-flash): 5,792 output tokens per second of 720p video (the resolution "
+                             "the run uses) at $12.00 per 1M, times the node's duration. Input media (start image, "
                              "reference images and videos) at $1.50 per 1M and thinking tokens at $9.00 per 1M bill "
                              "extra; Google doesn't publish their token counts for Omni, so they aren't counted.",
                     "sources": [{"url": GOOGLE_PRICING_URL,
                                  "quote": "Output price (including thinking tokens) | Not available | $9.00 (text) "
-                                          "$17.50 (video)*"},
+                                          "$12.00 (video)*"},
                                 {"url": GOOGLE_PRICING_URL,
                                  "quote": "Billing is based on total output token consumption, calculated at a rate "
                                           "of 5,792 tokens per second of 720p video."},
                                 {"url": GOOGLE_PRICING_URL,
-                                 "quote": "Input price | Not available | $1.50 (text / image / video / audio)"}]},
+                                 "quote": "Input price | Not available | $1.50 (text / image / video)"}],
+                    "checked": "2026-12-31"},
     },
 }
 DIRECT_ROUTES.update(GOOGLE_LANE_ROUTES)
@@ -688,7 +677,7 @@ MINIMAX_MESHY_ROUTES = {
     "/generate/3d/meshy/meshy-7": {
         # Meshy prices in credits (docs.meshy.ai/api/pricing) and publishes no USD rate per API credit, so
         # the Meshy route stays unpriced, like the other Meshy nodes.
-        "directKeyName": "MESHY_API_KEY", "translation": "krea-meshy", "model": "meshy-7",
+        "directKeyName": "MESHY_API_KEY", "translation": "krea-meshy", "model": "meshy-7.1",
         "kreaOnly": [], "directParams": [],
     },
 }
@@ -1042,7 +1031,7 @@ def direct_route_pricing(endpoint):
     note_extra = pricing.pop("noteExtra", "")
     if model not in REFERENCE_IMAGE_COST:
         # Video routes carry their own notes and sources.
-        return provider, {"currency": "usd", **pricing, "checked": GOOGLE_CHECKED}
+        return provider, {"currency": "usd", **pricing, "checked": pricing.get("checked", GOOGLE_CHECKED)}
     pricing["rows"] = [{**row, "price": with_references(row["price"], model)} for row in pricing["rows"]]
     pricing["sources"] = [*pricing["sources"], _GOOGLE_INPUT_SOURCES[model], _REFERENCE_LIMIT_SOURCE]
     note = _GOOGLE_NOTE.format(model=model, refs=MAX_REFERENCE_IMAGES, ref_cost=REFERENCE_IMAGE_COST[model][1]) + note_extra
@@ -1336,6 +1325,15 @@ def refresh_one(pinned, fresh, endpoint):
     return {**pinned, "models": {**pinned["models"], key: entry}}
 
 
+# Dated notices for models Krea has said it will drop (docs.krea.ai, "Scheduled
+# for sunset", read 2026-12-31), shown on the node.
+SUNSET_NOTES = {
+    "/generate/3d/meshy/meshy-7": (
+        "Krea stops offering Meshy 7 on January 31, 2027, and runs it on Meshy 7.5 at the same price until then. "
+        "With a Meshy key, this node runs Meshy 7.1."),
+}
+
+
 def definitions(catalog):
     result = {}
     for node_id, model in catalog["models"].items():
@@ -1372,6 +1370,8 @@ def definitions(catalog):
             "params": params, "docUrl": DOC_URL,
         }
         result[node_id].update(direct_route_definition(model["endpoint"], params))
+        if model["endpoint"] in SUNSET_NOTES:
+            result[node_id]["capabilityNote"] = SUNSET_NOTES[model["endpoint"]]
     return result
 
 

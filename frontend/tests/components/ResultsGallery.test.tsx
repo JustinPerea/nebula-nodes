@@ -141,7 +141,8 @@ describe('ResultsGallery', () => {
     expect(disclosure).toHaveTextContent('42'); expect(disclosure).not.toHaveTextContent('999');
     expect(onReuseSettings).not.toHaveBeenCalled();
     fireEvent.click(view.getByRole('button', { name: 'Reuse settings' }));
-    expect(onReuseSettings).toHaveBeenCalledWith(expect.objectContaining({ runId: 'saved-run', reusableDraft: expect.objectContaining({ prompt: 'Full original prompt\nSecond line', params: { seed: 42 }, quantity: 1 }) }));
+    expect(onReuseSettings).toHaveBeenCalledWith(expect.objectContaining({ runId: 'saved-run', reusableDraft: expect.objectContaining({ prompt: 'Full original prompt\nSecond line', // A node saved with no model gets the model it ran on back, not today's default.
+      params: { seed: 42, model: 'gemini-3.1-flash-image' }, quantity: 1 }) }));
     expect(JSON.stringify([media, history])).toBe(original);
   });
 

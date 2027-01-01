@@ -47,8 +47,6 @@ Same underlying model as OpenAI direct, **different param names and URLs**.
 | `gpt-image-2-fal-edit` | `openai/gpt-image-2/edit` | same |
 | `nano-banana-fal` | `fal-ai/nano-banana-2` (model enum) | [../examples/nano-banana-fal.md](../examples/nano-banana-fal.md) |
 | `nano-banana-fal-edit` | `fal-ai/nano-banana-2/edit` (model enum) | same |
-| `gpt-image-1-5` | `fal-ai/gpt-image-1.5` | [../examples/gpt-image-1-5.md](../examples/gpt-image-1-5.md) |
-| `gpt-image-1-5-edit` | `fal-ai/gpt-image-1.5/edit` | same |
 | `hunyuan3d-text-to-3d` | `fal-ai/hunyuan3d-v3/text-to-3d` | [../examples/hunyuan3d.md](../examples/hunyuan3d.md) |
 | `hunyuan3d-image-to-3d` | `fal-ai/hunyuan3d-v3/image-to-3d` | same |
 | `ideogram-v4` | `ideogram/v4` | [../examples/ideogram-fal.md](../examples/ideogram-fal.md) |

@@ -162,7 +162,7 @@ Rates from [official pricing](https://ai.google.dev/gemini-api/docs/pricing) as 
 | Max polls | 300 | 300 × 3s interval | FAL defaults |
 | Cancel | Best-effort upstream cancel | Best-effort upstream cancel | — |
 
-On fal, Lite runs as Fast, params are renamed (`aspect_ratio`, `"8s"`), and extension raises `ValueError`. After 2026-10-22, failed Gemini API or fal runs append a hint to add a Vertex key.
+On fal, Lite uses `fal-ai/veo3.1/lite` (no 4K), params are renamed (`aspect_ratio`, `"8s"`), and extension raises `ValueError`. After 2026-10-22, failed Gemini API or fal runs append a hint to add a Vertex key.
 
 ```mermaid
 flowchart LR

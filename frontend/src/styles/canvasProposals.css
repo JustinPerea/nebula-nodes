@@ -1139,3 +1139,52 @@ body.app-slava-restraint .canvas-undo-notice__close:disabled:hover {
   line-height: 1.4;
   white-space: nowrap;
 }
+
+/* What an update changed (components/projects/UpdateNotice.tsx): a heading,
+   one line per node, and where the copy from before is. The list scrolls, so
+   many nodes don't cover the canvas. */
+.canvas-undo-notice.update-notice {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+
+.update-notice__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.update-notice__body strong {
+  color: rgb(255 255 255 / 0.95);
+  font-weight: 600;
+}
+
+.update-notice__body ul {
+  display: grid;
+  gap: 6px;
+  max-height: min(180px, 28vh);
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.update-notice__body ul:focus-visible {
+  outline: var(--sr-focus-outline, 2px solid #fff);
+  outline-offset: var(--sr-focus-offset, 2px);
+}
+
+.update-notice__body p {
+  margin: 8px 0 0;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.update-notice__body code {
+  display: block;
+  margin-top: 4px;
+  user-select: text;
+  font-family: var(--sr-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+}

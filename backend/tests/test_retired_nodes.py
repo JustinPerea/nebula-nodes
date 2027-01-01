@@ -51,8 +51,10 @@ def test_gpt_image_1_moves_to_2_5_only_from_its_shutdown(definition_id, replacem
         definition_id_after, params, _ = migrate_node(definition_id, saved)
     assert definition_id_after == definition_id
     assert params == {**saved, "model": replacement}
-    with _on(date(2026, 12, 1)):
+    with _on(date(2026, 11, 30)):
         assert migrate_node(definition_id, {"model": "gpt-image-1.5"})[1] == {"model": "gpt-image-1.5"}
+    with _on(date(2026, 12, 1)):
+        assert migrate_node(definition_id, {"model": "gpt-image-1.5"})[1] == {"model": replacement}
 
 
 @pytest.mark.parametrize("definition_id,default", [
@@ -65,7 +67,7 @@ def test_gpt_image_replacements_are_offered_and_default(definition_id, default):
     definition = NodeRegistry().get_all()[definition_id]
     model = next(p for p in definition["params"] if p["key"] == "model")
     values = [o["value"] for o in model["options"]]
-    assert values[:3] == ["gpt-image-1", "gpt-image-1.5", "gpt-image-1-mini"], "existing options keep their order"
+    assert not {"gpt-image-1", "gpt-image-1.5", "gpt-image-1-mini"} & set(values), "OpenAI shut all three down"
     assert {"gpt-image-2.5-flare", "gpt-image-2.5-sunburst"} <= set(values)
     assert model["default"] == default
 
@@ -84,6 +86,14 @@ def test_sora_2_pro_becomes_veo_3_1_and_a_renamed_node_keeps_its_title():
     _, params, label = migrate_node("sora-2", {"model": "pro", "duration": 4}, "Opening shot")
     assert params == {"model": "veo-3.1-generate-001", "duration": "4"}
     assert label == "Opening shot"
+
+
+@pytest.mark.parametrize("definition_id", ["sora-2", "sora-2-i2v"])
+def test_sora_2_pro_is_told_it_became_veo_3_1_not_fast(definition_id):
+    nodes, _, notes = retired_nodes.migrate_graph(
+        [{"id": "n1", "definitionId": definition_id, "params": {"model": "pro"}}], [])
+    assert nodes[0]["label"].startswith("Veo 3.1 (was Sora 2")
+    assert "It is now Veo 3.1 (was Sora 2" in notes[0]
 
 
 def test_saved_sora_2_i2v_keeps_only_what_veo_accepts():
@@ -119,10 +129,10 @@ def test_sora_retirement_message_names_the_alternatives(definition_id):
 @pytest.mark.parametrize("definition_id", [
     "meshy-text-to-3d", "meshy-image-to-3d", "meshy-multi-image-to-3d", "meshy-retexture",
 ])
-def test_saved_meshy_5_moves_to_meshy_6_now(definition_id):
+def test_saved_meshy_5_moves_to_meshy_6_lite_now(definition_id):
     with _on(date(2026, 10, 14)):
         assert migrate_node(definition_id, {"ai_model": "meshy-5", "enable_pbr": True})[1] == {
-            "ai_model": "meshy-6", "enable_pbr": True,
+            "ai_model": "meshy-6-lite", "enable_pbr": True,
         }
 
 
@@ -161,9 +171,9 @@ def test_meshy_migration_targets_are_node_options():
 ])
 def test_gemini_tts_previews_move_to_3_8_from_their_shutdown(saved, replacement):
     params = {"model": saved, "voiceName": "Charon"}
-    with _on(date(2026, 11, 16)):
-        assert migrate_node("gemini-tts", params)[1] == params, "it still works until 2026-11-17"
-    with _on(date(2026, 11, 17)):
+    with _on(date(2027, 1, 29)):
+        assert migrate_node("gemini-tts", params)[1] == params, "it still works until 2027-01-30"
+    with _on(date(2027, 1, 30)):
         assert migrate_node("gemini-tts", params) == ("gemini-tts", {"model": replacement, "voiceName": "Charon"}, None)
 
 

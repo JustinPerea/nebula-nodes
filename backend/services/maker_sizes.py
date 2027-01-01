@@ -1,8 +1,8 @@
 """The fixed size lists makers take, and the one rule that picks from them.
 
 A Krea copy takes a free width x height (512 to 8192), but some makers take
-only a list: Ideogram 3 a list of exact pixel resolutions, Ideogram 2a a list
-of aspect ratios, Runway Gen-4 Image a list of output sizes. On the maker
+only a list: Ideogram 3 a list of exact pixel resolutions, Runway Gen-4 Image a
+list of output sizes. On the maker
 route (execution/maker_routes_ideogram_runway.py) the request gets the
 nearest entry, and the person is told when that isn't what they asked for:
 
@@ -48,16 +48,6 @@ IDEOGRAM_V3_RESOLUTIONS: tuple[str, ...] = (
     "1408x576", "1408x640", "1408x704", "1472x576", "1472x640",
     "1472x704", "1536x512", "1536x576", "1536x640",
 )
-# "The aspect ratio for an Ideogram 3.x or 2.x generation ... Allowed values:
-# `auto`, `1x3`, `3x1`, `1x2`, `2x1`, `9x16`, `16x9`, `10x16`, `16x10`, `2x3`,
-# `3x2`, `3x4`, `4x3`, `4x5`, `5x4`, `1x1`"
-# (https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-2a.md).
-# The page gives no pixel size per ratio; the response's `resolution` ("The
-# resolution of the generated image") is the only place Ideogram says it.
-IDEOGRAM_ASPECT_RATIOS: tuple[str, ...] = (
-    "1x1", "1x3", "3x1", "1x2", "2x1", "9x16", "16x9", "10x16", "16x10",
-    "2x3", "3x2", "3x4", "4x3", "4x5", "5x4",
-)
 # gen4_image's `ratio` values are output sizes ("1920:1080", ...), from
 # Runway's openapi.json (handlers/runway.py reads them from here).
 RUNWAY_GEN4_IMAGE_RATIOS: tuple[str, ...] = (
@@ -74,8 +64,6 @@ SHAPE = "shape"  # the choices are aspect ratios; the maker picks the pixels
 SNAPS: dict[str, dict[str, Any]] = {
     "krea-ideogram-3": {"maker": "Ideogram", "field": "resolution", "kind": SIZE, "sep": "x",
                         "choices": list(IDEOGRAM_V3_RESOLUTIONS)},
-    "krea-ideogram-2a": {"maker": "Ideogram", "field": "aspect_ratio", "kind": SHAPE, "sep": "x",
-                         "choices": list(IDEOGRAM_ASPECT_RATIOS)},
     "krea-runway-gen4-image": {"maker": "Runway", "field": "ratio", "kind": SIZE, "sep": ":",
                                "choices": list(RUNWAY_GEN4_IMAGE_RATIOS)},
 }

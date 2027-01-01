@@ -32,8 +32,8 @@ def _defs():
 
 def test_every_definition_names_an_unnamed_node_by_its_canvas_title(monkeypatch):
     defs = _defs()
-    # 308 + three talking heads + Idol + Exa Search and Contents.
-    assert len(defs) == 314
+    # 308 + three talking heads + Idol + Exa Search and Contents, less the 22 v0.2.1 retired.
+    assert len(defs) == 292
     graph = CLIGraph()
     monkeypatch.setattr(main_module, "cli_graph", graph)
     wrong = []

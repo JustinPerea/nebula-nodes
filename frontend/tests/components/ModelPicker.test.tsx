@@ -6,8 +6,8 @@ import { NODE_DEFINITIONS } from '../../src/constants/nodeDefinitions';
 import { getCreateModels } from '../../src/lib/createModels';
 import { CATEGORY_LABELS, matchesModelProvider, providerLabel } from '../../src/lib/modelDiscovery';
 
-// A Krea-only copy: GPT Image 2 (Krea) also runs on OpenAI with an OpenAI key.
-const KREA_IMAGE = 'krea-image-openai-gpt-image';
+// A Krea-only copy: Ideogram 4.5 Precise (Krea) also runs on Ideogram with an Ideogram key.
+const KREA_IMAGE = 'krea-image-ideogram-ideogram-4-5';
 const KREA_VIDEO = 'krea-video-kling-kling-3-0';
 
 function modelName(id: string) {
@@ -51,13 +51,13 @@ describe('Create model picker provider filter', () => {
     const provider = screen.getByRole('combobox', { name: 'Model provider' });
     const search = screen.getByRole('textbox', { name: 'Search models' });
     fireEvent.change(provider, { target: { value: 'krea' } });
-    fireEvent.change(search, { target: { value: 'GPT Image' } });
+    fireEvent.change(search, { target: { value: 'Ideogram' } });
     expect(modelRow(KREA_IMAGE)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Kling.*Video Generation/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: modelName('gpt-image-1-generate') })).not.toBeInTheDocument();
-    fireEvent.change(provider, { target: { value: 'openai' } });
-    expect(search).toHaveValue('GPT Image');
-    expect(modelRow('gpt-image-1-generate')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: modelName('ideogram-v4') })).not.toBeInTheDocument();
+    fireEvent.change(provider, { target: { value: 'ideogram' } });
+    expect(search).toHaveValue('Ideogram');
+    expect(modelRow('ideogram-v4')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: modelName(KREA_IMAGE) })).not.toBeInTheDocument();
   });
 

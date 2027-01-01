@@ -140,10 +140,15 @@ def test_rule_upgrades_the_old_default_with_thinking_on(model, value):
     {**OLD, "model": "claude-opus-5-5"},
     {**OLD, "model": "claude-sonnet-5-5"},
     {**OLD, "model": "claude-haiku-5-5"},
-    {k: v for k, v in OLD.items() if k != "model"},
 ])
 def test_rule_leaves_everything_else(params):
     assert upgrade_params("claude-chat", params, 0) is None
+
+
+def test_a_chat_that_never_saved_its_model_gets_the_one_it_ran_on_and_keeps_its_tokens():
+    # Version 2 pins the model; version 1's token rule never applied to it.
+    params = {k: v for k, v in OLD.items() if k != "model"}
+    assert upgrade_params("claude-chat", params, 0) == {**params, "model": "claude-opus-5-5"}
 
 
 def test_rule_runs_once_and_only_on_claude_chat():
@@ -461,7 +466,7 @@ def test_other_create_drafts_are_left_alone(value):
     assert snapshot["createDraft"] == value
 
 
-@pytest.mark.parametrize("model", [["claude-opus-4-6"], {"x": 1}, 4.6, None])
+@pytest.mark.parametrize("model", [["claude-opus-4-6"], {"x": 1}, 4.6])
 def test_rule_ignores_a_model_that_is_not_a_string(model):
     assert upgrade_params("claude-chat", {**OLD, "model": model}, 0) is None
 

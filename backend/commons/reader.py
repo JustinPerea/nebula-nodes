@@ -24,7 +24,7 @@ from services.agent_process import spawn_agent_process, terminate_agent_process_
 from services.child_env import scrubbed_env
 
 PROMPT_VERSION = "reader-1"
-MODEL_ID = "claude-opus-5-5"
+MODEL_ID = "claude-opus-5-6"
 TYPE_STYLES = ("geometric_sans", "humanist_sans", "serif", "mono", "script", "display", "none")
 SPACING = ("tight", "balanced", "airy")
 LAYOUTS = ("grid", "modular", "freeform", "centered", "asymmetric", "n_a")

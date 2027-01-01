@@ -21,8 +21,9 @@ flowchart LR
 
 | Node | Node ID | Copy | ModelArk model | Runs on BytePlus unless |
 |---|---|---|---|---|
-| Seedream 4.5 (model 4.5) | `seedream-4-5` | fal | `seedream-4-5-251128` | `seed` is set; the safety checker is switched off; size is `square` (512x512), `auto_3K`, or a custom size outside the limits |
-| Seedream 4.5 (model 5.0 lite) | `seedream-4-5` | fal | `seedream-5-0-lite-260128` | `seed` is set; the safety checker is switched off; size is `square` or a custom size outside the limits |
+| Seedream (model 4.5) | `seedream-4-5` | fal | `seedream-4-5-251128` | `seed` is set; the safety checker is switched off; size is `square` (512x512), `auto_3K`, or a custom size outside the limits |
+| Seedream (model 5.0 lite) | `seedream-4-5` | fal | `seedream-5-0-lite-260128` | `seed` is set; the safety checker is switched off; size is `square` or a custom size outside the limits |
+| Seedream (models 5.5 and 5 Flash) | `seedream-4-5` | fal | — | always runs on fal: v0.2.1 doesn't send these two to BytePlus |
 | Cinema Scene (default base) | `cinema-scene` | fal, through `seedream-4-5` | as above | as above, for the scene's computed size. A Character bundle's seed isn't sent on the BytePlus route (BytePlus takes no seed for Seedream 4.5), so the shots run where the price says |
 | Krea Seedream 4 | `krea-image-bytedance-seedream-4` | Krea | `seedream-4-0-250828` | Krea plan; `style_images` set; a seed other than 1337; width x height outside the limits |
 | Krea Seedream 5 Lite | `krea-image-bytedance-seedream-5-lite` | Krea | `seedream-5-0-lite-260128` | Krea plan; `style_images` set; a seed other than 1337; width x height outside the limits |
@@ -78,13 +79,15 @@ Runway's Seedance options (`runway-video`) aren't routed: Runway resells them on
 
 | Node | Node ID | Copy | ModelArk model | Runs on BytePlus unless |
 |---|---|---|---|---|
-| Seedance 2.0 Text-to-Video | `seedance-2-t2v` | fal | `dreamina-seedance-2-0-260128` | `seed` is set |
+| Seedance Text-to-Video (model 2.0) | `seedance-2-t2v` | fal | `dreamina-seedance-2-0-260128` | `seed` is set |
+| Seedance Text-to-Video (models 2.6 and 2.6 Flash) | `seedance-2-t2v` | fal | — | always runs on fal: v0.2.1 doesn't send these two to BytePlus |
 | Seedance 2.0 I2V | `seedance-2-i2v` | fal | `dreamina-seedance-2-0-260128` | `seed` is set |
 | Seedance 2.0 R2V | `seedance-2-r2v` | fal | `dreamina-seedance-2-0-260128` | `seed` is set |
 | Seedance 2.0 Fast T2V | `seedance-2-fast-t2v` | fal | `dreamina-seedance-2-0-fast-260128` | `seed` is set |
 | Seedance 2.0 Fast I2V | `seedance-2-fast-i2v` | fal | `dreamina-seedance-2-0-fast-260128` | `seed` is set |
-| Seedance V1.5 Pro (model 1.5) | `seedance-v1-5` | fal | `seedance-1-5-pro-251215` | never (all settings map) |
-| Seedance V1.5 Pro (model 1.0) | `seedance-v1-5` | fal | `seedance-1-0-pro-250528` | never |
+| Seedance I2V (model 2.0 Mini) | `seedance-v1-5` | fal | `dreamina-seedance-2-0-mini-260615` | never (all settings map) |
+| Seedance I2V (model 1.0) | `seedance-v1-5` | fal | `seedance-1-0-pro-250528` | never |
+| Seedance I2V (model 1.0 Pro Fast) | `seedance-v1-5` | fal | `seedance-1-0-pro-fast-251015` | never. An end image is refused before the run, on fal too |
 | Seedance 1.0 Text-to-Video | `seedance-1-0-t2v` | fal | `seedance-1-0-pro-250528` | `enable_safety_checker` switched off (ModelArk always runs its own filter; left on, it isn't sent) |
 | Krea Seedance 1.0 Pro | `krea-video-bytedance-seedance-1-0-pro` | Krea | `seedance-1-0-pro-250528` | Krea plan; `start_video` or `reference_images` set; a ratio or duration ModelArk lacks |
 | Krea Seedance 1.0 Pro Fast | `krea-video-bytedance-seedance-1-0-pro-fast` | Krea | `seedance-1-0-pro-fast-251015` | Krea plan; `start_video` set; a ratio or duration ModelArk lacks |
@@ -95,7 +98,7 @@ Runway's Seedance options (`runway-video`) aren't routed: Runway resells them on
 
 "A ratio or duration ModelArk lacks" means an `aspect_ratio` outside 16:9, 4:3, 1:1, 3:4, 9:16 and 21:9 (Krea's 9:21, for example), or a duration that isn't a whole number of seconds in the model's range (1.0: 2–12 s; 2.0 series: 4–15 s; 2.5: 4–30 s). These are value checks (`directRoute.accepts`): the readiness line names the setting and says to change it to run on BytePlus.
 
-**Seed on the 2.x models.** BytePlus lists `seed` and `camera_fixed` for "Seedance 1.5 pro, 1.0 pro, 1.0 pro fast" only, so a set seed keeps a 2.x run on its copy, and Nebula never sends one to a 2.x model.
+**Seed on the 2.x models.** BytePlus lists `seed` and `camera_fixed` for the 1.x models only, so a set seed keeps a 2.x run on its copy, and Nebula never sends one to a 2.x model.
 
 ### How each Seedance setting maps (create-video-generation-task-api, read 2026-10-14)
 
@@ -106,13 +109,13 @@ Request: `POST /contents/generations/tasks`, then `GET /contents/generations/tas
 | prompt | text `content` item | |
 | `image` / `start_image` | `image_url` with role `first_frame` | Local images are sent as `data:image/<fmt>;base64,` |
 | `end_image` | `image_url` with role `last_frame` | Needs a start image. Not on 1.0 pro fast. |
-| `images` (fal R2V), `reference_images` (Krea) | `image_url` with role `reference_image` | 2.0 series 1–9, 2.5 1–30; not on 1.0 or 1.5 |
+| `images` (fal R2V), `reference_images` (Krea) | `image_url` with role `reference_image` | 2.0 series 1–9, 2.5 1–30; not on 1.0 |
 | `reference_videos` (Krea) | `video_url` with role `reference_video` | "Video URL or asset ID" only: a public http(s) URL or `asset://`. A local file is refused before the request. 2.0 series 0–3, 2.5 0–10. |
 | `reference_audios` (Krea) | `audio_url` with role `reference_audio` | URL or `data:audio/<fmt>;base64,` (wav or mp3). 2.0 needs an image or video alongside; audio-only is 2.5. |
 | `aspect_ratio` | `ratio` | fal's `auto` becomes `adaptive`. Seedance 2.5 frame runs send `adaptive`, the only ratio it takes there, so the video keeps the start image's shape. The Inspector says so under Aspect ratio before the run, the run's notes say it after, and `describe_node` / `nebula info` tell agents (`services/maker_sizes.py` `START_SHAPES`). Nothing is said on the Krea copy. |
-| `duration` | `duration` | fal's `auto` becomes `-1` (the model picks a length in its range). A setting the recipe never saved (a node added by the CLI or an agent) uses the node's own default, the value its price is read at, not BytePlus's: `seedance-v1-5` and `seedance-1-0-t2v` run 5 s at 16:9, never `-1` (up to 12 s on 1.5 pro) or `adaptive` (Seedance 1.0 text-to-video "Does not support `adaptive`") |
-| `resolution` | `resolution` | 2.0: 480p, 720p, 1080p, 4k; 2.0 fast and mini: 480p, 720p; 2.5, 1.5 and 1.0: 480p, 720p, 1080p |
-| `generate_audio` | `generate_audio` | 2.x and 1.5 pro only; 1.0 makes silent video |
+| `duration` | `duration` | fal's `auto` becomes `-1` (the model picks a length in its range). A setting the recipe never saved (a node added by the CLI or an agent) uses the node's own default, the value its price is read at, not BytePlus's: `seedance-v1-5` and `seedance-1-0-t2v` run 5 s at 16:9, never `-1` or `adaptive` (Seedance 1.0 text-to-video "Does not support `adaptive`") |
+| `resolution` | `resolution` | 2.0: 480p, 720p, 1080p, 4k; 2.0 fast and mini: 480p, 720p; 2.5 and 1.0: 480p, 720p, 1080p |
+| `generate_audio` | `generate_audio` | 2.x only; 1.0 makes silent video |
 | `camera_fixed`, `seed` | `camera_fixed`, `seed` | 1.x only |
 | `enable_safety_checker` (fal) | none | fal only; ModelArk always runs its own filter, so switched off it keeps `seedream-4-5` and `seedance-1-0-t2v` on fal (`directRoute.accepts`) |
 
@@ -134,7 +137,6 @@ BytePlus bills video by tokens: "Estimated token consumption = (Input video dura
 | Seedance 2.0 | 7.0 | 7.7 | 4.0 |
 | Seedance 2.0 fast | 5.6 | | |
 | Seedance 2.0 mini | 3.5 | | |
-| Seedance 1.5 pro | 2.4 with audio, 1.2 silent | same | |
 | Seedance 1.0 pro | 2.5 | 2.5 | |
 | Seedance 1.0 pro fast | 1 | 1 | |
 
@@ -159,12 +161,15 @@ Nebula's run estimate on the BytePlus route:
 
 In a sequential batch, images that failed (`data[].error`) are skipped and the rest are kept.
 
+## Seedance 1.5 Pro is off (2026-12-31)
+
+BytePlus turned off Seedance 1.5 Pro and names Seedance 2.0 Mini as its replacement. Mini costs more than 1.5 did, so a saved node doesn't move to it. The node keeps its settings, and the project says what it moved to when it opens. A node with sound switched off runs Seedance 1.0 Pro Fast, which costs less than 1.5 did. If it has an end image, which Pro Fast can't take, it runs Seedance 1.0 Pro. A node with sound on, or never set, also runs 1.0 Pro. Seedance 1.0 makes video without sound. Pick Seedance 2.0 Mini in "Model" to get sound back. New Seedance I2V nodes start on 2.0 Mini.
+
 ## Not confirmed yet
 
 - Whether Seedream runs in eu-west-1: the model list says "seedream-5-0-lite models are also supported in the eu-west-1 region", but region-availability lists only seed-2-0-lite there.
 - The full JSON shape of a synchronous HTTP error (the docs show only `error {code, message}`); the client parses defensively.
 - Seedance: whether the 2.x models take `seed` (not listed for them); whether the `mp3` token in `data:audio/mp3;base64,` is what BytePlus expects (the docs say `data:audio/<audio format>;base64,`); the pixel size of an `adaptive` output.
-- Seedance 1.5 pro is marked "Retiring" on the model list ("Recommended replacement: dreamina-seedance-2-0-mini-260615") with no date, so Nebula shows no retirement date for it yet.
 - Nothing here was tried against the live API: no keys or paid runs were used while building it.
 
 ## Code

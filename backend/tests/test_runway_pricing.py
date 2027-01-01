@@ -22,7 +22,7 @@ def test_runway_video_prices_by_model_tier_audio_and_duration():
     assert _price("runway-video", {"model": "seedance2", "duration": 10, "ratio": "3840:2160"}) == (15.0, 15.0)
     assert _price("runway-video", {"model": "seedance2_5", "duration": 4, "ratio": "854:480"}) == (0.8, 0.8)
     assert _price("runway-video", {"model": "seedance2_5", "duration": 10, "ratio": "1920:1080"}) == (6.8, 6.8)
-    assert _price("runway-video", {"model": "seedance2_mini", "duration": 4}) == (0.64, 0.64)
+    assert _price("runway-video", {"model": "seedance2_mini", "duration": 4}) == (0.6, 0.6)
     assert _price("runway-video", {"model": "happyhorse_1_0", "duration": 10}) == (1.5, 1.5)
     assert _price("runway-video", {"model": "happyhorse_1_0", "duration": 10, "resolution": "1080p"}) == (1.5, 3.0)
     assert _price("runway-video", {"model": "seedance2", "duration": "auto"}) is None

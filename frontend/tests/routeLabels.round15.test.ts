@@ -54,7 +54,7 @@ describe('nameOnRoute: the gateway a display name names becomes the route that r
   it('on the gateway itself it names the gateway; a name that names no provider stays', () => {
     expect(nameOnRoute(NODE_DEFINITIONS[GROK], 'krea')).toBe('Grok Imagine 2.0 via Krea');
     expect(nameOnRoute(NODE_DEFINITIONS[GROK], null)).toBe('Grok Imagine 2.0 via Krea');
-    expect(nameOnRoute(NODE_DEFINITIONS['gpt-image-1-5'], 'openai')).toBe('GPT Image 1.5');
+    expect(nameOnRoute(NODE_DEFINITIONS['gpt-image-1-generate'], 'openai')).toBe('GPT Image 1');
   });
 });
 

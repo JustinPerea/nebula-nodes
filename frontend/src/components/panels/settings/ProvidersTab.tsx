@@ -29,6 +29,8 @@ const NOUS_NODES = NODES.filter((node) => node.apiProvider === 'nous');
 interface Entry {
   id: string;
   connected: boolean;
+  /** Its nodes were retired: listed only while its key is saved. */
+  retired?: boolean;
   /** Nodes it opens up; the add list sorts by it. */
   reach: number;
   order: number;
@@ -71,7 +73,7 @@ export function ProvidersTab({ saved }: { saved: SettingsDraft }) {
   const entries: Entry[] = [
     ...PROVIDER_KEYS.map((spec, order) => {
       const connected = rows[spec.key];
-      return { id: spec.key, connected, reach: unlockCount(spec), order,
+      return { id: spec.key, connected, retired: spec.retired, reach: unlockCount(spec), order,
         matches: (q: string) => providerMatches(spec, q),
         render: (moved: boolean) => <KeyRow key={spec.key} spec={spec} configured={connected} moved={moved} lock={keyLock} /> };
     }),
@@ -196,9 +198,9 @@ export function ProvidersTab({ saved }: { saved: SettingsDraft }) {
   useEffect(() => { release(); }, [openRow, release]);
 
   const q = query.trim();
-  const visible = entries.filter((entry) => !q || entry.matches(q))
-    .sort((a, b) => b.reach - a.reach || a.order - b.order);
   const shownConnected = (entry: Entry) => (Object.hasOwn(held, entry.id) ? held[entry.id] : entry.connected);
+  const visible = entries.filter((entry) => (!q || entry.matches(q)) && (!entry.retired || shownConnected(entry)))
+    .sort((a, b) => b.reach - a.reach || a.order - b.order);
   const connected = visible.filter((entry) => shownConnected(entry));
   const toAdd = visible.filter((entry) => !shownConnected(entry));
   const anyConnected = entries.some((entry) => entry.connected);

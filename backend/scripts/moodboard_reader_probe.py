@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The one real Argon probe for the moodboard reader (PR4; plan section 5.6.1).
+"""The one real Gemini 4 Carbon probe for the moodboard reader (PR4; plan section 5.6.1).
 
 PAID: it sends one batch of up to 6 references to Google twice. Run it only
 after Justin approves the spend; it refuses without --yes-spend, and prints
@@ -7,13 +7,13 @@ the estimate first.
 
 It measures what the plan leaves unconfirmed:
 
-- whether any bytes arrive while Argon thinks with summaries off (the time of
+- whether any bytes arrive while Carbon thinks with summaries off (the time of
   every SSE chunk, and the first-byte time);
 - the time to the first finished item at the level asked;
 - ``thoughtsTokenCount`` for the batch, to set the thinking allowance;
 - in a second request with ``includeThoughts: true``, whether thought
   summaries come back alongside the response schema on image batches, and
-  what they add to the output tokens (sets Argon's ``thoughtSummaries``
+  what they add to the output tokens (sets Carbon's ``thoughtSummaries``
   from this; above 10% more output, raise it with Justin first).
 
 Whether an aborted stream is billed is not probed (it would need a third
@@ -130,7 +130,7 @@ def main() -> None:
     parser.add_argument("files", nargs="*", help="Up to 6 image files (or use --board)")
     parser.add_argument("--board", help="A board id from `nebula moodboard list`")
     parser.add_argument("--only", help="Image numbers on the board, e.g. 1-6 or 2,5,9 (first 6 used)")
-    parser.add_argument("--model", default="gemini-4-argon")
+    parser.add_argument("--model", default="gemini-4-carbon")
     parser.add_argument("--level", default=None, help="low, medium or high (default: the model's own)")
     parser.add_argument("--no-thoughts-request", action="store_true", help="Skip the includeThoughts request")
     parser.add_argument("--yes-spend", action="store_true", help="Confirm the spend was approved")
@@ -149,7 +149,7 @@ def main() -> None:
         print(f"{len(targets)} images at {level}, {requests} request(s): at most "
               f"${one['shares']['batch:1'] * requests:.3f} (each output capped at {batch['maxOutputTokens']} tokens, "
               f"thinking included; no retries). Input alone is about ${input_usd * requests:.3f}; the rest is "
-              "whatever output and thinking Argon actually uses.", file=sys.stderr)
+              "whatever output and thinking Carbon actually uses.", file=sys.stderr)
     if not args.yes_spend:
         sys.exit("This calls Google and is paid. Run it again with --yes-spend once the spend is approved.")
     key = os.environ.get("GOOGLE_API_KEY")

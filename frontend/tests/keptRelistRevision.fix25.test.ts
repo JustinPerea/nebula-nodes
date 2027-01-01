@@ -10,11 +10,12 @@ import * as flows from '../src/store/projectFlows';
 import { resetProjectStoreForTests, useProjectStore } from '../src/store/projectStore';
 import { setProjectContext } from '../src/lib/projectContext';
 import * as projects from '../src/lib/projects';
+import { GRAPH_PARAMS_VERSION } from '../src/lib/savedParamsUpgrades';
 
 vi.mock('../src/lib/projects', async (original) => ({ ...await original<typeof import('../src/lib/projects')>(), listProjects: vi.fn() }));
 
 const initial = useProjectStore.getState();
-const listed = (workspaceRevision: string) => ({ projects: [], trash: [], workspaceRevision, paramsVersion: 1 }) as never;
+const listed = (workspaceRevision: string) => ({ projects: [], trash: [], workspaceRevision, paramsVersion: GRAPH_PARAMS_VERSION }) as never;
 
 beforeEach(() => {
   vi.clearAllMocks();

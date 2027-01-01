@@ -626,7 +626,7 @@ export interface QuiverModel {
 
 export async function fetchQuiverModels(): Promise<{ models: QuiverModel[]; count: number }> {
   // 400 is the offline-fallback signal — frontend uses hardcoded
-  // arrow-1 / arrow-1.1 / arrow-1.1-max if QUIVER_API_KEY is unset.
+  // arrow-2.5 / arrow-2.5-telos if QUIVER_API_KEY is unset.
   const response = await apiRequest("Couldn’t load the Quiver models.", '/api/quiver/models');
   return response.json();
 }

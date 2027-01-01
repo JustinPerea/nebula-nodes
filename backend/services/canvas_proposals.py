@@ -46,7 +46,7 @@ from services.agent_name_in_sentence import withdrawn_line
 from services.personal_agents import in_sentence
 from services.canvas_pins import PinError, clean_text
 from services.selection_context import _SECRET_KEY_RE
-from services.selection_context import _safe_value as safe_value
+from services.selection_context import _safe_value as safe_value, safe_param
 from services.node_names import node_name_list
 
 PROPOSAL_TTL_SECONDS = 900
@@ -1642,8 +1642,8 @@ class ProposalBook:
                 **({"inputsUpdated": dict(row["inputsUpdated"])} if row.get("inputsUpdated") else {}),
                 "changes": {
                     key: {
-                        "from": safe_value(before.get(key), key=key),
-                        "to": safe_value(value, key=key),
+                        "from": safe_param(before, key),
+                        "to": safe_param(before, key, value),
                     }
                     for key, value in change.params.items()
                 },

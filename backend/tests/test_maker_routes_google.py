@@ -345,7 +345,7 @@ async def test_krea_omni_runs_on_the_gemini_api_with_duration_and_a_start_frame(
     gateway.assert_not_called()
     assert set(result) == {"video", "videos", "artifacts"}
     body = client.post.call_args.kwargs["json"]
-    assert body["model"] == "gemini-omni-1.1-flash"
+    assert body["model"] == "gemini-omni-1.2-flash"
     assert body["response_format"] == {"type": "video", "delivery": "uri", "aspect_ratio": "9:16", "duration": "6s"}
     assert body["generation_config"] == {"video_config": {"task": "image_to_video"}}
     assert [part["type"] for part in body["input"]] == ["image", "text"]
@@ -395,7 +395,7 @@ async def test_unsaved_video_settings_run_what_the_estimate_priced():
     omni_estimate = model_pricing.estimate_node(
         pricing["krea-video-google-gemini-omni-flash-1-1"],
         DEFINITIONS["krea-video-google-gemini-omni-flash-1-1"], {}, "google")
-    assert omni_estimate["high"] == pytest.approx(0.10136 * 8)
+    assert omni_estimate["high"] == pytest.approx(0.069504 * 8)
 
 
 @pytest.mark.asyncio
@@ -430,7 +430,7 @@ def test_google_lane_translations_are_registered():
     ("krea-video-google-veo-3-1-fast", {"generate_audio": True, "resolution": "1080p"}, VERTEX, (0.96, 0.96, None)),
     ("krea-video-google-veo-3-1-lite", {"resolution": "1080p", "duration": 6}, VERTEX, (0.3, 0.3, None)),
     # 5,792 tokens/s of 720p video x $17.50 per 1M, 8 s; inputs and thinking are open.
-    ("krea-video-google-gemini-omni-flash-1-1", {}, GOOGLE, (0.81088, 0.81088, "input media and thinking tokens")),
+    ("krea-video-google-gemini-omni-flash-1-1", {}, GOOGLE, (0.556032, 0.556032, "input media and thinking tokens")),
     ("krea-image-google-nano-banana-2-1", {"resolution": "4K"}, GOOGLE, (0.113, 0.13652, "thinking tokens")),
     ("identity-edit", {}, GOOGLE, (0.067, 0.07484, None)),
 ])

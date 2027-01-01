@@ -93,7 +93,8 @@ def test_video_definition_offers_exactly_what_each_model_takes():
 def test_video_definition_dropped_retired_models_and_kept_the_order():
     models = [o["value"] for o in _param("runway-video", "model")["options"]]
     assert models == ["gen4.5", "seedance2", "seedance2_fast", "happyhorse_1_0", "gen4_turbo",
-                      "veo3.1", "veo3.1_fast", "seedance2_mini", "seedance2_5"]
+                      "veo3.1", "veo3.1_fast", "seedance2_mini", "seedance2_5", "seedance2_6", "kling3.0_pro",
+                      "kling3.0_standard", "klingO3_pro", "klingO3_standard", "muse_video_2"]
     aleph = _param("runway-aleph", "model")
     assert aleph["default"] == "aleph2"
     assert [o["value"] for o in aleph["options"]] == ["aleph2"]

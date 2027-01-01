@@ -64,9 +64,9 @@ def test_run_requests_are_normalized_before_validation_and_pricing():
     import main as main_module
 
     nodes = [GraphNode(id="t", definitionId="gemini-tts", params={"model": "gemini-3.1-flash-tts-preview"})]
-    with _on(date(2026, 11, 16)):
+    with _on(date(2027, 1, 29)):
         assert main_module._normalize_execute_nodes(nodes)[0].params["model"] == "gemini-3.1-flash-tts-preview"
-    with _on(date(2026, 11, 17)):
+    with _on(date(2027, 1, 30)):
         assert main_module._normalize_execute_nodes(nodes)[0].params["model"] == "gemini-3.8-flash-lite-tts"
 
 
@@ -76,8 +76,8 @@ def test_a_veo_preview_id_is_priced_like_the_vertex_id_it_runs_as():
     definition = NodeRegistry().get_all()["veo-3"]
     import json
     entry = json.loads(model_pricing.PRICING_PATH.read_text())["nodes"]["veo-3"]
-    preview = model_pricing.estimate_node(entry, definition, {"model": "veo-3.1-fast-generate-preview", "resolution": "720p"})
-    vertex = model_pricing.estimate_node(entry, definition, {"model": "veo-3.1-fast-generate-001", "resolution": "720p"})
+    preview = model_pricing.estimate_node(entry, definition, {"model": "veo-3.1-fast-generate-preview", "resolution": "720p"}, "google")
+    vertex = model_pricing.estimate_node(entry, definition, {"model": "veo-3.1-fast-generate-001", "resolution": "720p"}, "google")
     assert preview is not None and preview == vertex
 
 
@@ -121,7 +121,7 @@ def test_creating_and_editing_a_node_stores_the_current_value(api):
 
     tts = client.post("/api/graph/node", headers=PERSON_HEADERS, json={"definitionId": "gemini-tts", "params": {}})
     tts_id = tts.json()["id"]
-    with _on(date(2026, 11, 17)):
+    with _on(date(2027, 1, 30)):
         updated = client.put(f"/api/graph/node/{tts_id}", headers=PERSON_HEADERS,
                              json={"params": {"model": "gemini-2.5-pro-preview-tts"}})
     assert updated.status_code == 200, updated.text

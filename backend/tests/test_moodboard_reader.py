@@ -22,7 +22,7 @@ import pytest
 from services import agent_spend, moodboard_reader as reader
 from services.moodboard_reader import MoodboardRead, Target
 
-ARGON = reader.reader_entry("gemini-4-argon")
+CARBON = reader.reader_entry("gemini-4-carbon")
 TODAY = date(2026, 10, 20)
 
 
@@ -194,7 +194,7 @@ def targets_of(b: dict) -> list[Target]:
 def run_read(b: dict, google: FakeGoogle, *, entry: dict | None = None, **kwargs) -> dict[str, Any]:
     async def go():
         async with google.client() as client:
-            read = MoodboardRead(b, entry or ARGON, api_keys={"GOOGLE_API_KEY": "g-test"}, client=client,
+            read = MoodboardRead(b, entry or CARBON, api_keys={"GOOGLE_API_KEY": "g-test"}, client=client,
                                  targets=targets_of(b), encode=fake_encode, today=TODAY, **kwargs)
             return await read.run()
     return asyncio.run(go())
@@ -214,13 +214,13 @@ def test_the_model_file_is_valid():
     assert reader.validate_models(reader.load_models()) == []
 
 
-def test_argon_has_both_dated_prices_its_identity_and_unconfirmed_summaries():
-    assert [(row["from"], row["until"], row["inputPerMTok"], row["outputPerMTok"]) for row in ARGON["prices"]] == [
-        (None, "2026-11-30", 2.0, 10.0), ("2026-12-01", None, 4.0, 20.0)]
-    assert ARGON["thoughtSummaries"] == "unconfirmed" and ARGON["streams"] is True
-    assert reader.reader_identity(ARGON) == {"kind": "reader", "id": "reader:gemini-4-argon", "name": "Gemini 4 Argon",
-                                             "model": "gemini-4-argon", "provider": "google", "color": "#B49CFF"}
-    assert set(ARGON["thinking"]) == {"low", "medium", "high"}
+def test_carbon_has_its_price_its_identity_and_unconfirmed_summaries():
+    assert [(row["from"], row["until"], row["inputPerMTok"], row["outputPerMTok"]) for row in CARBON["prices"]] == [
+        (None, None, 4.0, 20.0)]
+    assert CARBON["thoughtSummaries"] == "unconfirmed" and CARBON["streams"] is True
+    assert reader.reader_identity(CARBON) == {"kind": "reader", "id": "reader:gemini-4-carbon", "name": "Gemini 4 Carbon",
+                                             "model": "gemini-4-carbon", "provider": "google", "color": "#B49CFF"}
+    assert set(CARBON["thinking"]) == {"low", "medium", "high"}
 
 
 def test_the_reader_colour_is_not_an_agent_colour():
@@ -246,7 +246,7 @@ def test_the_reader_colour_is_not_an_agent_colour():
 ])
 def test_the_validator_catches_a_bad_entry(change, problem):
     data = reader.load_models()
-    data["models"]["gemini-4-argon"].update(change)
+    data["models"]["gemini-4-carbon"].update(change)
     assert any(problem in line for line in reader.validate_models(data))
 
 
@@ -254,10 +254,10 @@ def test_the_validator_catches_a_bad_entry(change, problem):
 
 def test_estimate_maths_for_seven_images():
     b = board(7)
-    est = reader.estimate(b, ARGON, targets=targets_of(b), today=TODAY)
+    est = reader.estimate(b, CARBON, targets=targets_of(b), today=TODAY)
     assert (est["count"], est["batches"], est["thinkingLevel"]) == (7, 2, "medium")
-    thinking = ARGON["thinking"]["medium"]["thinkingTokens"]
-    answer = ARGON["answerTokens"]
+    thinking = CARBON["thinking"]["medium"]["thinkingTokens"]
+    answer = CARBON["answerTokens"]
     cap6 = thinking + answer["base"] + answer["perImage"] * 6
     cap1 = thinking + answer["base"] + answer["perImage"] * 1
     assert [line["maxOutputTokens"] for line in est["perBatch"]] == [cap6, cap1]
@@ -268,16 +268,16 @@ def test_estimate_maths_for_seven_images():
 
     targets = targets_of(b)
     t_low, t_high = tokens(targets[:6], 6)
-    batch1_low = (6 * 1120 + t_low) * 2 / 1e6 + cap6 * 10 / 1e6
+    batch1_low = (6 * 1120 + t_low) * 4 / 1e6 + cap6 * 20 / 1e6
     assert est["perBatch"][0]["low"] == pytest.approx(batch1_low, abs=1e-6)
     # The high adds one retry, split in two halves (3 + 3): both prompts, both caps.
     half_caps = 2 * (thinking + answer["base"] + answer["perImage"] * 3)
     h1, h2 = tokens(targets[:3], 3)[1], tokens(targets[3:6], 3)[1]
-    retry = (6 * 1120 + h1 + h2) * 2 / 1e6 + half_caps * 10 / 1e6
-    batch1_high = (6 * 1120 + t_high) * 2 / 1e6 + cap6 * 10 / 1e6 + retry
+    retry = (6 * 1120 + h1 + h2) * 4 / 1e6 + half_caps * 20 / 1e6
+    batch1_high = (6 * 1120 + t_high) * 4 / 1e6 + cap6 * 20 / 1e6 + retry
     assert est["perBatch"][0]["high"] == pytest.approx(batch1_high, abs=1e-6)
     # Phase 2: the readings as text and its cap, plus a retry at twice the cap.
-    sort = ARGON["sortTokens"]
+    sort = CARBON["sortTokens"]
     sort_cap = thinking + sort["base"] + sort["perImage"] * 7
     assert est["phase2"]["maxOutputTokens"] == sort_cap and est["phase2"]["retryMaxOutputTokens"] == 2 * sort_cap
     total_low = sum(line["low"] for line in est["perBatch"]) + est["phase2"]["low"]
@@ -291,10 +291,13 @@ def test_estimate_maths_for_seven_images():
 
 def test_the_high_estimate_uses_the_next_day_s_price_on_the_last_day_of_a_row():
     b = board(6)
+    dated = {**CARBON, "prices": [
+        {"from": None, "until": "2026-11-30", "inputPerMTok": 2.0, "outputPerMTok": 10.0},
+        {"from": "2026-12-01", "until": None, "inputPerMTok": 4.0, "outputPerMTok": 20.0}]}
     targets = targets_of(b)
-    before = reader.estimate(b, ARGON, targets=targets, today=date(2026, 11, 29))
-    last_day = reader.estimate(b, ARGON, targets=targets, today=date(2026, 11, 30))
-    after = reader.estimate(b, ARGON, targets=targets, today=date(2026, 12, 1))
+    before = reader.estimate(b, dated, targets=targets, today=date(2026, 11, 29))
+    last_day = reader.estimate(b, dated, targets=targets, today=date(2026, 11, 30))
+    after = reader.estimate(b, dated, targets=targets, today=date(2026, 12, 1))
     assert before["low"] == last_day["low"]
     assert last_day["high"] == pytest.approx(after["high"], rel=1e-9)  # December's rates
     assert after["low"] == pytest.approx(2 * before["low"], rel=1e-9)  # every rate doubles
@@ -302,7 +305,7 @@ def test_the_high_estimate_uses_the_next_day_s_price_on_the_last_day_of_a_row():
 
 
 def test_an_entry_without_a_price_is_unpriced():
-    entry = {**ARGON, "prices": None}
+    entry = {**CARBON, "prices": None}
     b = board(3)
     est = reader.estimate(b, entry, targets=targets_of(b), today=TODAY)
     assert est["unpriced"] is True and est["low"] is None and est["high"] is None and est["shares"] == {}
@@ -311,16 +314,16 @@ def test_an_entry_without_a_price_is_unpriced():
 def test_unreadable_images_are_not_counted():
     b = board(4)
     targets = reader.select_targets(b, resolve=lambda url: None if url.endswith("02.png") else Path(url))
-    est = reader.estimate(b, ARGON, targets=targets, today=TODAY)
+    est = reader.estimate(b, CARBON, targets=targets, today=TODAY)
     assert est["count"] == 3 and est["targets"] == 4 and est["unreadable"] == [2]
 
 
 def test_unknown_models_levels_and_images_are_refused():
-    with pytest.raises(reader.ReaderError, match="gemini-4-argon"):
+    with pytest.raises(reader.ReaderError, match="gemini-4-carbon"):
         reader.reader_entry("gpt-vision")
     b = board(2)
     with pytest.raises(reader.ReaderError, match="thinking level"):
-        reader.estimate(b, ARGON, targets=targets_of(b), level="minimal")
+        reader.estimate(b, CARBON, targets=targets_of(b), level="minimal")
     with pytest.raises(reader.ReaderError, match="No image nope"):
         reader.select_targets(b, ["nope"], resolve=lambda url: Path(url))
 
@@ -330,14 +333,14 @@ def test_unknown_models_levels_and_images_are_refused():
 def _decide(est: dict, settings: dict) -> agent_spend.Decision:
     from services.node_registry import NodeRegistry
 
-    items, pricing = reader.spend_check(ARGON, est)
+    items, pricing = reader.spend_check(CARBON, est)
     return agent_spend.decide(items, [], settings=settings, pricing=pricing, definitions=NodeRegistry().get_all(),
                               how_to_ask="Ask.")
 
 
 def test_the_one_off_price_goes_through_decide_as_one_gemini_chat_run():
     b = board(6)
-    est = reader.estimate(b, ARGON, targets=targets_of(b), today=TODAY)
+    est = reader.estimate(b, CARBON, targets=targets_of(b), today=TODAY)
     passed = _decide(est, {"runCostConfirmUsd": 50.0})
     assert passed.refusal is None and passed.charge == {"gemini-chat": pytest.approx(est["high"])}
     refused = _decide(est, {"runCostConfirmUsd": est["high"] / 2})
@@ -350,7 +353,7 @@ def test_the_one_off_price_goes_through_decide_as_one_gemini_chat_run():
 
 def test_an_unpriced_read_is_refused_under_any_usd_limit():
     b = board(2)
-    est = reader.estimate(b, {**ARGON, "prices": None}, targets=targets_of(b), today=TODAY)
+    est = reader.estimate(b, {**CARBON, "prices": None}, targets=targets_of(b), today=TODAY)
     refused = _decide(est, {"runCostConfirmUsd": 100.0})
     assert refused.refusal and "no list price" in refused.refusal
     session_only = _decide(est, {"runCostConfirmUsd": None, "agentSpend": {"sessionUsd": 5.0}})
@@ -374,7 +377,7 @@ def test_more_than_13_images_go_in_batches_of_6_with_batch_labels_and_at_most_2_
         text = texts_of(body)
         assert "Image A" in text and not re.search(r"#\d", text)  # never board numbers
     assert result["summary"]["sorted"] == 14 and result["summary"]["couldntRead"] == 0
-    assert all(url.endswith("gemini-4-argon:streamGenerateContent?alt=sse") for url in google.urls)
+    assert all(url.endswith("gemini-4-carbon:streamGenerateContent?alt=sse") for url in google.urls)
 
 
 def test_the_request_schema_and_settings():
@@ -392,7 +395,7 @@ def test_the_request_schema_and_settings():
     assert "responseSchema" not in config and "responseMimeType" not in config and "responseJsonSchema" not in config
     assert "temperature" not in config and "topP" not in config
     assert config["thinkingConfig"] == {"thinkingLevel": "medium"}  # no includeThoughts: "unconfirmed"
-    assert config["maxOutputTokens"] == reader.batch_cap(ARGON, "medium", 3)
+    assert config["maxOutputTokens"] == reader.batch_cap(CARBON, "medium", 3)
     # Text label, then the image, for each.
     parts = body["contents"][0]["parts"]
     assert [p.get("text") for p in parts[1::2]] == ["Image A", "Image B", "Image C"]
@@ -469,7 +472,7 @@ def test_after_max_tokens_the_retry_splits_in_two():
     reads = [body for body in google.bodies if phase_of(body) == "read"]
     assert [images_of(body) for body in reads[1:]] == [["img02", "img03", "img04"], ["img05", "img06"]]
     assert [body["generationConfig"]["maxOutputTokens"] for body in reads[1:]] == [
-        reader.batch_cap(ARGON, "medium", 3), reader.batch_cap(ARGON, "medium", 2)]
+        reader.batch_cap(CARBON, "medium", 3), reader.batch_cap(CARBON, "medium", 2)]
     assert lines(result, "retry")[0]["text"] == "Answer cut off after #1; asking again for #2–#6 in two halves"
     assert result["sent"].count("retry:1") == 1
     assert result["summary"]["couldntRead"] == 0
@@ -494,18 +497,18 @@ def test_a_one_image_batch_cut_off_retries_at_a_raised_cap_not_the_same_request(
     result = run_read(b, google)
 
     sevens = [body for body in google.bodies if phase_of(body) == "read" and images_of(body) == ["img07"]]
-    cap1 = reader.batch_cap(ARGON, "medium", 1)
+    cap1 = reader.batch_cap(CARBON, "medium", 1)
     assert len(sevens) == 2 and sevens[0] != sevens[1]
     assert [body["generationConfig"]["maxOutputTokens"] for body in sevens] == [cap1, 2 * cap1]
     assert result["sent"].count("retry:2") == 1 and result["summary"]["couldntRead"] == 0
     # The estimate's retry share for that batch is priced at the raised cap.
-    est = reader.estimate(b, ARGON, targets=targets_of(b), today=TODAY)
+    est = reader.estimate(b, CARBON, targets=targets_of(b), today=TODAY)
     assert est["perBatch"][1]["retryTokens"]["output"] == 2 * cap1
 
 
 def test_a_one_image_batch_already_at_the_model_limit_is_not_sent_again():
-    limit = reader.GEMINI_CHAT_MAX_OUTPUT["gemini-4-argon"]
-    entry = {**ARGON, "thinking": {**ARGON["thinking"], "medium": {"thinkingTokens": limit}}}
+    limit = reader.GEMINI_CHAT_MAX_OUTPUT["gemini-4-carbon"]
+    entry = {**CARBON, "thinking": {**CARBON["thinking"], "medium": {"thinkingTokens": limit}}}
     google = FakeGoogle(script={1: _cut_off_empty, 2: _cut_off_empty})
     result = run_read(board(1), google, entry=entry)
 
@@ -517,8 +520,8 @@ def test_a_one_image_batch_already_at_the_model_limit_is_not_sent_again():
 
 
 def test_a_sort_cut_off_at_the_model_limit_is_not_sent_again():
-    limit = reader.GEMINI_CHAT_MAX_OUTPUT["gemini-4-argon"]
-    entry = {**ARGON, "thinking": {**ARGON["thinking"], "medium": {"thinkingTokens": limit}}}
+    limit = reader.GEMINI_CHAT_MAX_OUTPUT["gemini-4-carbon"]
+    entry = {**CARBON, "thinking": {**CARBON["thinking"], "medium": {"thinkingTokens": limit}}}
     cut = lambda body: (200, sse('{"sort": [', finish="MAX_TOKENS"))  # noqa: E731
     result = run_read(board(1), FakeGoogle(script={2: cut}), entry=entry)
     assert result["sent"] == ["batch:1", "sort"]
@@ -555,8 +558,8 @@ def test_a_bad_key_is_not_retried():
 
 
 def test_a_stream_quiet_past_its_bound_fails_the_batch_and_its_images_go_to_the_retry():
-    entry = {**ARGON, "timeBounds": {level: {"firstByte": 0.3, "quiet": 0.1, "total": 5}
-                                      for level in ARGON["thinking"]}}
+    entry = {**CARBON, "timeBounds": {level: {"firstByte": 0.3, "quiet": 0.1, "total": 5}
+                                      for level in CARBON["thinking"]}}
 
     def stalls(body):
         chunks = sse(json.dumps({"readings": [reading(label) for label in labels_of(body)]}), piece=40)
@@ -574,7 +577,7 @@ def test_a_stream_quiet_past_its_bound_fails_the_batch_and_its_images_go_to_the_
 
 
 def test_no_first_byte_within_its_bound_fails_the_request():
-    entry = {**ARGON, "timeBounds": {level: {"firstByte": 0.1, "quiet": 1, "total": 5} for level in ARGON["thinking"]}}
+    entry = {**CARBON, "timeBounds": {level: {"firstByte": 0.1, "quiet": 1, "total": 5} for level in CARBON["thinking"]}}
 
     def silent(body):
         chunks = sse(json.dumps({"readings": [reading(label) for label in labels_of(body)]}))
@@ -604,7 +607,7 @@ def test_a_reader_that_cannot_stream_gives_the_same_line_set():
     plan = {"img03": {"look": "Glass", "fit": 0.4}, "img05": {"look": "Glass", "fit": 0.9}}
     streamed = run_read(b, FakeGoogle(plan))
     google = FakeGoogle(plan)
-    whole = run_read(b, google, entry={**ARGON, "streams": False})
+    whole = run_read(b, google, entry={**CARBON, "streams": False})
 
     assert all(url.endswith(":generateContent") for url in google.urls)
 
@@ -642,7 +645,7 @@ def _with_thoughts(body):
 @pytest.mark.parametrize("summaries", [False, "unconfirmed"])
 def test_a_model_without_confirmed_summaries_sends_no_include_thoughts_and_shows_none(summaries):
     google = FakeGoogle(script={1: _with_thoughts})
-    result = run_read(board(2), google, entry={**ARGON, "thoughtSummaries": summaries})
+    result = run_read(board(2), google, entry={**CARBON, "thoughtSummaries": summaries})
     assert "includeThoughts" not in json.dumps(google.bodies)
     assert not lines(result, "thought")
     assert "halftone; " not in json.dumps(result["readings"])
@@ -652,7 +655,7 @@ def test_a_model_with_summaries_but_none_in_the_answer_gives_b_s_lines_exactly()
     b = board(3)
     plain = run_read(b, FakeGoogle())
     google = FakeGoogle()
-    asked = run_read(b, google, entry={**ARGON, "thoughtSummaries": True})
+    asked = run_read(b, google, entry={**CARBON, "thoughtSummaries": True})
     assert google.bodies[0]["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "medium", "includeThoughts": True}
     assert [(l["kind"], l["text"], l["refs"]) for l in asked["trace"]] == [
         (l["kind"], l["text"], l["refs"]) for l in plain["trace"]]
@@ -662,7 +665,7 @@ def test_a_model_with_summaries_but_none_in_the_answer_gives_b_s_lines_exactly()
 def test_thought_text_is_shown_without_labels_or_numbers_and_outlines_nothing():
     clock = iter(i * 0.1 for i in range(10_000))
     google = FakeGoogle(script={1: _with_thoughts})
-    result = run_read(board(2), google, entry={**ARGON, "thoughtSummaries": True}, clock=lambda: next(clock))
+    result = run_read(board(2), google, entry={**CARBON, "thoughtSummaries": True}, clock=lambda: next(clock))
 
     thoughts = lines(result, "thought")
     assert thoughts and all(line["refs"] == [] and line["source"] == "reader" for line in thoughts)
@@ -783,17 +786,17 @@ def test_usage_is_added_up_and_priced_at_today_s_row():
     result = run_read(board(7), FakeGoogle())
     spent = result["spent"]
     assert spent["requests"] == 3 and spent["inputTokens"] == 21000 and spent["thoughtsTokens"] == 4500
-    assert spent["usd"] == pytest.approx(21000 * 2 / 1e6 + (1800 + 4500) * 10 / 1e6)
+    assert spent["usd"] == pytest.approx(21000 * 4 / 1e6 + (1800 + 4500) * 20 / 1e6)
 
 
 def test_a_missing_key_is_refused_before_any_request():
     with pytest.raises(reader.NoReaderKeyError):
-        MoodboardRead(board(1), ARGON, api_keys={}, targets=targets_of(board(1)))
+        MoodboardRead(board(1), CARBON, api_keys={}, targets=targets_of(board(1)))
 
 
 def test_a_missing_key_says_add_it_in_settings_without_a_path():
     with pytest.raises(reader.NoReaderKeyError) as caught:
-        reader.check_key({"name": "Gemini 4 Argon", "keyName": "GOOGLE_API_KEY"}, {})
+        reader.check_key({"name": "Gemini 4 Carbon", "keyName": "GOOGLE_API_KEY"}, {})
     assert str(caught.value).endswith("Add a Gemini API key in Settings. Nothing was sent and nothing was charged.")
     assert "Providers" not in str(caught.value) and ";" not in str(caught.value)
     assert "API keys" not in str(caught.value)

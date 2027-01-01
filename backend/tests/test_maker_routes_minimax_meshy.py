@@ -375,9 +375,9 @@ async def test_meshy_7_text_mode_previews_then_refines_on_meshy():
     assert node.params == before
     assert set(result) == {"mesh", "meshes", "artifacts"}
     preview, refine = (json.loads(call.request.content) for call in submit.calls)
-    assert preview == {"mode": "preview", "prompt": "a teapot", "ai_model": "meshy-7", "target_polycount": 20000,
+    assert preview == {"mode": "preview", "prompt": "a teapot", "ai_model": "meshy-7.1", "target_polycount": 20000,
                        "seed": 42}
-    assert refine == {"mode": "refine", "preview_task_id": "p1", "ai_model": "meshy-7",
+    assert refine == {"mode": "refine", "preview_task_id": "p1", "ai_model": "meshy-7.1",
                       "target_polycount": 20000, "enable_pbr": True}
 
 
@@ -406,7 +406,7 @@ async def test_meshy_7_image_mode_picks_single_or_multi_image(images, path):
     body = json.loads(submit.calls.last.request.content)
     image_field = {"image_url": images[0]} if len(images) == 1 else {"image_urls": images}
     # No seed or prompt: Meshy's image routes document neither.
-    assert body == {**image_field, "ai_model": "meshy-7", "should_texture": False}
+    assert body == {**image_field, "ai_model": "meshy-7.1", "should_texture": False}
 
 
 @pytest.mark.asyncio
@@ -495,7 +495,7 @@ def test_every_translation_is_registered_and_pinned_to_a_documented_model():
         "krea-video-minimax-hailuo-2-3": "MiniMax-Hailuo-2.3",
         "krea-video-minimax-hailuo-2-3-fast": "MiniMax-Hailuo-2.3-Fast",
         "krea-video-minimax-hailuo-3": "MiniMax-H3",
-        "krea-3d-meshy-meshy-7": "meshy-7",
+        "krea-3d-meshy-meshy-7": "meshy-7.1",
     }
     for translation in mm.TRANSLATIONS:
         assert maker_routes.KREA_TRANSLATIONS[translation] == mm.TRANSLATIONS[translation]

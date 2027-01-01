@@ -25,13 +25,12 @@ once per saved graph, and the graph records that it ran (``PARAMS_VERSION``):
   Create posts without it), ``PUT`` the same (missing = current: no bundle
   sends PUT).
 
-Order with ``services/retired_nodes.py``: the live graph's load, an import and
-a preset read move retired and folded nodes onto the node they became first,
-and these upgrades see the result. A stored project is upgraded when the
-catalog is read and migrated when it opens, so the other way round. Version 1
-and the Krea FLUX fold touch different nodes, so the order changes nothing
-today; a later rule for a node that is retired or folded must match it under
-both ids.
+Order with ``services/retired_nodes.py``: these upgrades run first on every path
+(the live graph's load, an import, a preset read, and a stored project, which is
+upgraded when the catalog is read and migrated when it opens). Version 2 writes
+down the model a node ran on; when that model is shut down, the migration then
+moves it and tells the person. A migrated node never gets an old default: the
+one it had is gone.
 
 Run records are never rewritten: each one is what that run sent. The canvas
 stamps each new record with the version it was sent at (``paramsVersion`` on
@@ -73,12 +72,22 @@ max_tokens, so a long thinking pass can consume the budget before the text
 response completes" (platform.claude.com thinking-troubleshooting, fetched
 2026-10-16). Their default is now 64,000, so the saved 4,096 becomes 64,000:
 the card shows what runs, and a 4,096 typed afterwards is kept.
+
+Version 2 (v0.2.1, 2026-12-31): the default model of several nodes moved to a
+newer one. A node that never stored its model ran on the old default (the CLI and
+agents save only what they set), so it gets that model written down
+(``PINNED_DEFAULTS``) and keeps making what it made. Old defaults that are shut
+down are here too: written down as they were, so retired_nodes.py moves the node to
+the maker's replacement and tells the person, instead of the node changing to the
+new default without a word.
 """
 from __future__ import annotations
 
 from typing import Any, Iterable
 
-PARAMS_VERSION = 1
+from services.retired_nodes import migrate_params
+
+PARAMS_VERSION = 2
 
 # Version 1. Frozen here (not read from the definition) so a later default
 # change can't change what this upgrade did.
@@ -87,6 +96,33 @@ CLAUDE_THINKING_MODELS = frozenset({
 })
 OLD_MAX_TOKENS = 4096
 UPGRADED_MAX_TOKENS = 64_000
+
+# Version 2: definition id -> (param, the default it had before v0.2.1). Frozen, as
+# above. Every node whose default model changed is here (a test compares them with
+# v0.2.0's defaults), including the ones whose old default is off.
+PINNED_DEFAULTS: dict[str, tuple[str, str]] = {
+    "claude-chat": ("model", "claude-opus-5-5"),
+    "gpt-4o-chat": ("model", "gpt-6.1-sol"),
+    "nano-banana": ("model", "gemini-3.1-flash-image"),
+    "recraft-v4-raster": ("model", "v4"),
+    "wan-2-6-i2v": ("model", "2.6"),
+    "seedance-v1-5": ("model", "1.5"),
+    "gemini-chat": ("model", "gemini-4-argon"),
+    "quiver-arrow-generate": ("model", "arrow-1.1"),
+    "quiver-arrow-vectorize": ("model", "arrow-1.1"),
+    "elevenlabs-stt": ("model_id", "scribe_v1"),
+    "elevenlabs-tts": ("model_id", "eleven_multilingual_v2"),
+    "elevenlabs-sfx": ("model_id", "eleven_text_to_sound_v2"),
+    "elevenlabs-sts": ("model_id", "eleven_english_sts_v2"),
+    "elevenlabs-music": ("model_id", "music_v1"),
+    "qc-loop-safety": ("model", "jev-1.14.0"),
+    "qc-frame-review": ("model", "jev-1.14.0"),
+    "qc-composited-look": ("model", "jev-1.14.0"),
+    "qc-camera-geometry": ("model", "jev-1.14.0"),
+    "jev-decide": ("model", "jev-1.14.0"),
+    "jev-pick-best": ("model", "jev-1.14.0"),
+    "jev-box": ("model", "jev-1.14.0"),
+}
 
 
 def _is_old_max_tokens(value: Any) -> bool:
@@ -99,16 +135,27 @@ def _is_old_max_tokens(value: Any) -> bool:
 
 def upgrade_params(definition_id: Any, params: Any, version: int) -> dict[str, Any] | None:
     """The params a node saved at ``version`` should hold now, or None if unchanged."""
-    if version >= 1 or definition_id != "claude-chat" or not isinstance(params, dict):
+    if version >= PARAMS_VERSION or not isinstance(params, dict):
         return None
-    # A hand-edited file can hold any JSON here; only a model id string is
-    # one of the four (a list or dict would make the set lookup raise).
-    model = params.get("model")
-    # Same truthiness the handler uses for the toggle.
-    if (isinstance(model, str) and model in CLAUDE_THINKING_MODELS and params.get("extended_thinking")
-            and _is_old_max_tokens(params.get("max_tokens"))):
-        return {**params, "max_tokens": UPGRADED_MAX_TOKENS}
-    return None
+    upgraded = dict(params)
+    if version < 1 and definition_id == "claude-chat":
+        # A hand-edited file can hold any JSON here; only a model id string is
+        # one of the four (a list or dict would make the set lookup raise).
+        model = upgraded.get("model")
+        # Same truthiness the backend handler uses for the toggle.
+        if (isinstance(model, str) and model in CLAUDE_THINKING_MODELS and upgraded.get("extended_thinking")
+                and _is_old_max_tokens(upgraded.get("max_tokens"))):
+            upgraded["max_tokens"] = UPGRADED_MAX_TOKENS
+    if version < 2 and isinstance(definition_id, str) and definition_id in PINNED_DEFAULTS:
+        key, old_default = PINNED_DEFAULTS[definition_id]
+        if upgraded.get(key) in (None, ""):
+            upgraded[key] = old_default
+    return upgraded if upgraded != params else None
+
+
+def _params_of(node: dict[str, Any]) -> Any:
+    """A saved node's params. One saved with none ran on its defaults."""
+    return {} if node.get("params") is None else node["params"]
 
 
 def upgrade_flat_nodes(nodes: Iterable[Any], version: int) -> int:
@@ -118,7 +165,7 @@ def upgrade_flat_nodes(nodes: Iterable[Any], version: int) -> int:
     for node in nodes:
         if not isinstance(node, dict):
             continue
-        upgraded = upgrade_params(node.get("definitionId"), node.get("params"), version)
+        upgraded = upgrade_params(node.get("definitionId"), _params_of(node), version)
         if upgraded is not None:
             node["params"] = upgraded
             changed += 1
@@ -145,15 +192,19 @@ def upgrade_snapshot(snapshot: Any, version: int) -> int:
         data = node.get("data") if isinstance(node, dict) else None
         if not isinstance(data, dict):
             continue
-        upgraded = upgrade_params(data.get("definitionId"), data.get("params"), version)
+        upgraded = upgrade_params(data.get("definitionId"), _params_of(data), version)
         if upgraded is not None:
             data["params"] = upgraded
             changed += 1
     draft = snapshot.get("createDraft")
     if isinstance(draft, dict):
         # The Create model id is the node definition id (createModels.ts).
-        upgraded = upgrade_params(draft.get("modelId"), draft.get("params"), version)
-        if upgraded is not None:
+        # No canvas load migrates a draft, so a model that is shut down moves here.
+        model_id, params = draft.get("modelId"), draft.get("params")
+        upgraded = upgrade_params(model_id, params, version) or params
+        if version < PARAMS_VERSION and isinstance(model_id, str) and isinstance(upgraded, dict):
+            upgraded = migrate_params(model_id, upgraded)
+        if upgraded != params:
             draft["params"] = upgraded
             changed += 1
     return changed

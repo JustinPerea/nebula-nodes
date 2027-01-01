@@ -115,7 +115,7 @@ describe('rows name the settings that choose which model or engine runs (design)
 
   it('"Grain model" when grain is on (it picks a model that runs)', () => {
     expect(krea('krea-enhance-topaz-bloom-2-enhance', { grain: true, grain_model: 'gaussian' }).setting).toBe('Grain model: Gaussian');
-    expect(krea('krea-enhance-topaz-wonder-35-enhance', { grain: true }).setting).toBe('Grain model: Silver');
+    expect(krea('krea-enhance-topaz-bloom-2-enhance', { grain: true }).setting).toBe('Grain model: Silver');
   });
 
   it('no grain model runs with grain off, so none is named', () => {

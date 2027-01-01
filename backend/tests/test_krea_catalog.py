@@ -209,7 +209,7 @@ def test_direct_route_models_price_both_routes():
             continue
         google = entry["routes"]["google"]
         assert google.get("provider", "google") == "google"
-        assert google["rows"] and google["checked"] == SYNC.GOOGLE_CHECKED
+        assert google["rows"] and google["checked"] == direct["pricing"].get("checked", SYNC.GOOGLE_CHECKED)
         maker_pages = ("https://ai.google.dev/gemini-api/docs/", "https://cloud.google.com/gemini-enterprise-agent-platform/",
                        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/")
         assert all(source["url"].startswith(maker_pages) for source in google["sources"])

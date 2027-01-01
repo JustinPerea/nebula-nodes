@@ -23,13 +23,13 @@ All seven live in the **audio-gen** category. Names, IDs, and params below match
 
 | Node (as shown in app) | Node ID | Type | Key inputs | Notable params | Use it for |
 |---|---|---|---|---|---|
-| ElevenLabs TTS | `elevenlabs-tts` | audio-gen | `text` (Text) → `audio` (Audio) | `voice_id` (default Rachel `21m00Tcm4TlvDq8ikWAM`), `model_id` (v3 / Multilingual v2 / Turbo v2.5 / Flash v2.5 / Turbo v2 / Flash v2; ElevenLabs lists both Turbo models as deprecated, and the menu says so), `stability`, `similarity_boost`, `style`, `use_speaker_boost`, `speed` (0.7–1.2), `output_format`, `seed` | Narration, character voices, voiceover from a script |
+| ElevenLabs TTS | `elevenlabs-tts` | audio-gen | `text` (Text) → `audio` (Audio) | `voice_id` (default Rachel `21m00Tcm4TlvDq8ikWAM`), `model_id` (v4 default / v4 Turbo / v3 / Multilingual v2 / Turbo v2.5 / Flash v2.5 / Turbo v2 / Flash v2; ElevenLabs lists both Turbo v2 models as deprecated, and the menu says so), `stability`, `similarity_boost`, `style`, `use_speaker_boost`, `speed` (0.7–1.2), `output_format`, `seed` | Narration, character voices, voiceover from a script |
 | ElevenLabs Text to Dialogue | `elevenlabs-dialogue` | audio-gen | `script` (Text) → `audio` (Audio) | `model_id` (Eleven v4 default / Eleven v3), `stability`, `similarity`, `language_code`, `output_format`, `seed`. Speakers are voice names written in the script | A conversation between up to 10 voices in one file |
-| ElevenLabs Sound Effects | `elevenlabs-sfx` | audio-gen | `text` (Text) → `audio` (Audio) | `duration_seconds` (0.5–30, Auto if blank), `prompt_influence` (default 0.3), `loop` (seamless loop), `output_format` | Foley, ambiences, UI/game sounds, stingers from a text prompt |
-| ElevenLabs Speech-to-Speech | `elevenlabs-sts` | audio-gen | `audio` (Audio) → `audio` (Audio) | `voice_id`, `model_id` (English STS v2 / Multilingual STS v2), `stability`, `similarity_boost`, `remove_background_noise`, `seed`, `output_format` | Re-voice a recording in a different ElevenLabs voice while keeping the performance |
+| ElevenLabs Sound Effects | `elevenlabs-sfx` | audio-gen | `text` (Text) → `audio` (Audio) | `model_id` (Sound effects v3 default / v2, which shuts down March 1, 2027), `duration_seconds` (0.5–30, Auto if blank), `prompt_influence` (default 0.3), `loop` (seamless loop), `output_format` | Foley, ambiences, UI/game sounds, stingers from a text prompt |
+| ElevenLabs Speech-to-Speech | `elevenlabs-sts` | audio-gen | `audio` (Audio) → `audio` (Audio) | `voice_id`, `model_id` (Voice Changer v2 default / English STS v2 / Multilingual STS v2), `stability`, `similarity_boost`, `remove_background_noise`, `seed`, `output_format` | Re-voice a recording in a different ElevenLabs voice while keeping the performance |
 | ElevenLabs Audio Isolation | `elevenlabs-isolation` | audio-gen | `audio` (Audio) → `audio` (Isolated Audio) | *(none — output is always MP3)* | Clean up a noisy clip; extract clear speech from background noise |
 | ElevenLabs Dubbing | `elevenlabs-dubbing` | audio-gen | `audio` (Audio) → `audio` (Dubbed Audio) | `target_lang` (required, e.g. `es`), `source_lang` (Auto-detect default), `num_speakers` (Auto if 0/blank), `drop_background_audio`, `disable_voice_cloning` | Translate a spoken clip into another language, keeping the speaker's voice |
-| ElevenLabs STT | `elevenlabs-stt` | audio-gen | `audio` (Audio) → `text` (Text) | `model_id` (Scribe v1/v2), `language_code`, `diarize`, `num_speakers`, `tag_audio_events`, `transcript_format` (text/srt/vtt) | Transcribe speech to text or subtitles |
+| ElevenLabs STT | `elevenlabs-stt` | audio-gen | `audio` (Audio) → `text` (Text) | `model_id` (Scribe v3 default / v2), `language_code`, `diarize`, `num_speakers`, `tag_audio_events`, `transcript_format` (text/srt/vtt) | Transcribe speech to text or subtitles |
 
 Notes that match the handler (`backend/handlers/elevenlabs.py`):
 - `style` is only sent to the API when it is greater than 0.
@@ -68,7 +68,7 @@ Notes that match the handler (`backend/handlers/elevenlabs.py`):
 
 ## Text to Dialogue and Eleven v4 (2026-10-16)
 
-ElevenLabs offers Eleven v4 (`eleven_v4`) on the Text to Dialogue API, not on Text to Speech: "Eleven v4 is available via the Text to Dialogue API" ([models page](https://elevenlabs.io/docs/overview/models)). So it is its own node, **ElevenLabs Text to Dialogue** (`elevenlabs-dialogue`, `POST /v1/text-to-dialogue`), and the TTS node's model menu doesn't list it. Eleven v3 is the other choice on the node.
+Eleven v4 (`eleven_v4`) started on the Text to Dialogue API, which has its own node, **ElevenLabs Text to Dialogue** (`elevenlabs-dialogue`, `POST /v1/text-to-dialogue`); Eleven v3 is the other choice there. ElevenLabs' changelog has since added `eleven_v4` and `eleven_v4_turbo` to Text to Speech with a 100,000-character limit, so the TTS node offers both and new nodes start on v4 (read 2026-12-31).
 
 **Writing the script.** Wire a Text node into the `script` port. Write one line per turn as `<speaker>: <text>`, where the speaker is the name of one of your ElevenLabs voices. The speaker is everything before the first colon, trimmed, so names with spaces or punctuation work (`Dr. Mae O'Neil: Hi`). Blank lines are skipped. Audio tags such as `[whispering]` or `[laughing]` go inside the line ([Eleven v4 page](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/eleven-v4)).
 
@@ -100,7 +100,7 @@ Nebula also has fal, Krea and Runway copies of ElevenLabs models. With an Eleven
 
 | Node | Copy (fallback) | On ElevenLabs |
 |---|---|---|
-| `elevenlabs-music` (ElevenLabs Music) | fal (`FAL_KEY`) | `POST /v1/music`; a direct-only `model_id` picks `music_v1` (default, ElevenLabs' own default), `music_v2` or `music_v2_5` |
+| `elevenlabs-music` (ElevenLabs Music) | fal (`FAL_KEY`) | `POST /v1/music`; a direct-only `model_id` picks `music_v2_5` (default), `music_v2` or `music_v1` (ElevenLabs shuts it down January 31, 2027; saved nodes then move to `music_v2_5`) |
 | `krea-audio-elevenlabs-music`, `-music-v2`, `-music-v2-5` | Krea (`KREA_API_TOKEN`) | `POST /v1/music` with `music_v1` / `music_v2` / `music_v2_5` |
 | `krea-audio-elevenlabs-tts` | Krea | `POST /v1/text-to-speech/{voice_id}` with the node's `voice_id` (Krea's default Bella, `hpp4J3VqNfWAUOO0d1Us`) and `model_id`; no voice settings are sent, so the voice's stored settings apply |
 | `runway-tts` | Runway (`RUNWAY_API_KEY`) | `POST /v1/text-to-speech/{voice_id}`, `eleven_multilingual_v2`, **only when the recipe sets an ElevenLabs `voice_id`** |

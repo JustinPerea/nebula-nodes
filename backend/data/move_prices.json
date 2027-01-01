@@ -1,0 +1,1009 @@
+{
+ "version": 1,
+ "checked": "2026-12-31",
+ "about": "What a saved node cost before and after its model was retired. services/move_costs.py compares the two for the node's own settings and writes the cost sentence the person reads. One entry per move: `from` is the old model value (null when the whole node was retired). `unit` tokens is dollars per million, by meter; credits is provider credits a task, by kind; anything else is dollars per unit, as rows matched on the node's settings. A null price is one the provider doesn't publish. A setting that no row names (auto) spans every row. `why` is a reason the same or an unknown rate can still cost more. Rates a vendor no longer publishes come from an archived copy of its page or a dated third-party listing, as `sources` says.",
+ "moves": [
+  {
+   "nodes": ["imagen-4-generate"],
+   "from": null,
+   "to": "gemini-nano-banana-2.1",
+   "unit": "image",
+   "before": [
+    {"when": {"model": "imagen-4.0-fast-generate-001"}, "price": 0.02},
+    {"when": {"model": "imagen-4.0-generate-001"}, "price": 0.04},
+    {"when": {"model": "imagen-4.0-ultra-generate-001"}, "price": 0.06}
+   ],
+   "after": [
+    {"when": {"imageSize": "1K"}, "price": 0.0336},
+    {"when": {"imageSize": "2K"}, "price": 0.0504}
+   ],
+   "defaults": {"model": "imagen-4.0-generate-001", "imageSize": "1K"},
+   "new_defaults": {"imageSize": "1K"},
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing"]
+  },
+  {
+   "nodes": ["sora-2"],
+   "from": null,
+   "to": "veo-3",
+   "unit": "second",
+   "before": [
+    {"when": {"model": "pro", "resolution": "720p"}, "price": 0.3},
+    {"when": {"model": "pro", "resolution": "1080p"}, "price": [ 0.5, 0.7 ]},
+    {"when": {"model": "standard", "resolution": "720p"}, "price": 0.1},
+    {"when": {"model": "standard", "resolution": "1080p"}, "price": null}
+   ],
+   "after": [
+    {"when": {"model": "veo-3.1-generate-001"}, "price": 0.4},
+    {"when": {"model": "veo-3.1-fast-generate-001", "resolution": "720p"}, "price": [ 0.1, 0.15 ]},
+    {"when": {"model": "veo-3.1-fast-generate-001", "resolution": "1080p"}, "price": [ 0.12, 0.15 ]}
+   ],
+   "defaults": {"model": "standard", "resolution": "720p"},
+   "new_defaults": {"resolution": "720p"},
+   "sources": ["https://developers.openai.com/api/docs/pricing", "https://ai.google.dev/gemini-api/docs/pricing"]
+  },
+  {
+   "nodes": ["sora-2-i2v"],
+   "from": null,
+   "to": "veo-3",
+   "unit": "second",
+   "before": [
+    {"when": {"model": "pro", "resolution": "720p"}, "price": 0.3},
+    {"when": {"model": "pro", "resolution": "1080p"}, "price": [ 0.5, 0.7 ]},
+    {"when": {"model": "standard", "resolution": "720p"}, "price": 0.1},
+    {"when": {"model": "standard", "resolution": "1080p"}, "price": null}
+   ],
+   "after": [
+    {"when": {"model": "veo-3.1-generate-001"}, "price": 0.4},
+    {"when": {"model": "veo-3.1-fast-generate-001", "resolution": "720p"}, "price": [ 0.1, 0.15 ]},
+    {"when": {"model": "veo-3.1-fast-generate-001", "resolution": "1080p"}, "price": [ 0.12, 0.15 ]}
+   ],
+   "defaults": {"model": "standard", "resolution": "720p"},
+   "new_defaults": {"resolution": "720p"},
+   "sources": ["https://developers.openai.com/api/docs/pricing", "https://ai.google.dev/gemini-api/docs/pricing"]
+  },
+  {
+   "nodes": ["ltx-video-2"],
+   "from": null,
+   "to": "ltx-2-3",
+   "unit": "second",
+   "before": [
+    {"when": {"resolution": "1080p"}, "price": 0.06},
+    {"when": {"resolution": "1440p"}, "price": 0.12},
+    {"when": {"resolution": "2160p"}, "price": 0.24}
+   ],
+   "after": [
+    {"when": {"resolution": "1080p"}, "price": 0.08},
+    {"when": {"resolution": "1440p"}, "price": 0.16},
+    {"when": {"resolution": "2160p"}, "price": 0.32}
+   ],
+   "defaults": {"resolution": "1080p"},
+   "sources": ["https://fal.ai/models/fal-ai/ltx-2.3/text-to-video"]
+  },
+  {
+   "nodes": ["gpt-image-1-5"],
+   "from": null,
+   "to": "gpt-image-2.5-flare",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "image_size": "1024x1024"}, "price": 0.009},
+    {"when": {"quality": "low", "image_size": [ "1536x1024", "1024x1536" ]}, "price": 0.013},
+    {"when": {"quality": "medium", "image_size": "1024x1024"}, "price": 0.034},
+    {"when": {"quality": "medium", "image_size": [ "1536x1024", "1024x1536" ]}, "price": 0.05},
+    {"when": {"quality": "high", "image_size": "1024x1024"}, "price": 0.133},
+    {"when": {"quality": "high", "image_size": [ "1536x1024", "1024x1536" ]}, "price": 0.2}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "high", "image_size": "1024x1024"},
+   "sources": ["https://web.archive.org/web/20260304030314id_/https:/developers.openai.com/api/docs/pricing", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-1-5-edit"],
+   "from": null,
+   "to": "gpt-image-2.5-sunburst",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "image_size": "1024x1024"}, "price": 0.009},
+    {"when": {"quality": "low", "image_size": [ "1536x1024", "1024x1536" ]}, "price": 0.013},
+    {"when": {"quality": "medium", "image_size": "1024x1024"}, "price": 0.034},
+    {"when": {"quality": "medium", "image_size": [ "1536x1024", "1024x1536" ]}, "price": 0.05},
+    {"when": {"quality": "high", "image_size": "1024x1024"}, "price": 0.133},
+    {"when": {"quality": "high", "image_size": [ "1536x1024", "1024x1536" ]}, "price": 0.2}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "high", "image_size": "auto"},
+   "sources": ["https://web.archive.org/web/20260304030314id_/https:/developers.openai.com/api/docs/pricing", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-2-generate"],
+   "from": null,
+   "to": "gpt-image-2.5-flare",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": "1536x1024"}, "price": 0.00474},
+    {"when": {"quality": "low", "size": "1024x1536"}, "price": 0.00474},
+    {"when": {"quality": "low", "size": "2048x2048"}, "price": 0.01191},
+    {"when": {"quality": "low", "size": "2048x1152"}, "price": 0.00471},
+    {"when": {"quality": "low", "size": "3840x2160"}, "price": 0.01113},
+    {"when": {"quality": "low", "size": "2160x3840"}, "price": 0.01113},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "medium", "size": "1536x1024"}, "price": 0.04116},
+    {"when": {"quality": "medium", "size": "1024x1536"}, "price": 0.04116},
+    {"when": {"quality": "medium", "size": "2048x2048"}, "price": 0.10704},
+    {"when": {"quality": "medium", "size": "2048x1152"}, "price": 0.04239},
+    {"when": {"quality": "medium", "size": "3840x2160"}, "price": 0.10008},
+    {"when": {"quality": "medium", "size": "2160x3840"}, "price": 0.10008},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "high", "size": "1536x1024"}, "price": 0.16464},
+    {"when": {"quality": "high", "size": "1024x1536"}, "price": 0.16464},
+    {"when": {"quality": "high", "size": "2048x2048"}, "price": 0.42816},
+    {"when": {"quality": "high", "size": "2048x1152"}, "price": 0.1695},
+    {"when": {"quality": "high", "size": "3840x2160"}, "price": 0.40026},
+    {"when": {"quality": "high", "size": "2160x3840"}, "price": 0.40026}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": "1536x1024"}, "price": 0.00474},
+    {"when": {"quality": "low", "size": "1024x1536"}, "price": 0.00474},
+    {"when": {"quality": "low", "size": "2048x2048"}, "price": 0.01191},
+    {"when": {"quality": "low", "size": "2048x1152"}, "price": 0.00471},
+    {"when": {"quality": "low", "size": "3840x2160"}, "price": 0.01113},
+    {"when": {"quality": "low", "size": "2160x3840"}, "price": 0.01113},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": "1536x1024"}, "price": 0.01029},
+    {"when": {"quality": "medium", "size": "1024x1536"}, "price": 0.01029},
+    {"when": {"quality": "medium", "size": "2048x2048"}, "price": 0.02676},
+    {"when": {"quality": "medium", "size": "2048x1152"}, "price": 0.01101},
+    {"when": {"quality": "medium", "size": "3840x2160"}, "price": 0.02595},
+    {"when": {"quality": "medium", "size": "2160x3840"}, "price": 0.02595},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": "1536x1024"}, "price": 0.04116},
+    {"when": {"quality": "high", "size": "1024x1536"}, "price": 0.04116},
+    {"when": {"quality": "high", "size": "2048x2048"}, "price": 0.10704},
+    {"when": {"quality": "high", "size": "2048x1152"}, "price": 0.04239},
+    {"when": {"quality": "high", "size": "3840x2160"}, "price": 0.10008},
+    {"when": {"quality": "high", "size": "2160x3840"}, "price": 0.10008},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": "1536x1024"}, "price": 0.07377},
+    {"when": {"quality": "xhigh", "size": "1024x1536"}, "price": 0.07377},
+    {"when": {"quality": "xhigh", "size": "2048x2048"}, "price": 0.19029},
+    {"when": {"quality": "xhigh", "size": "2048x1152"}, "price": 0.07533},
+    {"when": {"quality": "xhigh", "size": "3840x2160"}, "price": 0.1779},
+    {"when": {"quality": "xhigh", "size": "2160x3840"}, "price": 0.1779},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": "1536x1024"}, "price": 0.16464},
+    {"when": {"quality": "max", "size": "1024x1536"}, "price": 0.16464},
+    {"when": {"quality": "max", "size": "2048x2048"}, "price": 0.42816},
+    {"when": {"quality": "max", "size": "2048x1152"}, "price": 0.1695},
+    {"when": {"quality": "max", "size": "3840x2160"}, "price": 0.40026},
+    {"when": {"quality": "max", "size": "2160x3840"}, "price": 0.40026}
+   ],
+   "defaults": {"quality": "auto", "size": "auto"},
+   "sources": ["https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-2-edit"],
+   "from": null,
+   "to": "gpt-image-2.5-sunburst",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": "1536x1024"}, "price": 0.00474},
+    {"when": {"quality": "low", "size": "1024x1536"}, "price": 0.00474},
+    {"when": {"quality": "low", "size": "2048x2048"}, "price": 0.01191},
+    {"when": {"quality": "low", "size": "2048x1152"}, "price": 0.00471},
+    {"when": {"quality": "low", "size": "3840x2160"}, "price": 0.01113},
+    {"when": {"quality": "low", "size": "2160x3840"}, "price": 0.01113},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "medium", "size": "1536x1024"}, "price": 0.04116},
+    {"when": {"quality": "medium", "size": "1024x1536"}, "price": 0.04116},
+    {"when": {"quality": "medium", "size": "2048x2048"}, "price": 0.10704},
+    {"when": {"quality": "medium", "size": "2048x1152"}, "price": 0.04239},
+    {"when": {"quality": "medium", "size": "3840x2160"}, "price": 0.10008},
+    {"when": {"quality": "medium", "size": "2160x3840"}, "price": 0.10008},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "high", "size": "1536x1024"}, "price": 0.16464},
+    {"when": {"quality": "high", "size": "1024x1536"}, "price": 0.16464},
+    {"when": {"quality": "high", "size": "2048x2048"}, "price": 0.42816},
+    {"when": {"quality": "high", "size": "2048x1152"}, "price": 0.1695},
+    {"when": {"quality": "high", "size": "3840x2160"}, "price": 0.40026},
+    {"when": {"quality": "high", "size": "2160x3840"}, "price": 0.40026}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": "1536x1024"}, "price": 0.00474},
+    {"when": {"quality": "low", "size": "1024x1536"}, "price": 0.00474},
+    {"when": {"quality": "low", "size": "2048x2048"}, "price": 0.01191},
+    {"when": {"quality": "low", "size": "2048x1152"}, "price": 0.00471},
+    {"when": {"quality": "low", "size": "3840x2160"}, "price": 0.01113},
+    {"when": {"quality": "low", "size": "2160x3840"}, "price": 0.01113},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": "1536x1024"}, "price": 0.01029},
+    {"when": {"quality": "medium", "size": "1024x1536"}, "price": 0.01029},
+    {"when": {"quality": "medium", "size": "2048x2048"}, "price": 0.02676},
+    {"when": {"quality": "medium", "size": "2048x1152"}, "price": 0.01101},
+    {"when": {"quality": "medium", "size": "3840x2160"}, "price": 0.02595},
+    {"when": {"quality": "medium", "size": "2160x3840"}, "price": 0.02595},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": "1536x1024"}, "price": 0.04116},
+    {"when": {"quality": "high", "size": "1024x1536"}, "price": 0.04116},
+    {"when": {"quality": "high", "size": "2048x2048"}, "price": 0.10704},
+    {"when": {"quality": "high", "size": "2048x1152"}, "price": 0.04239},
+    {"when": {"quality": "high", "size": "3840x2160"}, "price": 0.10008},
+    {"when": {"quality": "high", "size": "2160x3840"}, "price": 0.10008},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": "1536x1024"}, "price": 0.07377},
+    {"when": {"quality": "xhigh", "size": "1024x1536"}, "price": 0.07377},
+    {"when": {"quality": "xhigh", "size": "2048x2048"}, "price": 0.19029},
+    {"when": {"quality": "xhigh", "size": "2048x1152"}, "price": 0.07533},
+    {"when": {"quality": "xhigh", "size": "3840x2160"}, "price": 0.1779},
+    {"when": {"quality": "xhigh", "size": "2160x3840"}, "price": 0.1779},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": "1536x1024"}, "price": 0.16464},
+    {"when": {"quality": "max", "size": "1024x1536"}, "price": 0.16464},
+    {"when": {"quality": "max", "size": "2048x2048"}, "price": 0.42816},
+    {"when": {"quality": "max", "size": "2048x1152"}, "price": 0.1695},
+    {"when": {"quality": "max", "size": "3840x2160"}, "price": 0.40026},
+    {"when": {"quality": "max", "size": "2160x3840"}, "price": 0.40026}
+   ],
+   "defaults": {"quality": "auto", "size": "auto"},
+   "sources": ["https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-2-fal-generate"],
+   "from": null,
+   "to": "gpt-image-2.5-flare",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "image_size": "square_hd"}, "price": 0.006},
+    {"when": {"quality": "medium", "image_size": "square_hd"}, "price": 0.053},
+    {"when": {"quality": "high", "image_size": "square_hd"}, "price": 0.211},
+    {"when": {"quality": "low", "image_size": [ "landscape_4_3", "portrait_4_3" ]}, "price": 0.005},
+    {"when": {"quality": "medium", "image_size": [ "landscape_4_3", "portrait_4_3" ]}, "price": 0.037},
+    {"when": {"quality": "high", "image_size": [ "landscape_4_3", "portrait_4_3" ]}, "price": 0.145},
+    {"when": {"quality": "low", "image_size": [ "square", "portrait_16_9", "landscape_16_9" ]}, "price": null},
+    {"when": {"quality": "medium", "image_size": [ "square", "portrait_16_9", "landscape_16_9" ]}, "price": null},
+    {"when": {"quality": "high", "image_size": [ "square", "portrait_16_9", "landscape_16_9" ]}, "price": null}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "high", "image_size": "landscape_4_3"},
+   "sources": ["https://fal.ai/models/openai/gpt-image-2", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-2-fal-edit"],
+   "from": null,
+   "to": "gpt-image-2.5-sunburst",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "image_size": "square_hd"}, "price": 0.006},
+    {"when": {"quality": "medium", "image_size": "square_hd"}, "price": 0.053},
+    {"when": {"quality": "high", "image_size": "square_hd"}, "price": 0.211},
+    {"when": {"quality": "low", "image_size": [ "landscape_4_3", "portrait_4_3" ]}, "price": 0.005},
+    {"when": {"quality": "medium", "image_size": [ "landscape_4_3", "portrait_4_3" ]}, "price": 0.037},
+    {"when": {"quality": "high", "image_size": [ "landscape_4_3", "portrait_4_3" ]}, "price": 0.145},
+    {"when": {"quality": "low", "image_size": [ "square", "portrait_16_9", "landscape_16_9" ]}, "price": null},
+    {"when": {"quality": "medium", "image_size": [ "square", "portrait_16_9", "landscape_16_9" ]}, "price": null},
+    {"when": {"quality": "high", "image_size": [ "square", "portrait_16_9", "landscape_16_9" ]}, "price": null}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "high", "image_size": "auto"},
+   "sources": ["https://fal.ai/models/openai/gpt-image-2", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-1-generate"],
+   "from": "gpt-image-1",
+   "to": "gpt-image-2.5-flare",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.011},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.016},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.042},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.063},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.167},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.25}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "auto", "size": "auto"},
+   "sources": ["https://web.archive.org/web/20260304030314id_/https:/developers.openai.com/api/docs/pricing", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-1-generate"],
+   "from": "gpt-image-1.5",
+   "to": "gpt-image-2.5-flare",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.009},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.013},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.034},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.05},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.133},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.2}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "auto", "size": "auto"},
+   "sources": ["https://web.archive.org/web/20260304030314id_/https:/developers.openai.com/api/docs/pricing", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-1-generate"],
+   "from": "gpt-image-1-mini",
+   "to": "gpt-image-2.5-flare",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.005},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.006},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.011},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.015},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.036},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.052}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "auto", "size": "auto"},
+   "sources": ["https://web.archive.org/web/20260304030314id_/https:/developers.openai.com/api/docs/pricing", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-1-edit"],
+   "from": "gpt-image-1",
+   "to": "gpt-image-2.5-sunburst",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.011},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.016},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.042},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.063},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.167},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.25}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "auto", "size": "auto"},
+   "sources": ["https://web.archive.org/web/20260304030314id_/https:/developers.openai.com/api/docs/pricing", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-1-edit"],
+   "from": "gpt-image-1.5",
+   "to": "gpt-image-2.5-sunburst",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.009},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.013},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.034},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.05},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.133},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.2}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "auto", "size": "auto"},
+   "sources": ["https://web.archive.org/web/20260304030314id_/https:/developers.openai.com/api/docs/pricing", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["gpt-image-1-edit"],
+   "from": "gpt-image-1-mini",
+   "to": "gpt-image-2.5-sunburst",
+   "unit": "image",
+   "before": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.005},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.006},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.011},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.015},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.036},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.052}
+   ],
+   "after": [
+    {"when": {"quality": "low", "size": "1024x1024"}, "price": 0.00588},
+    {"when": {"quality": "low", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.00474},
+    {"when": {"quality": "medium", "size": "1024x1024"}, "price": 0.01317},
+    {"when": {"quality": "medium", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.01029},
+    {"when": {"quality": "high", "size": "1024x1024"}, "price": 0.05268},
+    {"when": {"quality": "high", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.04116},
+    {"when": {"quality": "xhigh", "size": "1024x1024"}, "price": 0.09366},
+    {"when": {"quality": "xhigh", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.07377},
+    {"when": {"quality": "max", "size": "1024x1024"}, "price": 0.21072},
+    {"when": {"quality": "max", "size": [ "1536x1024", "1024x1536" ]}, "price": 0.16464}
+   ],
+   "defaults": {"quality": "auto", "size": "auto"},
+   "sources": ["https://web.archive.org/web/20260304030314id_/https:/developers.openai.com/api/docs/pricing", "https://developers.openai.com/api/docs/guides/image-generation"]
+  },
+  {
+   "nodes": ["veo-3"],
+   "from": "veo-3.0-generate-001",
+   "to": "veo-3.1-generate-001",
+   "unit": "second",
+   "before": [
+    {"when": {"resolution": "720p"}, "price": 0.4},
+    {"when": {"resolution": "1080p"}, "price": 0.4},
+    {"when": {"resolution": "4k"}, "price": null}
+   ],
+   "after": [
+    {"when": {"resolution": "720p"}, "price": 0.4},
+    {"when": {"resolution": "1080p"}, "price": 0.4},
+    {"when": {"resolution": "4k"}, "price": 0.6}
+   ],
+   "defaults": {"resolution": "720p"},
+   "seconds": ["duration", "8"],
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"]
+  },
+  {
+   "nodes": ["veo-3"],
+   "from": "veo-3.0-fast-generate-001",
+   "to": "veo-3.1-fast-generate-001",
+   "unit": "second",
+   "before": [
+    {"when": {"resolution": "720p"}, "price": 0.1},
+    {"when": {"resolution": "1080p"}, "price": 0.12},
+    {"when": {"resolution": "4k"}, "price": 0.3}
+   ],
+   "after": [
+    {"when": {"resolution": "720p"}, "price": 0.1},
+    {"when": {"resolution": "1080p"}, "price": 0.12},
+    {"when": {"resolution": "4k"}, "price": 0.3}
+   ],
+   "defaults": {"resolution": "720p"},
+   "seconds": ["duration", "8"],
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"]
+  },
+  {
+   "nodes": ["veo-3"],
+   "from": "veo-2.0-generate-001",
+   "to": "veo-3.1-generate-001",
+   "unit": "second",
+   "before": [
+    {"when": {}, "price": [ 0.35, 0.5 ]}
+   ],
+   "after": [
+    {"when": {"resolution": "720p"}, "price": 0.4},
+    {"when": {"resolution": "1080p"}, "price": 0.4},
+    {"when": {"resolution": "4k"}, "price": 0.6}
+   ],
+   "defaults": {"resolution": "720p"},
+   "seconds": ["duration", "8"],
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"]
+  },
+  {
+   "nodes": ["veo-3"],
+   "from": "veo-3.1-generate-preview",
+   "to": "veo-3.1-generate-001",
+   "unit": "second",
+   "before": [
+    {"when": {"resolution": "720p"}, "price": 0.4},
+    {"when": {"resolution": "1080p"}, "price": 0.4},
+    {"when": {"resolution": "4k"}, "price": 0.6}
+   ],
+   "after": [
+    {"when": {"resolution": "720p"}, "price": 0.4},
+    {"when": {"resolution": "1080p"}, "price": 0.4},
+    {"when": {"resolution": "4k"}, "price": 0.6}
+   ],
+   "defaults": {"resolution": "720p"},
+   "seconds": ["duration", "8"],
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"]
+  },
+  {
+   "nodes": ["veo-3"],
+   "from": "veo-3.1-fast-generate-preview",
+   "to": "veo-3.1-fast-generate-001",
+   "unit": "second",
+   "before": [
+    {"when": {"resolution": "720p"}, "price": 0.1},
+    {"when": {"resolution": "1080p"}, "price": 0.12},
+    {"when": {"resolution": "4k"}, "price": 0.3}
+   ],
+   "after": [
+    {"when": {"resolution": "720p"}, "price": 0.1},
+    {"when": {"resolution": "1080p"}, "price": 0.12},
+    {"when": {"resolution": "4k"}, "price": 0.3}
+   ],
+   "defaults": {"resolution": "720p"},
+   "seconds": ["duration", "8"],
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"]
+  },
+  {
+   "nodes": ["veo-3"],
+   "from": "veo-3.1-lite-generate-preview",
+   "to": "veo-3.1-lite-generate-001",
+   "unit": "second",
+   "before": [
+    {"when": {"resolution": "720p"}, "price": 0.05},
+    {"when": {"resolution": "1080p"}, "price": 0.08}
+   ],
+   "after": [
+    {"when": {"resolution": "720p"}, "price": 0.05},
+    {"when": {"resolution": "1080p"}, "price": 0.08}
+   ],
+   "defaults": {"resolution": "720p"},
+   "seconds": ["duration", "8"],
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"]
+  },
+  {
+   "nodes": ["gpt-4o-chat"],
+   "from": "gpt-4.1-nano",
+   "to": "gpt-6-luna",
+   "unit": "tokens",
+   "before": {"input": 0.1, "output": 0.4},
+   "after": {"input": 0.1, "output": 0.5},
+   "sources": ["https://developers.openai.com/api/docs/pricing"]
+  },
+  {
+   "nodes": ["gpt-4o-chat"],
+   "from": "gpt-4o",
+   "to": "gpt-6-luna",
+   "unit": "tokens",
+   "before": {"input": 2.5, "output": 10},
+   "after": {"input": 0.1, "output": 0.5},
+   "sources": ["https://developers.openai.com/api/docs/pricing"]
+  },
+  {
+   "nodes": ["gpt-4o-chat"],
+   "from": "gpt-4o-mini",
+   "to": "gpt-6-luna",
+   "unit": "tokens",
+   "before": {"input": 0.15, "output": 0.6},
+   "after": {"input": 0.1, "output": 0.5},
+   "sources": ["https://developers.openai.com/api/docs/pricing"]
+  },
+  {
+   "nodes": ["gpt-4o-chat"],
+   "from": "gpt-4.1",
+   "to": "gpt-6-luna",
+   "unit": "tokens",
+   "before": {"input": 2, "output": 8},
+   "after": {"input": 0.1, "output": 0.5},
+   "sources": ["https://developers.openai.com/api/docs/pricing"]
+  },
+  {
+   "nodes": ["gpt-4o-chat"],
+   "from": "gpt-4.1-mini",
+   "to": "gpt-6-luna",
+   "unit": "tokens",
+   "before": {"input": 0.4, "output": 1.6},
+   "after": {"input": 0.1, "output": 0.5},
+   "sources": ["https://developers.openai.com/api/docs/pricing"]
+  },
+  {
+   "nodes": ["seedance-v1-5"],
+   "from": "1.5",
+   "to": "1.0",
+   "unit": "second",
+   "before": [
+    {"when": {"resolution": "480p", "generate_audio": true}, "price": [ 0.02304, 0.0241 ]},
+    {"when": {"resolution": "480p", "generate_audio": false}, "price": [ 0.01152, 0.01205 ]},
+    {"when": {"resolution": "720p", "generate_audio": true}, "price": [ 0.05184, 0.05217 ]},
+    {"when": {"resolution": "720p", "generate_audio": false}, "price": [ 0.02592, 0.02608 ]},
+    {"when": {"resolution": "1080p", "generate_audio": true}, "price": [ 0.11664, 0.11739 ]},
+    {"when": {"resolution": "1080p", "generate_audio": false}, "price": [ 0.05832, 0.05869 ]}
+   ],
+   "after": [
+    {"when": {"resolution": "480p"}, "price": [ 0.0234, 0.0243 ]},
+    {"when": {"resolution": "720p"}, "price": [ 0.05148, 0.0564 ]},
+    {"when": {"resolution": "1080p"}, "price": [ 0.11832, 0.124 ]}
+   ],
+   "defaults": {"resolution": "720p", "generate_audio": true},
+   "sources": ["https://docs.byteplus.com/en/docs/ModelArk/1544106", "https://fal.ai/models/fal-ai/bytedance/seedance/v1/pro/text-to-video"]
+  },
+  {
+   "nodes": ["seedance-v1-5"],
+   "from": "1.5",
+   "to": "1.0-fast",
+   "unit": "second",
+   "before": [
+    {"when": {"resolution": "480p"}, "price": [ 0.01152, 0.01205 ]},
+    {"when": {"resolution": "720p"}, "price": [ 0.02592, 0.02608 ]},
+    {"when": {"resolution": "1080p"}, "price": [ 0.05832, 0.05869 ]}
+   ],
+   "after": [
+    {"when": {"resolution": "480p"}, "price": [ 0.00936, 0.00972 ]},
+    {"when": {"resolution": "720p"}, "price": [ 0.02059, 0.02256 ]},
+    {"when": {"resolution": "1080p"}, "price": [ 0.04733, 0.04896 ]}
+   ],
+   "defaults": {"resolution": "720p"},
+   "sources": ["https://docs.byteplus.com/en/docs/ModelArk/1544106", "https://fal.ai/models/fal-ai/bytedance/seedance/v1/pro/fast/image-to-video"]
+  },
+  {
+   "nodes": ["quiver-arrow-generate", "quiver-arrow-vectorize"],
+   "from": "arrow-1",
+   "to": "arrow-2.5",
+   "unit": "run",
+   "before": [
+    {"when": {}, "price": null}
+   ],
+   "after": [
+    {"when": {}, "price": null}
+   ],
+   "why": "Quiver bills it by tokens instead of fixed credits",
+   "sources": ["https://docs.quiver.ai", "https://quiver.ai/changelog"]
+  },
+  {
+   "nodes": ["quiver-arrow-generate", "quiver-arrow-vectorize"],
+   "from": "arrow-1.1",
+   "to": "arrow-2.5",
+   "unit": "run",
+   "before": [
+    {"when": {}, "price": null}
+   ],
+   "after": [
+    {"when": {}, "price": null}
+   ],
+   "why": "Quiver bills it by tokens instead of fixed credits",
+   "sources": ["https://docs.quiver.ai", "https://quiver.ai/changelog"]
+  },
+  {
+   "nodes": ["quiver-arrow-generate", "quiver-arrow-vectorize"],
+   "from": "arrow-1.1-max",
+   "to": "arrow-2.5",
+   "unit": "run",
+   "before": [
+    {"when": {}, "price": null}
+   ],
+   "after": [
+    {"when": {}, "price": null}
+   ],
+   "why": "Quiver bills it by tokens instead of fixed credits",
+   "sources": ["https://docs.quiver.ai", "https://quiver.ai/changelog"]
+  },
+  {
+   "nodes": ["quiver-arrow-generate", "quiver-arrow-vectorize"],
+   "from": "arrow-2",
+   "to": "arrow-2.5",
+   "unit": "tokens",
+   "before": {"input": 4, "output": 20},
+   "after": {"input": 4, "output": 20},
+   "sources": ["https://docs.quiver.ai"]
+  },
+  {
+   "nodes": ["quiver-arrow-generate", "quiver-arrow-vectorize"],
+   "from": "arrow-2-telos",
+   "to": "arrow-2.5-telos",
+   "unit": "tokens",
+   "before": {"input": 6, "output": 30},
+   "after": {"input": 6, "output": 30},
+   "sources": ["https://docs.quiver.ai"]
+  },
+  {
+   "nodes": ["gemini-chat"],
+   "from": "gemini-4-argon",
+   "to": "gemini-4-carbon",
+   "unit": "tokens",
+   "before": {"input": 4, "output": 20},
+   "after": {"input": 4, "output": 20},
+   "why": "it can use more thinking tokens, which are billed as output",
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing", "https://ai.google.dev/gemini-api/docs/models/gemini-4-argon"]
+  },
+  {
+   "nodes": ["gemini-chat"],
+   "from": "gemini-2.5-pro",
+   "to": "gemini-3.8-flash",
+   "unit": "tokens",
+   "before": {"input": 1.25, "output": 10},
+   "after": {"input": 1.5, "output": 7.5},
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"]
+  },
+  {
+   "nodes": ["gemini-chat"],
+   "from": "gemini-2.5-flash",
+   "to": "gemini-3.5-flash-lite",
+   "unit": "tokens",
+   "before": {"input": 0.3, "output": 2.5},
+   "after": {"input": 0.3, "output": 2.5},
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"]
+  },
+  {
+   "nodes": ["gemini-chat"],
+   "from": "gemini-3.5-flash",
+   "to": "gemini-3.6-flash",
+   "unit": "tokens",
+   "before": {"input": 1.5, "output": 9},
+   "after": {"input": 1.5, "output": 7.5},
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing", "https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing"]
+  },
+  {
+   "nodes": ["gemini-embeddings"],
+   "from": "gemini-embedding-2-preview",
+   "to": "gemini-embedding-2",
+   "unit": "tokens",
+   "before": {"input": 0.2},
+   "after": {"input": 0.2},
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing"]
+  },
+  {
+   "nodes": ["elevenlabs-stt"],
+   "from": "scribe_v1",
+   "to": "scribe_v3",
+   "unit": "hour",
+   "before": [
+    {"when": {}, "price": 0.2}
+   ],
+   "after": [
+    {"when": {}, "price": 0.2}
+   ],
+   "sources": ["https://elevenlabs.io/pricing/api"]
+  },
+  {
+   "nodes": ["elevenlabs-music"],
+   "from": "music_v1",
+   "to": "music_v2_5",
+   "unit": "minute",
+   "before": [
+    {"when": {}, "price": 0.15}
+   ],
+   "after": [
+    {"when": {}, "price": 0.15}
+   ],
+   "sources": ["https://elevenlabs.io/pricing/api"]
+  },
+  {
+   "nodes": ["elevenlabs-sfx"],
+   "from": "eleven_text_to_sound_v2",
+   "to": "eleven_text_to_sound_v3",
+   "unit": "minute",
+   "before": [
+    {"when": {}, "price": 0.12}
+   ],
+   "after": [
+    {"when": {}, "price": 0.12}
+   ],
+   "sources": ["https://elevenlabs.io/pricing/api"]
+  },
+  {
+   "nodes": ["meshy-text-to-3d", "meshy-image-to-3d", "meshy-multi-image-to-3d"],
+   "from": "meshy-5",
+   "to": "meshy-6-lite",
+   "unit": "credits",
+   "before": {"untextured": 5, "textured": 15},
+   "after": {"untextured": 5, "textured": 15},
+   "sources": ["https://docs.meshy.ai/api/pricing.md", "https://docs.meshy.ai/api/deprecations.md", "https://docs.meshy.ai/en/api/changelog"]
+  },
+  {
+   "nodes": ["meshy-text-to-3d", "meshy-image-to-3d"],
+   "from": "meshy-6",
+   "to": "latest",
+   "unit": "credits",
+   "before": {"untextured": 20, "textured": 30},
+   "after": {"untextured": 20, "textured": 30},
+   "onFal": {"before": 0.8, "after": 1.2, "of": "textured model", "unless": {"should_texture": false, "mode": "preview"}},
+   "sources": ["https://docs.meshy.ai/api/pricing.md", "https://docs.meshy.ai/api/deprecations.md", "https://docs.meshy.ai/en/api/changelog", "https://fal.ai/models/fal-ai/meshy/v6/text-to-3d", "https://fal.ai/models/meshy/v7.5/text-to-3d"]
+  },
+  {
+   "nodes": ["meshy-multi-image-to-3d"],
+   "from": "meshy-6",
+   "to": "latest",
+   "unit": "credits",
+   "before": {"untextured": 20, "textured": 30},
+   "after": {"untextured": 20, "textured": 30},
+   "sources": ["https://docs.meshy.ai/api/pricing.md", "https://docs.meshy.ai/api/deprecations.md", "https://docs.meshy.ai/en/api/changelog"]
+  },
+  {
+   "nodes": ["meshy-text-to-3d", "meshy-image-to-3d", "meshy-multi-image-to-3d"],
+   "from": "meshy-7",
+   "to": "meshy-7.1",
+   "unit": "credits",
+   "before": {"untextured": 20, "textured": 30},
+   "after": {"untextured": 20, "textured": 30},
+   "sources": ["https://docs.meshy.ai/api/pricing.md", "https://docs.meshy.ai/api/deprecations.md", "https://docs.meshy.ai/en/api/changelog"]
+  },
+  {
+   "nodes": ["meshy-text-to-3d", "meshy-image-to-3d"],
+   "from": "lowpoly",
+   "to": "smart-topology",
+   "unit": "credits",
+   "before": {"untextured": 20, "textured": 30},
+   "after": {"untextured": 5, "textured": 15},
+   "sources": ["https://docs.meshy.ai/api/pricing.md", "https://lunaprompts.com/models/meshy/meshy-t1"]
+  },
+  {
+   "nodes": ["meshy-retexture"],
+   "from": "meshy-5",
+   "to": "meshy-6-lite",
+   "unit": "credits",
+   "before": {"retexture": 10},
+   "after": {"retexture": 10},
+   "sources": ["https://docs.meshy.ai/api/pricing.md", "https://docs.meshy.ai/api/deprecations.md", "https://docs.meshy.ai/en/api/changelog"]
+  },
+  {
+   "nodes": ["meshy-retexture"],
+   "from": "meshy-6",
+   "to": "latest",
+   "unit": "credits",
+   "before": {"retexture": 10},
+   "after": {"retexture": 10},
+   "sources": ["https://docs.meshy.ai/api/pricing.md", "https://docs.meshy.ai/api/deprecations.md", "https://docs.meshy.ai/en/api/changelog"]
+  },
+  {
+   "nodes": ["nano-banana"],
+   "from": "gemini-2.5-flash-image",
+   "to": "gemini-3.1-flash-lite-image",
+   "unit": "image",
+   "before": [
+    {"when": {}, "price": 0.039}
+   ],
+   "after": [
+    {"when": {}, "price": 0.0336}
+   ],
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing"]
+  },
+  {
+   "nodes": ["gemini-tts"],
+   "from": "gemini-2.5-flash-preview-tts",
+   "to": "gemini-3.8-flash-tts",
+   "unit": "tokens",
+   "before": {"input": 0.5, "audio": 10},
+   "after": {"input": 1, "audio": 18},
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing"]
+  },
+  {
+   "nodes": ["gemini-tts"],
+   "from": "gemini-2.5-pro-preview-tts",
+   "to": "gemini-3.8-flash-tts",
+   "unit": "tokens",
+   "before": {"input": 1, "audio": 20},
+   "after": {"input": 1, "audio": 18},
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing"]
+  },
+  {
+   "nodes": ["gemini-tts"],
+   "from": "gemini-3.1-flash-tts-preview",
+   "to": "gemini-3.8-flash-lite-tts",
+   "unit": "tokens",
+   "before": {"input": 1, "audio": 20},
+   "after": {"input": 1, "audio": 12},
+   "sources": ["https://ai.google.dev/gemini-api/docs/pricing"]
+  },
+  {
+   "nodes": ["runway-video"],
+   "from": "gen3a_turbo",
+   "to": "gen4_turbo",
+   "unit": "second",
+   "before": [
+    {"when": {}, "price": 0.05}
+   ],
+   "after": [
+    {"when": {}, "price": 0.05}
+   ],
+   "seconds": ["duration", 5],
+   "sources": ["https://docs.dev.runwayml.com/guides/pricing.md", "https://dev.to/buildandcodewithraman/ai-video-creation-models-research-15n3"]
+  },
+  {
+   "nodes": ["runway-video"],
+   "from": "veo3",
+   "to": "veo3.1",
+   "unit": "second",
+   "before": [
+    {"when": {}, "price": 0.4}
+   ],
+   "after": [
+    {"when": {"audio": false}, "price": 0.2},
+    {"when": {"audio": true}, "price": 0.4}
+   ],
+   "seconds": ["duration", 5],
+   "defaults": {"audio": true},
+   "sources": ["https://docs.dev.runwayml.com/guides/pricing.md", "https://dev.to/buildandcodewithraman/ai-video-creation-models-research-15n3"]
+  },
+  {
+   "nodes": ["runway-aleph"],
+   "from": "gen4_aleph",
+   "to": "aleph2",
+   "unit": "second",
+   "before": [
+    {"when": {}, "price": 0.15}
+   ],
+   "after": [
+    {"when": {}, "price": 0.28}
+   ],
+   "sources": ["https://docs.dev.runwayml.com/guides/pricing.md", "https://dev.to/buildandcodewithraman/ai-video-creation-models-research-15n3"]
+  },
+  {
+   "nodes": ["minimax-t2v"],
+   "from": "MiniMax-Hailuo-2.3-Fast",
+   "to": "MiniMax-Hailuo-2.3",
+   "unit": "video",
+   "before": [
+    {"when": {"resolution": "768P", "duration": "6"}, "price": 0.19},
+    {"when": {"resolution": "768P", "duration": "10"}, "price": 0.32},
+    {"when": {"resolution": "1080P"}, "price": 0.33}
+   ],
+   "after": [
+    {"when": {"resolution": "768P", "duration": "6"}, "price": 0.28},
+    {"when": {"resolution": "768P", "duration": "10"}, "price": 0.56},
+    {"when": {"resolution": "1080P"}, "price": 0.49}
+   ],
+   "defaults": {"resolution": "768P", "duration": "6"},
+   "sources": ["https://platform.minimax.io/docs/guides/pricing-paygo"]
+  }
+ ]
+}

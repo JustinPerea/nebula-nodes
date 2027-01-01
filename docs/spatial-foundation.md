@@ -43,7 +43,7 @@ public generation endpoint is under `/marble/v1/`. Consequently:
 - A configured `WORLDLABS_API_KEY`, a frontend feature flag, or an environment
   variable is not evidence of Atlas entitlement and cannot enable it.
 - Marble output must not be described as Atlas output. The executable World
-  Labs nodes remain `worldlabs-environment` and `worldlabs-world-export`.
+  Labs nodes were `worldlabs-environment` and `worldlabs-world-export` until v0.2.1 retired them.
 - No Atlas pricing, rate-limit, cancellation, idempotency, request, response,
   or asset-lifetime contract is assumed from the product announcement.
 

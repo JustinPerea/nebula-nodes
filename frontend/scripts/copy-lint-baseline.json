@@ -197,12 +197,6 @@
       "family": "title-case-labels-node-definitions",
       "file": "frontend/src/constants/nodeDefinitions.ts",
       "rule": "title-case",
-      "text": "Existing World ID"
-    },
-    {
-      "family": "title-case-labels-node-definitions",
-      "file": "frontend/src/constants/nodeDefinitions.ts",
-      "rule": "title-case",
       "text": "Extend Video"
     },
     {
@@ -211,12 +205,6 @@
       "rule": "title-case",
       "text": "HD Texture (4K)",
       "count": 3
-    },
-    {
-      "family": "title-case-labels-node-definitions",
-      "file": "frontend/src/constants/nodeDefinitions.ts",
-      "rule": "title-case",
-      "text": "Image Azimuths"
     },
     {
       "family": "title-case-labels-node-definitions",
@@ -271,12 +259,6 @@
       "family": "title-case-labels-node-definitions",
       "file": "frontend/src/constants/nodeDefinitions.ts",
       "rule": "title-case",
-      "text": "Reconstruct Image Set"
-    },
-    {
-      "family": "title-case-labels-node-definitions",
-      "file": "frontend/src/constants/nodeDefinitions.ts",
-      "rule": "title-case",
       "text": "Reference Image"
     },
     {
@@ -284,18 +266,6 @@
       "file": "frontend/src/constants/nodeDefinitions.ts",
       "rule": "title-case",
       "text": "Requested Duration (s)"
-    },
-    {
-      "family": "title-case-labels-node-definitions",
-      "file": "frontend/src/constants/nodeDefinitions.ts",
-      "rule": "title-case",
-      "text": "Resume Export Operation ID"
-    },
-    {
-      "family": "title-case-labels-node-definitions",
-      "file": "frontend/src/constants/nodeDefinitions.ts",
-      "rule": "title-case",
-      "text": "Resume Operation ID"
     },
     {
       "family": "title-case-labels-node-definitions",
@@ -333,12 +303,6 @@
       "file": "frontend/src/constants/nodeDefinitions.ts",
       "rule": "title-case",
       "text": "Thinking Level"
-    },
-    {
-      "family": "title-case-labels-node-definitions",
-      "file": "frontend/src/constants/nodeDefinitions.ts",
-      "rule": "title-case",
-      "text": "World Name"
     },
     {
       "family": "title-case-labels-node-definitions",

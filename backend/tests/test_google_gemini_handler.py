@@ -580,7 +580,7 @@ async def test_gemini_3_8_tts_wav_is_saved_as_is(tmp_path):
 
     with patch("handlers.google_gemini.httpx.AsyncClient", return_value=client), \
             patch("handlers.google_gemini.get_run_dir", return_value=tmp_path), \
-            patch("services.retired_nodes._today", return_value=date(2026, 11, 17)):
+            patch("services.retired_nodes._today", return_value=date(2027, 1, 30)):
         result = await handle_gemini_tts(
             _make_tts_node({"voiceName": "Kore"}),
             {"text": PortValueDict(type="Text", value="Hello")},

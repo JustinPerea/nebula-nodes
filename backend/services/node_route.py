@@ -94,18 +94,12 @@ DIRECT_REQUIRES: dict[str, str] = {
 # changelog and the model still listed as stable, so the table's date is the
 # one gated; a 404 before then names the replacement (maker_routes.py).
 _GEMINI_25_FLASH_IMAGE_SHUTDOWN = "2027-03-15"
-_GPT_IMAGE_15_SHUTDOWN = "2026-12-01"
 DIRECT_RETIRES: dict[str, dict[str, Any]] = {
     "nano-banana-fal": {"on": _GEMINI_25_FLASH_IMAGE_SHUTDOWN, "param": "model",
                         "values": ["nano-banana", "gemini-25-flash-image"]},
     "nano-banana-fal-edit": {"on": _GEMINI_25_FLASH_IMAGE_SHUTDOWN, "param": "model",
                              "values": ["nano-banana", "gemini-25-flash-image"]},
     "krea-image-google-nano-banana": {"on": _GEMINI_25_FLASH_IMAGE_SHUTDOWN},
-    # gpt-image-1.5: "Dec 1, 2026 | `gpt-image-1.5` | `gpt-image-2.5-sunburst` or
-    # `gpt-image-2.5-flare`" (https://developers.openai.com/api/docs/deprecations,
-    # checked 2026-10-14). From that day the fal copies run it.
-    "gpt-image-1-5": {"on": _GPT_IMAGE_15_SHUTDOWN},
-    "gpt-image-1-5-edit": {"on": _GPT_IMAGE_15_SHUTDOWN},
 }
 
 # Why a direct route can't take a run (direct_block). The rules live on the

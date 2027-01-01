@@ -24,7 +24,7 @@ oracle:
 
 Template for porting agents. **Sync** text-to-speech via `generateContent` with `responseModalities: ["AUDIO"]`.
 
-**In scope:** single node `gemini-tts` (five TTS model variants, three of them shutting down 2026-11-17; 30 prebuilt voices).
+**In scope:** single node `gemini-tts` (five TTS model variants, three of them shutting down January 30, 2027; 30 prebuilt voices).
 
 **Out of scope:** music generation → [lyria-3.md](./lyria-3.md). Other Google audio → [../03-handler-families/google.md](../03-handler-families/google.md).
 
@@ -57,9 +57,9 @@ Rates from [official pricing](https://ai.google.dev/gemini-api/docs/pricing) as 
 |---------------------|-------|
 | `gemini-3.8-flash-tts` | Default in registry. $0.50 / 1M text in, $9.00 / 1M audio out (through 2026-12-31; doubles 2027-01-01) |
 | `gemini-3.8-flash-lite-tts` | $0.50 / 1M text in, $6.00 / 1M audio out (through 2026-12-31; doubles 2027-01-01) |
-| `gemini-3.1-flash-tts-preview` | Shuts down 2026-11-17 → saved nodes move to 3.8 Flash-Lite |
-| `gemini-2.5-flash-preview-tts` | Shuts down 2026-11-17 → saved nodes move to 3.8 Flash |
-| `gemini-2.5-pro-preview-tts` | Shuts down 2026-11-17 → saved nodes move to 3.8 Flash |
+| `gemini-3.1-flash-tts-preview` | Shuts down January 30, 2027 → saved nodes move to 3.8 Flash-Lite |
+| `gemini-2.5-flash-preview-tts` | Shuts down January 30, 2027 → saved nodes move to 3.8 Flash |
+| `gemini-2.5-pro-preview-tts` | Shuts down January 30, 2027 → saved nodes move to 3.8 Flash |
 
 **Nebula params that move the bill**
 

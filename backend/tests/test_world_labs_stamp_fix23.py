@@ -438,9 +438,9 @@ def test_the_startup_pass_never_places_by_world_id(app, recoveries):
 # -- 5. The one type rule (design) ---------------------------------------------------------
 
 @pytest.mark.parametrize(("kwargs", "subject"), [
-    ({"world": "world-1"}, "A World Labs Environment node"),
-    ({"node_type": EXPORT}, "A World Labs Export node"),
-    ({"node_type": ENVIRONMENT}, "A World Labs Environment node"),
+    ({"world": "world-1"}, "A World Labs environment node"),
+    ({"node_type": EXPORT}, "A World Labs export node"),
+    ({"node_type": ENVIRONMENT}, "A World Labs environment node"),
     ({}, "A World Labs node"),
     ({"node_type": "text-input"}, "A World Labs node"),
 ], ids=["world-id", "stored-export", "stored-environment", "neither", "not-world-labs"])

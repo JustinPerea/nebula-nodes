@@ -408,7 +408,7 @@ _FAL_FIELDS: dict[str, dict[str, tuple[str, bool]]] = {
     # whole id: the last segments ("v1.5", "v2", "standard", "pro") say
     # nothing about the shape.
     "fal-ai/bytedance/omnihuman/v1.5": {"image": ("image_url", False), "audio": ("audio_url", False)},
-    "fal-ai/bytedance/omnihuman/v2": {"image": ("image_url", False), "audio": ("audio_url", False)},
+    "bytedance/omnihuman/v2": {"image": ("image_url", False), "audio": ("audio_url", False)},
     "fal-ai/kling-video/ai-avatar/v2/standard": {"image": ("image_url", False), "audio": ("audio_url", False)},
     "fal-ai/kling-video/ai-avatar/v2/pro": {"image": ("image_url", False), "audio": ("audio_url", False)},
 }
@@ -462,7 +462,7 @@ def keyframe_indexes(count: int, duration: int) -> list[int]:
     return [round(i * last / (count - 1)) for i in range(count)]
 
 
-_FAL_AUDIO_DRIVEN = frozenset({"fal-ai/bytedance/omnihuman/v1.5", "fal-ai/bytedance/omnihuman/v2",
+_FAL_AUDIO_DRIVEN = frozenset({"fal-ai/bytedance/omnihuman/v1.5", "bytedance/omnihuman/v2",
                                "fal-ai/kling-video/ai-avatar/v2/standard", "fal-ai/kling-video/ai-avatar/v2/pro"})
 
 
@@ -473,8 +473,8 @@ _FAL_AUDIO_DRIVEN = frozenset({"fal-ai/bytedance/omnihuman/v1.5", "fal-ai/byteda
 # so they get a fixed cap that keeps the request a sane size.
 FAL_DATA_URI_MAX_BYTES = 20 * 1024 * 1024
 FAL_MEDIA_MAX_BYTES: dict[tuple[str, str], int] = {
-    ("fal-ai/bytedance/omnihuman/v2", "image"): 30 * 1024 * 1024,
-    ("fal-ai/bytedance/omnihuman/v2", "audio"): 15 * 1024 * 1024,
+    ("bytedance/omnihuman/v2", "image"): 30 * 1024 * 1024,
+    ("bytedance/omnihuman/v2", "audio"): 15 * 1024 * 1024,
 }
 
 
@@ -523,7 +523,7 @@ def refuse_too_large(where: str, endpoint: str, port: str, values: list[Any]) ->
 # 4 and 300 seconds" and bills "Duration of audio input/video output" (read
 # 2026-11-04): it says nothing of padding or billing a shorter clip, so a
 # shorter one is refused here instead of priced.
-FAL_MIN_AUDIO_SECONDS: dict[str, float] = {"fal-ai/bytedance/omnihuman/v2": 4.0}
+FAL_MIN_AUDIO_SECONDS: dict[str, float] = {"bytedance/omnihuman/v2": 4.0}
 
 
 def fal_fields(endpoint: str, params: Mapping[str, Any], inputs: Mapping[str, Any],

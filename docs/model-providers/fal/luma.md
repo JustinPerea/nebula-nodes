@@ -4,12 +4,16 @@ kind: project-model-integration
 project: nebula_nodes
 provider: fal
 model: luma-ray2 (t2v, i2v, flash-modify)
-status: active
+status: retired
 verified: 2026-05-17
 stale_after_days: 30
 ---
 
 # FAL Luma Ray 2 Wrappers — Audit Note
+
+> **Retired in v0.2.1 (2026-12-31).** fal removed these endpoints, so none of the
+> three nodes is in Nebula any more. A saved one opens as a note that keeps its
+> prompt. The rest of this page is history.
 
 Covers the three Luma-Ray-2-via-FAL wrapper nodes in Nebula:
 `luma-ray2-t2v`, `luma-ray2-i2v`, and `luma-ray2-flash-modify`.

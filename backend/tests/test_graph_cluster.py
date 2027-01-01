@@ -477,7 +477,7 @@ def test_import_rejects_falsey_wrong_container_types(field, invalid):
     assert main_module.cli_graph.get_state() == before
 
 
-def test_import_keeps_valid_legacy_world_v1_while_validating_adapter_path():
+def test_import_turns_a_legacy_world_into_a_note_that_keeps_its_id_and_files():
     client = TestClient(app)
     legacy_world = {
         "schemaVersion": 1,
@@ -505,10 +505,10 @@ def test_import_keeps_valid_legacy_world_v1_while_validating_adapter_path():
     })
 
     assert resp.status_code == 200
-    stored = next(iter(main_module.cli_graph.nodes.values()))["outputs"]["world"]["value"]
-    assert stored["schemaVersion"] == 1
-    assert stored["worldId"] == "legacy-world"
-    assert "kind" not in stored
+    note = next(iter(main_module.cli_graph.nodes.values()))
+    assert note["definitionId"] == "sticky-note"
+    assert "legacy-world" in note["params"]["content"]
+    assert "/api/outputs/run/world.spz" in note["params"]["content"]
 
 
 def test_imported_atlas_placeholder_cannot_enter_executable_catalog():

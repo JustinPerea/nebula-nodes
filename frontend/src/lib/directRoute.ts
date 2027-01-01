@@ -104,14 +104,10 @@ export const DIRECT_REQUIRES: Readonly<Record<string, string>> = {
  * "March 15, 2027" in Google's deprecations table (checked 2026-10-14). */
 interface DirectRetirement { on: string; param?: string; values?: readonly string[] }
 const GEMINI_25_FLASH_IMAGE_SHUTDOWN = '2027-03-15';
-/** gpt-image-1.5: "Dec 1, 2026" in OpenAI's deprecations table (checked 2026-10-14). */
-const GPT_IMAGE_15_SHUTDOWN = '2026-12-01';
 export const DIRECT_RETIRES: Readonly<Record<string, DirectRetirement>> = {
   'nano-banana-fal': { on: GEMINI_25_FLASH_IMAGE_SHUTDOWN, param: 'model', values: ['nano-banana', 'gemini-25-flash-image'] },
   'nano-banana-fal-edit': { on: GEMINI_25_FLASH_IMAGE_SHUTDOWN, param: 'model', values: ['nano-banana', 'gemini-25-flash-image'] },
   'krea-image-google-nano-banana': { on: GEMINI_25_FLASH_IMAGE_SHUTDOWN },
-  'gpt-image-1-5': { on: GPT_IMAGE_15_SHUTDOWN },
-  'gpt-image-1-5-edit': { on: GPT_IMAGE_15_SHUTDOWN },
 };
 
 /** Why the direct route can't take a run (node_route.direct_block), checked

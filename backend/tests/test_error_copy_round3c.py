@@ -251,20 +251,6 @@ async def test_the_world_nodes_own_checks_say_lines_without_parameter_names() ->
                                           "Connect one, then run it again.")
 
 
-def test_the_field_names_in_the_lines_are_the_nodes_own_labels() -> None:
-    from handlers import worldlabs
-
-    definitions = json.loads((Path(__file__).resolve().parents[1] / "data" / "node_definitions.json").read_text())
-    def label(node_id: str, param: str) -> str:
-        return next(p["label"] for p in definitions[node_id]["params"] if p["key"] == param)
-
-    assert worldlabs.RECOVERY_FIELD_LABELS == {
-        ("worldlabs-environment", "resume_operation_id"): label("worldlabs-environment", "resume_operation_id"),
-        ("worldlabs-environment", "existing_world_id"): label("worldlabs-environment", "existing_world_id"),
-        ("worldlabs-world-export", "resume_operation_id"): label("worldlabs-world-export", "resume_operation_id"),
-    }
-
-
 def test_no_world_person_line_carries_an_id_or_a_record_name() -> None:
     from handlers import worldlabs
 

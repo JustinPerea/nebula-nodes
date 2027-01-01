@@ -51,7 +51,7 @@ def _response(presence: float, box: dict | None = None, confidence: float | None
     answers: dict = {"present": {"type": "noul", "noul": presence}}
     edges = box or {"top": 0.25, "bottom": 0.82, "left": 0.44, "right": 0.84}
     answers["where"] = {"type": "box", "box": edges, "confidence": confidence}
-    return {"model": "jev-1.14.0", "answers": answers, "usage": {"input_tokens": tokens, "output_tokens": 21}}
+    return {"model": "jev-1.16.0", "answers": answers, "usage": {"input_tokens": tokens, "output_tokens": 21}}
 
 
 def _install(monkeypatch, body: dict, status: int = 200):
@@ -126,7 +126,7 @@ async def test_one_request_with_presence_and_box_sharing_the_image(monkeypatch):
     request = calls[0]
     assert request.headers[ts.IMAGES_HEADER] == "true"
     body = _json_body(request)
-    assert body["model"] == "jev-1.14.0"
+    assert body["model"] == "jev-1.16.0"
     (placeholder,) = body["assets"]
     assert body["state"] == {"image": placeholder}
     assert body["questions"] == {

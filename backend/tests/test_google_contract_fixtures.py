@@ -420,7 +420,7 @@ async def _capture_google_body(fixture_name: str) -> dict[str, Any]:
 
         with respx.mock:
             respx.post(
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
             ).mock(side_effect=_capture)
 
             ref_path = Path("/tmp/nebula-style-ref.png")

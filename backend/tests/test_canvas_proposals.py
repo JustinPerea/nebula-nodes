@@ -602,6 +602,20 @@ def test_accept_is_all_or_nothing(api):
     assert [e for e in api.journal.read(after=0, limit=100)["events"] if e["kind"] == "proposal.invalidated"]
 
 
+def test_agents_dont_read_a_retired_nodes_results_in_a_proposal_to_edit_its_note(api):
+    from services import retired_nodes
+
+    [note], _, _ = retired_nodes.migrate_graph([{
+        "id": "n1", "definitionId": "luma-ray2-i2v", "params": {"image_url": "https://a.example/it's.png?sig=S1"},
+        "outputs": {"video": {"type": "Video", "value": "https://a.example/v.mp4?sig=S2"}}}], [])
+    n1 = api.graph.add_node("sticky-note", note["params"])
+    body = {"note": "Shorten it", "params": [{"nodeId": n1, "params": {"content": note["params"]["content"] + " more"}}]}
+    proposal_id = _propose(api, body).json()["proposal"]["id"]
+    listed = json.dumps(api.client.get("/api/canvas/proposals", headers=CLAUDE).json())
+    assert proposal_id in listed and "a.example/it's.png" in listed
+    assert "S1" not in listed and "v.mp4" not in listed
+
+
 def test_browser_gets_the_exact_values_accept_will_write(api):
     long_prompt = "a very long prompt " * 60  # past the agent sanitizer's 500 characters
     n1 = api.graph.add_node("text-input", {"value": "old"})

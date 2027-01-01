@@ -199,6 +199,7 @@ const GATED: Record<string, Surface> = {
   // (.catch(() => undefined)) and the notice stays, so there is no line to clear.
   dismiss_catalog_restore: NO_LINE('the × on the restore notice: a refused close shows nothing, the notice stays'),
   dismiss_canvas_held_unreadable: NO_LINE('the × on the unreadable-canvases notice: a refused close shows nothing, the notice stays'),
+  dismiss_update_notice: NO_LINE('the × on what an update changed: a refused close shows nothing, the notice comes back with the next load'),
   enhance_prompt_route: ['create.enhance'],
   _refuse_override_change: ['studio.save-board', 'studio.undo-redo', 'studio.brief', 'studio.draft'],
   purge_trashed: ['trash'],
@@ -345,6 +346,7 @@ const CALLERS: Record<string, Caller> = {
   'store/projectFlows.ts#saveKeptEdits': ['project.kept-save'],
   'store/projectFlows.ts#dismissCatalogRestore': NO_LINE('the × on the restore notice: .catch(() => undefined), the notice stays'),
   'store/projectFlows.ts#dismissCanvasHeldUnreadable': NO_LINE('the × on the unreadable-canvases notice: .catch(() => undefined), the notice stays'),
+  'components/projects/UpdateNotice.tsx#dismiss': NO_LINE('the × on what an update changed: .catch(() => undefined), the notice comes back with the next load'),
   // Design: the Updates mark-read is never the person's own press.
   'store/agentNotesStore.ts#sendRead': NO_LINE('a mark-read refused for this tab shows nothing: the updates stay unread, the page\'s because line says why, and the read waits for the promote (lib/personWork)'),
 };

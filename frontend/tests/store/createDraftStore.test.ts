@@ -138,7 +138,9 @@ describe('Create session drafts', () => {
       missingPrompt: { modelId: null, params: {}, refs: [], quantity: 1, uploads: [], revision: 'saved' },
       badUpload: { ...savedDraft(), uploads: [{ id: 'one', attempt: 1, status: 'uploading', name: 'Image.png' }] },
     } }));
-    expect(createCreateDraftStore(storage).getState().drafts).toEqual({ valid: savedDraft({ prompt: 'Retained' }) });
+    // Saved before a model was always written down, so it keeps the default it was made with.
+    expect(createCreateDraftStore(storage).getState().drafts).toEqual({ valid: savedDraft({ prompt: 'Retained',
+      params: { ...savedDraft().params, model: 'gemini-3.1-flash-image' } }) });
   });
 
   it('retains edits in memory when storage access or writes fail', () => {

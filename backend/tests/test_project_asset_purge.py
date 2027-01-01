@@ -340,6 +340,33 @@ def test_a_purge_stopped_part_way_finishes_on_the_next_purge(ws, person, monkeyp
     assert PENDING not in store.read()
 
 
+def test_the_copy_from_before_an_update_goes_even_while_other_files_wait(ws, person, monkeypatch, tmp_path):
+    from services.project_updates import ProjectUpdates
+
+    pid = "a" * 32
+    updates = ProjectUpdates(tmp_path / "updates")
+    monkeypatch.setattr(main_module, "project_updates", updates)
+    catalog = {"projects": {}, "trash": {}, PENDING: [pid]}
+    monkeypatch.setattr(main_module.project_store, "commit", lambda _catalog: None)
+    copy = updates._next_copy(pid)
+    copy.parent.mkdir(parents=True)
+    copy.write_text("{}")
+    # Another store can't finish: the project stays listed, the copy goes now.
+    monkeypatch.setattr(purge, "finish", lambda *_a, **_k: ([], {}))
+    main_module._purge_noted_assets(catalog)
+    assert not copy.exists() and purge.pending(catalog) == [pid]
+
+    # A copy that can't be deleted keeps the project listed, for the next try.
+    copy.write_text("{}")
+    monkeypatch.setattr(purge, "finish", lambda *_a, **_k: ([pid], {}))
+    with monkeypatch.context() as patch:
+        patch.setattr(type(copy), "unlink", lambda *_a, **_k: (_ for _ in ()).throw(PermissionError("locked")))
+        main_module._purge_noted_assets(catalog)
+    assert copy.exists() and purge.pending(catalog) == [pid]
+    main_module._purge_noted_assets(catalog)
+    assert not copy.exists() and purge.pending(catalog) == []
+
+
 def test_the_rehome_never_moves_a_pending_purge_to_global(ws, person, monkeypatch, tmp_path):
     from services.asset_project_rehome import AssetRoot, rehome_legacy_assets
 

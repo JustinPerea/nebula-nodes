@@ -5,6 +5,7 @@ import { useReactFlow, type Edge, type Node } from '@xyflow/react';
 import { saveUndoWalk, useGraphStore } from '../store/graphStore';
 import { useUIStore } from '../store/uiStore';
 import { useProjectStore } from '../store/projectStore';
+import type { UpdateNotice } from '../lib/projects';
 // Save and open load lib/graphFile.ts at the moment of use (preloaded on idle).
 import { graphFileModule } from '../lib/deferredChunks';
 import { canLoadGraph, canSaveGraph, fileKeyLockLine, GRAPH_LOAD_EVENT, GRAPH_SAVE_EVENT } from '../lib/graphFileActions';
@@ -16,7 +17,6 @@ import { failureMessage, FailureNotice, RequestFailedError } from '../lib/errorC
 import { showNotice } from '../lib/canvasNotice';
 import { isModalDialogOpen } from '../lib/canvasShortcutScope';
 import { computeCanvasFitPadding } from '../lib/canvasFit';
-import { providerKeyWarnings } from '../lib/providerSwitch';
 import { NODE_DEFINITIONS } from '../constants/nodeDefinitions';
 import { projectNameForFile } from '../lib/projectSize';
 import type { LoadedGraph } from '../lib/graphFile';
@@ -114,20 +114,12 @@ export function GraphFileActions() {
           ...(refuseOverLimit ? { refuseOverSaveLimit: true } : {}),
         }),
       });
-      const imported = await response.json() as { nodes: Node<NodeData>[]; edges: Edge[]; warnings?: string[];
-        canvasRevision?: string };
+      const imported = await response.json() as { nodes: Node<NodeData>[]; edges: Edge[];
+        updateNotice?: UpdateNotice; canvasRevision?: string };
       // The canvas Nebula holds now: the tab's writes to it carry it.
       adoptCanvasRevision(undefined, imported.canvasRevision);
       // Read from what the backend loaded: a node folded into another
       // (services/retired_nodes.py MERGED) arrives as its new node.
-      // Nodes set to a provider with no key here keep their choice and values
-      // (the chip shows the stop); the import summary names them.
-      const keys = useUIStore.getState().settingsCache;
-      const providerWarnings = keys.loaded ? providerKeyWarnings(imported.nodes, NODE_DEFINITIONS, keys.apiKeys) : [];
-      const loadWarnings = imported.warnings ?? [];
-      if (providerWarnings.length > 0 || loadWarnings.length > 0) {
-        console.warn('[nebula] Import warnings:', [...loadWarnings, ...providerWarnings]);
-      }
       // Local starts are fenced; an external backend run can still acquire
       // ownership through WebSocket reconciliation. Preserve its workspace.
       const state = useGraphStore.getState();
@@ -162,13 +154,13 @@ export function GraphFileActions() {
         if (ui.canvasViewportRevision !== viewportRevision) return;
         void fitView({ padding: computeCanvasFitPadding(), duration: 300 });
       }, 120);
-      const notes: string[] = [];
-      if (loadWarnings.length > 0) notes.push(loadWarnings.map((line) => `• ${line}`).join('\n'));
-      if (providerWarnings.length > 0) {
-        notes.push(`Set to a provider you have no key for:\n${providerWarnings.map((line) => `• ${line}`).join('\n')}`
-          + '\nAdd the key in Settings, or pick another provider on the node.');
-      }
-      if (notes.length > 0) showNotice(`Imported.\n${notes.join('\n')}`, 'info');
+      // What the load changed stays up until the person closes it (UpdateNotice).
+      useProjectStore.setState({ updateNotice: imported.updateNotice });
+      // Nodes set to a provider with no key here keep their choice and values
+      // (the chip shows the stop); this names them.
+      const keys = useUIStore.getState().settingsCache;
+      const note = keys.loaded && (await graphFileModule.load()).importNote(imported.nodes, NODE_DEFINITIONS, keys.apiKeys);
+      if (note) showNotice(note, 'info');
     } catch (error) {
       if (refuseOverLimit && error instanceof RequestFailedError && error.overSaveLimit) return 'over';
       console.error('Graph import failed; existing graph preserved:', error);

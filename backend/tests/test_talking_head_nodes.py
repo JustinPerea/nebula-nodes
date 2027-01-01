@@ -8,7 +8,7 @@ Provider facts (fetched 2026-11-04, each from the vendor's own page; the
 sources are in model_pricing.json and the notes file):
 
 - fal: per-endpoint queue OpenAPI (fal.ai/api/openapi/queue/openapi.json) for
-  fal-ai/bytedance/omnihuman/v1.5, .../v2 and
+  fal-ai/bytedance/omnihuman/v1.5, bytedance/omnihuman/v2 and
   fal-ai/kling-video/ai-avatar/v2/{standard,pro}: ``image_url`` and
   ``audio_url`` (required), ``prompt`` (optional); output ``{video: {url}}``.
 - Replicate: bytedance/omni-human-1.5 (image, audio, prompt, fast_mode, seed)
@@ -120,7 +120,7 @@ def test_every_route_is_priced_with_its_source_and_date():
         routes = PRICING["nodes"][node_id]["routes"]
         assert set(routes) == {r["id"] for r in REGISTRY[node_id]["routes"]}
         for route_id, entry in routes.items():
-            assert entry["checked"] == "2026-11-04" and entry["per"] == "second"
+            assert entry["checked"] >= "2026-11-04" and entry["per"] == "second"
             assert entry["sizing"]["port"] == "audio" and entry["multiplyBy"] == ["(source seconds)"]
             assert all(s["url"].startswith("https://") and "$" in s["quote"] for s in entry["sources"]), (node_id, route_id)
             assert not entry.get("unconfirmed")
@@ -144,10 +144,10 @@ CASES = [
      REP + "models/bytedance/omni-human-1.5/predictions", "bytedance/omni-human-1.5",
      {"input": {"image": REF, "audio": AUDIO, "fast_mode": True, "seed": 7}}),
     ("omnihuman-2", "fal", {}, {"image": REF, "audio": AUDIO, "prompt": P},
-     FAL + "fal-ai/bytedance/omnihuman/v2", "fal-ai/bytedance/omnihuman/v2",
+     FAL + "bytedance/omnihuman/v2", "bytedance/omnihuman/v2",
      {"image_url": REF, "audio_url": AUDIO, "prompt": P}),
     ("omnihuman-2", "fal", {}, {"image": REF, "audio": AUDIO},
-     FAL + "fal-ai/bytedance/omnihuman/v2", "fal-ai/bytedance/omnihuman/v2",
+     FAL + "bytedance/omnihuman/v2", "bytedance/omnihuman/v2",
      {"image_url": REF, "audio_url": AUDIO}),
     ("kling-ai-avatar-v2", "fal", {}, {"image": REF, "audio": AUDIO, "prompt": P},
      FAL + "fal-ai/kling-video/ai-avatar/v2/standard", "fal-ai/kling-video/ai-avatar/v2/standard",
@@ -253,13 +253,13 @@ async def test_a_missing_input_or_an_extra_one_stops_before_any_request(monkeypa
 
 
 def test_fal_takes_the_four_endpoints_media_under_image_url_and_audio_url():
-    for endpoint in ("fal-ai/bytedance/omnihuman/v1.5", "fal-ai/bytedance/omnihuman/v2",
+    for endpoint in ("fal-ai/bytedance/omnihuman/v1.5", "bytedance/omnihuman/v2",
                      "fal-ai/kling-video/ai-avatar/v2/standard", "fal-ai/kling-video/ai-avatar/v2/pro"):
         fields = route_clients.fal_fields(endpoint, {}, av_ports(prompt=P, image=REF, audio=AUDIO))
         assert fields == {"image_url": REF, "audio_url": AUDIO}
         validate(SCHEMAS["fal"][endpoint], {"prompt": P, **fields})
     with pytest.raises(ValueError, match="can't take the connected start_video"):
-        route_clients.fal_fields("fal-ai/bytedance/omnihuman/v2", {}, av_ports(image=REF, audio=AUDIO, start_video=CLIP))
+        route_clients.fal_fields("bytedance/omnihuman/v2", {}, av_ports(image=REF, audio=AUDIO, start_video=CLIP))
 
 
 def test_the_vendors_limits_are_in_the_node_text_the_person_reads():
@@ -488,7 +488,7 @@ async def test_a_missing_image_or_audio_stops_before_any_request_in_the_same_wor
 
 
 def test_fal_refuses_a_missing_image_or_audio_for_all_four_endpoints():
-    for endpoint in ("fal-ai/bytedance/omnihuman/v1.5", "fal-ai/bytedance/omnihuman/v2",
+    for endpoint in ("fal-ai/bytedance/omnihuman/v1.5", "bytedance/omnihuman/v2",
                      "fal-ai/kling-video/ai-avatar/v2/standard", "fal-ai/kling-video/ai-avatar/v2/pro"):
         for wired, what in (({"audio": AUDIO}, "an image"), ({"image": REF}, "an audio track"), ({}, "an image")):
             with pytest.raises(ValueError, match=f"needs {what}") as caught:
@@ -514,7 +514,7 @@ def test_a_local_file_over_the_cap_is_refused_before_it_is_read(monkeypatch):
     monkeypatch.setattr(Path, "read_bytes", never_read)
     # OmniHuman 2.0 publishes 15 MB for audio on fal's page.
     with pytest.raises(ValueError, match="takes audio up to 15 MB, and this file is 16 MB") as caught:
-        route_clients.fal_fields("fal-ai/bytedance/omnihuman/v2", {}, av_ports(image=REF, audio=str(big)), "OmniHuman 2.0")
+        route_clients.fal_fields("bytedance/omnihuman/v2", {}, av_ports(image=REF, audio=str(big)), "OmniHuman 2.0")
     assert _person(caught.value) == (
         "Nebula couldn\u2019t run \u201cOmniHuman 2.0\u201d because its audio file is too large at 16 MB, and fal.ai "
         "takes up to 15 MB. Use a smaller file, then run it again.")
@@ -529,7 +529,7 @@ def test_a_local_file_over_the_cap_is_refused_before_it_is_read(monkeypatch):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("node_id, params, endpoint", [
     ("omnihuman-1-5", {}, "fal-ai/bytedance/omnihuman/v1.5"),
-    ("omnihuman-2", {}, "fal-ai/bytedance/omnihuman/v2"),
+    ("omnihuman-2", {}, "bytedance/omnihuman/v2"),
     ("kling-ai-avatar-v2", {}, "fal-ai/kling-video/ai-avatar/v2/standard"),
     ("kling-ai-avatar-v2", {"mode": "pro"}, "fal-ai/kling-video/ai-avatar/v2/pro"),
 ])
@@ -562,7 +562,7 @@ async def test_a_data_uri_input_is_uploaded_too_never_sent_inline(monkeypatch):
     wired = {"image": "data:image/png;base64," + base64.b64encode(PNG).decode(),
              "audio": "data:audio/mpeg;base64," + base64.b64encode(voice).decode()}
     hosts, _ = await run_fal_local(monkeypatch, "omnihuman-2", wired)
-    body = hosts.json("POST", re.escape(FAL + "fal-ai/bytedance/omnihuman/v2"))
+    body = hosts.json("POST", re.escape(FAL + "bytedance/omnihuman/v2"))
     assert "data:" not in json.dumps(body)
     assert body["image_url"].startswith("https://") and body["audio_url"].startswith("https://")
     assert [json.loads(r.content)["content_type"] for r in hosts.sent("POST", FAL_INIT)] == ["image/png", "audio/mpeg"]
@@ -586,14 +586,14 @@ async def test_a_data_uri_that_isnt_base64_or_is_too_large_stops_before_any_uplo
         await run(node("omnihuman-2", **saved), av_ports(image=image, audio=big), dict(KEYS))
     assert "its audio file is too large at 16 MB, and fal.ai takes up to 15 MB" in _person(caught.value)
     assert not hosts.sent("PUT", FAL_PUT)
-    assert not hosts.sent("POST", re.escape(FAL + "fal-ai/bytedance/omnihuman/v2"))
+    assert not hosts.sent("POST", re.escape(FAL + "bytedance/omnihuman/v2"))
 
 
 @pytest.mark.asyncio
 async def test_a_url_input_is_not_uploaded(monkeypatch):
     hosts, _ = await run_fal_local(monkeypatch, "omnihuman-2", {"image": REF, "audio": AUDIO})
     assert not hosts.sent("POST", FAL_INIT) and not hosts.sent("PUT", FAL_PUT)
-    assert hosts.json("POST", re.escape(FAL + "fal-ai/bytedance/omnihuman/v2"))["audio_url"] == AUDIO
+    assert hosts.json("POST", re.escape(FAL + "bytedance/omnihuman/v2"))["audio_url"] == AUDIO
 
 
 @pytest.mark.asyncio
@@ -627,7 +627,7 @@ async def test_a_failed_upload_stops_the_run_with_a_clear_line_and_no_job(monkey
         await registry_handler("omnihuman-2")(node("omnihuman-2", **saved), av_ports(image=image, audio=voice), dict(KEYS))
     assert _person(caught.value) == f"Nebula couldn\u2019t run \u201cOmniHuman 2.0\u201d because {person}"
     assert ":" not in _person(caught.value)
-    assert not hosts.sent("POST", re.escape(FAL + "fal-ai/bytedance/omnihuman/v2"))  # no job was submitted
+    assert not hosts.sent("POST", re.escape(FAL + "bytedance/omnihuman/v2"))  # no job was submitted
     assert not hosts.sent("PUT", re.escape("http://storage.example") + ".*")  # no bytes to a plain-http URL
 
 
@@ -644,7 +644,7 @@ async def test_the_size_cap_stops_the_run_before_any_upload(monkeypatch):
 
 def test_a_local_file_under_the_cap_still_goes_as_a_data_uri():
     small = _stored_blob("small.wav", 1024)
-    fields = route_clients.fal_fields("fal-ai/bytedance/omnihuman/v2", {}, av_ports(image=REF, audio=str(small)))
+    fields = route_clients.fal_fields("bytedance/omnihuman/v2", {}, av_ports(image=REF, audio=str(small)))
     assert fields["audio_url"].startswith("data:audio/") and fields["image_url"] == REF
 
 
@@ -671,7 +671,7 @@ async def test_audio_under_four_seconds_is_refused_before_the_request_and_four_i
 async def test_audio_that_cant_be_measured_is_left_to_fal_and_other_endpoints_have_no_minimum(monkeypatch):
     hosts = hosts_for(monkeypatch, "fal", True)
     # A remote URL is never measured here: no refusal of ours (fal checks it).
-    await route_clients.refuse_short_audio("fal-ai/bytedance/omnihuman/v2", av_ports(audio=AUDIO), "OmniHuman 2.0")
+    await route_clients.refuse_short_audio("bytedance/omnihuman/v2", av_ports(audio=AUDIO), "OmniHuman 2.0")
     await route_clients.refuse_short_audio("fal-ai/bytedance/omnihuman/v1.5", av_ports(audio=AUDIO), "OmniHuman 1.5")
     assert not hosts.requests
 

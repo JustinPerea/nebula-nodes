@@ -379,39 +379,19 @@ def test_multi_node_paid_start_reserves_recovery_capacity_before_traffic(
 
 
 @pytest.mark.asyncio
-async def test_concurrent_same_node_execute_sends_exactly_one_provider_post(
-    monkeypatch,
-) -> None:
+async def test_a_run_never_posts_a_retired_world_labs_node(monkeypatch) -> None:
+    """World Labs was retired in v0.2.1. A caller that still sends the node
+    (an old tab, a script) gets an error and nothing is billed."""
     monkeypatch.setattr(
         main_module,
         "load_settings",
         lambda: {"apiKeys": {"WORLDLABS_API_KEY": "test-key"}},
     )
-    post_started = asyncio.Event()
-    release_post = asyncio.Event()
-    post_count = 0
-
-    async def delayed_post(
-        _client: httpx.AsyncClient, url: str, **_kwargs: Any
-    ) -> httpx.Response:
-        nonlocal post_count
-        post_count += 1
-        post_started.set()
-        await release_post.wait()
-        return httpx.Response(
-            200,
-            json={"operation_id": "accepted-operation", "done": False},
-            request=httpx.Request("POST", url),
-        )
-
-    monkeypatch.setattr(
-        "handlers.worldlabs.httpx.AsyncClient.post", delayed_post
-    )
-
+    post = AsyncMock()
+    monkeypatch.setattr("handlers.worldlabs.httpx.AsyncClient.post", post)
     prompt = GraphNode(
         id="prompt", definitionId="text-input", params={"value": "a place"}, outputs={}
     )
-    world = _world_node()
     edge = GraphEdge(
         id="prompt-world",
         source="prompt",
@@ -419,108 +399,19 @@ async def test_concurrent_same_node_execute_sends_exactly_one_provider_post(
         target="world-node",
         targetHandle="prompt",
     )
-    first = await main_module.execute_node(
+    started = await main_module.execute_node(
         ExecuteNodeRequest(
-            nodes=[prompt, world],
+            nodes=[prompt, _world_node()],
             edges=[edge],
             targetNodeId="world-node",
-            runId="first-run",
+            runId="old-tab",
         )
     )
-    await asyncio.wait_for(post_started.wait(), timeout=2)
-
-    with pytest.raises(HTTPException) as exc_info:
-        await main_module.execute_node(
-            ExecuteNodeRequest(
-                nodes=[prompt, world],
-                edges=[edge],
-                targetNodeId="world-node",
-                runId="second-run",
-            )
-        )
-    assert exc_info.value.status_code == 409
-    assert post_count == 1
-
-    record = main_module.execution_runs.get(first["runId"])
-    assert record is not None
-    await main_module.cancel_execution(first["runId"])
-    release_post.set()
-    with pytest.raises(asyncio.CancelledError):
+    record = main_module.execution_runs.get(started["runId"])
+    if record is not None and record.task is not None:
         await record.task
-    assert post_count == 1
+    post.assert_not_awaited()
     assert main_module.provider_start_guard.has_active() is False
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("status_code", [307, 308, 408])
-async def test_uncertain_provider_status_durably_blocks_subsequent_fresh_start(
-    monkeypatch,
-    status_code: int,
-) -> None:
-    monkeypatch.setattr(
-        main_module,
-        "load_settings",
-        lambda: {"apiKeys": {"WORLDLABS_API_KEY": "test-key"}},
-    )
-    post_count = 0
-
-    async def timeout_post(
-        _client: httpx.AsyncClient, url: str, **_kwargs: Any
-    ) -> httpx.Response:
-        nonlocal post_count
-        post_count += 1
-        return httpx.Response(
-            status_code,
-            text="uncertain response",
-            request=httpx.Request("POST", url),
-        )
-
-    monkeypatch.setattr("handlers.worldlabs.httpx.AsyncClient.post", timeout_post)
-    prompt = GraphNode(
-        id="prompt", definitionId="text-input", params={"value": "a place"}, outputs={}
-    )
-    world = _world_node()
-    edge = GraphEdge(
-        id="prompt-world",
-        source="prompt",
-        sourceHandle="text",
-        target="world-node",
-        targetHandle="prompt",
-    )
-    response = await main_module.execute_node(
-        ExecuteNodeRequest(
-            nodes=[prompt, world],
-            edges=[edge],
-            targetNodeId="world-node",
-            runId=f"uncertain-{status_code}",
-        )
-    )
-    record = main_module.execution_runs.get(response["runId"])
-    assert record is not None
-    await record.task
-    await asyncio.sleep(0)
-
-    assert post_count == 1
-    assert main_module.provider_start_guard.list()[0]["durable"] is True
-    with pytest.raises(HTTPException) as retry_error:
-        await main_module.execute_node(
-            ExecuteNodeRequest(
-                nodes=[prompt, _world_node("different-world-node")],
-                edges=[
-                    GraphEdge(
-                        id="prompt-world-two",
-                        source="prompt",
-                        sourceHandle="text",
-                        target="different-world-node",
-                        targetHandle="prompt",
-                    )
-                ],
-                targetNodeId="different-world-node",
-                runId="unsafe-retry",
-            )
-        )
-    assert retry_error.value.status_code == 409
-    assert post_count == 1
 
 
 @pytest.mark.asyncio
@@ -612,8 +503,8 @@ async def test_quick_rejects_worldlabs_before_execution(
             {"definitionId": definition_id, "inputs": {}, "params": {}}
         )
 
-    assert exc_info.value.status_code == 409
-    assert "cannot run through /api/quick" in str(exc_info.value.detail)
+    assert exc_info.value.status_code == 400
+    assert "was retired (World Labs shuts down its Marble API on January 8, 2027)" in str(exc_info.value.detail)
     execute_graph.assert_not_awaited()
 
 
@@ -890,9 +781,7 @@ def test_ambiguity_blocks_fresh_node_with_new_identity() -> None:
 
 
 @pytest.mark.asyncio
-async def test_imported_recovery_is_shared_across_backends_before_graph_commit(
-    monkeypatch,
-) -> None:
+async def test_importing_a_world_labs_node_leaves_a_note_that_keeps_its_id() -> None:
     imported = await main_module.import_graph(
         {
             "nodes": [
@@ -906,51 +795,22 @@ async def test_imported_recovery_is_shared_across_backends_before_graph_commit(
             "edges": [],
         }
     )
-    node_id = imported["idMap"]["saved-world"]
-    second_backend_store = ProviderRecoveryStore(
-        main_module.provider_recovery_store._path
-    )
-    assert second_backend_store.list()[0]["nodeId"] == node_id
-    assert second_backend_store.list()[0]["resumeOperationId"] == (
-        "imported-operation"
-    )
-
-    # Emulate an already-running worker whose process-local cli_graph never saw
-    # the import. Shared recovery control state must still close the blank-start
-    # admission path.
-    stale_worker_graph = main_module.cli_graph.clone()
-    stale_worker_graph.clear()
-    second_backend_guard = ProviderStartGuard(main_module.provider_start_guard._path)
-    with monkeypatch.context() as stale_worker:
-        stale_worker.setattr(main_module, "cli_graph", stale_worker_graph)
-        stale_worker.setattr(
-            main_module, "provider_recovery_store", second_backend_store
-        )
-        stale_worker.setattr(
-            main_module, "provider_start_guard", second_backend_guard
-        )
-
-        with pytest.raises(HTTPException) as stale_error:
-            main_module._claim_fresh_paid_worldlabs_starts(
-                run_id="stale-import-tab",
-                nodes=[_world_node(node_id)],
-            )
-
-    assert stale_error.value.status_code == 409
-    assert "recovery checkpoint" in str(stale_error.value.detail)
-    assert second_backend_guard.has_active() is False
-    second_backend_guard.close()
+    node = main_module.cli_graph.nodes[imported["idMap"]["saved-world"]]
+    assert node["definitionId"] == "sticky-note"
+    assert "January 8, 2027" in node["params"]["content"]
+    assert "imported-operation" in node["params"]["content"]
 
 
 @pytest.mark.asyncio
-async def test_graph_create_update_and_cluster_seed_shared_recoveries() -> None:
-    created = await main_module.create_graph_node(
-        {
-            "definitionId": ENVIRONMENT,
-            "params": {"resume_operation_id": "created-operation"},
-        }
-    )
-    text_id = main_module.cli_graph.add_node("text-input", {"value": "x"})
+async def test_updating_a_live_world_labs_node_seeds_its_shared_recovery() -> None:
+    with pytest.raises(HTTPException) as refused:
+        await main_module.create_graph_node(
+            {
+                "definitionId": ENVIRONMENT,
+                "params": {"resume_operation_id": "created-operation"},
+            }
+        )
+    assert refused.value.status_code == 400
     world_id = main_module.cli_graph.add_node(ENVIRONMENT, {})
     request = Request(
         {
@@ -965,141 +825,12 @@ async def test_graph_create_update_and_cluster_seed_shared_recoveries() -> None:
         world_id,
         {"params": {"existing_world_id": "updated-world"}},
     )
-    clustered = await main_module.add_graph_cluster(
-        {
-            "nodes": [
-                {
-                    "tempId": "saved-export",
-                    "definitionId": EXPORT,
-                    "params": {
-                        "format": "ply",
-                        "resume_operation_id": "paid-export-operation",
-                    },
-                }
-            ],
-            "edges": [],
-        }
-    )
 
     shared = ProviderRecoveryStore(main_module.provider_recovery_store._path)
-    records = shared.list()
-    assert {
+    assert [
         (record["nodeId"], record["resumeOperationId"], record["existingWorldId"])
-        for record in records
-    } >= {
-        (created["id"], "created-operation", None),
-        (world_id, None, "updated-world"),
-        (clustered["nodes"][0]["id"], "paid-export-operation", None),
-    }
-    assert text_id in main_module.cli_graph.nodes
-
-
-@pytest.mark.asyncio
-async def test_graph_recovery_seed_failure_aborts_import_before_commit(
-    monkeypatch,
-) -> None:
-    preserved_id = main_module.cli_graph.add_node(
-        "text-input", {"value": "preserve"}
-    )
-
-    def fail_seed(**_kwargs) -> list[dict[str, Any]]:
-        from services.provider_recovery import ProviderRecoveryPersistenceError
-
-        raise ProviderRecoveryPersistenceError("disk unavailable")
-
-    monkeypatch.setattr(
-        main_module.provider_recovery_store,
-        "ensure_many",
-        fail_seed,
-    )
-    with pytest.raises(HTTPException) as import_error:
-        await main_module.import_graph(
-            {
-                "nodes": [
-                    {
-                        "id": "saved-world",
-                        "definitionId": ENVIRONMENT,
-                        "params": {"resume_operation_id": "accepted-operation"},
-                        "outputs": {},
-                    }
-                ],
-                "edges": [],
-            }
-        )
-
-    assert import_error.value.status_code == 507
-    assert list(main_module.cli_graph.nodes) == [preserved_id]
-
-
-@pytest.mark.asyncio
-async def test_world_port_type_mismatch_is_rejected_by_connect_import_and_cluster() -> None:
-    source_id = main_module.cli_graph.add_node(ENVIRONMENT, {})
-    target_id = main_module.cli_graph.add_node(ENVIRONMENT, {})
-    incompatible_edge = {
-        "source": source_id,
-        "sourceHandle": "world",
-        "target": target_id,
-        "targetHandle": "prompt",
-    }
-    with pytest.raises(HTTPException) as connect_error:
-        await main_module.connect_graph_nodes(incompatible_edge)
-    assert connect_error.value.status_code == 400
-    assert "World" in str(connect_error.value.detail)
-    assert "Text" in str(connect_error.value.detail)
-
-    imported_body = {
-        "nodes": [
-            {"id": "source", "definitionId": ENVIRONMENT, "params": {}},
-            {"id": "target", "definitionId": ENVIRONMENT, "params": {}},
-        ],
-        "edges": [
-            {
-                "source": "source",
-                "sourceHandle": "world",
-                "target": "target",
-                "targetHandle": "prompt",
-            }
-        ],
-    }
-    existing_ids = set(main_module.cli_graph.nodes)
-    with pytest.raises(HTTPException) as import_error:
-        await main_module.import_graph(imported_body)
-    assert import_error.value.status_code == 400
-    assert set(main_module.cli_graph.nodes) == existing_ids
-
-    cluster_body = {
-        "nodes": [
-            {"tempId": "source", "definitionId": ENVIRONMENT, "params": {}},
-            {"tempId": "target", "definitionId": ENVIRONMENT, "params": {}},
-        ],
-        "edges": [
-            {
-                "source": "source",
-                "sourceHandle": "world",
-                "target": "target",
-                "targetHandle": "prompt",
-            }
-        ],
-    }
-    with pytest.raises(HTTPException) as cluster_error:
-        await main_module.add_graph_cluster(cluster_body)
-    assert cluster_error.value.status_code == 400
-    assert set(main_module.cli_graph.nodes) == existing_ids
-
-
-@pytest.mark.asyncio
-async def test_world_port_connects_to_world_or_any_only() -> None:
-    source_id = main_module.cli_graph.add_node(ENVIRONMENT, {})
-    export_id = main_module.cli_graph.add_node(EXPORT, {"format": "ply"})
-    connected = await main_module.connect_graph_nodes(
-        {
-            "source": source_id,
-            "sourceHandle": "world",
-            "target": export_id,
-            "targetHandle": "world",
-        }
-    )
-    assert connected["connection"] == f"{source_id}:world -> {export_id}:world"
+        for record in shared.list()
+    ] == [(world_id, None, "updated-world")]
 
 
 @pytest.mark.asyncio

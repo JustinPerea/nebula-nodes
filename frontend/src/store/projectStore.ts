@@ -22,7 +22,7 @@ import { holdCommonsExits, holdProjects } from '../lib/commonsUnsaved';
 import { isBackendOffline, subscribeBackendConnection } from '../lib/backendConnection';
 import { failureDetails } from '../lib/errorCopy';
 import type { OpenHold, ReopenHold, ReopenHoldPlace } from '../lib/reopenHold';
-import type { CatalogRestore, ProjectSnapshot, ProjectSummary, SavedProject, TrashedProject } from '../lib/projects';
+import type { CatalogRestore, ProjectSnapshot, ProjectSummary, SavedProject, TrashedProject, UpdateNotice } from '../lib/projects';
 import { agentClosedLine, DEFAULT_PROJECT_LIMIT, LATEST_EDITS_KEPT, RELOAD_TO_CONTINUE, RESTORE_COPY_FALLBACK_KEPT } from '../components/projects/restoreCopyCore';
 import type { CanvasLimitContext } from '../components/projects/catalogRestoreCopy';
 import { withRestoreCopy } from '../components/projects/restoreCopyLoader';
@@ -240,6 +240,9 @@ export interface ProjectState {
   /** The panel's "Download a copy": the open project's canvas as a plain
    * .nebula file, so nothing is lost while saving is paused. */
   downloadProjectCopy: () => Promise<void>;
+  /** What an update changed in the loaded project, until the person closes it
+   * (components/projects/UpdateNotice.tsx). Every load sets it (applyProject). */
+  updateNotice?: UpdateNotice | null;
   /** The last switch this tab followed (an agent's), for the toast. */
   switchNotice: ProjectSwitchNotice | null;
   /** Nebula's verdict on replacing the open canvas now (lib/reopenHold):

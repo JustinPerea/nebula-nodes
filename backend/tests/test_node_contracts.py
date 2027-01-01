@@ -11,7 +11,7 @@ import pytest
 from execution.engine import LOCAL_EXECUTION_NODE_IDS
 from execution.sync_runner import get_handler_registry
 from services.agent_params import ASSET_PARAM_TYPES
-from services.credential_catalog import KEYS_AHEAD_OF_NODES
+from services.credential_catalog import KEYS_AHEAD_OF_NODES, KEYS_OF_RETIRED_NODES
 from services.node_registry import NodeRegistry
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -310,6 +310,7 @@ def _registry_api_keys(definitions: dict[str, dict[str, Any]]) -> set[str]:
 def test_keys_ahead_of_nodes_are_not_used_by_a_node_yet(definitions: dict[str, dict[str, Any]]) -> None:
     # Once a node lists one, it must leave KEYS_AHEAD_OF_NODES.
     assert KEYS_AHEAD_OF_NODES.isdisjoint(_registry_api_keys(definitions))
+    assert KEYS_OF_RETIRED_NODES.isdisjoint(_registry_api_keys(definitions))
 
 
 def test_every_billing_key_settings_stores_names_its_provider() -> None:
@@ -335,7 +336,7 @@ def test_settings_example_covers_all_registry_api_keys(definitions: dict[str, di
 def test_settings_ui_covers_all_registry_api_keys(definitions: dict[str, dict[str, Any]]) -> None:
     catalog_source = (REPO_ROOT / "frontend" / "src" / "lib" / "providerCatalog.ts").read_text()
     ui_keys = set(re.findall(r"\{ key: '([A-Z0-9_]+)'", catalog_source))
-    assert ui_keys == _registry_api_keys(definitions) | KEYS_AHEAD_OF_NODES
+    assert ui_keys == _registry_api_keys(definitions) | KEYS_AHEAD_OF_NODES | KEYS_OF_RETIRED_NODES
 
 
 def test_env_example_does_not_advertise_inert_provider_credentials(
@@ -451,20 +452,6 @@ def test_local_execution_nodes_have_utility_provider(definitions: dict[str, dict
 
 
 def test_researched_provider_corrections_are_pinned(definitions: dict[str, dict[str, Any]]) -> None:
-    # --- ltx-video-2 (verified 2026-05-17 against fal.ai/models/fal-ai/ltx-2/image-to-video/api) ---
-    ltx = definitions["ltx-video-2"]
-    ltx_resolution_values = {option["value"] for option in _param_by_key(ltx, "resolution")["options"]}
-    ltx_duration_values = {str(option["value"]) for option in _param_by_key(ltx, "duration")["options"]}
-    assert ltx_resolution_values == {"1080p", "1440p", "2160p"}
-    assert ltx_duration_values == {"6", "8", "10"}
-    # fps and generate_audio are API params and must be exposed
-    ltx_fps_values = {str(o["value"]) for o in _param_by_key(ltx, "fps")["options"]}
-    assert ltx_fps_values == {"25", "50"}, "ltx-video-2 fps must be 25 or 50"
-    assert _param_by_key(ltx, "fps")["default"] == "25"
-    assert _param_by_key(ltx, "generate_audio")["default"] is True, (
-        "ltx-video-2 generate_audio default must be True (API default)"
-    )
-
     # --- ltx-2-3 (verified 2026-05-17 against fal.ai/models/fal-ai/ltx-2.3/image-to-video/api) ---
     ltx23 = definitions["ltx-2-3"]
     # duration must be an enum (string values), not integer type
@@ -654,75 +641,6 @@ def test_researched_provider_corrections_are_pinned(definitions: dict[str, dict[
     assert "video3" in wan_r2v_input_ids, "wan-2-6-r2v must have video3 input port"
     assert "image" not in gpt2_edit_input_ids, "gpt-image-2-edit must not use singular 'image' input port"
 
-    # --- Luma Ray 2 nodes (verified 2026-05-17 against fal.ai/models/fal-ai/luma-dream-machine/ray-2/api) ---
-
-    # luma-ray2-t2v: aspect_ratio must expose all 6 API options (16:9, 9:16, 4:3, 3:4, 21:9, 9:21);
-    # must NOT expose 1:1 (not in API); resolution default must be 540p (API default, not 720p).
-    luma_t2v = definitions["luma-ray2-t2v"]
-    luma_t2v_ar_values = {o["value"] for o in _param_by_key(luma_t2v, "aspect_ratio")["options"]}
-    assert luma_t2v_ar_values == {"16:9", "9:16", "4:3", "3:4", "21:9", "9:21"}, (
-        "luma-ray2-t2v aspect_ratio must expose all 6 API options (16:9, 9:16, 4:3, 3:4, 21:9, 9:21)"
-    )
-    assert "1:1" not in luma_t2v_ar_values, (
-        "luma-ray2-t2v must not expose 1:1 aspect_ratio (not in API)"
-    )
-    assert _param_by_key(luma_t2v, "resolution")["default"] == "540p", (
-        "luma-ray2-t2v resolution default must be '540p' (API default)"
-    )
-    luma_t2v_duration_values = {o["value"] for o in _param_by_key(luma_t2v, "duration")["options"]}
-    assert luma_t2v_duration_values == {"5s", "9s"}, (
-        "luma-ray2-t2v duration must be {'5s', '9s'}"
-    )
-    assert luma_t2v["apiEndpoint"] == "fal-ai/luma-dream-machine/ray-2"
-
-    # luma-ray2-i2v: aspect_ratio must expose all 6 API options including 9:21.
-    luma_i2v = definitions["luma-ray2-i2v"]
-    luma_i2v_ar_values = {o["value"] for o in _param_by_key(luma_i2v, "aspect_ratio")["options"]}
-    assert luma_i2v_ar_values == {"16:9", "9:16", "4:3", "3:4", "21:9", "9:21"}, (
-        "luma-ray2-i2v aspect_ratio must expose all 6 API options including 9:21"
-    )
-    assert luma_i2v["apiEndpoint"] == "fal-ai/luma-dream-machine/ray-2/image-to-video"
-    luma_i2v_input_ids = {p["id"] for p in luma_i2v["inputPorts"]}
-    assert "image" in luma_i2v_input_ids, "luma-ray2-i2v must have image input port"
-    assert "end_image" in luma_i2v_input_ids, "luma-ray2-i2v must have end_image input port"
-
-    # luma-ray2-flash-modify: must have mode param (not aspect_ratio/resolution/duration);
-    # prompt must NOT be required; must have image input port for reference image.
-    luma_fm = definitions["luma-ray2-flash-modify"]
-    luma_fm_mode = _param_by_key(luma_fm, "mode")
-    luma_fm_mode_values = {o["value"] for o in luma_fm_mode["options"]}
-    assert luma_fm_mode_values == {
-        "adhere_1", "adhere_2", "adhere_3",
-        "flex_1", "flex_2", "flex_3",
-        "reimagine_1", "reimagine_2", "reimagine_3",
-    }, "luma-ray2-flash-modify mode must have all 9 ModeEnum values"
-    assert luma_fm_mode["default"] == "flex_1", (
-        "luma-ray2-flash-modify mode default must be 'flex_1'"
-    )
-    # Must NOT have aspect_ratio, resolution, or duration — they are not in the flash-modify API
-    luma_fm_param_keys = {
-        p["key"]
-        for group in ("params", "sharedParams", "falParams", "directParams")
-        for p in luma_fm.get(group, []) or []
-    }
-    assert "aspect_ratio" not in luma_fm_param_keys, (
-        "luma-ray2-flash-modify must not have aspect_ratio param (not in API)"
-    )
-    assert "resolution" not in luma_fm_param_keys, (
-        "luma-ray2-flash-modify must not have resolution param (not in API)"
-    )
-    assert "duration" not in luma_fm_param_keys, (
-        "luma-ray2-flash-modify must not have duration param (not in API)"
-    )
-    luma_fm_input_ids = {p["id"] for p in luma_fm["inputPorts"]}
-    assert "video" in luma_fm_input_ids, "luma-ray2-flash-modify must have video input port"
-    assert "image" in luma_fm_input_ids, "luma-ray2-flash-modify must have image input port (reference)"
-    luma_fm_prompt_port = next(p for p in luma_fm["inputPorts"] if p["id"] == "prompt")
-    assert luma_fm_prompt_port["required"] is False, (
-        "luma-ray2-flash-modify prompt port must not be required (API: optional)"
-    )
-    assert luma_fm["apiEndpoint"] == "fal-ai/luma-dream-machine/ray-2-flash/modify"
-
     # --- Recraft V4 nodes (verified 2026-05-17 against fal.ai/models/fal-ai/recraft/v4/*/api) ---
 
     # recraft-v4-raster: apiEndpoint must be fal-ai/recraft/v4/text-to-image;
@@ -863,49 +781,3 @@ def test_video_edit_node_present_with_required_shape() -> None:
     assert node["inputPorts"][0]["dataType"] == "Video"
     assert node["outputPorts"][0]["dataType"] == "Video"
     assert node["inputPorts"][0]["required"] is True
-
-
-def test_worldlabs_nodes_pin_public_marble_contract(
-    definitions: dict[str, dict[str, Any]],
-) -> None:
-    environment = definitions["worldlabs-environment"]
-    export = definitions["worldlabs-world-export"]
-
-    assert environment["displayName"] == "World Labs Environment"
-    assert environment["apiProvider"] == "worldlabs"
-    assert environment["envKeyName"] == "WORLDLABS_API_KEY"
-    assert environment["executionPattern"] == "async-poll"
-    assert {port["id"] for port in environment["inputPorts"]} == {
-        "prompt",
-        "images",
-        "video",
-    }
-    assert next(
-        port for port in environment["inputPorts"] if port["id"] == "images"
-    )["multiple"] is True
-    assert next(
-        port for port in environment["outputPorts"] if port["id"] == "world"
-    )["dataType"] == "World"
-    assert {
-        option["value"] for option in _param_by_key(environment, "model")["options"]
-    } == {
-        "marble-1.0-draft",
-        "marble-1.0",
-        "marble-1.1",
-        "marble-1.1-plus",
-    }
-    assert _param_by_key(environment, "model")["default"] == "marble-1.1"
-    assert _param_by_key(environment, "resume_operation_id")["default"] == ""
-    assert _param_by_key(environment, "existing_world_id")["default"] == ""
-
-    assert export["apiProvider"] == "worldlabs"
-    assert export["envKeyName"] == "WORLDLABS_API_KEY"
-    assert export["executionPattern"] == "async-poll"
-    assert export["inputPorts"] == [
-        {"id": "world", "label": "World", "dataType": "World", "required": True}
-    ]
-    assert {option["value"] for option in _param_by_key(export, "format")["options"]} == {
-        "ply",
-        "glb",
-    }
-    assert _param_by_key(export, "resume_operation_id")["default"] == ""

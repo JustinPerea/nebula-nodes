@@ -42,7 +42,7 @@ def _inputs(context: str | None = None, images: list[str] | None = None) -> dict
     return inputs
 
 
-def _response(answer: dict, *, model: str = "jev-1.14.0", tokens: int = 312) -> dict:
+def _response(answer: dict, *, model: str = "jev-1.16.0", tokens: int = 312) -> dict:
     return {"model": model, "answers": {"decide": answer}, "usage": {"input_tokens": tokens, "output_tokens": 20}}
 
 
@@ -96,7 +96,7 @@ async def test_yes_no_sends_a_noul_with_only_the_criteria_given(monkeypatch):
     _, calls = await _run(monkeypatch, {"question": "Is it on white?", "yes_means": "Plain white backdrop"},
                           _response({"type": "noul", "noul": 0.9}), context="A mug on white.")
     body = _json_body(calls[0])
-    assert body == {"model": "jev-1.14.0", "state": "A mug on white.", "questions": {"decide": {
+    assert body == {"model": "jev-1.16.0", "state": "A mug on white.", "questions": {"decide": {
         "instructions": "Is it on white?", "type": "noul", "criteria": {"true": "Plain white backdrop"}}}}
     assert ts.IMAGES_HEADER.lower() not in calls[0].headers
 

@@ -34,7 +34,6 @@ PNG = base64.b64decode(
 ROUTED = {
     "krea-image-ideogram-ideogram-4-5-precise": "IDEOGRAM_API_KEY",
     "krea-image-ideogram-ideogram-3": "IDEOGRAM_API_KEY",
-    "krea-image-ideogram-ideogram-2-turbo": "IDEOGRAM_API_KEY",
     "krea-image-runway-gen-4-image": "RUNWAY_API_KEY",
     "krea-video-runway-gen-4-5": "RUNWAY_API_KEY",
     "krea-enhance-runway-ruby": "RUNWAY_API_KEY",
@@ -145,7 +144,7 @@ async def test_krea_plan_keeps_precise_edit_on_krea_with_an_ideogram_key():
     assert ideogram.calls == []
 
 
-# -- Ideogram 3 and 2a ----------------------------------------------------------
+# -- Ideogram 3 -----------------------------------------------------------------
 
 @pytest.mark.asyncio
 async def test_ideogram_3_runs_on_v1_generate_with_its_character_reference():
@@ -199,36 +198,6 @@ async def test_krea_style_images_keep_ideogram_3_on_krea():
 def test_ideogram_3_takes_one_character_reference():
     with pytest.raises(ValueError, match="one character reference"):
         ir.ideogram_3_request({"prompt": "p", "character_reference_images": ["https://x/a.png", "https://x/b.png"]})
-
-
-@pytest.mark.asyncio
-async def test_ideogram_2_turbo_runs_as_2a_turbo():
-    ideogram = _Ideogram()
-    node = GraphNode(id="n", definitionId="krea-image-ideogram-ideogram-2-turbo",
-                     params={"prompt": "a poster", "width": 1024, "height": 1536, "seed": 1337})
-    a, b, c = ideogram.patches()
-    with a, b, c:
-        await _run(node, {}, IDEOGRAM)
-    assert ideogram.calls == [{"path": "/v2/image/generate/ideogram-2a", "key": "fixture-ideogram", "json": {
-        "prompt": "a poster", "aspect_ratio": "2x3", "rendering_speed": "turbo", "num_images": 1, "seed": 1337}}]
-
-
-@pytest.mark.asyncio
-@respx.mock
-async def test_ideogram_2a_request_reaches_the_documented_endpoint(pinned_media_routes):
-    """The real post helper: JSON with the Api-Key header, then the ephemeral image is saved."""
-    route = respx.post("https://api.ideogram.ai/v2/image/generate/ideogram-2a").mock(
-        return_value=httpx.Response(200, json={"generation_id": "g", "seed": 1,
-                                               "data": [{"url": "https://ideogram.example/i.png"}]}))
-    respx.get("https://ideogram.example/i.png").mock(
-        return_value=httpx.Response(200, content=PNG, headers={"content-type": "image/png"}))
-    node = GraphNode(id="n", definitionId="krea-image-ideogram-ideogram-2-turbo", params={"prompt": "p"})
-    result = await _run(node, {}, IDEOGRAM)
-    request = route.calls.last.request
-    assert request.headers["Api-Key"] == "fixture-ideogram"
-    assert json.loads(request.content) == {"prompt": "p", "aspect_ratio": "1x1", "rendering_speed": "turbo",
-                                           "num_images": 1}
-    assert result["image"]["value"].endswith(".png")
 
 
 def test_common_sizes_reach_ideogram_3_exactly():
@@ -287,20 +256,6 @@ async def test_ideogram_3_notes_the_size_it_made(width, height, made, note):
         _, notes = await _noted_run(node, {}, IDEOGRAM)
     assert ideogram.calls[0]["fields"]["resolution"] == f"{made[0]}x{made[1]}"
     assert notes == ([note] if note else [])
-
-
-@pytest.mark.asyncio
-async def test_ideogram_2a_notes_the_size_it_picked_for_a_shape():
-    # 1920x1080 is exactly 16:9, so the Inspector says nothing before the run;
-    # Ideogram picks the pixels, and the run says what it made.
-    ideogram = _SizedIdeogram(1312, 736)
-    node = GraphNode(id="n", definitionId="krea-image-ideogram-ideogram-2-turbo",
-                     params={"prompt": "p", "width": 1920, "height": 1080})
-    a, b, c = ideogram.patches()
-    with a, b, c:
-        _, notes = await _noted_run(node, {}, IDEOGRAM)
-    assert ideogram.calls[0]["json"]["aspect_ratio"] == "16x9"
-    assert notes == ["Ideogram made 1312x736 (its 16:9 size), the closest it could get to your 1920x1080."]
 
 
 @pytest.mark.asyncio
@@ -446,7 +401,6 @@ def test_each_route_shows_its_own_price():
     assert _estimate(precise, {"quality": "low"}, KREA)["high"] == pytest.approx(0.03)
     ideogram_3 = _estimate("krea-image-ideogram-ideogram-3", {}, IDEOGRAM)
     assert (ideogram_3["low"], ideogram_3["high"]) == pytest.approx((0.06, 0.15))
-    assert _estimate("krea-image-ideogram-ideogram-2-turbo", {}, IDEOGRAM)["high"] == pytest.approx(0.025)
     gen4_image = _estimate("krea-image-runway-gen-4-image", {}, RUNWAY)
     assert (gen4_image["low"], gen4_image["high"]) == pytest.approx((0.05, 0.08))
     gen4_5 = "krea-video-runway-gen-4-5"

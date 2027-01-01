@@ -46,8 +46,8 @@ def test_idol_runs_on_huggingface(token):
     assert (entry["provider"], entry["runsOn"], entry["account"]) == ("speridlabs", "huggingface", "Hugging Face")
     assert node_route.key_billing_host(REGISTRY["speridlabs-idol"], {}, keys) == "huggingface"
     # Any other node has no key-billing host, and no runsOn.
-    assert node_route.key_billing_host(REGISTRY["gpt-image-1-5"], {}, {"OPENAI_API_KEY": "sk-x"}) is None
-    assert "runsOn" not in canvas_proposals.cost_for(REGISTRY["gpt-image-1-5"], {}, REGISTRY, {"OPENAI_API_KEY": "sk-x"})
+    assert node_route.key_billing_host(REGISTRY["gpt-image-1-generate"], {}, {"OPENAI_API_KEY": "sk-x"}) is None
+    assert "runsOn" not in canvas_proposals.cost_for(REGISTRY["gpt-image-1-generate"], {}, REGISTRY, {"OPENAI_API_KEY": "sk-x"})
 
 
 def test_an_idol_run_reads_1_free_huggingface_beside_a_paid_run():
@@ -314,7 +314,7 @@ def test_live_cost_counts_an_unknown_kind_as_paid_never_free():
     proposal = SimpleNamespace(key_params={"+i": {}}, cost={
         "paidRuns": 1, "planRuns": 0, "mayCostRuns": 1, "mayCost": [{"name": "Idol", "account": "Hugging Face"}],
         "freeRuns": 0,
-        "nodes": [{"ref": "+n", "nodeId": None, "definitionId": "gpt-image-1-5", "kind": "someday", "provider": "openai",
+        "nodes": [{"ref": "+n", "nodeId": None, "definitionId": "gpt-image-1-generate", "kind": "someday", "provider": "openai",
                    "label": "paid · openai"},
                   {"ref": "+i", "nodeId": None, "definitionId": "speridlabs-idol", "kind": "mayCost", "provider": "speridlabs",
                    "label": "may cost · Hugging Face", "name": "Idol"}]})

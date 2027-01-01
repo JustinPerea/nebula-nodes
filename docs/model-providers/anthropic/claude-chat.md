@@ -49,26 +49,29 @@ against these Anthropic pages, fetched that day:
 
 | Param key | Type | Required | Default | API field | Notes |
 |---|---|---|---|---|---|
-| `model` | enum | yes | `claude-opus-5-5` | `model` | See model list below. Was `claude-sonnet-4-6` until 2026-10-16 |
-| `max_tokens` | integer | yes | 64000 (Fable 5.1, the 5.5 generation incl. the default Opus 5.5, Opus 4.8, Opus 4.7, Opus 4.6, Sonnet 4.6); 4096 on Fable 5 and Haiku 4.5 (`defaultBy`). Opus 4.6-4.8 and Sonnet 4.6 were 4096 until 2026-10-16 | `max_tokens` | Required by Anthropic API (unlike OpenAI); always sent. Range 1–128000. When the key is missing (a node an agent made with only a model), the handler sends the model's default |
-| `temperature` | float | no | 1 | `temperature` | 0–1; overridden to 1 when extended_thinking is enabled (budget thinking on Haiku 4.5, adaptive thinking on Opus 4.6 / Sonnet 4.6). Hidden and never sent for Fable 5.1 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Fable 5 / Opus 4.8 / Opus 4.7 |
+| `model` | enum | yes | `claude-opus-5-6` | `model` | See model list below |
+| `max_tokens` | integer | yes | 64000 (including the default Opus 5.6); 4096 on Fable 5 and Haiku 4.5 (`defaultBy`) | `max_tokens` | Required by Anthropic API (unlike OpenAI); always sent. Range 1–128000. When the key is missing (a node an agent made with only a model), the handler sends the model's default |
+| `temperature` | float | no | 1 | `temperature` | 0–1; overridden to 1 when extended_thinking is enabled. Hidden and never sent for the current 5.x effort models and earlier effort-only models |
 | `system` | textarea | no | — | `system` | Top-level field, not a messages role |
 | `top_p` | float | no | — | `top_p` | Not forwarded if absent (FIXED). Hidden and never sent for the 5.5 generation, Fable 5.1, Fable 5, Opus 4.8 and Opus 4.7. Dropped while Extended Thinking is on (thinking forces `temperature: 1`) |
 | `stop_sequences` | string | no | — | `stop_sequences` | Comma-separated → forwarded as string array (FIXED) |
 | `extended_thinking` | boolean | no | false | `thinking.type` | When true, sends `{"type":"enabled","budget_tokens":N}` on Haiku 4.5 (FIXED). On Opus 4.6/4.7/4.8 and Sonnet 4.6 sends `{"type":"adaptive"}` with no budget (4.7/4.8 from 2026-10-16; 4.6 from Justin's answers the same day) |
 | `thinkingBudget` | integer | no | 10000 | `thinking.budget_tokens` | Clamped to min 1024; only sent when extended_thinking=true (FIXED). Shown and sent on Haiku 4.5 only; hidden and never sent on Opus 4.6/4.7/4.8 and Sonnet 4.6 |
-| `effort` | enum | no | `medium` | `output_config.effort` | `""` (model default) / low / medium / high / xhigh / max. Shown and sent only for Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5, Opus 4.8, Opus 4.7 (2026-10-16), and Opus 4.6 / Sonnet 4.6 without `xhigh` (Justin's answers, 2026-10-16). Default was `""` before 2026-10-16 |
+| `effort` | enum | no | `medium` | `output_config.effort` | `""` (model default) / low / medium / high / xhigh / max. Shown and sent for Opus 5.6, Sonnet 5.6, Fable 5.2, Fable 5.1, the 5.5 generation, Opus 4.8 and 4.7, and for Opus 4.6 / Sonnet 4.6 without `xhigh`. Default was `""` before 2026-10-16 |
 
 ## Model Lineup (post-audit)
 
 Canonical source: `https://platform.claude.com/docs/en/docs/about-claude/models/all-models`, verified 2026-05-16.
 
-Menu as of 2026-10-16, newest first (Anthropic models overview and deprecations pages, fetched that day):
+Menu as of 2026-12-31, newest first (Anthropic's models overview, read that day):
 
 | Label | API ID | Notes |
 |---|---|---|
-| Claude Fable 5.1 · flagship | `claude-fable-5-1` | Released 2026-09-01. 1M context, 128K sync output, default effort `high` |
-| Claude Opus 5.5 | `claude-opus-5-5` | Node default (from 2026-10-16). Released 2026-09-22. 1M / 128K, default effort `medium` |
+| Claude Opus 5.6 | `claude-opus-5-6` | **Node default**. 1M context, 128K sync output, default effort `medium`. $4 / $20 per 1M tokens |
+| Claude Sonnet 5.6 | `claude-sonnet-5-6` | 1M / 128K, default effort `medium`. $2 / $10 |
+| Claude Fable 5.2 · flagship | `claude-fable-5-2` | 1M / 128K, default effort `high`. $8 / $40 |
+| Claude Fable 5.1 | `claude-fable-5-1` | Released 2026-09-01. 1M context, 128K sync output, default effort `high` |
+| Claude Opus 5.5 | `claude-opus-5-5` | Released 2026-09-22. 1M / 128K, default effort `medium` |
 | Claude Sonnet 5.5 | `claude-sonnet-5-5` | Released 2026-09-28. 1M / 128K, default effort `high` |
 | Claude Haiku 5.5 | `claude-haiku-5-5` | Released 2026-10-07. 1M / 128K, default effort `medium` |
 | Claude Fable 5 | `claude-fable-5` | Superseded by Fable 5.1; retirement not sooner than 2027-06-09. No sampling params (2026-10-17) |
@@ -78,9 +81,9 @@ Menu as of 2026-10-16, newest first (Anthropic models overview and deprecations 
 | Claude Opus 4.7 · legacy | `claude-opus-4-7` | Not sooner than 2027-04-16. Effort, adaptive thinking only (off by default) |
 | Claude Opus 4.6 · legacy | `claude-opus-4-6` | Not sooner than 2027-02-05. Effort (no `xhigh`, API default `high`) plus an adaptive-thinking toggle; sampling kept |
 
-### Call shape for Fable 5.1 and the 5.5 generation (2026-10-16)
+### Call shape for the 5.x effort models
 
-The four new models always think. Anthropic's model pages say they return HTTP 400
+These models always think. Anthropic's model pages say they return HTTP 400
 for `thinking: {type: "enabled", budget_tokens}` and for non-default
 `temperature` / `top_p` / `top_k`, and take an effort level as top-level
 `output_config: {"effort": ...}`. The handler (`ADAPTIVE_EFFORT_MODELS` in

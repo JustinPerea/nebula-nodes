@@ -58,6 +58,9 @@ _SEEDANCE25_RATIOS = (
     "1470:630", "1280:720", "1112:834", "960:960", "834:1112", "720:1280",
     "2206:946", "1920:1080", "1664:1248", "1440:1440", "1248:1664", "1080:1920",
 )
+_SEEDANCE26_RATIOS = _SEEDANCE25_RATIOS[6:] + (
+    "3840:1646", "3840:2160", "3840:2880", "3840:3840", "2880:3840", "2160:3840",
+)
 
 
 def _video_spec(
@@ -73,6 +76,7 @@ def _video_spec(
     }
 
 
+# i2v_ratios and resolution both None: no image_to_video for this model.
 # i2v_ratios None with resolution set: the model takes `resolution`, not
 # `ratio`, on image_to_video (the output follows the image's aspect).
 # t2v_ratios None: no text_to_video for this model.
@@ -98,6 +102,33 @@ RUNWAY_VIDEO_MODELS: dict[str, dict[str, Any]] = {
                                   auto=True, prompt_max=3500, audio=True),
     "seedance2_5": _video_spec("Seedance 2.5", i2v_ratios=_SEEDANCE25_RATIOS, t2v_ratios=_SEEDANCE25_RATIOS,
                                durations=tuple(range(4, 31)), auto=True, prompt_max=15000, audio=True),
+    "seedance2_6": _video_spec("Seedance 2.6", i2v_ratios=_SEEDANCE26_RATIOS, t2v_ratios=_SEEDANCE26_RATIOS,
+                               durations=tuple(range(4, 31)), prompt_max=15000, audio=True),
+    "kling3.0_pro": _video_spec(
+        "Kling 3.0 Pro", i2v_ratios=("1920:1080", "1080:1920", "1440:1440"),
+        t2v_ratios=("1920:1080", "1080:1920", "1440:1440"),
+        durations=tuple(range(3, 16)), prompt_max=2500, prompt_min=0, audio=True, seed=False,
+    ),
+    "kling3.0_standard": _video_spec(
+        "Kling 3.0 Standard", i2v_ratios=("1280:720", "720:1280", "960:960"),
+        t2v_ratios=("1280:720", "720:1280", "960:960"),
+        durations=tuple(range(3, 16)), prompt_max=2500, prompt_min=0, audio=True, seed=False,
+    ),
+    "klingO3_pro": _video_spec(
+        "Kling O3 Pro", i2v_ratios=("1920:1080", "1080:1920", "1440:1440"),
+        t2v_ratios=("1920:1080", "1080:1920", "1440:1440"),
+        durations=tuple(range(3, 16)), prompt_max=2500, prompt_min=0, audio=True, seed=False,
+    ),
+    "klingO3_standard": _video_spec(
+        "Kling O3 Standard", i2v_ratios=("1280:720", "720:1280", "960:960"),
+        t2v_ratios=("1280:720", "720:1280", "960:960"),
+        durations=tuple(range(3, 16)), prompt_max=2500, prompt_min=0, audio=True, seed=False,
+    ),
+    "muse_video_2": _video_spec(
+        "Muse Video 2", i2v_ratios=None,
+        t2v_ratios=("1680:720", "1280:720", "960:720", "720:720", "720:960", "720:1280"),
+        durations=tuple(range(4, 31)), prompt_max=2500, seed=False,
+    ),
 }
 
 # Models that support text-to-video (no image required)
@@ -109,6 +140,13 @@ _GEN4_IMAGE_RATIOS = RUNWAY_GEN4_IMAGE_RATIOS
 _GEMINI_FLASH_RATIOS = (
     "1344:768", "768:1344", "1024:1024", "1184:864", "864:1184", "1536:672", "832:1248", "1248:832",
     "896:1152", "1152:896",
+)
+_GPT_IMAGE_RATIOS = (
+    "2048:880", "1920:1088", "1920:1280", "1920:1440", "1920:1536", "1920:1920", "1536:1920",
+    "1440:1920", "1280:1920", "1088:1920", "2912:1248", "2560:1440", "2560:1712", "2560:1920",
+    "2560:2048", "2560:2560", "2048:2560", "1920:2560", "1712:2560", "1440:2560", "3840:1648",
+    "3840:2160", "3504:2336", "3264:2448", "3200:2560", "2880:2880", "2560:3200", "2448:3264",
+    "2336:3504", "2160:3840", "auto",
 )
 
 
@@ -127,13 +165,15 @@ RUNWAY_IMAGE_MODELS: dict[str, dict[str, Any]] = {
         "1536:2752", "2752:1536", "3168:1344", "4096:4096", "3392:5056", "5056:3392", "3584:4800",
         "4800:3584", "3712:4608", "4608:3712", "3072:5504", "5504:3072", "6336:2688",
     ), refs_max=14, prompt_max=5500, prompt_min=3),
-    "gpt_image_2": _image_spec("GPT Image 2", (
-        "2048:880", "1920:1088", "1920:1280", "1920:1440", "1920:1536", "1920:1920", "1536:1920",
-        "1440:1920", "1280:1920", "1088:1920", "2912:1248", "2560:1440", "2560:1712", "2560:1920",
-        "2560:2048", "2560:2560", "2048:2560", "1920:2560", "1712:2560", "1440:2560", "3840:1648",
-        "3840:2160", "3504:2336", "3264:2448", "3200:2560", "2880:2880", "2560:3200", "2448:3264",
-        "2336:3504", "2160:3840", "auto",
-    ), refs_max=16, prompt_max=32000),
+    "nano_banana_3": _image_spec("Nano Banana 3", (
+        "1024:1024", "832:1248", "1248:832", "756:1344", "1344:756", "1493:640",
+        "2048:2048", "1664:2496", "2496:1664", "1530:2720", "2720:1530", "3061:1312",
+        "4096:4096", "3328:4992", "4992:3328", "3060:5440", "5440:3060", "6122:2624",
+        "8192:8192", "6656:9984", "9984:6656", "6120:10880", "10880:6120", "12244:5248",
+    ), refs_max=14, prompt_max=45000),
+    "gpt_image_2_6_flare": _image_spec("GPT Image 2.6 Flare", _GPT_IMAGE_RATIOS, refs_max=16, prompt_max=32000),
+    "gpt_image_2_6_sunburst": _image_spec("GPT Image 2.6 Sunburst", _GPT_IMAGE_RATIOS, refs_max=16, prompt_max=32000),
+    "gpt_image_2": _image_spec("GPT Image 2", _GPT_IMAGE_RATIOS, refs_max=16, prompt_max=32000),
     "gemini_2.5_flash": _image_spec("Gemini 2.5 Flash", _GEMINI_FLASH_RATIOS, refs_max=3, prompt_max=5500),
     "seedream5_pro": _image_spec("Seedream 5.0 Pro", (
         "1024:1024", "1184:896", "896:1184", "1376:768", "768:1376", "1296:864", "864:1296", "2048:2048",
@@ -145,6 +185,34 @@ RUNWAY_IMAGE_MODELS: dict[str, dict[str, Any]] = {
         "3136:1344", "3072:3072", "3456:2592", "2592:3456", "4096:2304", "2304:4096", "3744:2496",
         "2496:3744", "4704:2016",
     ), refs_max=14, prompt_max=4000, grounding=True),
+    "seedream5.5": _image_spec("Seedream 5.5", (
+        "1024:1024", "1152:864", "864:1152", "1424:800", "800:1424", "1248:832", "832:1248",
+        "1568:672", "1536:1536", "1792:1344", "1344:1792", "2048:1152", "1152:2048",
+        "1872:1248", "1248:1872", "2352:1008", "2048:2048", "2368:1776", "1776:2368",
+        "2816:1584", "1584:2816", "2496:1664", "1664:2496", "3136:1344", "2880:2880",
+        "3264:2448", "2448:3264", "3840:2160", "2160:3840", "3504:2336", "2336:3504",
+        "4368:1872", "auto_1k", "auto_1.5k", "auto_2k", "auto_4k",
+    ), refs_max=10, prompt_max=4000),
+    "seedream5_flash": _image_spec("Seedream 5 Flash", (
+        "1024:1024", "1184:896", "896:1184", "1376:768", "768:1376", "1248:832", "832:1248",
+        "1568:672", "2048:2048", "2304:1728", "1728:2304", "2848:1600", "1600:2848",
+        "2496:1664", "1664:2496", "3136:1344", "auto_1k", "auto_2k",
+    ), refs_max=10, prompt_max=4000),
+    "krea_image_3": _image_spec("Krea Image 3", (
+        "2048:2048", "1824:2288", "1776:2368", "1680:2512", "1536:2736",
+        "2288:1824", "2368:1776", "2512:1680", "2736:1536", "3136:1344", "auto",
+    ), refs_max=7, prompt_max=5000, seed=True),
+    "muse_image_2": _image_spec("Muse Image 2", (
+        "2464:1056", "2048:1152", "1920:1280", "1792:1344", "1760:1408", "1600:1600",
+        "1408:1760", "1344:1792", "1280:1920", "1152:2048", "1056:2464", "auto",
+    ), refs_max=10, prompt_max=32000),
+    "minimax_h3_image": _image_spec("MiniMax H3 Image", (
+        "1024:1024", "1152:928", "928:1152", "1184:896", "896:1184", "1248:832", "832:1248",
+        "1376:768", "768:1376", "1440:736", "736:1440", "1568:672", "672:1568",
+        "2048:2048", "2496:1664", "1664:2496", "2720:1536", "1536:2720",
+        "4096:4096", "5024:3360", "3360:5024", "5472:3072", "3072:5472",
+        "auto_1k", "auto_2k", "auto_4k",
+    ), refs_max=16, prompt_max=32000),
 }
 
 # Runway's request schema caps every data URI at 5MB ("A data URI containing
@@ -285,6 +353,22 @@ def _prompt_for(spec: dict[str, Any], text: str) -> str:
     return text
 
 
+def _ratio_or_nearest(saved: Any, default: str, allowed: tuple[str, ...] | None) -> str:
+    """The node's ratio. A node made with only its model set (the CLI and agents
+    save what they set) has none, and the node's default isn't a size every model
+    takes, so it gets the model's size nearest to that default in shape, then area."""
+    if saved not in (None, ""):
+        return str(saved)
+    if not allowed or default in allowed:
+        return default
+
+    def distance(ratio: str) -> tuple[float, float]:
+        (width, height), (want_width, want_height) = (map(int, value.split(":")) for value in (ratio, default))
+        return (round(abs(math.log((width / height) / (want_width / want_height))), 1),
+                abs(math.log((width * height) / (want_width * want_height))))
+    return min((ratio for ratio in allowed if ":" in ratio), key=distance, default=default)
+
+
 async def handle_runway_video(
     node: GraphNode,
     inputs: dict[str, PortValueDict],
@@ -302,16 +386,18 @@ async def handle_runway_video(
     if spec is None:
         raise with_person_line(ValueError(f"Unknown Runway video model '{model}'. Choose one of: {_choices(RUNWAY_VIDEO_MODELS)}."), "This node's model isn't one Runway offers. Pick one in “Model”, then run the node again.")
     duration = _video_duration(spec, node.params.get("duration", 5))
-    ratio = str(node.params.get("ratio") or "1280:720")
+    image_input = inputs.get("image")
+    has_image = image_input and image_input.value
+    ratio = _ratio_or_nearest(node.params.get("ratio"), "1280:720", spec["i2v_ratios" if has_image else "t2v_ratios"])
 
     prompt_input = inputs.get("prompt")
     prompt_text = _prompt_for(spec, str(prompt_input.value) if prompt_input and prompt_input.value else "")
 
-    image_input = inputs.get("image")
-    has_image = image_input and image_input.value
-
     submit_body: dict[str, Any] = {"model": model}
     if has_image:
+        if spec["i2v_ratios"] is None and spec["resolution"] is None:
+            raise as_person_line(ValueError(
+                f"{spec['label']} makes video from text only. Disconnect the image, or pick another model."))
         if spec["i2v_prompt_required"] and not prompt_text:
             raise as_person_line(ValueError(f"{spec['label']} image-to-video needs a text prompt too."))
         if spec["i2v_ratios"] is None:
@@ -474,7 +560,7 @@ async def handle_runway_image(
     spec = RUNWAY_IMAGE_MODELS.get(model)
     if spec is None:
         raise with_person_line(ValueError(f"Unknown Runway image model '{model}'. Choose one of: {_choices(RUNWAY_IMAGE_MODELS)}."), "This node's model isn't one Runway offers. Pick one in “Model”, then run the node again.")
-    ratio = str(node.params.get("ratio") or "1360:768")
+    ratio = _ratio_or_nearest(node.params.get("ratio"), "1360:768", spec["ratios"])
     if ratio not in spec["ratios"]:
         raise as_person_line(ValueError(f"Ratio '{ratio}' isn't available for {spec['label']}. Pick one of: {_choices(spec['ratios'])}."))
 

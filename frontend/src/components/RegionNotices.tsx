@@ -8,6 +8,7 @@ import { SceneStopLines } from './canvas/SceneStopLines';
 import { InNoticeRegion } from './InNoticeRegion';
 import { SavePausedNotice } from './projects/SavePausedNotice';
 import { KeptEditsNotice } from './projects/KeptEditsNotice';
+import { UpdateNotice } from './projects/UpdateNotice';
 import { ProjectSizePanel } from './projects/ProjectSizePanel';
 import '../styles/canvasProposals.css';
 
@@ -24,6 +25,7 @@ import '../styles/canvasProposals.css';
  * until the person chooses (SceneClashNotices), and the scenes' stop lines, a
  * state that stays until the stop ends (design, SceneStopLines). The canvas
  * kept in this tab after a restore, with [Save as a project] (design, PR #199).
+ * What an update changed in the project, until the person closes it.
  * A project over the save limit: its one notice, and the "what's large" panel it
  * and the header open.
  */
@@ -38,6 +40,7 @@ export function RegionNotices({ canvas }: { canvas: boolean }) {
       <InNoticeRegion slot="message"><CanvasMessageNotice /></InNoticeRegion>
       <InNoticeRegion slot="kept-edits"><KeptEditsNotice /></InNoticeRegion>
       <InNoticeRegion slot="save-paused"><SavePausedNotice /></InNoticeRegion>
+      <InNoticeRegion slot="update"><UpdateNotice /></InNoticeRegion>
       <ProjectSizePanel />
     </>
   );

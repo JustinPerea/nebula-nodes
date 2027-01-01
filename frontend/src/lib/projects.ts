@@ -25,16 +25,6 @@ export interface ProjectSummary {
   /** Set when an agent made the project. */
   createdBy?: { kind: 'agent'; name: string };
 }
-/** The pictures a card shows: one image, or up to four input references as
- * a mosaic when the project has made nothing yet. */
-export function coverImages(project: Pick<ProjectSummary, 'cover' | 'thumbnail'>): { images: string[]; mosaic: boolean } {
-  const cover = project.cover;
-  if (cover && cover.images.length > 0) {
-    const mosaic = cover.source === 'references' && cover.images.length > 1;
-    return { images: mosaic ? cover.images.slice(0, 4) : cover.images.slice(0, 1), mosaic };
-  }
-  return { images: project.thumbnail ? [project.thumbnail] : [], mosaic: false };
-}
 export interface CoverChoice { url: string; kind: 'output' | 'reference' }
 export interface CoverChoices {
   images: CoverChoice[]; pinned: string | null; cover: ProjectCover | null;
@@ -48,7 +38,11 @@ export interface ProjectSnapshot {
   viewport: Viewport | null; createSessionId: string | null;
   createDraft?: CreateDraft | null;
 }
-export interface SavedProject extends ProjectSummary { snapshot: ProjectSnapshot }
+/** What an update changed in a project, until the person closes it (backend
+ * services/project_updates.py). `copies`: the paths of the project from before each
+ * change. `copyNote`: how to open them, or that one couldn't be saved. */
+export interface UpdateNotice { id: string; lines: string[]; copies?: string[]; copyNote?: string }
+export interface SavedProject extends ProjectSummary { snapshot: ProjectSnapshot; updateNotice?: UpdateNotice }
 export interface TrashedProject extends ProjectSummary {
   deletedAt: string; purgeAt: string; deletedBy?: { kind: string; name: string };
   /** What deleting it for good also deletes: its moodboards', characters' and styles' names (lib/projectPurgeCopy.ts). */
@@ -240,6 +234,10 @@ export const dismissCanvasHeldUnreadable = (at: string) =>
   request<{ dismissed: boolean }>("Nebula couldn’t close the notice.", '/api/projects/canvas-held-unreadable/dismiss', json('POST', { at }));
 export const dismissCatalogRestore = (id: string) =>
   request<{ dismissed: boolean }>("Nebula couldn’t close the notice.", '/api/projects/catalog-restore/dismiss', json('POST', { id }));
+/** The person closed the notice about what an update changed in this project. */
+export const dismissUpdateNotice = (projectId: string, id: string) =>
+  request<{ dismissed: boolean }>("Nebula couldn’t close the notice.",
+    `/api/projects/${encodeURIComponent(projectId)}/update-notice/dismiss`, json('POST', { id }));
 export const listCoverChoices = (id: string) =>
   request<CoverChoices>("Couldn’t load the cover choices.", `/api/projects/${encodeURIComponent(id)}/covers`);
 /** Pin one of the project's images as its cover, or `null` for automatic. */

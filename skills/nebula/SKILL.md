@@ -718,8 +718,8 @@ nebula moodboard edit <board> --in 5=Dither --link 5=Glass --say "Grouped the wa
 nebula moodboard edit <board> --undo edit-output.json   # undo: the `edit --json` output
 nebula moodboard analyze <board>
 nebula moodboard analyze <board> --dry-run --merge-delta-e 8   # preview; saves nothing
-nebula moodboard analyze <board> --read-with gemini-4-argon --estimate          # the price; reads nothing
-nebula moodboard analyze <board> --read-with gemini-4-argon --dry-run --only 3,5  # paid read; moves nothing
+nebula moodboard analyze <board> --read-with gemini-4-carbon --estimate          # the price; reads nothing
+nebula moodboard analyze <board> --read-with gemini-4-carbon --dry-run --only 3,5  # paid read; moves nothing
 nebula moodboard list
 nebula moodboard move <board> --to global      # or --to current, or a project's id or exact name
 nebula character move <character> --to current
@@ -766,7 +766,7 @@ nebula moodboard delete <board>
   it, `--accent-min-chroma` (0-150, default 40), `--accent-separation`
   (0-100, default 10) and `--merge-delta-e` (0-50, default 5) try other
   colour thresholds for that run only. Nothing saves custom thresholds.
-- `analyze --read-with gemini-4-argon --dry-run` reads the references with
+- `analyze --read-with gemini-4-carbon --dry-run` reads the references with
   a vision model and prints each reading as it streams (`#21  clouds under
   a halftone screen → Dither (0.82)`), then how Analyze would sort them into
   looks (`#6 Unsorted: no look fits (0.41)`, "Make a Painterly × Dither look
@@ -1246,7 +1246,7 @@ Connections must match types; `Any` connects to anything.
 | Video | .mp4, .mov files |
 | Audio | .mp3, .wav files |
 | Mesh | .glb, .obj, .fbx files |
-| World | A 3D world or object: a World Labs world, or a Gaussian splat (.ply) from Idol. `view_output`, or `nebula splat <node>` from the CLI, gives its Gaussian count, bounding box, file size, seed and axes. Idol runs free on Hugging Face without a token. With the person's Hugging Face token set it uses their own allowance, and past it Hugging Face bills a PRO, Team or Enterprise account's prepaid credits ($1 per 10 GPU minutes), so with the token set a `nebula run` or `nebula quick` that reaches it stops at it before anything is sent to Hugging Face (the nodes before it run, a reused result passes, the nodes after it don't): `nebula propose --run <node>` instead (the error prints the exact command, `nebula propose --note "<why>" --run <node>`). That stop is not a failure: the run's result marks it in `stopped`, `nebula look` shows the node as `stopped` with the whole text, and `nebula watch` gets its `run.failed` entry with `proposalNeeded: true`. A token that is only spaces or invisible characters counts as not set. `nebula info speridlabs-idol` prints it as BILLING, worded for the token as set now ("Free here" or "May cost here"); a proposal's Idol cost ("may cost" or "free") follows the token too |
+| World | A 3D object: a Gaussian splat (.ply) from Idol. `view_output`, or `nebula splat <node>` from the CLI, gives its Gaussian count, bounding box, file size, seed and axes. Idol runs free on Hugging Face without a token. With the person's Hugging Face token set it uses their own allowance, and past it Hugging Face bills a PRO, Team or Enterprise account's prepaid credits ($1 per 10 GPU minutes), so with the token set a `nebula run` or `nebula quick` that reaches it stops at it before anything is sent to Hugging Face (the nodes before it run, a reused result passes, the nodes after it don't): `nebula propose --run <node>` instead (the error prints the exact command, `nebula propose --note "<why>" --run <node>`). That stop is not a failure: the run's result marks it in `stopped`, `nebula look` shows the node as `stopped` with the whole text, and `nebula watch` gets its `run.failed` entry with `proposalNeeded: true`. A token that is only spaces or invisible characters counts as not set. `nebula info speridlabs-idol` prints it as BILLING, worded for the token as set now ("Free here" or "May cost here"); a proposal's Idol cost ("may cost" or "free") follows the token too |
 | SVG | .svg files or SVG text |
 | Array | Lists of the above |
 | Moodboard | A saved moodboard |

@@ -89,10 +89,9 @@ Deeper per-workflow guidance:
 ## Krea's Meshy 7 on your Meshy key (2026-10-14)
 
 `krea-3d-meshy-meshy-7` runs on Meshy's own API when `MESHY_API_KEY` is set
-(unless the node is set to the Krea plan), with `ai_model: "meshy-7"`. Meshy
-calls `meshy-7` "deprecated, superseded by `meshy-7.1` (same parameters, same
-cost)" but says it "keeps working unchanged", and it needs account
-entitlement. Text mode: Text to 3D preview, then a refine when
+(unless the node is set to the Krea plan), with `ai_model: "meshy-7.1"`. Meshy
+stopped taking `meshy-7` for geometry on December 31, 2026; `meshy-7.1` takes
+the same parameters at the same cost. Text mode: Text to 3D preview, then a refine when
 `generate_texture` is on (20 + 10 credits). Image mode: Image to 3D for one
 image, Multi-Image to 3D for 2-4 (`should_texture` = `generate_texture`).
 `seed` is sent on text mode only (the image APIs document none); a prompt in

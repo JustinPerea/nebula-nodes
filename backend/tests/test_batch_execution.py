@@ -240,7 +240,8 @@ async def test_independent_batch_join_is_rejected_without_implicit_cross_or_pair
 async def test_batch_worldlabs_preflight_preserves_operation_recovery_guard(definition):
     nodes = [batch(), node("world", definition)]
     edges = [edge("batch", "world", target="prompt")]
-    assert any("recovery-aware" in issue.message for issue in validate_graph(nodes, edges, {}))
+    # An old run can still hold one. It is refused because the node is retired; the engine keeps its own guard.
+    assert any("was retired" in issue.message for issue in validate_graph(nodes, edges, {}))
     handler = AsyncMock()
     with pytest.raises(ValueError, match="recovery-aware"):
         await run(nodes, edges, {definition: handler})

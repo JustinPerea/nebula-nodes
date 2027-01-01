@@ -45,7 +45,7 @@ describe('Jev Decide on the card', () => {
     expect(within(card).getByText('Is the product on a plain white background?')).toBeInTheDocument();
     expect(screen.getByRole('meter', { name: 'Probability of yes' })).toHaveAttribute('aria-valuenow', '0.93');
     expect(within(card).getByText('86%')).toBeInTheDocument();
-    expect(within(card).getByText('jev-1.14.0')).toBeInTheDocument();
+    expect(within(card).getByText('jev-1.16.0')).toBeInTheDocument();
     expect(within(card).queryByText('Experimental')).not.toBeInTheDocument();
   });
 

@@ -409,6 +409,8 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("POST", "/api/projects/catalog-restore/dismiss"): "closes the restore notice on the Projects home; writes no graph",
     ("POST", "/api/projects/canvas-held-unreadable/dismiss"): (
         "closes the notice that held canvases couldn't be read; writes no graph"),
+    ("POST", "/api/projects/{project_id}/update-notice/dismiss"): (
+        "closes the notice of what an update changed in the project; writes no graph"),
     ("POST", "/api/projects"): "the person's or an agent's create: checked by the body's workspaceRevision",
     ("POST", "/api/projects/{project_id}/open"): "the person's or an agent's open: checked by the body's workspaceRevision",
     ("PUT", "/api/projects/{project_id}"): (

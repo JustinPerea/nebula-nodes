@@ -1366,25 +1366,27 @@
         "unit": "request",
         "price_points": [
           {
-            "amount": 0.03,
+            "amount": 0.045,
             "dimensions": {
               "resolution": "1K"
             }
           },
           {
-            "amount": 0.0505,
+            "amount": 0.06,
             "dimensions": {
               "resolution": "2K"
             }
           },
           {
-            "amount": 0.0755,
+            "amount": 0.12,
             "dimensions": {
               "resolution": "4K"
             }
           }
         ]
-      }
+      },
+      "fetchedAt": "2026-12-31",
+      "openapiSha256": "b6f09d1f4fccf7d196907a95e0a2842e218d8c184b038c4ca97f9c5a98613874"
     },
     "krea-image-google-nano-banana-flash-lite": {
       "endpoint": "/generate/image/google/nano-banana-flash-lite",
@@ -1652,60 +1654,6 @@
         ]
       }
     },
-    "krea-image-ideogram-ideogram-2-turbo": {
-      "endpoint": "/generate/image/ideogram/ideogram-2-turbo",
-      "displayName": "Ideogram 2.0A Turbo",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "prompt": {
-            "type": "string",
-            "minLength": 1
-          },
-          "width": {
-            "default": 1024,
-            "type": "number",
-            "minimum": 512,
-            "maximum": 8192
-          },
-          "height": {
-            "default": 1024,
-            "type": "number",
-            "minimum": 512,
-            "maximum": 8192
-          },
-          "seed": {
-            "default": 1337,
-            "type": "number"
-          }
-        },
-        "required": [
-          "prompt"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Image",
-      "inputPorts": [
-        {
-          "id": "prompt",
-          "label": "Prompt",
-          "dataType": "Text",
-          "required": false
-        }
-      ],
-      "jsonParams": [],
-      "pricing": {
-        "type": "fixed",
-        "currency": "USD",
-        "unit": "request",
-        "price_points": [
-          {
-            "amount": 0.025,
-            "dimensions": {}
-          }
-        ]
-      }
-    },
     "krea-image-ideogram-ideogram-3": {
       "endpoint": "/generate/image/ideogram/ideogram-3",
       "displayName": "Ideogram 3.0",
@@ -1877,115 +1825,6 @@
       "jsonParams": [
         "reference_images"
       ]
-    },
-    "krea-image-openai-gpt-image": {
-      "endpoint": "/generate/image/openai/gpt-image",
-      "displayName": "ChatGPT Image",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "prompt": {
-            "type": "string",
-            "minLength": 1
-          },
-          "width": {
-            "default": 1024,
-            "type": "number",
-            "minimum": 512,
-            "maximum": 8192
-          },
-          "height": {
-            "default": 1024,
-            "type": "number",
-            "minimum": 512,
-            "maximum": 8192
-          },
-          "quality": {
-            "default": "auto",
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high",
-              "auto"
-            ]
-          },
-          "image_urls": {
-            "maxItems": 15,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 1024,
-              "format": "uri"
-            }
-          },
-          "styles": {
-            "maxItems": 5,
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "strength": {
-                  "type": "number",
-                  "minimum": -2,
-                  "maximum": 2
-                }
-              },
-              "required": [
-                "id",
-                "strength"
-              ]
-            }
-          }
-        },
-        "required": [
-          "prompt"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Image",
-      "inputPorts": [
-        {
-          "id": "prompt",
-          "label": "Prompt",
-          "dataType": "Text",
-          "required": false
-        },
-        {
-          "id": "image_urls",
-          "label": "Image URLs",
-          "dataType": "Image",
-          "required": false,
-          "multiple": true,
-          "maxConnections": 15
-        },
-        {
-          "id": "styles",
-          "label": "Styles",
-          "dataType": "Any",
-          "required": false,
-          "multiple": true,
-          "maxConnections": 5
-        }
-      ],
-      "jsonParams": [
-        "image_urls",
-        "styles"
-      ],
-      "pricing": {
-        "type": "fixed",
-        "currency": "USD",
-        "unit": "request",
-        "price_points": [
-          {
-            "amount": 0.3747,
-            "dimensions": {}
-          }
-        ]
-      }
     },
     "krea-image-openai-gpt-image-2": {
       "endpoint": "/generate/image/openai/gpt-image-2",
@@ -3984,113 +3823,6 @@
         {
           "id": "reference_uri",
           "label": "Reference uri",
-          "dataType": "Image",
-          "required": false
-        }
-      ],
-      "jsonParams": []
-    },
-    "krea-enhance-topaz-wonder-35-enhance": {
-      "endpoint": "/generate/enhance/topaz/wonder-35-enhance",
-      "displayName": "Topaz Wonder 3.5",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "width": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 16000
-          },
-          "height": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 16000
-          },
-          "seed": {
-            "default": 1337,
-            "type": "number"
-          },
-          "image_url": {
-            "type": "string",
-            "maxLength": 1024,
-            "format": "uri"
-          },
-          "output_format": {
-            "default": "jpg",
-            "type": "string",
-            "enum": [
-              "png",
-              "jpg",
-              "webp"
-            ]
-          },
-          "crop_to_fill": {
-            "default": false,
-            "type": "boolean"
-          },
-          "enhancement_strength": {
-            "default": "high",
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high"
-            ]
-          },
-          "grain": {
-            "default": false,
-            "type": "boolean"
-          },
-          "grain_model": {
-            "default": "silver",
-            "type": "string",
-            "enum": [
-              "silver",
-              "gaussian",
-              "grey"
-            ]
-          },
-          "grain_density": {
-            "default": 0.5,
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
-          },
-          "grain_strength": {
-            "default": 0.5,
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
-          },
-          "grain_size": {
-            "default": 1,
-            "type": "number",
-            "minimum": 1,
-            "maximum": 5
-          },
-          "upscaling_activated": {
-            "default": false,
-            "type": "boolean"
-          },
-          "image_scaling_factor": {
-            "default": 1,
-            "type": "number",
-            "minimum": 1,
-            "maximum": 32
-          }
-        },
-        "required": [
-          "width",
-          "height",
-          "image_url"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Image",
-      "inputPorts": [
-        {
-          "id": "image_url",
-          "label": "Image URL",
           "dataType": "Image",
           "required": false
         }
@@ -6275,238 +6007,240 @@
         "unit": "request",
         "price_points": [
           {
-            "amount": 0.125,
+            "amount": 0.09375,
             "dimensions": {
               "resolution": "480p",
               "duration": 5
+            }
+          },
+          {
+            "amount": 0.1125,
+            "dimensions": {
+              "resolution": "480p",
+              "duration": 6
+            }
+          },
+          {
+            "amount": 0.13125,
+            "dimensions": {
+              "resolution": "480p",
+              "duration": 7
             }
           },
           {
             "amount": 0.15,
             "dimensions": {
               "resolution": "480p",
-              "duration": 6
-            }
-          },
-          {
-            "amount": 0.175,
-            "dimensions": {
-              "resolution": "480p",
-              "duration": 7
-            }
-          },
-          {
-            "amount": 0.2,
-            "dimensions": {
-              "resolution": "480p",
               "duration": 8
             }
           },
           {
-            "amount": 0.2,
+            "amount": 0.15,
             "dimensions": {
               "resolution": "768p",
               "duration": 5
+            }
+          },
+          {
+            "amount": 0.16875,
+            "dimensions": {
+              "resolution": "480p",
+              "duration": 9
+            }
+          },
+          {
+            "amount": 0.18,
+            "dimensions": {
+              "resolution": "768p",
+              "duration": 6
+            }
+          },
+          {
+            "amount": 0.1875,
+            "dimensions": {
+              "resolution": "480p",
+              "duration": 10
+            }
+          },
+          {
+            "amount": 0.20625,
+            "dimensions": {
+              "resolution": "480p",
+              "duration": 11
+            }
+          },
+          {
+            "amount": 0.21,
+            "dimensions": {
+              "resolution": "768p",
+              "duration": 7
             }
           },
           {
             "amount": 0.225,
             "dimensions": {
               "resolution": "480p",
-              "duration": 9
+              "duration": 12
             }
           },
           {
             "amount": 0.24,
             "dimensions": {
               "resolution": "768p",
-              "duration": 6
-            }
-          },
-          {
-            "amount": 0.25,
-            "dimensions": {
-              "resolution": "480p",
-              "duration": 10
-            }
-          },
-          {
-            "amount": 0.275,
-            "dimensions": {
-              "resolution": "480p",
-              "duration": 11
-            }
-          },
-          {
-            "amount": 0.28,
-            "dimensions": {
-              "resolution": "768p",
-              "duration": 7
-            }
-          },
-          {
-            "amount": 0.3,
-            "dimensions": {
-              "resolution": "480p",
-              "duration": 12
-            }
-          },
-          {
-            "amount": 0.32,
-            "dimensions": {
-              "resolution": "768p",
               "duration": 8
             }
           },
           {
-            "amount": 0.325,
+            "amount": 0.24375,
             "dimensions": {
               "resolution": "480p",
               "duration": 13
             }
           },
           {
-            "amount": 0.35,
+            "amount": 0.2625,
             "dimensions": {
               "resolution": "480p",
               "duration": 14
             }
           },
           {
-            "amount": 0.36,
+            "amount": 0.27,
             "dimensions": {
               "resolution": "768p",
               "duration": 9
             }
           },
           {
-            "amount": 0.375,
+            "amount": 0.28125,
             "dimensions": {
               "resolution": "480p",
               "duration": 15
             }
           },
           {
-            "amount": 0.4,
+            "amount": 0.3,
             "dimensions": {
               "resolution": "1080p",
               "duration": 5
             }
           },
           {
-            "amount": 0.4,
+            "amount": 0.3,
             "dimensions": {
               "resolution": "768p",
               "duration": 10
             }
           },
           {
-            "amount": 0.44,
+            "amount": 0.33,
             "dimensions": {
               "resolution": "768p",
               "duration": 11
             }
           },
           {
-            "amount": 0.48,
+            "amount": 0.36,
             "dimensions": {
               "resolution": "1080p",
               "duration": 6
             }
           },
           {
-            "amount": 0.48,
+            "amount": 0.36,
             "dimensions": {
               "resolution": "768p",
               "duration": 12
             }
           },
           {
-            "amount": 0.52,
+            "amount": 0.39,
             "dimensions": {
               "resolution": "768p",
               "duration": 13
             }
           },
           {
-            "amount": 0.56,
+            "amount": 0.42,
             "dimensions": {
               "resolution": "1080p",
               "duration": 7
             }
           },
           {
-            "amount": 0.56,
+            "amount": 0.42,
             "dimensions": {
               "resolution": "768p",
               "duration": 14
             }
           },
           {
-            "amount": 0.6,
+            "amount": 0.45,
             "dimensions": {
               "resolution": "768p",
               "duration": 15
             }
           },
           {
-            "amount": 0.64,
+            "amount": 0.48,
             "dimensions": {
               "resolution": "1080p",
               "duration": 8
             }
           },
           {
-            "amount": 0.72,
+            "amount": 0.54,
             "dimensions": {
               "resolution": "1080p",
               "duration": 9
             }
           },
           {
-            "amount": 0.8,
+            "amount": 0.6,
             "dimensions": {
               "resolution": "1080p",
               "duration": 10
             }
           },
           {
-            "amount": 0.88,
+            "amount": 0.66,
             "dimensions": {
               "resolution": "1080p",
               "duration": 11
             }
           },
           {
-            "amount": 0.96,
+            "amount": 0.72,
             "dimensions": {
               "resolution": "1080p",
               "duration": 12
             }
           },
           {
-            "amount": 1.04,
+            "amount": 0.78,
             "dimensions": {
               "resolution": "1080p",
               "duration": 13
             }
           },
           {
-            "amount": 1.12,
+            "amount": 0.84,
             "dimensions": {
               "resolution": "1080p",
               "duration": 14
             }
           },
           {
-            "amount": 1.2,
+            "amount": 0.9,
             "dimensions": {
               "resolution": "1080p",
               "duration": 15
             }
           }
         ]
-      }
+      },
+      "fetchedAt": "2026-12-31",
+      "openapiSha256": "b6f09d1f4fccf7d196907a95e0a2842e218d8c184b038c4ca97f9c5a98613874"
     },
     "krea-video-minimax-h3-max-camera-controls": {
       "endpoint": "/generate/video/minimax/h3-max-camera-controls",
@@ -6618,118 +6352,6 @@
       ],
       "jsonParams": [
         "camera_trajectory"
-      ]
-    },
-    "krea-video-alibaba-wan-2-1": {
-      "endpoint": "/generate/video/alibaba/wan-2.1",
-      "displayName": "Wan 2.1",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "prompt": {
-            "type": "string"
-          },
-          "start_image": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1024,
-                "format": "uri"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "width": {
-            "type": "number"
-          },
-          "height": {
-            "type": "number"
-          },
-          "end_image": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1024,
-                "format": "uri"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "aspect_ratio": {
-            "default": "16:9",
-            "type": "string",
-            "enum": [
-              "16:9",
-              "9:16"
-            ]
-          },
-          "styles": {
-            "maxItems": 3,
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "strength": {
-                  "type": "number",
-                  "minimum": -2,
-                  "maximum": 2
-                }
-              },
-              "required": [
-                "id",
-                "strength"
-              ]
-            }
-          }
-        },
-        "required": [
-          "prompt",
-          "width",
-          "height"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Video",
-      "inputPorts": [
-        {
-          "id": "prompt",
-          "label": "Prompt",
-          "dataType": "Text",
-          "required": false
-        },
-        {
-          "id": "start_image",
-          "label": "Start image",
-          "dataType": "Image",
-          "required": false
-        },
-        {
-          "id": "end_image",
-          "label": "End image",
-          "dataType": "Image",
-          "required": false
-        },
-        {
-          "id": "styles",
-          "label": "Styles",
-          "dataType": "Any",
-          "required": false,
-          "multiple": true,
-          "maxConnections": 3
-        }
-      ],
-      "jsonParams": [
-        "styles"
-      ],
-      "pricingUnmapped": [
-        "hasLora"
       ]
     },
     "krea-video-alibaba-wan-2-2": {
@@ -7797,415 +7419,6 @@
             "dimensions": {
               "resolution": "1080p",
               "duration": 30
-            }
-          }
-        ]
-      }
-    },
-    "krea-video-google-veo-2": {
-      "endpoint": "/generate/video/google/veo-2",
-      "displayName": "Veo 2",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "prompt": {
-            "type": "string"
-          },
-          "start_image": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1024,
-                "format": "uri"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "start_video": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1024,
-                "format": "uri"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "aspect_ratio": {
-            "default": "16:9",
-            "type": "string",
-            "enum": [
-              "16:9",
-              "9:16"
-            ]
-          },
-          "duration": {
-            "default": 5,
-            "type": "number",
-            "minimum": 5,
-            "maximum": 8
-          }
-        },
-        "required": [
-          "prompt"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Video",
-      "inputPorts": [
-        {
-          "id": "prompt",
-          "label": "Prompt",
-          "dataType": "Text",
-          "required": false
-        },
-        {
-          "id": "start_image",
-          "label": "Start image",
-          "dataType": "Image",
-          "required": false
-        },
-        {
-          "id": "start_video",
-          "label": "Start video",
-          "dataType": "Video",
-          "required": false
-        }
-      ],
-      "jsonParams": [],
-      "pricing": {
-        "type": "fixed",
-        "currency": "USD",
-        "unit": "request",
-        "price_points": [
-          {
-            "amount": 2.5,
-            "dimensions": {
-              "duration": 5
-            }
-          },
-          {
-            "amount": 3,
-            "dimensions": {
-              "duration": 6
-            }
-          },
-          {
-            "amount": 3.5,
-            "dimensions": {
-              "duration": 7
-            }
-          },
-          {
-            "amount": 4,
-            "dimensions": {
-              "duration": 8
-            }
-          }
-        ]
-      }
-    },
-    "krea-video-google-veo-3": {
-      "endpoint": "/generate/video/google/veo-3",
-      "displayName": "Veo 3",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "prompt": {
-            "type": "string"
-          },
-          "start_image": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1024,
-                "format": "uri"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "aspect_ratio": {
-            "default": "16:9",
-            "type": "string",
-            "enum": [
-              "16:9",
-              "9:16",
-              "1:1"
-            ]
-          },
-          "duration": {
-            "default": 8,
-            "type": "number",
-            "enum": [
-              4,
-              6,
-              8
-            ],
-            "anyOf": [
-              {
-                "type": "number",
-                "const": 4
-              },
-              {
-                "type": "number",
-                "const": 6
-              },
-              {
-                "type": "number",
-                "const": 8
-              }
-            ]
-          },
-          "generate_audio": {
-            "default": false,
-            "type": "boolean"
-          },
-          "resolution": {
-            "default": "720p",
-            "type": "string",
-            "enum": [
-              "720p",
-              "1080p"
-            ]
-          }
-        },
-        "required": [
-          "prompt"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Video",
-      "inputPorts": [
-        {
-          "id": "prompt",
-          "label": "Prompt",
-          "dataType": "Text",
-          "required": false
-        },
-        {
-          "id": "start_image",
-          "label": "Start image",
-          "dataType": "Image",
-          "required": false
-        }
-      ],
-      "jsonParams": [],
-      "pricing": {
-        "type": "fixed",
-        "currency": "USD",
-        "unit": "request",
-        "price_points": [
-          {
-            "amount": 1,
-            "dimensions": {
-              "generateAudio": false,
-              "duration": 5
-            }
-          },
-          {
-            "amount": 1.2,
-            "dimensions": {
-              "generateAudio": false,
-              "duration": 6
-            }
-          },
-          {
-            "amount": 1.4,
-            "dimensions": {
-              "generateAudio": false,
-              "duration": 7
-            }
-          },
-          {
-            "amount": 1.6,
-            "dimensions": {
-              "generateAudio": false,
-              "duration": 8
-            }
-          },
-          {
-            "amount": 2,
-            "dimensions": {
-              "generateAudio": true,
-              "duration": 5
-            }
-          },
-          {
-            "amount": 2.4,
-            "dimensions": {
-              "generateAudio": true,
-              "duration": 6
-            }
-          },
-          {
-            "amount": 2.8,
-            "dimensions": {
-              "generateAudio": true,
-              "duration": 7
-            }
-          },
-          {
-            "amount": 3.2,
-            "dimensions": {
-              "generateAudio": true,
-              "duration": 8
-            }
-          }
-        ]
-      }
-    },
-    "krea-video-google-veo-3-fast": {
-      "endpoint": "/generate/video/google/veo-3-fast",
-      "displayName": "Veo 3 Fast",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "prompt": {
-            "type": "string"
-          },
-          "start_image": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1024,
-                "format": "uri"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "aspect_ratio": {
-            "default": "16:9",
-            "type": "string",
-            "enum": [
-              "16:9",
-              "9:16",
-              "1:1"
-            ]
-          },
-          "duration": {
-            "default": 8,
-            "type": "number",
-            "enum": [
-              4,
-              6,
-              8
-            ],
-            "anyOf": [
-              {
-                "type": "number",
-                "const": 4
-              },
-              {
-                "type": "number",
-                "const": 6
-              },
-              {
-                "type": "number",
-                "const": 8
-              }
-            ]
-          },
-          "generate_audio": {
-            "default": false,
-            "type": "boolean"
-          },
-          "resolution": {
-            "default": "720p",
-            "type": "string",
-            "enum": [
-              "720p",
-              "1080p"
-            ]
-          }
-        },
-        "required": [
-          "prompt"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Video",
-      "inputPorts": [
-        {
-          "id": "prompt",
-          "label": "Prompt",
-          "dataType": "Text",
-          "required": false
-        },
-        {
-          "id": "start_image",
-          "label": "Start image",
-          "dataType": "Image",
-          "required": false
-        }
-      ],
-      "jsonParams": [],
-      "pricing": {
-        "type": "fixed",
-        "currency": "USD",
-        "unit": "request",
-        "price_points": [
-          {
-            "amount": 0.5,
-            "dimensions": {
-              "generateAudio": false,
-              "duration": 5
-            }
-          },
-          {
-            "amount": 0.6,
-            "dimensions": {
-              "generateAudio": false,
-              "duration": 6
-            }
-          },
-          {
-            "amount": 0.7,
-            "dimensions": {
-              "generateAudio": false,
-              "duration": 7
-            }
-          },
-          {
-            "amount": 0.75,
-            "dimensions": {
-              "generateAudio": true,
-              "duration": 5
-            }
-          },
-          {
-            "amount": 0.8,
-            "dimensions": {
-              "generateAudio": false,
-              "duration": 8
-            }
-          },
-          {
-            "amount": 0.9,
-            "dimensions": {
-              "generateAudio": true,
-              "duration": 6
-            }
-          },
-          {
-            "amount": 1.05,
-            "dimensions": {
-              "generateAudio": true,
-              "duration": 7
-            }
-          },
-          {
-            "amount": 1.2,
-            "dimensions": {
-              "generateAudio": true,
-              "duration": 8
             }
           }
         ]
@@ -11190,90 +10403,6 @@
         ]
       }
     },
-    "krea-video-luma-ray-2": {
-      "endpoint": "/generate/video/luma/ray-2",
-      "displayName": "Ray 2",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "prompt": {
-            "type": "string"
-          },
-          "start_image": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 1024,
-                "format": "uri"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "aspect_ratio": {
-            "default": "16:9",
-            "type": "string",
-            "enum": [
-              "1:1",
-              "16:9",
-              "9:16",
-              "4:3",
-              "3:4",
-              "21:9",
-              "9:21"
-            ]
-          },
-          "loop": {
-            "default": false,
-            "type": "boolean"
-          },
-          "width": {
-            "default": 960,
-            "type": "integer",
-            "minimum": 540,
-            "maximum": 2520
-          },
-          "height": {
-            "default": 540,
-            "type": "integer",
-            "minimum": 540,
-            "maximum": 2520
-          }
-        },
-        "required": [
-          "prompt"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Video",
-      "inputPorts": [
-        {
-          "id": "prompt",
-          "label": "Prompt",
-          "dataType": "Text",
-          "required": false
-        },
-        {
-          "id": "start_image",
-          "label": "Start image",
-          "dataType": "Image",
-          "required": false
-        }
-      ],
-      "jsonParams": [],
-      "pricing": {
-        "type": "fixed",
-        "currency": "USD",
-        "unit": "request",
-        "price_points": [
-          {
-            "amount": 0.4,
-            "dimensions": {}
-          }
-        ]
-      }
-    },
     "krea-video-runway-gen-4-video": {
       "endpoint": "/generate/video/runway/gen-4-video",
       "displayName": "Runway Gen-4 Video",
@@ -12796,154 +11925,6 @@
       ],
       "jsonParams": []
     },
-    "krea-enhance-topaz-starlight-precise": {
-      "endpoint": "/generate/enhance/topaz/starlight-precise",
-      "displayName": "Topaz Starlight Precise",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "target_width": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 8000
-          },
-          "target_height": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 8000
-          },
-          "crop_to_fit": {
-            "default": false,
-            "type": "boolean"
-          },
-          "video_url": {
-            "type": "string",
-            "maxLength": 1024,
-            "format": "uri"
-          },
-          "frame_interpolation": {
-            "default": false,
-            "type": "boolean"
-          },
-          "frame_interpolation_fps": {
-            "default": 60,
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              }
-            ],
-            "type": "integer",
-            "minimum": 15,
-            "maximum": 240
-          },
-          "frame_interpolation_model": {
-            "default": "apo-8",
-            "x-krea-enum-labels": [
-              "Apollo",
-              "Apollo Fast",
-              "Chronos",
-              "Chronos Fast"
-            ],
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              }
-            ],
-            "type": "string",
-            "enum": [
-              "apo-8",
-              "apf-2",
-              "chr-2",
-              "chf-3"
-            ]
-          },
-          "frame_interpolation_slowmo": {
-            "default": 1,
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              }
-            ],
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 16
-          },
-          "frame_interpolation_fix_duplicate_frames": {
-            "default": true,
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              }
-            ],
-            "type": "boolean"
-          },
-          "frame_interpolation_duplicate_sensitivity": {
-            "default": 0.01,
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              },
-              {
-                "field": "frame_interpolation_fix_duplicate_frames",
-                "equals": true
-              }
-            ],
-            "type": "number",
-            "minimum": 0.001,
-            "maximum": 0.1
-          },
-          "video_output_preset": {
-            "default": "h265-main",
-            "x-krea-enum-labels": [
-              "H.264 High (8-bit)",
-              "H.265 Main (8-bit)",
-              "H.265 Main10 (10-bit)",
-              "ProRes 422 Proxy (10-bit)",
-              "ProRes 422 LT (10-bit)",
-              "ProRes 422 Std (10-bit)",
-              "ProRes 422 HQ (10-bit)",
-              "AV1 (8-bit)",
-              "AV1 (10-bit)",
-              "VP9 Good (8-bit)",
-              "VP9 Best (8-bit)"
-            ],
-            "type": "string",
-            "enum": [
-              "h264-high",
-              "h265-main",
-              "h265-main10",
-              "prores-422-proxy",
-              "prores-422-lt",
-              "prores-422-std",
-              "prores-422-hq",
-              "av1-8-bit",
-              "av1-10-bit",
-              "vp9-good",
-              "vp9-best"
-            ]
-          }
-        },
-        "required": [
-          "video_url"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Video",
-      "inputPorts": [
-        {
-          "id": "video_url",
-          "label": "Video URL",
-          "dataType": "Video",
-          "required": false
-        }
-      ],
-      "jsonParams": []
-    },
     "krea-enhance-topaz-starlight-precise-25": {
       "endpoint": "/generate/enhance/topaz/starlight-precise-25",
       "displayName": "Topaz Starlight Precise 2.5",
@@ -12963,162 +11944,6 @@
           "crop_to_fit": {
             "default": false,
             "type": "boolean"
-          },
-          "video_url": {
-            "type": "string",
-            "maxLength": 1024,
-            "format": "uri"
-          },
-          "frame_interpolation": {
-            "default": false,
-            "type": "boolean"
-          },
-          "frame_interpolation_fps": {
-            "default": 60,
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              }
-            ],
-            "type": "integer",
-            "minimum": 15,
-            "maximum": 240
-          },
-          "frame_interpolation_model": {
-            "default": "apo-8",
-            "x-krea-enum-labels": [
-              "Apollo",
-              "Apollo Fast",
-              "Chronos",
-              "Chronos Fast"
-            ],
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              }
-            ],
-            "type": "string",
-            "enum": [
-              "apo-8",
-              "apf-2",
-              "chr-2",
-              "chf-3"
-            ]
-          },
-          "frame_interpolation_slowmo": {
-            "default": 1,
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              }
-            ],
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 16
-          },
-          "frame_interpolation_fix_duplicate_frames": {
-            "default": true,
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              }
-            ],
-            "type": "boolean"
-          },
-          "frame_interpolation_duplicate_sensitivity": {
-            "default": 0.01,
-            "x-krea-visible-when": [
-              {
-                "field": "frame_interpolation",
-                "equals": true
-              },
-              {
-                "field": "frame_interpolation_fix_duplicate_frames",
-                "equals": true
-              }
-            ],
-            "type": "number",
-            "minimum": 0.001,
-            "maximum": 0.1
-          },
-          "video_output_preset": {
-            "default": "h265-main",
-            "x-krea-enum-labels": [
-              "H.264 High (8-bit)",
-              "H.265 Main (8-bit)",
-              "H.265 Main10 (10-bit)",
-              "ProRes 422 Proxy (10-bit)",
-              "ProRes 422 LT (10-bit)",
-              "ProRes 422 Std (10-bit)",
-              "ProRes 422 HQ (10-bit)",
-              "AV1 (8-bit)",
-              "AV1 (10-bit)",
-              "VP9 Good (8-bit)",
-              "VP9 Best (8-bit)"
-            ],
-            "type": "string",
-            "enum": [
-              "h264-high",
-              "h265-main",
-              "h265-main10",
-              "prores-422-proxy",
-              "prores-422-lt",
-              "prores-422-std",
-              "prores-422-hq",
-              "av1-8-bit",
-              "av1-10-bit",
-              "vp9-good",
-              "vp9-best"
-            ]
-          }
-        },
-        "required": [
-          "video_url"
-        ],
-        "additionalProperties": false
-      },
-      "mediaType": "Video",
-      "inputPorts": [
-        {
-          "id": "video_url",
-          "label": "Video URL",
-          "dataType": "Video",
-          "required": false
-        }
-      ],
-      "jsonParams": []
-    },
-    "krea-enhance-topaz-astra": {
-      "endpoint": "/generate/enhance/topaz/astra",
-      "displayName": "Topaz Astra",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "target_width": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 8000
-          },
-          "target_height": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 8000
-          },
-          "crop_to_fit": {
-            "default": false,
-            "type": "boolean"
-          },
-          "creativity": {
-            "default": "low",
-            "type": "string",
-            "enum": [
-              "low",
-              "high"
-            ]
           },
           "video_url": {
             "type": "string",
@@ -13910,63 +12735,6 @@
             "type": "number",
             "minimum": 100000,
             "maximum": 2000000
-          },
-          "image_urls": {
-            "default": [],
-            "type": "array",
-            "items": {
-              "type": "string",
-              "maxLength": 1024,
-              "format": "uri"
-            }
-          }
-        },
-        "additionalProperties": false
-      },
-      "mediaType": "Mesh",
-      "inputPorts": [
-        {
-          "id": "prompt",
-          "label": "Prompt",
-          "dataType": "Text",
-          "required": false
-        },
-        {
-          "id": "image_urls",
-          "label": "Image URLs",
-          "dataType": "Image",
-          "required": false,
-          "multiple": true
-        }
-      ],
-      "jsonParams": [
-        "image_urls"
-      ]
-    },
-    "krea-3d-tencent-hunyuan3d-2-1": {
-      "endpoint": "/generate/3d/tencent/hunyuan3d-2.1",
-      "displayName": "Hunyuan3D-2.1",
-      "requestSchema": {
-        "type": "object",
-        "properties": {
-          "prompt": {
-            "type": "string"
-          },
-          "seed": {
-            "default": 1337,
-            "type": "number"
-          },
-          "input_mode": {
-            "default": "image",
-            "type": "string",
-            "enum": [
-              "image",
-              "text"
-            ]
-          },
-          "generate_texture": {
-            "default": true,
-            "type": "boolean"
           },
           "image_urls": {
             "default": [],

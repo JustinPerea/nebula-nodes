@@ -752,7 +752,7 @@ The server exposes these tools for building and running (see
   resizes and groups a board's cards (the Studio's Board view) in one checked
   edit, and its `undo` takes it back. `moodboard_analyze`
   with `dry_run` previews an analysis, optionally with other colour
-  thresholds, and saves nothing; with `read_with="gemini-4-argon"` and
+  thresholds, and saves nothing; with `read_with="gemini-4-carbon"` and
   `dry_run` it reads the references with that vision model (paid, moves
   nothing; `estimate_only` prices it first). `moodboard_move` and `character_move`
   move a board or a Character to Global or a canvas project (`to`:
@@ -4940,6 +4940,17 @@ Only the person closes the notice (`POST /api/projects/catalog-restore/dismiss
 {id}`; an agent gets 403). The backend log prints each step, and
 `projects/catalog-restore.json` keeps the last 10 restores for support.
 
+### Projects an update changed
+
+When a newer Nebula moves a node to another model, or turns a retired node into
+a note, the person sees a notice in that project until they close it.
+`get_project` returns the same lines as `updateNotice.lines`, and `open_project`
+and `load_graph_file` return them as `warnings`. The person's notice also gives
+the paths of the copies Nebula kept from just before each change, or says that one
+couldn't be saved; an agent's read leaves that out. Reading the lines doesn't close
+the notice. Only the person closes it (`POST /api/projects/{id}/update-notice/dismiss
+{id}`; an agent gets 403).
+
 ### Recently deleted
 
 Deleting a moodboard, a character, a Style or a project doesn't remove it. It
@@ -6427,8 +6438,8 @@ nebula moodboard edit <board> --ops ops.json --say "Moved the warm ones together
 nebula moodboard edit <board> --undo edit-output.json   # undo: the `edit --json` output
 nebula moodboard analyze <board>
 nebula moodboard analyze <board> --dry-run --merge-delta-e 8   # preview; saves nothing
-nebula moodboard analyze <board> --read-with gemini-4-argon --estimate           # the price; reads nothing
-nebula moodboard analyze <board> --read-with gemini-4-argon --dry-run --only 3,5   # paid read; moves nothing
+nebula moodboard analyze <board> --read-with gemini-4-carbon --estimate           # the price; reads nothing
+nebula moodboard analyze <board> --read-with gemini-4-carbon --dry-run --only 3,5   # paid read; moves nothing
 nebula moodboard list                      # boards for every project, plus the open project's
 nebula moodboard move <board> --to global  # or current, or a project's id or exact name
 nebula character move <character> --to "Shoot B"
@@ -6719,7 +6730,7 @@ nebula moodboard delete <board>
   `--merge-delta-e` / `merge_delta_e` (0-50, default 5) try other colour
   thresholds for that run only; without the dry run they are refused.
   On a Nebula without the dry run it says so and analyzes nothing.
-- `analyze --read-with gemini-4-argon --dry-run` (`moodboard_analyze` with
+- `analyze --read-with gemini-4-carbon --dry-run` (`moodboard_analyze` with
   `read_with` and `dry_run`) reads the references with a vision model
   (`POST /api/moodboards/{id}/read?dryRun=1`, contract 07, section 1.13):
   batches of 6, two at a time, each image sent as a 1024 px JPEG. It prints
@@ -6733,9 +6744,8 @@ nebula moodboard delete <board>
   refused.
   - `--estimate` / `estimate_only` (`POST .../read/estimate`) prices it and
     sends nothing: "$0.37 to $1.02" for 14 images at medium, from Google's
-    list price on the day (Gemini 4 Argon is $2.00 input and $10.00 output
-    per million tokens through 2026-11-30, then $4.00 and $20.00; thinking
-    counts as output). The high end assumes one retry per batch.
+    list price on the day (Gemini 4 Carbon is $4.00 input and $20.00 output
+    per million tokens; thinking counts as output). The high end assumes one retry per batch.
   - The spent line is a minimum: a request that stopped without a token
     count (a 5xx, a time bound) isn't in it, and the CLI says how many
     there were (`spent.requestsWithoutUsage` in the MCP answer).
@@ -6743,7 +6753,7 @@ nebula moodboard delete <board>
     `--thinking-level low|medium|high` / `thinking_level` (default medium);
     `--quiet` prints only the done and spent lines; `--json` prints each
     trace line and then the result as JSON lines. `include_thoughts` adds
-    the reader's thought lines to the MCP answer (Argon's thought summaries
+    the reader's thought lines to the MCP answer (Carbon's thought summaries
     are unconfirmed, so it asks for none yet).
   - Agents go through the spending limits: a read counts as one run of the
     Gemini chat node, priced at its high estimate, so one above the per-run
@@ -6757,7 +6767,7 @@ nebula moodboard delete <board>
     spaces and `&-'`, with no `#n`, image label, link or `@`; when the
     reader names a look any other way, its images show as Unsorted ("its
     look's name was refused") instead. Each reading in `--json` carries
-    `reader` and `readerName` ("Gemini 4 Argon"), and the answer's `reader`
+    `reader` and `readerName` ("Gemini 4 Carbon"), and the answer's `reader`
     says who read (`source: "model"`). Board and image
     notes go only when the board's `sendNotes` is on; private notes never.
   - A reference with transparency is sent as it shows on the board card:

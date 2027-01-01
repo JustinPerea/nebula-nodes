@@ -15,7 +15,7 @@ Google's pages on 2026-10-14 (quotes inline).
   down 2026-10-22 ("veo-3.1-generate-preview | October 15, 2025 | October 22,
   2026", https://ai.google.dev/gemini-api/docs/deprecations), so these copies
   use Vertex only.
-- ``krea-video-google-gemini-omni-flash-1-1`` -> gemini-omni-1.1-flash (Gemini
+- ``krea-video-google-gemini-omni-flash-1-1`` -> gemini-omni-1.2-flash (Gemini
   API GA, Interactions API).
 """
 from __future__ import annotations
@@ -402,7 +402,7 @@ async def google_krea_omni(
 ) -> dict[str, Any]:
     from handlers.gemini_omni import handle_gemini_omni
 
-    if str(node.params.get("model") or "") != "gemini-omni-1.1-flash":
+    if str(node.params.get("model") or "") != "gemini-omni-1.2-flash":
         raise ValueError(f"No Gemini API route for {node.params.get('model')!r}")
     return _krea_video_result(await handle_gemini_omni(node, inputs, api_keys, emit=emit))
 

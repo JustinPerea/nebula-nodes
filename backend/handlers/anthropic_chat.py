@@ -19,6 +19,9 @@ ANTHROPIC_VERSION = "2023-06-01"
 # an effort level as output_config.effort instead. Their synchronous output cap
 # is 128K tokens. Every other model keeps the request it sent before.
 ADAPTIVE_EFFORT_MODELS = frozenset({
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
+    "claude-fable-5-2",
     "claude-fable-5-1",
     "claude-opus-5-5",
     "claude-sonnet-5-5",
@@ -112,7 +115,7 @@ async def handle_claude_chat(
 
     messages = [{"role": "user", "content": content}]
 
-    model = node.params.get("model", "claude-opus-5-5")
+    model = node.params.get("model", "claude-opus-5-6")
     # A node an agent made without max_tokens gets its model's default: 64K for
     # the 5.x models and Opus 4.6-4.8 / Sonnet 4.6, 4096 for Fable 5 and Haiku 4.5.
     raw_max_tokens = node.params.get("max_tokens")

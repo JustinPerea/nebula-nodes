@@ -2,13 +2,13 @@
 
 Sourced from docs.meshy.ai (fetched 2026-04-17).
 
-Meshy exposes nano-banana (Google's Gemini 3.1 Flash Image) through its own endpoints. **It's the same underlying model as nano-banana direct.** Use this when you want 2D images within the same Meshy billing + task history — and especially when the image is going to feed a Meshy 3D endpoint next, since chaining is simpler.
+Meshy exposes Google's Nano Banana models and OpenAI's GPT Image models through its own endpoints. Use this when you want 2D images within the same Meshy billing + task history — and especially when the image is going to feed a Meshy 3D endpoint next, since chaining is simpler.
 
 ## Text-to-Image (`/openapi/v1/text-to-image`)
 
 | Param | Type | Required | Default | Notes |
 |---|---|---|---|---|
-| `ai_model` | string | ✅ | — | `"nano-banana"` (3 credits) or `"nano-banana-pro"` (9 credits) |
+| `ai_model` | string | ✅ | — | Credits per request: `"nano-banana"` 3 (the node's default), `"nano-banana-2-lite"` 3, `"nano-banana-2-1"` 4, `"nano-banana-3"` 4, `"nano-banana-2"` 6, `"nano-banana-pro"` 9, and 9 for `"gpt-image-2"`, `"gpt-image-2-5-flare"`, `"gpt-image-2-5-sunburst"`, `"gpt-image-2-6-flare"` and `"gpt-image-2-6-sunburst"` (docs.meshy.ai pricing, read 2026-12-31) |
 | `prompt` | string | ✅ | — | Docs: *"Be descriptive for best results"* |
 | `generate_multi_view` | boolean | | `false` | When `true`, returns **3 URLs** showing different viewing angles |
 | `pose_mode` | string | | — | `"a-pose"` or `"t-pose"` — for character reference images destined for 3D pipelines |
@@ -37,7 +37,7 @@ Reference-image-based generation — pass 1–5 reference images plus a prompt d
 
 | Param | Type | Required | Default | Notes |
 |---|---|---|---|---|
-| `ai_model` | string | ✅ | — | `"nano-banana"` or `"nano-banana-pro"` |
+| `ai_model` | string | ✅ | — | The text-to-image models at the same credits, except the GPT Image models, which cost 12 |
 | `prompt` | string | ✅ | — | Text description of the transformation |
 | `reference_image_urls` | string[] | ✅ | — | **1 to 5 images**. Public URL or data URI. Formats: `.jpg`, `.jpeg`, `.png` |
 | `generate_multi_view` | boolean | | `false` | 3 viewing angles when `true` |
@@ -50,7 +50,7 @@ Same shape as text-to-image. `image_urls` is 1 URL normally, 3 when multi-view.
 
 ## Tips
 
-1. **Pick nano-banana-pro when it matters** — 3× the cost but distinctly better for detailed scenes, legible text, character consistency. Use `nano-banana` for fast iteration.
+1. **Start with `nano-banana`** (3 credits), or `nano-banana-3` for one credit more. **Pick nano-banana-pro when it matters** — 3× the cost but distinctly better for detailed scenes, legible text, character consistency. Use `nano-banana` for fast iteration.
 2. **Use `pose_mode` when the image is going to feed a 3D pipeline** — a cleanly-posed A-pose or T-pose character image generates much better 3D meshes.
 3. **Multi-view is for downstream 3D use** — 3 angles of the same subject is ideal input for `meshy-multi-image-to-3d`. Full turnaround pattern:
    - `text-to-image` with `generate_multi_view=true` → 3 URLs

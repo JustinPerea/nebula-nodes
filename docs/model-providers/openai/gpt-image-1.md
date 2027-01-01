@@ -3,13 +3,13 @@ id: nebula-openai-gpt-image-1
 kind: project-model-integration
 project: nebula_nodes
 provider: openai
-model: gpt-image-1
+model: gpt-image-2.5 / gpt-image-2.6
 status: active
 verified: 2026-06-30
 stale_after_days: 30
 ---
 
-# GPT Image 1 in Nebula Nodes
+# GPT Image 1 nodes in Nebula Nodes
 
 Audit note for the `gpt-image-1-generate` and `gpt-image-1-edit` nodes.
 
@@ -27,17 +27,17 @@ on 2026-06-30.
 | `gpt-image-1-generate` | OpenAI direct | `OPENAI_API_KEY` | Text to image |
 | `gpt-image-1-edit` | OpenAI direct | `OPENAI_API_KEY` | Image editing / inpainting |
 
-**FAL alternate:** `gpt-image-1.5` / `gpt-image-1.5-edit` use `FAL_KEY` with FAL param
-naming (`image_size`, etc.). The same `gpt-image-1.5` model is also selectable on the
-direct nodes via the `model` enum.
+OpenAI has shut down GPT Image 1, 1 Mini and 1.5. The node ids stay so saved
+graphs open, and the nodes now offer GPT Image 2.5 and 2.6. 2.6 costs more, so 2.5
+stays the default and saved 1, 1 Mini and 1.5 choices move to 2.5.
 
 ## Generate Params
 
 | Param | Values | Default | Notes |
 |---|---|---|---|
-| `model` | `gpt-image-1`, `gpt-image-1.5`, `gpt-image-1-mini`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst` | `gpt-image-2.5-flare` | gpt-image-1 shuts down 2026-10-23 (1.5 and 1-mini 2026-12-01); OpenAI names Sunburst or Flare as the replacement. Saved gpt-image-1 nodes move to Flare from 2026-10-23. |
-| `size` | `auto`, `1024x1024`, `1536x1024`, `1024x1536` | `auto` | Omitted when `auto` |
-| `quality` | `auto`, `low`, `medium`, `high`, `xhigh`, `max` | `auto` | Omitted when `auto`; `xhigh`/`max` only on 2.5 |
+| `model` | `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst` | `gpt-image-2.5-flare` | A saved GPT Image 1, 1 Mini or 1.5 moves to 2.5 Flare. |
+| `size` | `auto`, the three standard sizes, 2K, 2560×1440, and 4K landscape/portrait | `auto` | Omitted when `auto` |
+| `quality` | `auto`, `low`, `medium`, `high`, `xhigh`, `max` | `auto` | Omitted when `auto` |
 | `output_format` | `png`, `jpeg`, `webp` | `png` | Omitted when `png` (API default) |
 | `background` | `auto`, `transparent`, `opaque` | `auto` | Omitted when `auto` |
 
@@ -48,10 +48,10 @@ the node multiple times.
 
 | Param | Values | Default | Notes |
 |---|---|---|---|
-| `model` | same five as generate | `gpt-image-2.5-sunburst` | dall-e-2 removed 2026-06. Saved gpt-image-1 nodes move to Sunburst from 2026-10-23 (OpenAI: Sunburst "for workflows where editing precision matters most"). |
+| `model` | same four as generate | `gpt-image-2.5-sunburst` | A saved GPT Image 1, 1 Mini or 1.5 moves to 2.5 Sunburst (OpenAI: Sunburst "for workflows where editing precision matters most"). |
 | `n` | 1–10 | 1 | Omitted when 1. All returned images are kept: first on `image`, all on `images` (Array). |
-| `size` | `auto`, `1024x1024`, `1536x1024`, `1024x1536` | `auto` | |
-| `quality` | `auto`, `low`, `medium`, `high` | `auto` | |
+| `size` | same as generate | `auto` | |
+| `quality` | `auto`, `low`, `medium`, `high`, `xhigh`, `max` | `auto` | |
 | `output_format` | `png`, `jpeg`, `webp` | `png` | |
 | `background` | `auto`, `transparent`, `opaque` | `auto` | Omitted when `auto` |
 | `mask` | optional PNG | — | Applied to first image |

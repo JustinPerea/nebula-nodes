@@ -34,7 +34,7 @@ VIDEO_ID = "krea-video-google-veo-3-1"
 SEEDANCE_ID = "krea-video-bytedance-seedance-2"
 MUSIC_ID = "krea-audio-elevenlabs-music-v2-5"
 UPSCALE_ID = "krea-enhance-magnific-precise-enhance"
-VIDEO_UPSCALE_ID = "krea-enhance-topaz-astra"
+VIDEO_UPSCALE_ID = "krea-enhance-topaz-astra-2"
 MESH_ID = "krea-3d-microsoft-trellis-2"
 IMAGE_URL = "https://cdn.example.test/artwork.png"
 API_KEY = "synthetic-krea-token"
@@ -104,7 +104,7 @@ async def drain_cancellations():
 def test_all_bundled_routes_have_valid_schemas_and_registered_handlers():
     from execution.sync_runner import get_handler_registry
     models = gateway.catalog_models()
-    assert len(models) == 109
+    assert len(models) == 98
     handlers = get_handler_registry()
     routed = get_handler_registry(emit=AsyncMock())
     for definition_id, model in models.items():

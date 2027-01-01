@@ -17,8 +17,8 @@ import { useSyncExternalStore } from 'react';
  * to the trash), and a scene's clash prompt (design: it waits for
  * Keep mine or Use theirs); then the lines about the
  * app and the agents (the project an agent switched to, a project over the
- * save limit pausing or resuming its saves, the tab that isn't the
- * person's); then the proposal's run-later notice; and on top the proposal
+ * save limit pausing or resuming its saves, what an update changed in the
+ * project, the tab that isn't the person's); then the proposal's run-later notice; and on top the proposal
  * bar ("The order from the bottom up is notices, then the proposal bar.").
  *
  * An item renders where its own state lives and portals into its slot
@@ -31,6 +31,7 @@ export const NOTICE_SLOTS = [
   'project-switch',
   'kept-edits',
   'save-paused',
+  'update',
   'project-home',
   'pin',
   'board',

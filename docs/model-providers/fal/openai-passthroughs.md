@@ -3,7 +3,7 @@ id: nebula-fal-openai-passthroughs
 kind: project-model-integration
 project: nebula_nodes
 provider: fal
-model: openai-passthroughs (gpt-image-2-fal-*, gpt-image-1-5*, seedream-4-5)
+model: openai-passthroughs (gpt-image-2-fal-*, seedream-4-5)
 status: active
 verified: 2026-05-17
 stale_after_days: 30
@@ -11,9 +11,17 @@ stale_after_days: 30
 
 # FAL OpenAI Passthrough Nodes — Audit Note
 
-Five nodes route OpenAI or Bytedance image models through FAL's proxy layer
+Three nodes route OpenAI or Bytedance image models through FAL's proxy layer
 instead of calling the upstream provider directly. This doc records the
 2026-05-17 audit against FAL's canonical OpenAPI schemas.
+
+> **Changed in v0.2.1 (2026-12-31).** The two GPT Image 1.5 nodes
+> (`gpt-image-1-5`, `gpt-image-1-5-edit`) are gone: OpenAI shut the model down on
+> 2026-12-01. A saved one opens as `gpt-image-2-5-generate` or
+> `gpt-image-2-5-edit` on GPT Image 2.5, and the project says so. `seedream-4-5`
+> gained a `model` setting (4.5, 5.0 Lite, 5.5, 5 Flash) that picks the endpoint
+> in `backend/execution/fal_model_routes.py`. Rows about the 1.5 nodes in the
+> bug list below are history.
 
 ## Related docs
 
@@ -40,11 +48,9 @@ instead of calling the upstream provider directly. This doc records the
 |---------|----------|-------|-----------|
 | `gpt-image-2-fal-generate` | `openai/gpt-image-2` | FAL SSE stream | `stream` |
 | `gpt-image-2-fal-edit` | `openai/gpt-image-2/edit` | FAL SSE stream | `stream` |
-| `gpt-image-1-5` | `fal-ai/gpt-image-1.5` | FAL async-poll | `async-poll` |
-| `gpt-image-1-5-edit` | `fal-ai/gpt-image-1.5/edit` | FAL async-poll | `async-poll` |
 | `seedream-4-5` | `fal-ai/bytedance/seedream/v4.5/text-to-image` | FAL async-poll | `async-poll` |
 
-Since 2026-10-14 the four GPT Image nodes above are dual-route: with `OPENAI_API_KEY` saved they run on OpenAI's own Images API instead of FAL (`backend/execution/maker_routes_openai.py`; route rule in `backend/services/node_route.py`). See `docs/api-guides/openai.md`.
+Since 2026-10-14 the two GPT Image nodes above are dual-route: with `OPENAI_API_KEY` saved they run on OpenAI's own Images API instead of FAL (`backend/execution/maker_routes_openai.py`; route rule in `backend/services/node_route.py`). See `docs/api-guides/openai.md`.
 
 ---
 
@@ -55,11 +61,9 @@ OpenAI-direct params into FAL requests.
 
 | Concept | OpenAI direct | FAL passthrough |
 |---------|--------------|-----------------|
-| Image size | `size` (WxH string) | `image_size` (preset name or WxH for 1.5) |
+| Image size | `size` (WxH string) | `image_size` (preset name) |
 | Image count | `n` | `num_images` |
 | Streaming frames | `partial_images` (gpt-image-2 only) | `partial_images` (forwarded as-is) |
-| Background | `background` | `background` (gpt-image-1.5 only) |
-| Input fidelity | not supported | `input_fidelity` (gpt-image-1.5/edit only) |
 
 ---
 
@@ -101,42 +105,6 @@ function maps this to `image_urls` list in the FAL request body. A guard raises
 FAL schema also accepts an optional `mask_url` for inpainting but Nebula does
 not expose it (the OpenAI-direct node uses `mask` instead). Out of scope for
 this audit.
-
-### gpt-image-1-5 (`fal-ai/gpt-image-1.5`)
-
-| Param | Type | Default | Valid values |
-|-------|------|---------|-------------|
-| `image_size` | enum | `1024x1024` | `1024x1024`, `1536x1024`, `1024x1536` |
-| `quality` | enum | `high` | `low`, `medium`, `high` |
-| `background` | enum | `auto` | `auto`, `transparent`, `opaque` |
-| `num_images` | integer | 1 | 1–4 |
-| `output_format` | enum | `png` | `jpeg`, `png`, `webp` |
-
-Note: `gpt-image-1.5` uses WxH strings for `image_size` (not preset names),
-unlike `openai/gpt-image-2`. FAL's OpenAPI confirms `"1024x1024"` etc. as the
-valid enum values for this endpoint.
-
-**Output shape:** `{"images": [{"url": "...", "content_type": "image/png"}]}`.
-`_parse_fal_output` routes this to the `image` output port via the `images`
-array branch.
-
-### gpt-image-1-5-edit (`fal-ai/gpt-image-1.5/edit`)
-
-| Param | Type | Default | Valid values |
-|-------|------|---------|-------------|
-| `image_size` | enum | `auto` | `auto`, `1024x1024`, `1536x1024`, `1024x1536` |
-| `quality` | enum | `high` | `low`, `medium`, `high` |
-| `input_fidelity` | enum | `high` | `low`, `high` |
-| `background` | enum | `auto` | `auto`, `transparent`, `opaque` |
-| `num_images` | integer | 1 | 1–4 |
-| `output_format` | enum | `png` | `jpeg`, `png`, `webp` |
-
-**Input port:** `images` (multi, Image, required). Maps to `image_urls` in the
-FAL request body via `handle_fal_universal`'s `images` port handler. A guard
-raises `ValueError` if no images are supplied (added in fal-universal audit,
-commit 231c3a5).
-
-FAL schema also accepts `mask_image_url` (optional); not exposed in Nebula.
 
 ### seedream-4-5 (`fal-ai/bytedance/seedream/v4.5/text-to-image`)
 
@@ -182,8 +150,6 @@ within the respective resolution tier. The model supports outputs up to 4 MP
 |------|------------|-------------|-------------|
 | `gpt-image-2-fal-generate` | `prompt` | `image` (Image) | SSE stream → `stream_execute_image` |
 | `gpt-image-2-fal-edit` | `images` (multi), `prompt` | `image` (Image) | SSE stream → `stream_execute_image`; `images` → `image_urls` list |
-| `gpt-image-1-5` | `prompt` | `image` (Image) | async-poll; response `images[0].url` → `image` port |
-| `gpt-image-1-5-edit` | `prompt`, `images` (multi) | `image` (Image) | async-poll; `images` → `image_urls` list; guard on missing images |
 | `seedream-4-5` | `prompt` | `image` (Image) | async-poll; response `images[0].url` → `image` port |
 
 The `gpt-image-2-fal-edit` input port is named `images` (plural, multi). This

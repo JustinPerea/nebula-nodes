@@ -95,10 +95,10 @@ describe('provider catalog', () => {
       KREA_USAGE_KEY: 'Workspace spend reporting on enterprise plans',
       IDEOGRAM_API_KEY: expect.stringMatching(/^\d+ nodes, including Ideogram 4$/),
       TYPESAFE_API_KEY: 'Typed decisions with Jev',
-      WORLDLABS_API_KEY: 'Environment and Export',
+      WORLDLABS_API_KEY: 'No longer used. World Labs shuts down its API on January 8, 2027',
       BFL_API_KEY: '6 nodes, including FLUX 3 Image',
       HF_TOKEN: 'Optional. Lets Idol use your own allowance.',
-      BYTEPLUS_API_KEY: expect.stringMatching(/^\d+ nodes, including Seedream 4\.5$/),
+      BYTEPLUS_API_KEY: expect.stringMatching(/^\d+ nodes, including Seedream$/),
     });
     expect(PROVIDER_KEYS.find((spec) => spec.key === 'TYPESAFE_API_KEY')?.noteTitle).toBe('Typed judge, classify and pick-best decisions');
   });

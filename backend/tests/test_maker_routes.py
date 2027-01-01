@@ -8,6 +8,7 @@ is never mutated, and the fal/Krea -> Gemini API translation.
 from __future__ import annotations
 
 import copy
+from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -36,7 +37,7 @@ MAKER_ROUTED = {
     "identity-edit", "krea-image-google-nano-banana-2-1", "krea-video-google-veo-3-1",
     "krea-video-google-veo-3-1-fast", "krea-video-google-veo-3-1-lite", "krea-video-google-gemini-omni-flash-1-1",
     # OpenAI route (execution/maker_routes_openai.py)
-    "gpt-image-1-5", "gpt-image-1-5-edit", "gpt-image-2-fal-generate", "gpt-image-2-fal-edit",
+    "gpt-image-2-fal-generate", "gpt-image-2-fal-edit",
     "krea-image-openai-gpt-image-2", "krea-image-openai-gpt-image-2-5-flare",
     "krea-image-openai-gpt-image-2-5-sunburst",
     # xAI (execution/maker_routes_xai.py)
@@ -44,7 +45,7 @@ MAKER_ROUTED = {
     "krea-image-xai-grok-imagine-2-edit", "krea-video-xai-grok-video", "krea-video-xai-grok-video-1-5",
     # Ideogram and Runway (tests/test_maker_routes_ideogram_runway.py)
     "krea-image-ideogram-ideogram-4-5-precise", "krea-image-ideogram-ideogram-3",
-    "krea-image-ideogram-ideogram-2-turbo", "krea-image-runway-gen-4-image", "krea-video-runway-gen-4-5",
+    "krea-image-runway-gen-4-image", "krea-video-runway-gen-4-5",
     "krea-enhance-runway-ruby",
     # MiniMax and Meshy copies (tests/test_maker_routes_minimax_meshy.py)
     "krea-video-minimax-hailuo-02", "krea-video-minimax-hailuo-2-3", "krea-video-minimax-hailuo-2-3-fast",
@@ -205,6 +206,40 @@ async def test_meshy_on_fal_gets_no_direct_only_params():
     body = client.post.call_args.kwargs["json"]
     assert "meshy/v6/text-to-3d" in client.post.call_args.args[0]
     assert not direct_only & set(body)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("node_id, kind", [("meshy-text-to-3d", "text-to-3d"), ("meshy-image-to-3d", "image-to-3d")])
+async def test_meshy_on_fal_moves_to_75_the_day_fal_retires_6(node_id, kind, monkeypatch):
+    """Every setting sent is one fal's Meshy 7.5 endpoint lists (its page, read 2026-12-31)."""
+    listed = {"prompt", "image_url", "mode", "topology", "target_polycount", "should_remesh", "enable_pbr", "pose_mode",
+              "texture_prompt", "enable_prompt_expansion", "enable_safety_checker"}
+    if kind == "image-to-3d":
+        listed |= {"model_type", "symmetry_mode", "should_texture", "image_enhancement"}
+    inputs = PROMPT if kind == "text-to-3d" else {"image": PortValueDict(type="Image", value="https://example.com/a.png")}
+
+    async def sent(day, **params):
+        monkeypatch.setattr("services.retired_nodes._today", lambda: day)
+        node = GraphNode(id="n", definitionId=node_id, params={**_fal_defaults(node_id), "seed": 7, **params})
+        client = _client({"model_mesh": {"url": "https://example.com/m.glb"}})
+        with patch("handlers.fal_universal.httpx.AsyncClient", return_value=client):
+            try:
+                await _run(node, inputs, FAL)
+            except ValueError as exc:
+                if "Smart Topology" in str(exc):
+                    raise
+            except Exception:  # noqa: BLE001 - only the outgoing request matters here
+                pass
+        return client.post.call_args.args[0], client.post.call_args.kwargs["json"]
+
+    url, body = await sent(date(2027, 1, 27))
+    assert url.endswith(f"/fal-ai/meshy/v6/{kind}") and body["seed"] == 7
+    url, body = await sent(date(2027, 1, 28))
+    assert url.endswith(f"/meshy/v7.5/{kind}") and "/v6/" not in url
+    assert set(body) <= listed, set(body) - listed
+    if kind == "text-to-3d":
+        with pytest.raises(ValueError, match="fal no longer offers Smart Topology"):
+            await sent(date(2027, 1, 28), model_type="smart-topology", target_polycount=5000)
 
 
 @pytest.mark.asyncio

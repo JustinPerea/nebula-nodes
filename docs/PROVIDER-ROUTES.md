@@ -88,6 +88,7 @@ flowchart LR
 |---|---|---|
 | The route table, Auto, blocks, messages | `backend/services/node_route.py` | `frontend/src/lib/directRoute.ts` |
 | Running a route | `backend/execution/maker_routes.py` `multi_route`, clients in `backend/execution/route_clients.py` | |
+| A fal node whose Model setting picks between fal endpoints | `backend/execution/fal_model_routes.py` `PLANNERS` | |
 | Preflight (fail before spend) | `backend/execution/engine.py` `validate_graph` | |
 | Prices | `backend/services/model_pricing.py` `estimate_routes`, `route_price_key` | `frontend/src/lib/pricing.ts` `estimateRoutes`, `frontend/src/lib/runScope.ts` |
 | Readiness | `backend/services/node_readiness.py` `instance_access`, `keys_needed` | `frontend/src/lib/kreaConnection.ts` `ownKeyStatus` |

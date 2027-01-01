@@ -47,7 +47,6 @@ const INVENTORY: Record<string, string[][]> = {
   'krea-enhance-topaz-bloom-enhance': WH,
   'krea-enhance-topaz-generative-enhance': WH,
   [TOPAZ]: [...WH, ['model', 'model']],
-  'krea-enhance-topaz-wonder-35-enhance': WH,
   'krea-image-bfl-flux-1-1-pro': WH,
   'krea-image-bytedance-seedream-4': WH,
   'krea-image-bytedance-seedream-5-lite': WH,
@@ -62,7 +61,6 @@ const INVENTORY: Record<string, string[][]> = {
   'krea-image-z-image-z-image': AR,
   'krea-node-app': [['node_app_version_id', 'version']],
   'krea-style-train': [['name', 'name']],
-  'krea-video-alibaba-wan-2-1': WH,
   'krea-video-alibaba-wan-2-2': WH,
 };
 

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from graphlib import TopologicalSorter, CycleError as _GraphlibCycleError
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Mapping
+from typing import Any, Awaitable, Callable, Iterable, Mapping
 from uuid import uuid4
 
 from models.graph import GraphNode, GraphEdge, PortValueDict
@@ -46,7 +46,7 @@ from services.port_contracts import (
 )
 from services.provider_capabilities import GEMINI_OMNI_EXTENSION_LINE, gemini_omni_capability_error
 from services.provider_operation_policy import bypasses_output_cache, operation_policy
-from services.retired_nodes import migrate_params
+from services.retired_nodes import migrate_params, retired_message, retired_run_line, wired_ports
 from services.worldlabs_capabilities import worldlabs_capability_gate
 from execution.error_classifier import classify_error
 from models.events import (
@@ -517,19 +517,6 @@ NODE_DEFS: dict[str, dict[str, Any]] = {
         "outputPorts": [{"id": "video"}],
         "envKeyName": "FAL_KEY",
     },
-    "luma-ray2-t2v": {
-        "inputPorts": [{"id": "prompt", "required": True}],
-        "outputPorts": [{"id": "video"}],
-        "envKeyName": "FAL_KEY",
-    },
-    "ltx-video-2": {
-        "inputPorts": [
-            {"id": "image", "required": True},
-            {"id": "prompt", "required": True},
-        ],
-        "outputPorts": [{"id": "video"}],
-        "envKeyName": "FAL_KEY",
-    },
 }
 
 LOCAL_EXECUTION_NODE_IDS = frozenset(
@@ -888,6 +875,16 @@ def validate_graph(
 ) -> list[ValidationErrorDetail]:
     """Every pre-call refusal of a run. ``name_of``: a node's name for the
     lines that name it (the canvas's label), else its type's name."""
+    # An old run started again from the history can hold a node Nebula no longer
+    # has: the canvas moved on, the record didn't. Nothing else about that run
+    # can be fixed, so this is all it says.
+    gone = [
+        ValidationErrorDetail(node_id=node.id, port_id="", message=message, person=retired_run_line(node.definition_id))
+        for node in nodes
+        if not _node_def_for(node.definition_id) and (message := retired_message(node.definition_id))
+    ]
+    if gone:
+        return gone
     errors: list[ValidationErrorDetail] = []
     # Each node's missing key (key names), for its one combined card line
     # (_combine_needs; design, PR #203).
@@ -1093,8 +1090,8 @@ NodeHandler = Callable[
 ]
 
 
-def _with_current_params(node: GraphNode) -> GraphNode:
-    params = migrate_params(node.definition_id, node.params)
+def _with_current_params(node: GraphNode, wired: Iterable[str] = ()) -> GraphNode:
+    params = migrate_params(node.definition_id, node.params, wired)
     return node if params == node.params else node.model_copy(update={"params": params})
 
 
@@ -1117,7 +1114,8 @@ async def execute_graph(
 
     # Every caller's nodes run with retired option values replaced, so a value
     # saved before a shutdown date never reaches the provider after it.
-    nodes = [_with_current_params(node) for node in nodes]
+    ports = wired_ports((edge.target, edge.target_handle) for edge in edges)
+    nodes = [_with_current_params(node, ports.get(node.id, ())) for node in nodes]
     iterator_errors = _iterator_validation_errors(nodes, edges)
     if iterator_errors:
         raise ValueError(iterator_errors[0].message)

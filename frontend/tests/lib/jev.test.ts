@@ -119,6 +119,6 @@ describe('Jev node definitions', () => {
       ['found', 'Text'], ['box', 'Text'], ['crop', 'Image'], ['mask', 'Mask'], ['annotated', 'Image'], ['report', 'Text'],
     ]);
     const model = box.params.find((param) => param.key === 'model');
-    expect(model?.options?.map((option) => option.value)).toEqual(['jev-1.14.0', 'jev-preview']);
+    expect(model?.options?.map((option) => option.value)).toEqual(['jev-1.16.0', 'jev-1.14.0', 'jev-preview']);
   });
 });

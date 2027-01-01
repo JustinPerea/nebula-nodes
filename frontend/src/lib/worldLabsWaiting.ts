@@ -53,17 +53,18 @@ export function providerRecoveryPlaceKey(runId: string, nodeId: string): string 
   return `${runId}\u0000${nodeId}`;
 }
 
-/** The World Labs node types a record can name, as the node picker names
- * them (nodeDefinitions.ts displayName; pinned equal by a test). */
+/** The World Labs node types a record can name. Both nodes were retired in
+ * v0.2.1, so the catalogue no longer names them; the backend's main.py
+ * WORLD_LABS_NODE_TYPE_NAMES is the same (pinned equal by a test). */
 export const WORLD_LABS_NODE_TYPE_NAMES: Readonly<Record<string, string>> = {
-  'worldlabs-environment': 'World Labs Environment',
-  'worldlabs-world-export': 'World Labs Export',
+  'worldlabs-environment': 'World Labs environment',
+  'worldlabs-world-export': 'World Labs export',
 };
 /**
  * A World Labs record's node type (design on PR #199; the backend's
  * main.py _record_node_type is the same rule): the node type Nebula stored
  * with the record's stamp (`nodeType`, a definition id) when it is a World
- * Labs one, else "World Labs Environment" for a record holding an Existing
+ * Labs one, else "World Labs environment" for a record holding an Existing
  * World ID (a field only that node has), else null. Never guessed from a
  * node id.
  */
@@ -72,8 +73,8 @@ export function recordNodeType(nodeType: string | null | undefined, existingWorl
   const stored = nodeType ? WORLD_LABS_NODE_TYPE_NAMES[nodeType] : undefined;
   return stored ?? (existingWorldId ? WORLD_LABS_NODE_TYPE_NAMES['worldlabs-environment'] : null);
 }
-/** "A World Labs Environment node from another project", "A World Labs
- * Export node from another project", or "A World Labs node from another
+/** "A World Labs environment node from another project", "A World Labs
+ * export node from another project", or "A World Labs node from another
  * project" (`kind` from recordNodeType; "a …" inside a sentence). */
 export function otherWorldLabsNode(kind: string | null, inSentence = false): string {
   const name = kind ? `A ${kind} node from another project` : OTHER_PROJECT_WORLD_LABS_NODE;
@@ -112,7 +113,7 @@ export function verdictRecordIndex(verdict: HeldRecordVerdict | null, state: 're
  * nodeName and projectName) → "“World” from “Alpha”", or "“World” from
  * another project" with no project name; otherwise its type, when the
  * record knows it (`kind`, recordNodeType; design): "A World Labs
- * Environment node from another project", "A World Labs Export node …" or
+ * environment node from another project", "A World Labs export node …" or
  * "A World Labs node …" ("a …" in a sentence).
  */
 export function heldRecordName(nodes: readonly { id: string; data?: { label?: unknown } }[], nodeId: string,

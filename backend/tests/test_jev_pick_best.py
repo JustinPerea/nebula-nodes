@@ -43,7 +43,7 @@ def _inputs(candidates: list[str], brief: str | None = None) -> dict[str, PortVa
 
 
 def _response(choice: str, probabilities: dict[str, float], confidence: float, *, tokens: int = 2810) -> dict:
-    return {"model": "jev-1.14.0",
+    return {"model": "jev-1.16.0",
             "answers": {"pick": {"type": "choice", "choice": choice, "probabilities": probabilities,
                                  "confidence": confidence}},
             "usage": {"input_tokens": tokens, "output_tokens": 20}}
@@ -115,7 +115,7 @@ async def test_one_choice_over_the_candidates_with_neutral_keys(monkeypatch):
     assert request.headers[ts.IMAGES_HEADER] == "true"
     assert ts.LONG_CONTEXT_HEADER.lower() not in request.headers
     body = _json_body(request)
-    assert body["model"] == "jev-1.14.0"
+    assert body["model"] == "jev-1.16.0"
     assert body["state"] == "A red mug on white."
     question = body["questions"]["pick"]
     assert list(body["questions"]) == ["pick"]

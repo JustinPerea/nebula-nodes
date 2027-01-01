@@ -3177,7 +3177,7 @@ def moodboard_analyze(board: str, dry_run: bool = False, accent_min_chroma: floa
     still describes the board), and `outdated` when its colours were
     measured before alpha counted (see moodboard_get)}.
 
-    `read_with` (a reader model, "gemini-4-argon") reads the references with
+    `read_with` (a reader model, "gemini-4-carbon") reads the references with
     that vision model and says how Analyze would sort them into looks. It is
     paid and goes through the spending limits like a Gemini chat run; the
     person can raise that model's per-run limit in Settings. Only

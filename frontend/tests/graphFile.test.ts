@@ -52,6 +52,10 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'showSaveFilePicker');
 });
 
+// World Labs was retired in v0.2.1. The file still opens here with its World
+// intact; the backend turns the node into a note when the graph loads.
+const RETIRED_WORLD = 'Unknown node definition: "worldlabs-environment" (node world-1)';
+
 describe('graph file runtime media metadata', () => {
   it('moves legacy probe fields on provider nodes into the private namespace', () => {
     expect(normalizeRuntimeMediaParams('gemini-omni-flash', {
@@ -165,7 +169,7 @@ describe('portable graph asset bounds', () => {
     const result = await loadFromFile();
 
     expect(result?.nodes[0].data.outputs.world.value).toEqual(worldV2Fixture);
-    expect(result?.warnings).toEqual([]);
+    expect(result?.warnings).toEqual([RETIRED_WORLD]);
   });
 
   // A .nebula written by Save graph before the world-save fix carried the
@@ -183,7 +187,7 @@ describe('portable graph asset bounds', () => {
 
     const result = await readGraphSelection({ file: new Blob([text]) as File, isZip: false });
 
-    expect(result.warnings).toEqual([]);
+    expect(result.warnings).toEqual([RETIRED_WORLD]);
     expect(result.nodes[0].data.outputs.world.value).toEqual(worldV2Fixture);
     expect(result.nodes[0].data.outputs.thumbnail.value).toBe('/api/outputs/run-w/thumb.png');
   });
@@ -923,7 +927,7 @@ describe('graph import memory ceiling', () => {
       assets: { splats: Record<string, unknown> };
     };
     expect(world.assets.splats['500k']).toBe(restoredUrl);
-    expect(result?.warnings).toEqual([]);
+    expect(result?.warnings).toEqual([RETIRED_WORLD]);
     expect(alertSpy).not.toHaveBeenCalled();
   });
 

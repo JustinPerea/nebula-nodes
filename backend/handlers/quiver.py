@@ -212,6 +212,29 @@ def _write_svg_to_output(svg_markup: str) -> Path:
     return out_path
 
 
+# "Arrow 2.5 and Arrow 2.5 Telos support up to 14 references."
+# (docs.quiver.ai/developers/models/text-to-svg, read 2026-12-31). The port still
+# takes 16, Arrow 1.1 Max's limit, so a canvas saved with more than 14 opens.
+MAX_REFERENCES = 14
+
+# docs.quiver.ai/developers/guides/arrow-2-5-migration (read 2026-12-31): both
+# models "cap explicit max_output_tokens at 65,536", and for Telos "Omit
+# temperature, top_p, and presence_penalty".
+MAX_OUTPUT_TOKENS = 65536
+_NO_SAMPLING = frozenset({"arrow-2.5-telos"})
+
+
+def _output_settings(model: str, params: dict[str, Any]) -> dict[str, Any]:
+    """The sampling and length settings ``model`` takes. A node saved for Arrow 1
+    can hold up to 131,072 output tokens, so the value is held to the limit."""
+    tokens = _optional_int(params, "max_output_tokens")
+    settings: dict[str, Any] = {"max_output_tokens": None if tokens is None else min(tokens, MAX_OUTPUT_TOKENS)}
+    if model not in _NO_SAMPLING:
+        for key in ("temperature", "top_p", "presence_penalty"):
+            settings[key] = _optional_float(params, key)
+    return settings
+
+
 async def handle_quiver_arrow_generate(
     node: GraphNode,
     inputs: dict[str, PortValueDict],
@@ -220,7 +243,7 @@ async def handle_quiver_arrow_generate(
 ) -> dict[str, Any]:
     """Text-to-SVG via POST /v1/svgs/generations (streaming).
 
-    Inputs: prompt (Text, required), references (Image+, optional, max 16).
+    Inputs: prompt (Text, required), references (Image+, optional; Arrow 2.5 takes 14).
     Params: model, n, instructions, temperature, top_p, presence_penalty,
     max_output_tokens.
     """
@@ -235,21 +258,25 @@ async def handle_quiver_arrow_generate(
     references_input = inputs.get("references")
     references = _coerce_references(references_input.value if references_input else None)
 
+    if len(references) > MAX_REFERENCES:
+        raise with_person_line(
+            ValueError(f"Arrow 2.5 takes at most {MAX_REFERENCES} reference images (received {len(references)})"),
+            f"Arrow 2.5 takes at most {MAX_REFERENCES} reference images, and {len(references)} are connected. "
+            "Disconnect the extra ones, then run the node again.")
+
     params = node.params or {}
+    model = str(params.get("model", "arrow-2.5"))
     client = QuiverClient(api_key)
     emit_fn = _make_emit(emit)
 
     try:
         stream = client.generate_stream(
-            model=str(params.get("model", "arrow-1.1")),
+            model=model,
             prompt=str(prompt_input.value),
             references=references or None,
             n=_optional_int(params, "n"),
             instructions=(str(params["instructions"]) if params.get("instructions") else None),
-            temperature=_optional_float(params, "temperature"),
-            top_p=_optional_float(params, "top_p"),
-            presence_penalty=_optional_float(params, "presence_penalty"),
-            max_output_tokens=_optional_int(params, "max_output_tokens"),
+            **_output_settings(model, params),
         )
         svg_markup = await _consume_quiver_stream(stream, node.id, emit_fn)
     except QuiverError as exc:
@@ -282,20 +309,18 @@ async def handle_quiver_arrow_vectorize(
     image_url, image_base64 = _to_quiver_image_arg(str(image_input.value))
 
     params = node.params or {}
+    model = str(params.get("model", "arrow-2.5"))
     client = QuiverClient(api_key)
     emit_fn = _make_emit(emit)
 
     try:
         stream = client.vectorize_stream(
-            model=str(params.get("model", "arrow-1.1")),
+            model=model,
             image_url=image_url,
             image_base64=image_base64,
             auto_crop=bool(params["auto_crop"]) if "auto_crop" in params else None,
             target_size=_optional_int(params, "target_size"),
-            temperature=_optional_float(params, "temperature"),
-            top_p=_optional_float(params, "top_p"),
-            presence_penalty=_optional_float(params, "presence_penalty"),
-            max_output_tokens=_optional_int(params, "max_output_tokens"),
+            **_output_settings(model, params),
         )
         svg_markup = await _consume_quiver_stream(stream, node.id, emit_fn)
     except QuiverError as exc:

@@ -50,3 +50,7 @@ CREDENTIAL_PROVIDERS: frozenset[str] = frozenset({
 # node lists it, so the entry can't outlive its reason. None today: BFL_API_KEY
 # left once the FLUX 3 nodes listed it (routing series, PR 3).
 KEYS_AHEAD_OF_NODES: frozenset[str] = frozenset()
+
+# Keys whose nodes were retired. Settings still shows a saved one so the person can
+# remove it, and doesn't offer it for adding (``retired`` in providerCatalog.ts).
+KEYS_OF_RETIRED_NODES: frozenset[str] = frozenset({"WORLDLABS_API_KEY"})

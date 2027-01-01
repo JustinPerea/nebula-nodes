@@ -52,7 +52,7 @@ import './store/assetProposalsSocket';
 import './store/settingsChangedSocket';
 import { useHomeSettingsDock } from './components/projects/useHomeSettingsDock';
 import { projectErrorDetails, projectRetryOffer, projectRetryPersonOnly, reopenHoldNow as readReopenHold, subscribeReopenHold, useProjectStore, watchOpenHold } from './store/projectStore';
-import { listCoverChoices } from './lib/projects';
+import { projectFlowsModule } from './store/projectFlowsLoader';
 import './App.css';
 import './styles/layouts.css';
 // The single supported appearance is available to every workspace.
@@ -102,6 +102,9 @@ const CommonsView = lazy(() =>
 const CommonsOffView = lazy(() =>
   import('./components/commons/CommonsOffView').then((module) => ({ default: module.CommonsOffView })),
 );
+
+/** The pictures a project's cover can be (Projects home asks when the person opens the picker). */
+const loadCoverChoices = (id: string) => projectFlowsModule.load().then((flows) => flows.listCoverChoices(id));
 
 /** Headless component that wires the zoom-manifest recorder. Lives inside
  * ReactFlowProvider because the hook uses `useReactFlow` for node lookups. */
@@ -319,7 +322,7 @@ export default function App() {
       onRetry={() => void projects.retry()} retry={projectRetryOffer(projects)} retryPersonOnly={projectRetryPersonOnly(projects)}
       openFollowedName={projects.errorRetry?.action === 'openFollowed' ? projects.errorRetry.name : null}
       reopenHold={reopenHoldNow} settingsOpen={homeSettings.open} onToggleSettings={homeSettings.toggle}
-      loadCoverChoices={listCoverChoices} onPinCover={(id, url) => void projects.pinCover(id, url)}
+      loadCoverChoices={loadCoverChoices} onPinCover={(id, url) => void projects.pinCover(id, url)}
       unsavedEdits={projects.unsavedEdits} editsSavedAs={projects.editsSavedAs}
       onDownloadEdits={() => void projects.downloadUnsavedEdits()}
       onContinueWithoutEdits={() => void projects.continueWithoutEdits()}

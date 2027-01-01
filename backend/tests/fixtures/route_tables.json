@@ -572,6 +572,7 @@
     }
    ],
    "allParamKeys": [
+    "model_id",
     "duration_seconds",
     "prompt_influence",
     "loop",
@@ -2276,249 +2277,6 @@
     "response_format"
    ]
   },
-  "gpt-image-1-5": {
-   "routes": [
-    {
-     "id": "openai",
-     "provider": "openai",
-     "maker": true,
-     "keys": [
-      "OPENAI_API_KEY"
-     ],
-     "paramKeys": [],
-     "rules": {
-      "retires": {
-       "on": "2026-12-01"
-      }
-     }
-    },
-    {
-     "id": "fal",
-     "provider": "fal",
-     "keys": [
-      "FAL_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "image_size",
-    "quality",
-    "background",
-    "num_images",
-    "output_format"
-   ],
-   "routeParams": {
-    "openai": [
-     {
-      "key": "image_size",
-      "options": [
-       "1024x1024",
-       "1536x1024",
-       "1024x1536"
-      ]
-     },
-     {
-      "key": "quality",
-      "options": [
-       "low",
-       "medium",
-       "high"
-      ]
-     },
-     {
-      "key": "background",
-      "options": [
-       "auto",
-       "transparent",
-       "opaque"
-      ]
-     },
-     {
-      "key": "num_images",
-      "min": 1,
-      "max": 4
-     },
-     {
-      "key": "output_format",
-      "options": [
-       "png",
-       "jpeg",
-       "webp"
-      ]
-     }
-    ],
-    "fal": [
-     {
-      "key": "image_size",
-      "options": [
-       "1024x1024",
-       "1536x1024",
-       "1024x1536"
-      ]
-     },
-     {
-      "key": "quality",
-      "options": [
-       "low",
-       "medium",
-       "high"
-      ]
-     },
-     {
-      "key": "background",
-      "options": [
-       "auto",
-       "transparent",
-       "opaque"
-      ]
-     },
-     {
-      "key": "num_images",
-      "min": 1,
-      "max": 4
-     },
-     {
-      "key": "output_format",
-      "options": [
-       "png",
-       "jpeg",
-       "webp"
-      ]
-     }
-    ]
-   }
-  },
-  "gpt-image-1-5-edit": {
-   "routes": [
-    {
-     "id": "openai",
-     "provider": "openai",
-     "maker": true,
-     "keys": [
-      "OPENAI_API_KEY"
-     ],
-     "paramKeys": [],
-     "rules": {
-      "retires": {
-       "on": "2026-12-01"
-      }
-     }
-    },
-    {
-     "id": "fal",
-     "provider": "fal",
-     "keys": [
-      "FAL_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "image_size",
-    "quality",
-    "input_fidelity",
-    "background",
-    "num_images",
-    "output_format"
-   ],
-   "routeParams": {
-    "openai": [
-     {
-      "key": "image_size",
-      "options": [
-       "auto",
-       "1024x1024",
-       "1536x1024",
-       "1024x1536"
-      ]
-     },
-     {
-      "key": "quality",
-      "options": [
-       "low",
-       "medium",
-       "high"
-      ]
-     },
-     {
-      "key": "input_fidelity",
-      "options": [
-       "low",
-       "high"
-      ]
-     },
-     {
-      "key": "background",
-      "options": [
-       "auto",
-       "transparent",
-       "opaque"
-      ]
-     },
-     {
-      "key": "num_images",
-      "min": 1,
-      "max": 4
-     },
-     {
-      "key": "output_format",
-      "options": [
-       "png",
-       "jpeg",
-       "webp"
-      ]
-     }
-    ],
-    "fal": [
-     {
-      "key": "image_size",
-      "options": [
-       "auto",
-       "1024x1024",
-       "1536x1024",
-       "1024x1536"
-      ]
-     },
-     {
-      "key": "quality",
-      "options": [
-       "low",
-       "medium",
-       "high"
-      ]
-     },
-     {
-      "key": "input_fidelity",
-      "options": [
-       "low",
-       "high"
-      ]
-     },
-     {
-      "key": "background",
-      "options": [
-       "auto",
-       "transparent",
-       "opaque"
-      ]
-     },
-     {
-      "key": "num_images",
-      "min": 1,
-      "max": 4
-     },
-     {
-      "key": "output_format",
-      "options": [
-       "png",
-       "jpeg",
-       "webp"
-      ]
-     }
-    ]
-   }
-  },
   "gpt-image-1-edit": {
    "routes": [
     {
@@ -3089,26 +2847,6 @@
     "model",
     "duration",
     "aspect_ratio"
-   ]
-  },
-  "hunyuan-video": {
-   "routes": [
-    {
-     "id": "fal",
-     "provider": "fal",
-     "keys": [
-      "FAL_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "resolution",
-    "aspect_ratio",
-    "num_frames",
-    "pro_mode",
-    "seed",
-    "enable_safety_checker"
    ]
   },
   "hunyuan3d-image-to-3d": {
@@ -4307,6 +4045,7 @@
     }
    ],
    "allParamKeys": [
+    "model",
     "character_orientation",
     "keep_original_sound"
    ]
@@ -4821,26 +4560,6 @@
     "resolution",
     "texture_size",
     "decimation_target",
-    "image_urls"
-   ]
-  },
-  "krea-3d-tencent-hunyuan3d-2-1": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "seed",
-    "input_mode",
-    "generate_texture",
     "image_urls"
    ]
   },
@@ -5469,33 +5188,6 @@
     ]
    }
   },
-  "krea-enhance-topaz-astra": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "target_width",
-    "target_height",
-    "crop_to_fit",
-    "creativity",
-    "video_url",
-    "frame_interpolation",
-    "frame_interpolation_fps",
-    "frame_interpolation_model",
-    "frame_interpolation_slowmo",
-    "frame_interpolation_fix_duplicate_frames",
-    "frame_interpolation_duplicate_sensitivity",
-    "video_output_preset"
-   ]
-  },
   "krea-enhance-topaz-astra-2": {
    "routes": [
     {
@@ -5680,32 +5372,6 @@
     "strength"
    ]
   },
-  "krea-enhance-topaz-starlight-precise": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "target_width",
-    "target_height",
-    "crop_to_fit",
-    "video_url",
-    "frame_interpolation",
-    "frame_interpolation_fps",
-    "frame_interpolation_model",
-    "frame_interpolation_slowmo",
-    "frame_interpolation_fix_duplicate_frames",
-    "frame_interpolation_duplicate_sensitivity",
-    "video_output_preset"
-   ]
-  },
   "krea-enhance-topaz-starlight-precise-25": {
    "routes": [
     {
@@ -5770,35 +5436,6 @@
     "grain_strength",
     "grain_size",
     "video_output_preset"
-   ]
-  },
-  "krea-enhance-topaz-wonder-35-enhance": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "width",
-    "height",
-    "seed",
-    "image_url",
-    "output_format",
-    "crop_to_fill",
-    "enhancement_strength",
-    "grain",
-    "grain_model",
-    "grain_density",
-    "grain_strength",
-    "grain_size",
-    "upscaling_activated",
-    "image_scaling_factor"
    ]
   },
   "krea-files": {
@@ -6896,86 +6533,6 @@
     ]
    }
   },
-  "krea-image-ideogram-ideogram-2-turbo": {
-   "routes": [
-    {
-     "id": "ideogram",
-     "provider": "ideogram",
-     "maker": true,
-     "keys": [
-      "IDEOGRAM_API_KEY"
-     ],
-     "paramKeys": []
-    },
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "width",
-    "height",
-    "seed"
-   ],
-   "routeParams": {
-    "ideogram": [
-     {
-      "key": "_kreaAuth",
-      "options": [
-       "api-token",
-       "mcp"
-      ]
-     },
-     {
-      "key": "prompt"
-     },
-     {
-      "key": "width",
-      "min": 512,
-      "max": 8192
-     },
-     {
-      "key": "height",
-      "min": 512,
-      "max": 8192
-     },
-     {
-      "key": "seed"
-     }
-    ],
-    "krea": [
-     {
-      "key": "_kreaAuth",
-      "options": [
-       "api-token",
-       "mcp"
-      ]
-     },
-     {
-      "key": "prompt"
-     },
-     {
-      "key": "width",
-      "min": 512,
-      "max": 8192
-     },
-     {
-      "key": "height",
-      "min": 512,
-      "max": 8192
-     },
-     {
-      "key": "seed"
-     }
-    ]
-   }
-  },
   "krea-image-ideogram-ideogram-3": {
    "routes": [
     {
@@ -7322,27 +6879,6 @@
     "prompt",
     "aspect_ratio",
     "style_images"
-   ]
-  },
-  "krea-image-openai-gpt-image": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "width",
-    "height",
-    "quality",
-    "image_urls",
-    "styles"
    ]
   },
   "krea-image-openai-gpt-image-2": {
@@ -8329,28 +7865,6 @@
    "allParamKeys": [
     "start_date",
     "end_date"
-   ]
-  },
-  "krea-video-alibaba-wan-2-1": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "width",
-    "height",
-    "end_image",
-    "aspect_ratio",
-    "styles"
    ]
   },
   "krea-video-alibaba-wan-2-2": {
@@ -9560,47 +9074,6 @@
     ]
    }
   },
-  "krea-video-google-veo-2": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "start_video",
-    "aspect_ratio",
-    "duration"
-   ]
-  },
-  "krea-video-google-veo-3": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "aspect_ratio",
-    "duration",
-    "generate_audio",
-    "resolution"
-   ]
-  },
   "krea-video-google-veo-3-1": {
    "routes": [
     {
@@ -9976,27 +9449,6 @@
     ]
    }
   },
-  "krea-video-google-veo-3-fast": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "aspect_ratio",
-    "duration",
-    "generate_audio",
-    "resolution"
-   ]
-  },
   "krea-video-kling-kling-2-5": {
    "routes": [
     {
@@ -10152,27 +9604,6 @@
     "generate_audio",
     "camera_motion",
     "end_image"
-   ]
-  },
-  "krea-video-luma-ray-2": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "aspect_ratio",
-    "loop",
-    "width",
-    "height"
    ]
   },
   "krea-video-minimax-h3-max": {
@@ -11256,6 +10687,7 @@
     }
    ],
    "allParamKeys": [
+    "model",
     "duration",
     "resolution",
     "aspect_ratio",
@@ -11277,75 +10709,6 @@
    "allParamKeys": [
     "guidance_scale",
     "aspect_ratio"
-   ]
-  },
-  "ltx-video-2": {
-   "routes": [
-    {
-     "id": "fal",
-     "provider": "fal",
-     "keys": [
-      "FAL_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "duration",
-    "resolution",
-    "fps",
-    "generate_audio"
-   ]
-  },
-  "luma-ray2-flash-modify": {
-   "routes": [
-    {
-     "id": "fal",
-     "provider": "fal",
-     "keys": [
-      "FAL_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "mode"
-   ]
-  },
-  "luma-ray2-i2v": {
-   "routes": [
-    {
-     "id": "fal",
-     "provider": "fal",
-     "keys": [
-      "FAL_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "aspect_ratio",
-    "resolution",
-    "duration",
-    "loop"
-   ]
-  },
-  "luma-ray2-t2v": {
-   "routes": [
-    {
-     "id": "fal",
-     "provider": "fal",
-     "keys": [
-      "FAL_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "aspect_ratio",
-    "duration",
-    "loop",
-    "resolution"
    ]
   },
   "lyria-3": {
@@ -11505,14 +10868,14 @@
        "latest",
        "meshy-6",
        "meshy-6-lite",
-       "meshy-7.1"
+       "meshy-7.1",
+       "meshy-7.5"
       ]
      },
      {
       "key": "model_type",
       "options": [
        "standard",
-       "lowpoly",
        "smart-topology"
       ]
      },
@@ -11732,7 +11095,6 @@
       "key": "model_type",
       "options": [
        "standard",
-       "lowpoly",
        "smart-topology"
       ]
      },
@@ -11779,7 +11141,8 @@
        "latest",
        "meshy-6",
        "meshy-6-lite",
-       "meshy-7.1"
+       "meshy-7.1",
+       "meshy-7.5"
       ]
      },
      {
@@ -11804,7 +11167,6 @@
       "key": "model_type",
       "options": [
        "standard",
-       "lowpoly",
        "smart-topology"
       ]
      },
@@ -12441,25 +11803,6 @@
     "prompt"
    ]
   },
-  "openai-tts": {
-   "routes": [
-    {
-     "id": "openai",
-     "provider": "openai",
-     "keys": [
-      "OPENAI_API_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "model",
-    "voice",
-    "speed",
-    "response_format",
-    "instructions"
-   ]
-  },
   "openrouter-universal": {
    "routes": [
     {
@@ -12490,24 +11833,6 @@
    ],
    "allParamKeys": []
   },
-  "pika-i2v": {
-   "routes": [
-    {
-     "id": "fal",
-     "provider": "fal",
-     "keys": [
-      "FAL_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "resolution",
-    "duration",
-    "negative_prompt",
-    "seed"
-   ]
-  },
   "pixverse-v4-5": {
    "routes": [
     {
@@ -12520,12 +11845,14 @@
     }
    ],
    "allParamKeys": [
+    "model",
     "duration",
     "aspect_ratio",
     "resolution",
     "style",
     "negative_prompt",
-    "seed"
+    "seed",
+    "generate_audio"
    ]
   },
   "preview": {
@@ -12673,6 +12000,7 @@
     }
    ],
    "allParamKeys": [
+    "model",
     "image_size",
     "style_id",
     "colors",
@@ -14363,7 +13691,14 @@
      "rules": {
       "blockedBy": [
        "seed"
-      ]
+      ],
+      "accepts": {
+       "model": {
+        "values": [
+         "2.0"
+        ]
+       }
+      }
      }
     },
     {
@@ -14378,6 +13713,7 @@
     }
    ],
    "allParamKeys": [
+    "model",
     "aspect_ratio",
     "duration",
     "resolution",
@@ -14387,6 +13723,14 @@
    "routeParams": {
     "bytedance": [
      {
+      "key": "model",
+      "options": [
+       "2.6",
+       "2.6-flash",
+       "2.0"
+      ]
+     },
+     {
       "key": "aspect_ratio",
       "options": [
        "auto",
@@ -14408,7 +13752,10 @@
        "8",
        "10",
        "12",
-       "15"
+       "15",
+       "20",
+       "25",
+       "30"
       ]
      },
      {
@@ -14416,7 +13763,8 @@
       "options": [
        "480p",
        "720p",
-       "1080p"
+       "1080p",
+       "4k"
       ]
      },
      {
@@ -14425,6 +13773,14 @@
     ],
     "fal": [
      {
+      "key": "model",
+      "options": [
+       "2.6",
+       "2.6-flash",
+       "2.0"
+      ]
+     },
+     {
       "key": "aspect_ratio",
       "options": [
        "auto",
@@ -14446,7 +13802,10 @@
        "8",
        "10",
        "12",
-       "15"
+       "15",
+       "20",
+       "25",
+       "30"
       ]
      },
      {
@@ -14454,7 +13813,8 @@
       "options": [
        "480p",
        "720p",
-       "1080p"
+       "1080p",
+       "4k"
       ]
      },
      {
@@ -14500,8 +13860,9 @@
      {
       "key": "model",
       "options": [
-       "1.5",
-       "1.0"
+       "2.0-mini",
+       "1.0",
+       "1.0-fast"
       ]
      },
      {
@@ -14552,8 +13913,9 @@
      {
       "key": "model",
       "options": [
-       "1.5",
-       "1.0"
+       "2.0-mini",
+       "1.0",
+       "1.0-fast"
       ]
      },
      {
@@ -14617,6 +13979,12 @@
        "seed"
       ],
       "accepts": {
+       "model": {
+        "values": [
+         "4.5",
+         "5.0-lite"
+        ]
+       },
        "enable_safety_checker": {
         "values": [
          true
@@ -14659,6 +14027,8 @@
      {
       "key": "model",
       "options": [
+       "5.5",
+       "5-flash",
        "4.5",
        "5.0-lite"
       ]
@@ -14672,6 +14042,8 @@
        "portrait_16_9",
        "landscape_4_3",
        "landscape_16_9",
+       "auto_1K",
+       "auto_1.5K",
        "auto_2K",
        "auto_4K",
        "auto_3K"
@@ -14692,6 +14064,8 @@
      {
       "key": "model",
       "options": [
+       "5.5",
+       "5-flash",
        "4.5",
        "5.0-lite"
       ]
@@ -14705,6 +14079,8 @@
        "portrait_16_9",
        "landscape_4_3",
        "landscape_16_9",
+       "auto_1K",
+       "auto_1.5K",
        "auto_2K",
        "auto_4K",
        "auto_3K"
@@ -15343,6 +14719,7 @@
     }
    ],
    "allParamKeys": [
+    "model",
     "duration",
     "resolution",
     "aspect_ratio",
@@ -15366,6 +14743,7 @@
     }
    ],
    "allParamKeys": [
+    "model",
     "duration",
     "resolution",
     "aspect_ratio",
@@ -15436,48 +14814,6 @@
     "seed",
     "num_inference_steps",
     "enable_safety_checker"
-   ]
-  },
-  "worldlabs-environment": {
-   "routes": [
-    {
-     "id": "worldlabs",
-     "provider": "worldlabs",
-     "keys": [
-      "WORLDLABS_API_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "model",
-    "display_name",
-    "seed",
-    "is_pano",
-    "reconstruct_images",
-    "azimuths",
-    "disable_recaption",
-    "tags",
-    "resume_operation_id",
-    "existing_world_id"
-   ]
-  },
-  "worldlabs-world-export": {
-   "routes": [
-    {
-     "id": "worldlabs",
-     "provider": "worldlabs",
-     "keys": [
-      "WORLDLABS_API_KEY"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "format",
-    "resolution",
-    "mesh_variant",
-    "resume_operation_id"
    ]
   }
  }

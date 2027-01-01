@@ -9,7 +9,6 @@ import { estimateNode, type PriceEntry } from '../../src/lib/pricing';
 const ROUTED: Record<string, string> = {
   'krea-image-ideogram-ideogram-4-5-precise': 'IDEOGRAM_API_KEY',
   'krea-image-ideogram-ideogram-3': 'IDEOGRAM_API_KEY',
-  'krea-image-ideogram-ideogram-2-turbo': 'IDEOGRAM_API_KEY',
   'krea-image-runway-gen-4-image': 'RUNWAY_API_KEY',
   'krea-video-runway-gen-4-5': 'RUNWAY_API_KEY',
   'krea-enhance-runway-ruby': 'RUNWAY_API_KEY',
@@ -46,7 +45,6 @@ describe('Krea Ideogram and Runway copies', () => {
     const runway = { RUNWAY_API_KEY: 'fixture-only' };
     expect(estimate('krea-image-ideogram-ideogram-4-5-precise', { quality: 'medium' }, ideogram)?.high).toBeCloseTo(0.06);
     expect(estimate('krea-image-ideogram-ideogram-3', {}, ideogram)).toMatchObject({ low: 0.06, high: 0.15 });
-    expect(estimate('krea-image-ideogram-ideogram-2-turbo', {}, ideogram)?.high).toBeCloseTo(0.025);
     expect(estimate('krea-image-runway-gen-4-image', {}, runway)).toMatchObject({ low: 0.05, high: 0.08 });
     expect(estimate('krea-video-runway-gen-4-5', { duration: 8 }, runway)?.high).toBeCloseTo(0.96);
     expect(estimate('krea-video-runway-gen-4-5', { duration: 5.5 }, runway)).toBeNull();

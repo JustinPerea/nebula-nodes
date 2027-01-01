@@ -4,9 +4,10 @@ import routeCases from '../../../backend/tests/fixtures/route_cases.json';
 import switchCases from '../../../backend/tests/fixtures/switch_cases.json';
 import clientDefinitions from '../../../backend/tests/fixtures/route_client_definitions.json';
 import {
-  applyFix, applyProviderPick, fixLabel, providerKeyWarnings, providerSwitchState, snapForRoute, snapHidden,
+  applyFix, applyProviderPick, fixLabel, providerSwitchState, snapForRoute, snapHidden,
   type SwitchContext,
 } from '../../src/lib/providerSwitch';
+import { providerKeyWarnings } from '../../src/lib/importNote';
 import { allParamDefinitions, shownRouteId, withWiredBlockers } from '../../src/lib/directRoute';
 import type { PricingTable } from '../../src/lib/pricing';
 import { NODE_DEFINITIONS } from '../../src/constants/nodeDefinitions';
