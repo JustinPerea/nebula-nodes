@@ -538,3 +538,12 @@ Creator Studio and Moodboard. v0.2.1 allowed Run canvas there but loaded
 the renderer eagerly. The failed deferred load is specific to this PR.
 The store and the last check before sending a run use the caller’s action.
 Cinema and Creator Studio can still generate while the canvas is closed.
+
+### Files in retired notes
+
+When a retired node becomes a note, its file names remain in the text.
+A ZIP includes only structured file references. On a successful export,
+one sentence explains that files listed only in those notes stay on this
+computer. The archive and migration are unchanged.
+[Issue #335](https://github.com/JustinPerea/nebula-nodes/issues/335) covers
+carrying the original media with the ZIP.

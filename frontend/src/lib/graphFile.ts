@@ -127,9 +127,15 @@ export const graphSaveTooLargeReason = (limitBytes: number) => `It’s over the 
 // Design, PR #205: the file pickers' labels live beside the downloads.
 export { GRAPH_PICKER_LABEL, GRAPH_BUNDLE_PICKER_LABEL } from './graphFileShared';
 
-function warnAboutSkippedBundleAssets(summary: GraphBundleAssetSummary): void {
-  if (summary.skipped === 0) return;
-  showNotice(skippedFilesLine(summary.skipped), 'info');
+function warnAboutSkippedBundleAssets(summary: GraphBundleAssetSummary, file: NebulaFile): void {
+  const messages = summary.skipped ? [skippedFilesLine(summary.skipped)] : [];
+  // The migration keeps a retired node’s files as text. Never use note
+  // content to decide which files to fetch or include in a ZIP.
+  if (file.nodes.some(({ data }) => data.definitionId === 'sticky-note' && data.params?._retiredNote === true
+    && typeof data.params.content === 'string' && data.params.content.includes(OUTPUTS_PREFIX))) {
+    messages.push('Files listed only in notes from retired nodes stay on this computer when you export the ZIP.');
+  }
+  if (messages.length) showNotice(messages.join(' '), 'info');
 }
 
 // Error copy (design): the file's own size and shape limits are written
@@ -645,9 +651,8 @@ function saveLimitLogLine(error: GraphStructureLimitError): string {
 }
 
 /**
- * Save the graph as a `.nebula.zip` bundle: graph.json plus every referenced
- * asset under assets/. Self-contained and portable — the file reloads cleanly
- * even after output/ is purged or on a fresh checkout.
+ * Save graph.json and the files in structured references as a ZIP.
+ * Files named only in retired notes stay on the original computer.
  *
  * Fetch errors (vanished asset between Save click and fetch) are logged and
  * the asset is skipped; the rest of the bundle still saves. On load, omitted
@@ -734,7 +739,7 @@ export async function saveToFile(
   const saved = await saveBlobWithPicker(blob, suggestedName,
     { description: GRAPH_BUNDLE_PICKER_LABEL, accept: { 'application/zip': ['.nebula.zip', '.zip'] } });
   if (saved === null) return null;
-  warnAboutSkippedBundleAssets(assetSummary);
+  warnAboutSkippedBundleAssets(assetSummary, file);
   return assetSummary;
 }
 
