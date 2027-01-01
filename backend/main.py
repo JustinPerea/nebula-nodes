@@ -28862,8 +28862,8 @@ def _reader_spend_hold(source: Any, estimate: dict, settings: Mapping[str, Any],
     per request, so requests that never start are given back. The person's
     reads pass: the Studio asks them itself (PR10). A source Nebula doesn't
     pay for (``source.priced`` false) has nothing to gate or hold; a Carbon
-    entry with no list price is still priced, and refused under any USD
-    limit."""
+    entry with no list price still costs money, so agents can't run it
+    even with limits off."""
     from services import moodboard_reader as reader
 
     if _is_person_request():
@@ -28873,10 +28873,13 @@ def _reader_spend_hold(source: Any, estimate: dict, settings: Mapping[str, Any],
         return None
     items, pricing = gate
     name, key_id = source.identity["name"], reader.reader_key(source.identity)
-    ask = (f"To let agents read it, the person can raise the per-run limit for {name} "
-           f"(the Gemini chat node) in Settings > Agent spending. Price it first: "
-           f"`nebula moodboard analyze {board_ref} --read-with {key_id} --estimate` "
-           "(MCP: moodboard_analyze with estimate_only).")
+    check_price = (f"`nebula moodboard analyze {board_ref} --read-with {key_id} --estimate` "
+                   "(MCP: moodboard_analyze with estimate_only).")
+    if estimate.get("unpriced") or estimate.get("unconfirmed"):
+        ask = f"Check for a confirmed price before retrying. Use {check_price}"
+    else:
+        ask = (f"To let agents read it, the person can raise the per-run limit for {name} "
+               f"(the Gemini chat node) in Settings > Agent spending. Price it first with {check_price}")
     key, label = _spend_session(current_request_headers())
     decision, at = _reserve_spend(key, label, ask, lambda: agent_spend.decide(
         items, [], settings=settings, pricing=pricing, definitions=node_registry.get_all(),

@@ -3179,8 +3179,9 @@ def moodboard_analyze(board: str, dry_run: bool = False, accent_min_chroma: floa
 
     `read_with` (a reader model, "gemini-4-carbon") reads the references with
     that vision model and says how Analyze would sort them into looks. It is
-    paid and goes through the spending limits like a Gemini chat run; the
-    person can raise that model's per-run limit in Settings. Only
+    paid and uses the same spending limits as a Gemini chat run. Agents
+    need a confirmed price even with limits off. Check it first with
+    `estimate_only=True`. Only
     `dry_run=True` exists yet: nothing is saved and nothing moves, and the
     call waits for the whole read. `estimate_only=True` returns the price
     ({count, batches, low, high, unconfirmed, sources}, plus `transparent`:

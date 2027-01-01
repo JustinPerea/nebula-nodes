@@ -799,7 +799,7 @@ def spend_check(entry: Mapping[str, Any], est: Mapping[str, Any]) -> tuple[list[
     """What ``agent_spend.decide`` takes for a read: one item, the
     chat node the person sees in Settings (``gemini-chat`` with this model),
     priced by a one-off entry built from the estimate. An unpriced read gets
-    no entry, so any USD limit refuses it, as for an unpriced node."""
+    no entry, so agents cannot start it even with spending limits off."""
     # An id starting with "_" is named by its node's display name alone in a refusal.
     item = {"id": "_moodboard-read", "definitionId": str(entry["definitionId"]), "params": {"model": entry["model"]}}
     nodes: dict[str, Any] = {}
@@ -1274,8 +1274,8 @@ def gate_items(source: ReadingSource,
                est: Mapping[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]] | None:
     """What ``agent_spend.decide`` takes for this read, or None when Nebula
     doesn't pay for it, so there is nothing to gate or hold. A priced read
-    with no list price still comes back, with no pricing entry, so any USD
-    limit refuses it."""
+    with no list price still comes back without a pricing entry. Agents
+    cannot start that read."""
     if not source.priced:
         return None
     return source.spend_items(est)

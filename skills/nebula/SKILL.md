@@ -776,7 +776,10 @@ nebula moodboard delete <board>
   nothing; only the dry run exists yet. Run `--estimate` first and tell the
   person the price: a read counts as one Gemini chat run against the
   spending limits, so one over the per-run limit is refused (the person can
-  raise the Gemini chat limit in Settings > Agent spending). `--only 3,5`
+  raise the Gemini chat limit in Settings > Agent spending). If the price
+  is missing or unconfirmed, stop. Even with limits off, agents need a
+  confirmed price for a paid read. Check again with `--estimate`.
+  `--only 3,5`
   reads some images, `--thinking-level low|medium|high` (default medium),
   `--quiet` prints only the done and spent lines, `--json` one JSON line
   per trace line. The spent line is a minimum: a request that stopped

@@ -856,19 +856,19 @@ def _check_fal_references(endpoint: str, inputs: Mapping[str, Any], where: Where
             info = _reference_metadata(value, kind)
             seconds, fps = info.get("seconds"), info.get("fps")
             if per_clip and seconds and not minimum <= seconds <= maximum:
-                raise refuse(where, f"takes {kind} clips of {minimum}–{maximum} s. "
+                raise refuse(where, f"takes {kind} clips from {minimum} to {maximum} seconds. "
                              f"Use a different file for {kind} {index}.")
             if per_clip and kind == "video" and fps and not low <= fps <= high:
-                raise refuse(where, f"takes video at {low:g}–{high:g} fps. Replace video {index}.")
+                raise refuse(where, f"takes video from {low:g} to {high:g} fps. Replace video {index}.")
             width, height = info.get("width"), info.get("height")
             if kling and width and height:
                 if not (700 <= width <= 4553 and 700 <= height <= 4553):
-                    raise refuse(where, f"needs each side of video {index} to be 700–4553 pixels.")
+                    raise refuse(where, f"needs video {index} to be between 700 and 4553 pixels on each side.")
                 if not 0.4 <= width / height <= 2.5:
                     raise refuse(where, f"needs an aspect ratio from 0.4 to 2.5 for video {index}.")
             total += seconds or 0
         if total > maximum + 1e-9:
-            raise refuse(where, f"takes up to {maximum} s total for {kind}. Trim a clip or disconnect one.")
+            raise refuse(where, f"takes up to {maximum} seconds total for {kind}. Trim a clip or disconnect one.")
 
 
 async def run_fal(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: dict[str, str], *,

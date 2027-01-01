@@ -494,3 +494,9 @@ directly to the same function. The existing checks can follow the first
 request and its cost decision without an exception list. The mixed-cost
 test now pairs an unpriced Grok image with a priced five-second clip.
 Two unpriced images could never verify the subtotal.
+
+A paid Moodboard read uses the same agent spending check. An absent or
+unconfirmed price therefore stops the read even when limits are off.
+The CLI and MCP instructions point to the free estimate check before
+retrying. Raising a budget cannot supply a missing price. Cards now spell
+out seconds and the ends of clip ranges in preflight errors.

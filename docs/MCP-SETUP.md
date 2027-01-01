@@ -6770,8 +6770,9 @@ nebula moodboard delete <board>
     Gemini chat node, priced at its high estimate, so one above the per-run
     limit (default $1) is refused with the price and how to ask. The person
     can raise Gemini chat's limit in Settings > Agent spending. A request
-    that never started is given back. A read with no list price is refused
-    under any dollar limit.
+    that never started is given back. A paid read with a missing or
+    unconfirmed price stops even when limits are off. Check for a confirmed
+    price with `--estimate` or `estimate_only` before retrying.
   - The reader sees the images as A to F, never board numbers; reasons that
     name another image are cleaned before they are shown. A new look's name
     must be 1 to 60 characters and at most 4 words, of letters, digits,

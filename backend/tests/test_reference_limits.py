@@ -52,20 +52,20 @@ def setup(monkeypatch, local_png):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("model,task,seconds,fps,audio,issue", [
-    ("kling-v4", "", [1], 5, [], "3–30"),
-    ("kling-v4-flash", "", [2.99], 30, [], "3–20"),
+    ("kling-v4", "", [1], 5, [], "3 to 30"),
+    ("kling-v4-flash", "", [2.99], 30, [], "3 to 20"),
     ("kling-v4", "", [3], 5, [], "fps"),
-    ("kling-v4-flash", "", [10, 11], 30, [], "20 s total"),
-    ("kling-v4", "", [16, 16], 30, [], "30 s total"),
-    ("kling-v4-flash", "source", [15, 6], 30, [], "20 s total"),
-    ("happy-wan", "generate", [1], 5, [], "2–45"),
+    ("kling-v4-flash", "", [10, 11], 30, [], "20 seconds total"),
+    ("kling-v4", "", [16, 16], 30, [], "30 seconds total"),
+    ("kling-v4-flash", "source", [15, 6], 30, [], "20 seconds total"),
+    ("happy-wan", "generate", [1], 5, [], "2 to 45"),
     ("happy-wan-prime", "generate", [2], 5, [], "fps"),
     ("happy-wan", "generate", [2], 61, [], "fps"),
-    ("happy-wan-prime", "generate", [23, 23], 30, [], "45 s total"),
-    ("happy-wan", "edit", [31, 15], 30, [], "45 s total"),
-    ("happy-wan-prime", "extend", [20, 26], 30, [], "45 s total"),
-    ("happy-wan", "generate", [2], 30, [1], "2–45"),
-    ("happy-wan-prime", "edit", [5], 30, [25, 25], "45 s total"),
+    ("happy-wan-prime", "generate", [23, 23], 30, [], "45 seconds total"),
+    ("happy-wan", "edit", [31, 15], 30, [], "45 seconds total"),
+    ("happy-wan-prime", "extend", [20, 26], 30, [], "45 seconds total"),
+    ("happy-wan", "generate", [2], 30, [1], "2 to 45"),
+    ("happy-wan-prime", "edit", [5], 30, [25, 25], "45 seconds total"),
 ])
 async def test_fal_checks_every_clip_and_the_combined_length_before_upload(
         local_png, monkeypatch, model, task, seconds, fps, audio, issue):
@@ -96,7 +96,7 @@ async def test_totals_are_separate_and_unknown_urls_are_not_probed(local_png, mo
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("source,issue", [
-    ("data:video/mp4;base64,AQID", "3–30"),
+    ("data:video/mp4;base64,AQID", "3 to 30"),
     ("3-24-600-720.mp4", "700"),
     ("3-24-2400-720.mp4", "aspect ratio"),
 ])
