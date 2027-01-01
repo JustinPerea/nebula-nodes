@@ -23,3 +23,18 @@ Retirement date for either model is not found on those pages.
 The four cases in `test_seedance_connections.py` failed on v0.2.1 before the
 fix, including a startup file from before the project ID was stored. The
 checks use local files and an in-process test client. No generation ran.
+
+## Startup with the larger catalog
+
+The first build with 49 more Krea routes loaded 1,961,844 bytes at startup
+(502,309 gzip). The limits stay at 1,870,000 and 491,400. Projects needs the
+definitions, graph and incoming updates. It can wait to draw the canvas.
+The renderer, library, Run toolbar and keyboard shortcuts now load together
+on idle, or when the first project opens. A failed download leaves the way
+back to Projects and a retry. The socket feeds for pins and proposals still
+subscribe at startup.
+
+With that split the same build loaded 1,783,493 bytes (445,396 gzip). The
+startup test walks the renderer's imports too, so a new panel cannot slip
+into that download. It failed before the split, as did the test that holds
+the renderer open and checks that Run cannot appear in the meantime.

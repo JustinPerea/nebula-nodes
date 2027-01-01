@@ -12,7 +12,7 @@ import { deferredAtOnce } from '../deferredAtOnce';
 // The agent cursors' socket feed subscribes at import; it stays in the
 // startup entry and holds presence that arrives before the cursor chunk, whose
 // store takes it on load (PR #211). (The proposals and pins stores are
-// imported eagerly by useFitCanvasView and ContextMenu;
+// imported eagerly by App;
 // tests/entrySplit.test.ts checks all three.)
 import '../../store/agentPresenceFeed';
 
