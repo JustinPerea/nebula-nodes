@@ -1,0 +1,13 @@
+{
+  "paths": {
+    "direct": [],
+    "reroute": [["reroute", "input", "output"]],
+    "two reroutes": [["reroute", "input", "output"], ["reroute", "input", "output"]],
+    "router": [["router", "input", "out1"]],
+    "router and reroute": [["router", "input", "out2"], ["reroute", "input", "output"]],
+    "select": [["array-builder", "item1", "array"], ["array-selector", "array", "item"]],
+    "iterate": [["array-builder", "item1", "array"], ["iterator-text", "array", "text"]],
+    "combine": [["combine-text", "text1", "text"]]
+  },
+  "providers": [["krea", "auto"], ["krea", "fal"], ["fal", "krea"], ["fal", "auto"], ["krea", "krea"]]
+}

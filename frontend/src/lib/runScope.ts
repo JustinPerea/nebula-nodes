@@ -460,11 +460,11 @@ export function summarizeRunScope(
     // priced on BytePlus only, fell back to fal.ai with no key at all).
     let keyUnset = false;
     if (hasRoutes(definition)) {
-      const mismatch = draft && draftMismatch(String(params._provider), draft);
+      const mismatch = draft && draftMismatch(String(params._provider ?? 'auto'), draft);
       const missing = mismatch ? { message: mismatch, missing: [], block: {} }
         : routeUnavailable(definition, routed, costContext.apiKeys, renamedLabel(definition, node.data?.label));
       if (missing) {
-        needsReview(missingRate(definition.id, ports));
+        needsReview(mismatch ?? missingRate(definition.id, ports));
         cost.unpriced.push(name);
         ids.unpriced.push(node.id);
         cost.unavailable = { ...cost.unavailable, [name]: missing.message };

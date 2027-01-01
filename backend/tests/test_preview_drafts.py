@@ -92,3 +92,105 @@ async def test_draft_output_keeps_provider_through_a_cached_or_restored_port(mon
     await handler(node(PREVIEW), inputs, dict(KEYS))
     assert len(hosts.sent("POST", KREA + "/generate/.*")) == 2
     assert not hosts.sent("POST", FAL + ".*")
+
+
+def _paths():
+    from pathlib import Path
+    return json.loads((Path(__file__).resolve().parents[2] / "contracts/fixtures/preview-draft-paths.json").read_text())
+
+
+def via(origin, choice, path):
+    nodes, edges = graph(origin, choice, reroute=False)
+    edges.pop()
+    source, output = "draft", "draft_job_id"
+    for i, (kind, port, out) in enumerate(path):
+        target = f"w{i}"
+        nodes.append(GraphNode(id=target, definitionId=kind))
+        edges.append(GraphEdge(id=f"e{i}", source=source, sourceHandle=output, target=target, targetHandle=port))
+        source, output = target, out
+    edges.append(GraphEdge(id="end", source=source, sourceHandle=output, target="finish", targetHandle="draft_job_id"))
+    return nodes, edges
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("origin,choice", _paths()["providers"])
+@pytest.mark.parametrize("path", _paths()["paths"])
+async def test_draft_identity_at_every_step(origin, choice, path):
+    from execution.maker_routes import multi_route
+
+    nodes, edges = via(origin, choice, _paths()["paths"][path])
+    attempts = []
+
+    def client(provider):
+        async def record(node, inputs, *_args, **_kwargs):
+            attempts.append((provider, node.id, inputs.get("draft_job_id")))
+            return {"draft_job_id": {"type": "Text", "value": DRAFT}} if node.id == "draft" else {}
+        return record
+
+    handler = multi_route({name: client(name) for name in ("fal", "krea")})
+    errors = engine.validate_graph(nodes, edges, dict(KEYS))
+    if choice not in ("auto", origin):
+        assert errors and "made this draft" in errors[0].person
+        with pytest.raises(ValueError, match="made this draft"):
+            await engine.execute_graph(nodes, edges, dict(KEYS), {PREVIEW: handler}, AsyncMock())
+        assert not attempts
+    else:
+        assert not errors
+        await engine.execute_graph(nodes, edges, dict(KEYS), {PREVIEW: handler}, AsyncMock())
+        assert [(name, nid) for name, nid, _ in attempts] == [(origin, "draft"), (origin, "finish")]
+        sent = attempts[-1][2]
+        assert sent.value == DRAFT and sent.draftProvider == origin
+
+
+@pytest.mark.asyncio
+async def test_auto_never_guesses_the_provider_of_an_unmarked_draft():
+    from execution.maker_routes import multi_route
+    from tests.test_route_clients import node, ports
+
+    nodes, edges = via("krea", "auto", [])
+    edges[-1].source, edges[-1].source_handle = "prompt", "text"
+    handler = AsyncMock()
+    assert any("Choose the provider" in error.person for error in engine.validate_graph(nodes, edges, dict(KEYS)))
+    with pytest.raises(ValueError, match="Choose the provider"):
+        await engine.execute_graph(nodes, edges, dict(KEYS), {PREVIEW: handler}, AsyncMock())
+    with pytest.raises(ValueError, match="Choose the provider"):
+        await multi_route({"fal": handler})(node(PREVIEW), ports(draft_job_id=DRAFT), dict(KEYS))
+    handler.assert_not_called()
+    nodes[2].params["_provider"] = "fal"
+    assert not engine.validate_graph(nodes, edges, dict(KEYS))
+
+
+@pytest.mark.parametrize("mode,provider", [("first", "krea"), ("last", "fal"), ("index", "fal"), ("random", None)])
+def test_a_selector_can_identify_a_single_draft_but_random_mixed_providers_must_stop(mode, provider):
+    nodes, edges = via("krea", "auto", _paths()["paths"]["select"])
+    nodes[-1].params.update(mode=mode, index=1)
+    nodes.append(GraphNode(id="second", definitionId=PREVIEW, params={"_provider": "fal", "resolution": "480p"}))
+    edges.extend([GraphEdge(id="more", source="prompt", sourceHandle="text", target="second", targetHandle="prompt"),
+                  GraphEdge(id="other", source="second", sourceHandle="draft_job_id", target="w0", targetHandle="item8")])
+    bound, errors = engine._bind_preview_drafts(nodes, edges, dict(KEYS))
+    if provider:
+        assert not errors and bound[2].params["_provider"] == provider
+    else:
+        assert errors and "provider" in errors[0].person
+
+
+@pytest.mark.asyncio
+async def test_nested_arrays_retain_draft_ids_on_each_selected_item():
+    from execution.maker_routes import multi_route
+
+    nodes, edges = via("krea", "auto", [
+        ("array-builder", "item1", "array"), ("array-builder", "item1", "array"),
+        ("router", "input", "out3"), ("array-selector", "array", "item"),
+        ("array-selector", "array", "item"),
+    ])
+    calls = []
+
+    async def record(node, inputs, *_args, **_kwargs):
+        calls.append((node.id, inputs.get("draft_job_id")))
+        return {"draft_job_id": {"type": "Text", "value": DRAFT}} if node.id == "draft" else {}
+
+    assert not engine.validate_graph(nodes, edges, dict(KEYS))
+    handler = multi_route({"fal": AsyncMock(side_effect=AssertionError), "krea": record})
+    await engine.execute_graph(nodes, edges, dict(KEYS), {PREVIEW: handler}, AsyncMock())
+    assert [nid for nid, _ in calls] == ["draft", "finish"]
+    assert calls[-1][1].draftProvider == "krea"

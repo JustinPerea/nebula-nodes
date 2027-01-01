@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Iterable, Mapping
 from uuid import uuid4
 
-from models.graph import DraftIDValue, GraphNode, GraphEdge, PortValueDict
+from models.graph import DraftArrayValue, DraftIDValue, GraphNode, GraphEdge, PortValueDict
 from models.spatial import (
     SPATIAL_VALUE_MODELS,
     canonicalize_world_value_v1,
@@ -1329,6 +1329,7 @@ async def _execute_graph(
             port: reason for port, reason in previous.items() if port in held
         }
         typed = {key: (DraftIDValue.model_validate(value) if "draftProvider" in value
+                       else DraftArrayValue.model_validate(value) if "draftItems" in value
                        else PortValueDict(type=value.get("type", "Any"), value=value.get("value")))
                  for key, value in snapshot.items()}
         scope = variant_scope(nid, context)
@@ -1559,27 +1560,26 @@ async def _execute_graph(
                     except FileNotFoundError:
                         raise with_person_line(ValueError("ffmpeg not found — install ffmpeg to use Frame Extractor"), "Frame Extractor needs ffmpeg, which isn’t installed on this computer. Install ffmpeg, then run the node again.")
                 elif node.definition_id == "array-builder":
-                    items = []
-                    for port_id in ("item1", "item2", "item3", "item4", "item5", "item6", "item7", "item8"):
-                        if port_id in resolved_inputs and resolved_inputs[port_id].value is not None:
-                            items.append(resolved_inputs[port_id].value)
-                    node_outputs = {"array": {"type": "Array", "value": items}}
+                    node_outputs = {"array": preview_drafts.build_array(
+                        port for i in range(1, 9)
+                        if (port := resolved_inputs.get(f"item{i}")) is not None and port.value is not None
+                    )}
                 elif node.definition_id == "array-selector":
                     array_input = resolved_inputs.get("array")
                     if array_input and isinstance(array_input.value, list) and len(array_input.value) > 0:
                         mode = node.params.get("mode", "first")
                         arr = array_input.value
                         if mode == "first":
-                            selected = arr[0]
+                            index = 0
                         elif mode == "last":
-                            selected = arr[-1]
+                            index = -1
                         elif mode == "random":
                             import random
-                            selected = random.choice(arr)
+                            index = random.choice(range(len(arr)))
                         else:  # index
                             idx = int(node.params.get("index", 0))
-                            selected = arr[min(idx, len(arr) - 1)]
-                        node_outputs = {"item": {"type": "Any", "value": selected}}
+                            index = min(idx, len(arr) - 1)
+                        node_outputs = {"item": preview_drafts.array_item(array_input, index, "Any")}
                     else:
                         node_outputs = {}
                 elif node.definition_id == "image-compare":
@@ -1675,10 +1675,7 @@ async def _execute_graph(
                 elif node.definition_id == "preview":
                     node_outputs = {}
                     if "input" in resolved_inputs:
-                        node_outputs["input"] = {
-                            "type": resolved_inputs["input"].type,
-                            "value": resolved_inputs["input"].value,
-                        }
+                        node_outputs["input"] = resolved_inputs["input"].model_dump()
                 elif node.definition_id == "combine-text":
                     texts = []
                     for port_id in ("text1", "text2", "text3"):
@@ -1700,10 +1697,14 @@ async def _execute_graph(
                         separator = node.params.get("separator", "\n")
                         separator = str(separator).replace("\\n", "\n").replace("\\t", "\t")
                         node_outputs = {"text": {"type": "Text", "value": separator.join(texts)}}
+                    for part in resolved_inputs.values():
+                        if isinstance(part, DraftIDValue) and part.value == node_outputs["text"]["value"]:
+                            node_outputs["text"] = {**part.model_dump(), "type": "Text"}
+                            break
                 elif node.definition_id == "router":
                     input_val = resolved_inputs.get("input")
                     if input_val and input_val.value is not None:
-                        port_val = {"type": input_val.type, "value": input_val.value}
+                        port_val = input_val.model_dump()
                         node_outputs = {
                             "out1": port_val,
                             "out2": port_val,
@@ -1805,16 +1806,17 @@ async def _execute_graph(
             await emit(ExecutingEvent(node_id=nid))
             try:
                 cap = node.params.get("batch_size_cap", 10)
-                planned: list[tuple[InvocationContext, Any]] = []
+                planned: list[tuple[InvocationContext, Any, PortValueDict | None]] = []
                 for context in contexts:
                     if node.definition_id == "batch":
+                        source = None
                         items = _batch_items(node.params)
                     else:
                         source = resolve_inputs(nid, context).get("array")
                         if source is None or not isinstance(source.value, list):
                             raise with_person_line(ValueError("Iterator requires an Array input"), "Connect an array to this node, then run it again.")
                         items = source.value[:cap]
-                    planned.extend((context + ((nid, index),), item)
+                    planned.extend((context + ((nid, index),), item, source)
                                    for index, item in enumerate(items))
                 if len(planned) > cap:
                     raise _fanout_over_cap(node.definition_id, len(planned), cap)
@@ -1827,9 +1829,11 @@ async def _execute_graph(
                         node_id=nid, outputs={}, batch_outputs=[],
                         batch_variants=[] if node.definition_id == "batch" else None,
                     ))
-                for context, item in planned:
+                for context, item, source in planned:
                     axis_items[context] = item
-                    await record_outputs(nid, context, {out_key: {"type": out_type, "value": item}}, node.params)
+                    output = (preview_drafts.array_item(source, context[-1][1], out_type)
+                              if source is not None and out_type == "Text" else {"type": out_type, "value": item})
+                    await record_outputs(nid, context, {out_key: output}, node.params)
                 return nid, True, len(contexts)
             except Exception as exc:
                 category, friendly, retryable = classify_error(str(exc), job_failure=is_job_failure(exc))

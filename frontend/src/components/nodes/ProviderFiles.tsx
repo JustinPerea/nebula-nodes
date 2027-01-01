@@ -1,5 +1,5 @@
 import { routeById, selectRoute, withWiredBlockers } from '../../lib/directRoute';
-import { draftRoute, type Draft } from '../../lib/previewDrafts';
+import { draftMismatch, draftRoute, type Draft } from '../../lib/previewDrafts';
 import { useUIStore } from '../../store/uiStore';
 import type { ModelNodeDefinition } from '../../types';
 
@@ -68,6 +68,7 @@ export function ProviderFiles(props: Props) {
     || definition.id.startsWith('kling-v4') || definition.id === 'happy-wan' || definition.id === 'happy-wan-prime';
   const apiKeys = useUIStore((state) => supported && state.settingsCache.loaded ? state.settingsCache.apiKeys : undefined);
   if (!supported) return null;
+  if (draftMismatch(String(props.params?._provider ?? 'auto'), props.draft)) return null;
   const routed = draftRoute(withWiredBlockers(definition, props.params, props.wired ?? []), props.draft);
   const route = selectRoute(definition, routed, apiKeys ?? {});
   if ((definition.routes?.length ?? 0) > 1 && !route.routeId) return null;

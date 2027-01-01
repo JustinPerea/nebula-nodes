@@ -166,3 +166,20 @@ it('flags an unconfirmed rate in the Run and proposal tooltips before the cost q
   expect(runChipTitle(summary)).toMatch(/“Book cover” has an unconfirmed rate/i);
   expect(entryReason({ kind: 'unconfirmed' })).toEqual({ kind: 'unconfirmed' });
 });
+
+it('shows draft provider advice before the cost question, including without pricing', async () => {
+  const draft = node('d', 'kling-v4-5-preview', 'Original', { _provider: 'krea', duration: 13, resolution: '480p' });
+  const finish = node('i', 'kling-v4-5-preview', 'Finish', { _provider: 'fal', duration: 5 });
+  const notify = vi.spyOn(get(), 'notify');
+  useGraphStore.setState({ nodes: [prompt, draft, finish], edges: [
+    { ...wire, target: 'd' }, { id: 'via', source: 'd', sourceHandle: 'draft_job_id', target: 'i', targetHandle: 'draft_job_id' },
+  ] });
+  await get().executeGraph();
+  usePricingStore.setState({ table: null });
+  await get().executeNode('i');
+  expect(window.confirm).not.toHaveBeenCalled();
+  expect(notify.mock.calls.map(([line]) => line)).toEqual([
+    expect.stringContaining('Krea made this draft'), expect.stringContaining('Krea made this draft'),
+  ]);
+  expect(send).not.toHaveBeenCalled();
+});

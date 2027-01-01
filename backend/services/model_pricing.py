@@ -1047,6 +1047,12 @@ def estimate_run(
         params = item.get("params") or {}
         draft = drafts.get(node_id)
         if draft:
+            if conflict := draft.mismatch(params):
+                classes[node_id] = PAID
+                unpriced.append(node_id)
+                unavailable[node_id] = conflict
+                reasons[node_id] = {"kind": "cantRun"}
+                continue
             params = draft.routed(params)
         calls = 1
         if definition and str(item.get("definitionId")) == CINEMA_SCENE:

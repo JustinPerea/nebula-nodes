@@ -1,3 +1,6 @@
+import matrix from '../../../contracts/fixtures/preview-draft-paths.json';
+import { connectedDrafts, draftMismatch } from '../../src/lib/previewDrafts';
+
 import { expect, it } from 'vitest';
 import type { Edge, Node } from '@xyflow/react';
 import type { NodeData } from '../../src/types';
@@ -34,4 +37,42 @@ it('shows the provider of the connected draft on Auto and uses its length, witho
   expect(state.chipName).toBe('Auto · Krea');
   expect(state.rows.find((row) => row.id === 'fal')?.block).toContain('Krea');
   expect(nodes[2].data.params).toEqual({ _provider: 'auto', duration: 5 });
+});
+
+for (const [name, path] of Object.entries(matrix.paths)) {
+  it.each(matrix.providers)(`follows the draft through ${name} from %s to %s`, (origin, choice) => {
+    const nodes = [node('draft', model, { _provider: origin, duration: 13, resolution: '480p' })];
+    const wires: Edge[] = [];
+    let source = 'draft', sourceHandle = 'draft_job_id';
+    for (const [id, [kind, input, output]] of path.entries()) {
+      const target = `u${id}`;
+      nodes.push(node(target, kind, {}));
+      wires.push({ id: target, source, sourceHandle, target, targetHandle: input });
+      source = target;
+      sourceHandle = output;
+    }
+    nodes.push(node('finish', model, { _provider: choice, duration: 5 }));
+    wires.push({ id: 'end', source, sourceHandle, target: 'finish', targetHandle: 'draft_job_id' });
+    const draft = connectedDrafts(nodes, wires, apiKeys).get('finish');
+    expect(draft).toMatchObject({ provider: origin, seconds: 13 });
+    if (choice !== origin && choice !== 'auto') expect(draftMismatch(choice, draft)).toContain('made this draft');
+    else {
+      const summary = summarizeRunScope(nodes, wires, { kind: 'graph' }, { apiKeys, pricing });
+      expect(summary.routes?.finish).toBe(origin);
+      expect(summary.cost?.lines.find((line) => line.nodeId === 'finish')?.low).toBeCloseTo(13 * (origin === 'krea' ? 0.1968 : 0.246));
+    }
+  });
+}
+
+it('asks for the original provider when a pasted ID has no origin', () => {
+  const nodes = [node('draft', 'text-input', {}), node('finish', model, { _provider: 'auto' })];
+  const wire = { id: 'w', source: 'draft', sourceHandle: 'text', target: 'finish', targetHandle: 'draft_job_id' };
+  const draft = connectedDrafts(nodes, [wire], apiKeys).get('finish');
+  const state = providerSwitchState(NODE_DEFINITIONS[model], nodes[1].data.params, {
+    apiKeys, pricing, draft, wired: new Map([['draft_job_id', 1]]), kreaSignedIn: false,
+  });
+  expect(state.message).toContain('Choose the provider');
+  expect(state.chipName).not.toMatch(/fal|krea/i);
+  expect(state.rows[0].label).not.toMatch(/runs on/i);
+  expect(draftMismatch('krea', draft)).toBeNull();
 });

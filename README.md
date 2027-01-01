@@ -22,7 +22,7 @@ Drop nodes, connect their inputs and outputs, and run a creative pipeline using 
 
 ### Kling 4
 
-Use [Kling 4 Image, Kling 4, Flash or 4.5 Preview](docs/model-providers/fal/kling-4.md) on fal or Krea. To finish a 480p preview, connect its draft ID to a second 4.5 Preview node on the same account. The 1080p run bills separately for the draft’s original length.
+Use [Kling 4 Image, Kling 4, Flash or 4.5 Preview](docs/model-providers/fal/kling-4.md) on fal or Krea. To finish a 480p preview, connect its draft ID to a second 4.5 Preview node on the same account. Auto follows the provider that made the draft. For a pasted ID, choose that provider yourself. The 1080p run bills separately for the draft’s original length.
 
 ### FLUX 3.1
 

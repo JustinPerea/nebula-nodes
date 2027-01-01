@@ -1,74 +1,171 @@
-"""Kling 4.5 Preview drafts are account-specific. Never infer an origin from ID syntax.
+"""Follow a Preview draft's origin through value-preserving graph paths.
 
-Trace only a unique wire from the Draft ID output, through zero or more Reroutes.
-The canvas mirrors this in previewDrafts.ts. A pasted ID has no verifiable length.
+Mirror previewDrafts.ts. Neither a pasted ID nor its format proves who made it.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
+from models.graph import DraftArrayValue, DraftIDValue, PortValueDict
 from services import node_route
 
 MODEL = "kling-v4-5-preview"
 PORT = "draft_job_id"
 Link = tuple[str, str | None, str, str | None]  # source, output, target, input
+_CHOOSE = "Choose the provider that made this draft on the finishing card."
+_MIXED = "These drafts use different providers. Connect drafts from one provider to each finishing card."
 
 
 @dataclass(frozen=True)
 class Draft:
-    provider: str
+    provider: str | None
     plan: bool
     seconds: int | None
+    uncertain: bool = False
+    mixed: bool = False
 
     def routed(self, params: Mapping[str, Any]) -> dict[str, Any]:
-        if node_route.provider_choice(params) != node_route.AUTO:
+        if not self.provider or self.uncertain or node_route.provider_choice(params) != node_route.AUTO:
             return dict(params)
-        # Keep the same Krea connection on Auto. Never rewrite the saved card.
         auth = {"_kreaAuth": "mcp" if self.plan else "api-token"} if self.provider == "krea" else {}
         return {**params, "_provider": self.provider, **auth}
 
     def mismatch(self, params: Mapping[str, Any]) -> str | None:
         choice = node_route.provider_choice(params)
-        if choice in (node_route.AUTO, self.provider):
+        if self.mixed:
+            return _MIXED
+        if choice == node_route.AUTO and (self.uncertain or not self.provider):
+            return _CHOOSE
+        if not self.provider or choice in (node_route.AUTO, self.provider):
             return None
         origin = node_route.provider_label(self.provider)
+        choices = origin if self.uncertain else f"Auto or {origin}"
         return (f"{origin} made this draft. {node_route.provider_label(choice)} can’t finish it. "
-                f"Choose Auto or {origin} on the finishing card.")
+                f"Choose {choices} on the finishing card.")
+
+
+def _selected(ports: list[str], selector: Mapping[str, Any]) -> list[str]:
+    """Array Builder appends the connected slots in port order, skipping gaps."""
+    params = selector.get("params") or {}
+    if selector.get("definitionId") == "iterator-text":
+        cap = params.get("batch_size_cap", 10)
+        return ports[:cap] if isinstance(cap, int) and cap >= 1 else ports
+    mode = params.get("mode", "first")
+    if not ports or mode == "random":
+        return ports
+    try:
+        index = 0 if mode == "first" else -1 if mode == "last" else int(params.get("index", 0))
+        return [ports[min(index, len(ports) - 1)]]
+    except (ValueError, IndexError, TypeError, OverflowError):
+        return []
 
 
 def connected(items: Iterable[Mapping[str, Any]], links: Iterable[Link],
               definition: Mapping[str, Any], api_keys: Mapping[str, Any]) -> dict[str, Draft]:
-    """Only trust a duration from a 480p invocation included in this run."""
+    """Resolve every draft before charging an upstream card. Keep selector
+    positions across Router/Reroute. Never price a finish using the card's
+    own duration or a duration from a different branch."""
     by_id = {item["id"]: item for item in items}
     if not definition or not any(n.get("definitionId") == MODEL for n in by_id.values()):
         return {}
-    incoming: dict[tuple[str, str | None], list[tuple[str, str | None]]] = {}
+    incoming: dict[str, dict[str | None, list[tuple[str, str | None]]]] = {}
     for source, output, target, handle in links:
-        incoming.setdefault((target, handle), []).append((source, output))
-    result = {}
-    for target, item in by_id.items():
-        if item.get("definitionId") != MODEL:
-            continue
-        wires = incoming.get((target, PORT), [])
-        seen = {target}
-        while len(wires) == 1:
-            source, output = wires[0]
-            if source in seen or source not in by_id:
-                break
-            seen.add(source)
-            parent = by_id[source]
-            if parent.get("definitionId") == "reroute" and output == "output":
-                wires = incoming.get((source, "input"), [])
+        incoming.setdefault(target, {}).setdefault(handle, []).append((source, output))
+
+    def trace(target: str) -> Draft:
+        pending = [(src, out, ()) for src, out in incoming[target][PORT]]
+        seen = set()
+        origins: set[tuple[str, bool]] = set()
+        lengths: set[int | None] = set()
+        uncertain = len(pending) != 1
+        while pending:
+            source, output, selections = pending.pop()
+            key = (source, output, selections)
+            if key in seen:
                 continue
-            if parent.get("definitionId") != MODEL or output != PORT:
+            seen.add(key)
+            if len(seen) > 2 * len(by_id):
+                # A cyclic graph (or too many nested selection paths) can't
+                # establish a provider. Normal graph validation also checks cycles.
+                uncertain = True
                 break
-            params = node_route.effective_values(definition, parent.get("params"))
-            route = node_route.select_route(definition, params, api_keys)
-            if route.route_id in ("fal", "krea"):
-                seconds = params.get("duration")
-                known = (params.get("resolution") == "480p" and (source, PORT) not in incoming
-                         and (source, "duration") not in incoming and isinstance(seconds, int) and 3 <= seconds <= 45)
-                result[target] = Draft(route.route_id, route.kind == node_route.PLAN, seconds if known else None)
-            break
+            parent = by_id.get(source, {})
+            kind = parent.get("definitionId")
+            inputs = incoming.get(source, {})
+            params = parent.get("params") or {}
+            if kind == MODEL and output == PORT and not selections:
+                params = node_route.effective_values(definition, params)
+                route = node_route.select_route(definition, node_route.with_wired_blockers(
+                    definition, params, {port: len(wires) for port, wires in inputs.items()}), api_keys)
+                if route.route_id in ("fal", "krea"):
+                    origins.add((route.route_id, route.kind == node_route.PLAN))
+                    seconds = params.get("duration")
+                    known = (params.get("resolution") == "480p" and PORT not in inputs and "duration" not in inputs
+                             and isinstance(seconds, int) and 3 <= seconds <= 45)
+                    lengths.add(seconds if known else None)
+                else:
+                    uncertain = True
+                continue
+            if ((kind == "reroute" and output == "output") or (kind == "preview" and output == "input")
+                    or (kind == "router" and output in ("out1", "out2", "out3"))):
+                ports = ["input"]
+            elif (kind == "array-selector" and output == "item") or (kind == "iterator-text" and output == "text"):
+                ports = ["array"]
+                selections = (*selections, source)
+            elif kind == "array-builder" and output == "array" and selections:
+                ports = _selected([f"item{i}" for i in range(1, 9) if f"item{i}" in inputs], by_id[selections[-1]])
+                selections = selections[:-1]
+            elif kind == "combine-text" and output == "text":
+                ports = [p for p in ("text1", "text2", "text3") if p in inputs]
+                template = params.get("template")
+                if template:
+                    ports = [p for p in ports if "{" + p + "}" in str(template)]
+                if len(ports) != 1 or (template and template != "{" + ports[0] + "}"):
+                    uncertain = True
+            else:
+                uncertain = True
+                continue
+            if not ports:
+                uncertain = True
+            for port in ports:
+                wires = inputs.get(port, [])
+                if len(wires) != 1:
+                    uncertain = True
+                pending.extend((src, out, selections) for src, out in wires)
+        if len(origins) != 1:
+            return Draft(None, False, None, uncertain=True, mixed=bool(origins))
+        provider, plan = origins.pop()
+        return Draft(provider, plan, lengths.pop() if not uncertain and len(lengths) == 1 else None, uncertain)
+
+    return {ref: trace(ref) for ref, item in by_id.items()
+            if item.get("definitionId") == MODEL and PORT in incoming.get(ref, {})}
+
+
+def build_array(ports: Iterable[PortValueDict]) -> dict[str, Any]:
+    """Preserve the provenance of each item, including nested arrays."""
+    items, tags = [], {}
+    for port in ports:
+        index = str(len(items))
+        items.append(port.value)
+        if isinstance(port, DraftIDValue):
+            tags[index] = {"draftProvider": port.draftProvider, "draftPlan": port.draftPlan}
+        elif isinstance(port, DraftArrayValue):
+            tags.update({f"{index}.{path}": tag.model_dump() for path, tag in port.draftItems.items()})
+    return {"type": "Array", "value": items, **({"draftItems": tags} if tags else {})}
+
+
+def array_item(port: PortValueDict, index: int, kind: str) -> dict[str, Any]:
+    """Selection and iteration unwrap exactly one item, never infer from text."""
+    item = port.value[index]
+    result = {"type": kind, "value": item}
+    if isinstance(port, DraftArrayValue):
+        key = str(index % len(port.value))
+        if isinstance(item, str) and key in port.draftItems:
+            result.update(port.draftItems[key].model_dump())
+        elif isinstance(item, list):
+            children = {path[len(key) + 1:]: tag.model_dump()
+                        for path, tag in port.draftItems.items() if path.startswith(key + ".")}
+            if children:
+                result["draftItems"] = children
     return result

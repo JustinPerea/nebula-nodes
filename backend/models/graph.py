@@ -15,18 +15,30 @@ class PortValueDict(BaseModel):
 
 
 class DraftIDValue(PortValueDict):
-    """Only Draft ID outputs carry provenance. Ordinary text keeps its old shape."""
-    type: Literal["Text"]
+    """A draft can also leave a selector on an Any port."""
+    type: Literal["Text", "Any"]
     value: str
     draftProvider: Literal["fal", "krea"]
     draftPlan: bool = False
+
+
+class DraftOrigin(BaseModel):
+    draftProvider: Literal["fal", "krea"]
+    draftPlan: bool = False
+
+
+class DraftArrayValue(PortValueDict):
+    """Indices of draft IDs within an array, without duplicating their values."""
+    type: Literal["Array", "Any"]
+    value: list[Any]
+    draftItems: dict[str, DraftOrigin]
 
 
 class GraphNode(BaseModel):
     id: str
     definition_id: str = Field(alias="definitionId")
     params: dict[str, Any] = Field(default_factory=dict)
-    outputs: dict[str, DraftIDValue | PortValueDict] = Field(default_factory=dict)
+    outputs: dict[str, DraftIDValue | DraftArrayValue | PortValueDict] = Field(default_factory=dict)
     # Execution-local proof of Cinema runtime produced by this handler. It is
     # never accepted from JSON or serialized into graph/recipe history.
     _cinema_produced_outputs: dict[str, Any] = PrivateAttr(default_factory=dict)

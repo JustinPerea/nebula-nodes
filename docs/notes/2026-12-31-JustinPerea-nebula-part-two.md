@@ -547,3 +547,14 @@ one sentence explains that files listed only in those notes stay on this
 computer. The archive and migration are unchanged.
 [Issue #335](https://github.com/JustinPerea/nebula-nodes/issues/335) covers
 carrying the original media with the ZIP.
+
+### January 1 · Preview IDs passed through other cards
+
+The card, estimate and server follow the same source paths. Array positions
+refer to the connected items in port order. A random choice or iterator
+with more than one possible provider stops before the first paid card.
+Only unchanged draft IDs carry provider information at execution, including
+items inside nested arrays. An ID without a known source needs an explicit
+provider. A conflict now shows how to fix the connection before a cost
+question appears. A shared fixture exercises eight paths and five provider
+choices in the browser logic and execution engine.

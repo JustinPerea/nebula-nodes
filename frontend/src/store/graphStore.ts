@@ -1,3 +1,4 @@
+import { draftConflict } from '../lib/previewDrafts';
 import { canStartRun, type RunSurface } from '../lib/canvasReady';
 import { groupedCount } from '../lib/groupedCount';
 import { create, type StateCreator } from 'zustand';
@@ -11836,6 +11837,12 @@ function refuseUnchosenModel(nodes: Node<NodeData>[], edges: Edge[], scope: RunS
   // wires, the Krea plan's sign-in. Before the settings load, the backend
   // refuses on the route it knows instead.
   const { settingsCache } = useUIStore.getState();
+  const running = nodesThatRun(nodes, edges, scope);
+  const conflict = draftConflict(running, edges, settingsCache.apiKeys);
+  if (conflict) {
+    useGraphStore.getState().notify(conflict, 'info');
+    return true;
+  }
   // PR #203 (design): a run with a node that can't start without its
   // key (a keyed route's missing key) sends nothing, on every path
   // (Cmd+Enter, the palette's Run graph, a replay, a node's Run): a neutral
@@ -11843,7 +11850,7 @@ function refuseUnchosenModel(nodes: Node<NodeData>[], edges: Edge[], scope: RunS
   if (refuseKeyLockedRun(nodes, edges, scope, settingsCache)) return true;
   const context = settingsCache.loaded ? { apiKeys: settingsCache.apiKeys, edges,
     planReady: settingsCache.kreaConnection?.status === 'connected' } : undefined;
-  const text = modelNotChosenText(nodesThatRun(nodes, edges, scope), names, context);
+  const text = modelNotChosenText(running, names, context);
   if (!text) return false;
   useGraphStore.getState().notify(text);
   return true;

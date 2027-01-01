@@ -191,8 +191,9 @@ def multi_route(clients: Mapping[str, Handler]) -> Handler:
         definition = definition_for(node.definition_id)
         preview = node.definition_id == preview_drafts.MODEL
         draft_id = inputs.get(preview_drafts.PORT)
-        if preview and isinstance(draft_id, DraftIDValue):
-            draft = preview_drafts.Draft(draft_id.draftProvider, draft_id.draftPlan, None)
+        if preview and draft_id is not None and draft_id.value:
+            draft = (preview_drafts.Draft(draft_id.draftProvider, draft_id.draftPlan, None)
+                     if isinstance(draft_id, DraftIDValue) else preview_drafts.Draft(None, False, None))
             if line := draft.mismatch(node.params):
                 raise as_person_line(ValueError(line))
             node = node.model_copy(update={"params": draft.routed(node.params)})

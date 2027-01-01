@@ -43,12 +43,15 @@ Use a prompt with a start image and optional end image, or connect up to
 nine references. A 480p run returns the video and a draft ID. To finish
 within 14 days, connect only the ID to another 4.5 Preview node on the
 same account at 1080p. This bills separately for the original duration.
-Auto follows the provider and connection of the 480p card, including
-through Reroute. The finishing card shows where the draft will go. A
-different provider stops the run before either card starts. Nebula uses
-the original card's length for the estimate and shows it in the inspector.
-The finishing card's video settings apply only to new generations. A
-pasted ID alone leaves the length unknown and the finish unpriced.
+Auto follows the provider of the 480p card through Router, Reroute,
+Array Builder with Array Selector or Text Iterator, and Combine Text
+when it passes the ID through unchanged. The finishing card shows who
+will receive the ID. A provider conflict stops the run before either
+card starts. If a selection could send drafts from different providers,
+connect them to separate finishing cards. For a pasted ID, choose the
+provider that made it. The finish stays unpriced until Nebula knows
+the original draft length. The finishing card’s video settings apply
+only to new generations.
 
 Rechecked January 1, 2027 against the [fal draft conversion guide](https://fal.ai/models/kling/v4.5-preview/draft-to-video/llms.txt)
 and [Krea's Preview reference](https://www.krea.ai/docs/api-reference/video/kling-45-preview.md).
