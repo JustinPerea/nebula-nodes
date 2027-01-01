@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import time
 from collections import OrderedDict
-from decimal import Decimal, ROUND_CEILING
 from typing import Any, Callable, Mapping
 from uuid import uuid4
 
 from models.graph import GraphEdge, GraphNode
-from services import model_pricing, node_route, preview_drafts
+from services import model_pricing, money, node_route, preview_drafts
 
 _REVIEWS: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
 _MAX_REVIEWS = 64
@@ -75,7 +75,8 @@ def check(
         if node.id in unknown:
             rows.append({"id": node.id, "name": name_of(node.id), "provider": route.provider,
                          "reason": _reason(node, ports, estimate, pricing is None)})
-    subtotal = estimate["high"] * passes if estimate["high"] is not None else None
+    priced = estimate["priced"].values()
+    subtotal = math.fsum(line["high"] * passes for line in priced) if priced else None
     # Include all inputs and outputs (e.g. resumable jobs), the scope that
     # survived placeholder filtering, routes and the fresh estimate.
     # /graph/run and /quick assign a new id on every request. Bind those
@@ -95,9 +96,8 @@ def check(
         _REVIEWS.popitem(last=False)
     lines = ["Nothing ran. Review the cost before you run this again."]
     if subtotal is not None:
-        amount = Decimal(str(subtotal)).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
         label = "listed subtotal" if rows else "list price"
-        lines.append(f"The {label} is ${amount:,.2f}.")
+        lines.append(f"The {label} is {money.usd_upper(subtotal)}.")
     lines.extend(f"“{row['name']}” — {row['reason']}." for row in rows)
     return {"code": "run_cost_review_required", "reviewId": token, "runId": run_id,
             "items": rows, "subtotal": subtotal, "message": "\n".join(lines)}

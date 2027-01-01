@@ -42,7 +42,7 @@ export async function reviewedStart(response: Response, reviewed?: CostReview): 
     && detail.items.every((row: ReviewItem) => reviewed.items.some((item) => item.id === row.id
       && item.provider === row.provider && item.reason === row.reason))
     && (detail.subtotal === null || (reviewed.subtotal !== null
-      && Math.round(detail.subtotal * 1e6) <= Math.round(reviewed.subtotal * 1e6)));
+      && detail.subtotal - reviewed.subtotal <= reviewed.subtotal * Number.EPSILON * 4));
   if (same) return receipt;
   if (typeof detail.message !== 'string' || !detail.message) return null;
   return window.confirm(`${detail.message}\n\nRun it?`) ? receipt : null;

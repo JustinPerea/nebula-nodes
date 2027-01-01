@@ -112,7 +112,7 @@ from services.input_file_name import PARAM as INPUT_FILE_NAME_PARAM, file_name_p
 from services.file_param_preview import NO_PREVIEW_DEFINITIONS, follow_file_params
 from services import upload_names
 from services.preview_size import preview_size
-from services import agent_connect, agent_spend, backend_address, app_tokens, maker_sizes, model_pricing, node_readiness, node_route, output_preview
+from services import agent_connect, agent_spend, backend_address, app_tokens, maker_sizes, model_pricing, money, node_readiness, node_route, output_preview
 from services.run_reports import STOPPED_FOR_PROPOSAL, one_line_error
 from services import settings as settings_notice_store
 from services import agent_start, input_sizes, node_categories, node_lookup, node_names
@@ -14842,7 +14842,7 @@ def _run_estimate(nodes: list[GraphNode], edges: list[GraphEdge], *, passes: int
              for node_id, line in priced.items()}
     return {
         "low": _six_places(sum(line["low"] for line in lines.values())) if lines else None,
-        "high": _six_places(sum(line["high"] for line in lines.values())) if lines else None,
+        "high": money.upper_micros(math.fsum(line["high"] for line in lines.values())) if lines else None,
         "nodes": lines,
         "unpriced": list(estimate.get("unpriced") or []),
         "plan": list(estimate.get("plan") or []),

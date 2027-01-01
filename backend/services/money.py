@@ -1,6 +1,6 @@
 """Money as Nebula writes it, in one place (PR #198).
 
-Two forms, the same in the frontend (frontend/src/lib/pricing.ts
+The same forms as in the frontend (frontend/src/lib/pricing.ts
 ``formatSpentUsd`` and ``formatUsd``); both read the table in
 contracts/fixtures/money/cases.json, so neither side can drift:
 
@@ -8,7 +8,7 @@ contracts/fixtures/money/cases.json, so neither side can drift:
   show it ("$3.40", "$1,234.50"). "$0.00" only ever means nothing: a
   non-zero amount that rounds to no cents is "<$0.01" (design, PR #198).
 - ``usd_amount``: a price, a limit or a cost in a line (spend refusals, and
-  every chip's figures): two significant figures under $0.10 ("$0.0047"),
+  settings): two significant figures under $0.10 ("$0.0047"),
   cents under $10 ("$0.43", "$4.20"), whole dollars from $10 ("$12"). It is
   rounded first and the form is picked from the rounded value, so $0.0995
   is "$0.10" (never "$0.1") and $9.996 is "$10" (never "$10.00").
@@ -127,19 +127,40 @@ CHIP_FLOOR_USD = 0.01
 UNPRICED_SUFFIX = " + unpriced"
 
 
-def _chip_usd(amount: Any, cents: bool = False) -> str:
-    """A chip's figure: cents under $10, whole dollars from $10, from the
-    rounded value; with ``cents``, cents at any size (the other end of a
-    range from under $10)."""
+def _bound_units(units: float, *, upper: bool = True) -> int:
+    """Keep real fractions to the last step, ignoring only binary noise.
+    Mirror pricing.ts boundUnits so 0.07 * 100 stays seven cents."""
+    nearest = round(units)
+    if abs(units - nearest) <= min(1e-7, units * math.ulp(1.0) * 4):
+        return nearest
+    return math.ceil(units) if upper else math.floor(units)
+
+
+def upper_micros(amount: float) -> float:
+    """The six-place maximum an estimate sends to the browser."""
+    if amount <= 0 or amount > CEILING_USD:
+        return amount
+    return _bound_units(amount * 1e6) / 1e6
+
+
+def usd_upper(amount: Any) -> str:
+    """A run estimate, rounded up after all multiplications. See formatUsdUpper."""
     value = _clamped(amount)
-    rounded = _half_up(value * 100)
-    if rounded == 0:
-        return "$0"
-    return _cents_text(rounded) if rounded < 1000 or cents else f"${_half_up(value):,}"
+    if value < TINY_USD or value > CEILING_USD:
+        return usd_amount(value)
+    if value < 0.1:
+        decimals = 1 - math.floor(math.log10(value))
+        scale = 10 ** decimals
+        rounded = _bound_units(value * scale) / scale
+        if rounded < 0.1:
+            return f"${rounded:.{decimals}f}".rstrip("0")
+    return _chip_usd(_bound_units(value * 100))
 
 
-def _in_cents(amount: Any) -> bool:
-    return _half_up(_clamped(amount) * 100) < 1000
+def _chip_usd(cents: int, force_cents: bool = False) -> str:
+    if force_cents or cents < 1000 or cents % 100:
+        return _cents_text(cents)
+    return f"${cents // 100:,}"
 
 
 def chip_label(low: Any, high: Any, open_: bool) -> str:
@@ -157,10 +178,12 @@ def chip_label(low: Any, high: Any, open_: bool) -> str:
         return f"$0{more}" if open_ else "~$0"
     if top < CHIP_FLOOR_USD:
         return f"{UNDER_A_CENT}{more}"
+    end = _bound_units(top * 100)
     if bottom < CHIP_FLOOR_USD:
-        return f"Up to {_chip_usd(top)}{more}"
-    cents = _in_cents(bottom) or _in_cents(top)
-    if _half_up(bottom * 100) == _half_up(top * 100) or (not cents and _half_up(bottom) == _half_up(top)):
-        amount = _chip_usd(top)
+        return f"Up to {_chip_usd(end)}{more}"
+    start = end if bottom == top else _bound_units(bottom * 100, upper=False)
+    if start == end:
+        amount = _chip_usd(end)
         return f"{amount}{more}" if open_ else f"~{amount}"
-    return f"{_chip_usd(bottom, cents)}–{_chip_usd(top, cents)[1:]}{more}"
+    cents = start < 1000 or start % 100 != 0 or end % 100 != 0
+    return f"{_chip_usd(start, cents)}–{_chip_usd(end, cents)[1:]}{more}"

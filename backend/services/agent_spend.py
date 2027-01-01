@@ -1778,14 +1778,14 @@ def decide(
         cap = (model_caps.get(def_id) or {}).get("perRunUsd")
         if cap is not None and amount >= cap:
             name = (definitions.get(def_id) or {}).get("displayName") or def_id
-            return refuse(f"this run's {name} nodes could cost up to {_usd(amount)}, at or over the "
+            return refuse(f"this run's {name} nodes could cost up to {money.usd_upper(amount)}, at or over the "
                           f"{_usd(cap)} per-run limit for {name} in Nebula Settings.")
     general = sum(amount for def_id, amount in by_model.items() if (model_caps.get(def_id) or {}).get("perRunUsd") is None)
     if threshold is not None and general > 0 and general >= threshold:
         priced = sorted((node_id for node_id in estimate["priced"]
                          if (model_caps.get(billed_as.get(str(node_id), "")) or {}).get("perRunUsd") is None),
                         key=lambda node_id: -estimate["priced"][node_id]["high"])
-        return refuse(f"this run could cost up to {_usd(general)} (mostly {_names(priced[:2], labels)}), "
+        return refuse(f"this run could cost up to {money.usd_upper(general)} (mostly {_names(priced[:2], labels)}), "
                       f"at or over the {_usd(threshold)} per-run limit set in Nebula Settings.")
 
     # Per budget: every finer total this run counts against.
@@ -1794,7 +1794,7 @@ def decide(
         used = budget.spent
         why_full = f" {ledger_unreadable(used.until)}" if used.until is not None else ""
         if budget.usd is not None and run_total > 0 and used.total + run_total > budget.usd:
-            return refuse(f"this run could cost up to {_usd(run_total)}, and {budget._has()} "
+            return refuse(f"this run could cost up to {money.usd_upper(run_total)}, and {budget._has()} "
                           f"{_usd(used.total)} of {budget._its()} {_usd(budget.usd)} {budget.noun}{budget.window} "
                           f"set in Nebula Settings.{why_full}")
         if budget.model_caps:
@@ -1803,7 +1803,7 @@ def decide(
                 model_used = used.models.get(def_id, 0.0)
                 if model_budget is not None and amount > 0 and model_used + amount > model_budget:
                     name = (definitions.get(def_id) or {}).get("displayName") or def_id
-                    return refuse(f"this run's {name} nodes could cost up to {_usd(amount)}, and {budget._has()} "
+                    return refuse(f"this run's {name} nodes could cost up to {money.usd_upper(amount)}, and {budget._has()} "
                                   f"{_usd(model_used)} of {budget._its()} {_usd(model_budget)} {name} budget"
                                   f"{budget.window} set in Nebula Settings.{why_full}")
         if budget.plan_runs is not None and run_plan > 0 and used.plan_runs + run_plan > budget.plan_runs:

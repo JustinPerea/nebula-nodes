@@ -149,3 +149,11 @@ def test_a_cursor_say_is_cut_without_splitting_a_character():
     assert len(say) <= agent_presence.MAX_SAY_CHARS
     assert not say.endswith("e"), say[-3:]
     assert say == "x" + "é" * ((len(say) - 1) // 2)
+
+
+def test_a_real_fraction_over_the_confirmed_total_still_requires_a_new_decision(pend, monkeypatch):
+    ids = _finished_chain(pend)
+    _tiny_prices(pend, monkeypatch, 0.0700004)
+    refused = _run(pend, ids["+i"], confirmedPlaceholders=[], confirmedCost=0.07)
+    assert refused.status_code == 409 and not pend.ran
+    assert refused.json()["detail"]["estimate"]["high"] > 0.07

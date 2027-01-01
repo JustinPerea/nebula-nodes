@@ -125,13 +125,13 @@
    "low": 0,
    "high": 9.994,
    "open": false,
-   "text": "Up to $9.99"
+   "text": "Up to $10"
   },
   {
    "low": 0,
    "high": 9.994,
    "open": true,
-   "text": "Up to $9.99 + unpriced"
+   "text": "Up to $10 + unpriced"
   },
   {
    "low": 0,
@@ -149,25 +149,25 @@
    "low": 0,
    "high": 12.5,
    "open": false,
-   "text": "Up to $13"
+   "text": "Up to $12.50"
   },
   {
    "low": 0,
    "high": 12.5,
    "open": true,
-   "text": "Up to $13 + unpriced"
+   "text": "Up to $12.50 + unpriced"
   },
   {
    "low": 0,
    "high": 1234.5,
    "open": false,
-   "text": "Up to $1,235"
+   "text": "Up to $1,234.50"
   },
   {
    "low": 0,
    "high": 1234.5,
    "open": true,
-   "text": "Up to $1,235 + unpriced"
+   "text": "Up to $1,234.50 + unpriced"
   },
   {
    "low": 0,
@@ -293,13 +293,13 @@
    "low": 0.004,
    "high": 9.994,
    "open": false,
-   "text": "Up to $9.99"
+   "text": "Up to $10"
   },
   {
    "low": 0.004,
    "high": 9.994,
    "open": true,
-   "text": "Up to $9.99 + unpriced"
+   "text": "Up to $10 + unpriced"
   },
   {
    "low": 0.004,
@@ -317,25 +317,25 @@
    "low": 0.004,
    "high": 12.5,
    "open": false,
-   "text": "Up to $13"
+   "text": "Up to $12.50"
   },
   {
    "low": 0.004,
    "high": 12.5,
    "open": true,
-   "text": "Up to $13 + unpriced"
+   "text": "Up to $12.50 + unpriced"
   },
   {
    "low": 0.004,
    "high": 1234.5,
    "open": false,
-   "text": "Up to $1,235"
+   "text": "Up to $1,234.50"
   },
   {
    "low": 0.004,
    "high": 1234.5,
    "open": true,
-   "text": "Up to $1,235 + unpriced"
+   "text": "Up to $1,234.50 + unpriced"
   },
   {
    "low": 0.004,
@@ -449,13 +449,13 @@
    "low": 0.005,
    "high": 9.994,
    "open": false,
-   "text": "Up to $9.99"
+   "text": "Up to $10"
   },
   {
    "low": 0.005,
    "high": 9.994,
    "open": true,
-   "text": "Up to $9.99 + unpriced"
+   "text": "Up to $10 + unpriced"
   },
   {
    "low": 0.005,
@@ -473,25 +473,25 @@
    "low": 0.005,
    "high": 12.5,
    "open": false,
-   "text": "Up to $13"
+   "text": "Up to $12.50"
   },
   {
    "low": 0.005,
    "high": 12.5,
    "open": true,
-   "text": "Up to $13 + unpriced"
+   "text": "Up to $12.50 + unpriced"
   },
   {
    "low": 0.005,
    "high": 1234.5,
    "open": false,
-   "text": "Up to $1,235"
+   "text": "Up to $1,234.50"
   },
   {
    "low": 0.005,
    "high": 1234.5,
    "open": true,
-   "text": "Up to $1,235 + unpriced"
+   "text": "Up to $1,234.50 + unpriced"
   },
   {
    "low": 0.005,
@@ -593,13 +593,13 @@
    "low": 0.0099,
    "high": 9.994,
    "open": false,
-   "text": "Up to $9.99"
+   "text": "Up to $10"
   },
   {
    "low": 0.0099,
    "high": 9.994,
    "open": true,
-   "text": "Up to $9.99 + unpriced"
+   "text": "Up to $10 + unpriced"
   },
   {
    "low": 0.0099,
@@ -617,25 +617,25 @@
    "low": 0.0099,
    "high": 12.5,
    "open": false,
-   "text": "Up to $13"
+   "text": "Up to $12.50"
   },
   {
    "low": 0.0099,
    "high": 12.5,
    "open": true,
-   "text": "Up to $13 + unpriced"
+   "text": "Up to $12.50 + unpriced"
   },
   {
    "low": 0.0099,
    "high": 1234.5,
    "open": false,
-   "text": "Up to $1,235"
+   "text": "Up to $1,234.50"
   },
   {
    "low": 0.0099,
    "high": 1234.5,
    "open": true,
-   "text": "Up to $1,235 + unpriced"
+   "text": "Up to $1,234.50 + unpriced"
   },
   {
    "low": 0.0099,
@@ -725,13 +725,13 @@
    "low": 0.01,
    "high": 9.994,
    "open": false,
-   "text": "$0.01–9.99"
+   "text": "$0.01–10.00"
   },
   {
    "low": 0.01,
    "high": 9.994,
    "open": true,
-   "text": "$0.01–9.99 + unpriced"
+   "text": "$0.01–10.00 + unpriced"
   },
   {
    "low": 0.01,
@@ -797,97 +797,97 @@
    "low": 0.015,
    "high": 0.03,
    "open": false,
-   "text": "$0.02–0.03"
+   "text": "$0.01–0.03"
   },
   {
    "low": 0.015,
    "high": 0.03,
    "open": true,
-   "text": "$0.02–0.03 + unpriced"
+   "text": "$0.01–0.03 + unpriced"
   },
   {
    "low": 0.015,
    "high": 0.0995,
    "open": false,
-   "text": "$0.02–0.10"
+   "text": "$0.01–0.10"
   },
   {
    "low": 0.015,
    "high": 0.0995,
    "open": true,
-   "text": "$0.02–0.10 + unpriced"
+   "text": "$0.01–0.10 + unpriced"
   },
   {
    "low": 0.015,
    "high": 0.43,
    "open": false,
-   "text": "$0.02–0.43"
+   "text": "$0.01–0.43"
   },
   {
    "low": 0.015,
    "high": 0.43,
    "open": true,
-   "text": "$0.02–0.43 + unpriced"
+   "text": "$0.01–0.43 + unpriced"
   },
   {
    "low": 0.015,
    "high": 0.995,
    "open": false,
-   "text": "$0.02–1.00"
+   "text": "$0.01–1.00"
   },
   {
    "low": 0.015,
    "high": 0.995,
    "open": true,
-   "text": "$0.02–1.00 + unpriced"
+   "text": "$0.01–1.00 + unpriced"
   },
   {
    "low": 0.015,
    "high": 9.994,
    "open": false,
-   "text": "$0.02–9.99"
+   "text": "$0.01–10.00"
   },
   {
    "low": 0.015,
    "high": 9.994,
    "open": true,
-   "text": "$0.02–9.99 + unpriced"
+   "text": "$0.01–10.00 + unpriced"
   },
   {
    "low": 0.015,
    "high": 9.996,
    "open": false,
-   "text": "$0.02–10.00"
+   "text": "$0.01–10.00"
   },
   {
    "low": 0.015,
    "high": 9.996,
    "open": true,
-   "text": "$0.02–10.00 + unpriced"
+   "text": "$0.01–10.00 + unpriced"
   },
   {
    "low": 0.015,
    "high": 12.5,
    "open": false,
-   "text": "$0.02–12.50"
+   "text": "$0.01–12.50"
   },
   {
    "low": 0.015,
    "high": 12.5,
    "open": true,
-   "text": "$0.02–12.50 + unpriced"
+   "text": "$0.01–12.50 + unpriced"
   },
   {
    "low": 0.015,
    "high": 1234.5,
    "open": false,
-   "text": "$0.02–1,234.50"
+   "text": "$0.01–1,234.50"
   },
   {
    "low": 0.015,
    "high": 1234.5,
    "open": true,
-   "text": "$0.02–1,234.50 + unpriced"
+   "text": "$0.01–1,234.50 + unpriced"
   },
   {
    "low": 0.015,
@@ -953,13 +953,13 @@
    "low": 0.03,
    "high": 9.994,
    "open": false,
-   "text": "$0.03–9.99"
+   "text": "$0.03–10.00"
   },
   {
    "low": 0.03,
    "high": 9.994,
    "open": true,
-   "text": "$0.03–9.99 + unpriced"
+   "text": "$0.03–10.00 + unpriced"
   },
   {
    "low": 0.03,
@@ -1025,73 +1025,73 @@
    "low": 0.0995,
    "high": 0.43,
    "open": false,
-   "text": "$0.10–0.43"
+   "text": "$0.09–0.43"
   },
   {
    "low": 0.0995,
    "high": 0.43,
    "open": true,
-   "text": "$0.10–0.43 + unpriced"
+   "text": "$0.09–0.43 + unpriced"
   },
   {
    "low": 0.0995,
    "high": 0.995,
    "open": false,
-   "text": "$0.10–1.00"
+   "text": "$0.09–1.00"
   },
   {
    "low": 0.0995,
    "high": 0.995,
    "open": true,
-   "text": "$0.10–1.00 + unpriced"
+   "text": "$0.09–1.00 + unpriced"
   },
   {
    "low": 0.0995,
    "high": 9.994,
    "open": false,
-   "text": "$0.10–9.99"
+   "text": "$0.09–10.00"
   },
   {
    "low": 0.0995,
    "high": 9.994,
    "open": true,
-   "text": "$0.10–9.99 + unpriced"
+   "text": "$0.09–10.00 + unpriced"
   },
   {
    "low": 0.0995,
    "high": 9.996,
    "open": false,
-   "text": "$0.10–10.00"
+   "text": "$0.09–10.00"
   },
   {
    "low": 0.0995,
    "high": 9.996,
    "open": true,
-   "text": "$0.10–10.00 + unpriced"
+   "text": "$0.09–10.00 + unpriced"
   },
   {
    "low": 0.0995,
    "high": 12.5,
    "open": false,
-   "text": "$0.10–12.50"
+   "text": "$0.09–12.50"
   },
   {
    "low": 0.0995,
    "high": 12.5,
    "open": true,
-   "text": "$0.10–12.50 + unpriced"
+   "text": "$0.09–12.50 + unpriced"
   },
   {
    "low": 0.0995,
    "high": 1234.5,
    "open": false,
-   "text": "$0.10–1,234.50"
+   "text": "$0.09–1,234.50"
   },
   {
    "low": 0.0995,
    "high": 1234.5,
    "open": true,
-   "text": "$0.10–1,234.50 + unpriced"
+   "text": "$0.09–1,234.50 + unpriced"
   },
   {
    "low": 0.0995,
@@ -1133,13 +1133,13 @@
    "low": 0.43,
    "high": 9.994,
    "open": false,
-   "text": "$0.43–9.99"
+   "text": "$0.43–10.00"
   },
   {
    "low": 0.43,
    "high": 9.994,
    "open": true,
-   "text": "$0.43–9.99 + unpriced"
+   "text": "$0.43–10.00 + unpriced"
   },
   {
    "low": 0.43,
@@ -1205,49 +1205,49 @@
    "low": 0.995,
    "high": 9.994,
    "open": false,
-   "text": "$1.00–9.99"
+   "text": "$0.99–10.00"
   },
   {
    "low": 0.995,
    "high": 9.994,
    "open": true,
-   "text": "$1.00–9.99 + unpriced"
+   "text": "$0.99–10.00 + unpriced"
   },
   {
    "low": 0.995,
    "high": 9.996,
    "open": false,
-   "text": "$1.00–10.00"
+   "text": "$0.99–10.00"
   },
   {
    "low": 0.995,
    "high": 9.996,
    "open": true,
-   "text": "$1.00–10.00 + unpriced"
+   "text": "$0.99–10.00 + unpriced"
   },
   {
    "low": 0.995,
    "high": 12.5,
    "open": false,
-   "text": "$1.00–12.50"
+   "text": "$0.99–12.50"
   },
   {
    "low": 0.995,
    "high": 12.5,
    "open": true,
-   "text": "$1.00–12.50 + unpriced"
+   "text": "$0.99–12.50 + unpriced"
   },
   {
    "low": 0.995,
    "high": 1234.5,
    "open": false,
-   "text": "$1.00–1,234.50"
+   "text": "$0.99–1,234.50"
   },
   {
    "low": 0.995,
    "high": 1234.5,
    "open": true,
-   "text": "$1.00–1,234.50 + unpriced"
+   "text": "$0.99–1,234.50 + unpriced"
   },
   {
    "low": 0.995,
@@ -1265,13 +1265,13 @@
    "low": 9.994,
    "high": 9.994,
    "open": false,
-   "text": "~$9.99"
+   "text": "~$10"
   },
   {
    "low": 9.994,
    "high": 9.994,
    "open": true,
-   "text": "$9.99 + unpriced"
+   "text": "$10 + unpriced"
   },
   {
    "low": 9.994,
@@ -1337,25 +1337,25 @@
    "low": 9.996,
    "high": 12.5,
    "open": false,
-   "text": "$10–13"
+   "text": "$9.99–12.50"
   },
   {
    "low": 9.996,
    "high": 12.5,
    "open": true,
-   "text": "$10–13 + unpriced"
+   "text": "$9.99–12.50 + unpriced"
   },
   {
    "low": 9.996,
    "high": 1234.5,
    "open": false,
-   "text": "$10–1,235"
+   "text": "$9.99–1,234.50"
   },
   {
    "low": 9.996,
    "high": 1234.5,
    "open": true,
-   "text": "$10–1,235 + unpriced"
+   "text": "$9.99–1,234.50 + unpriced"
   },
   {
    "low": 9.996,
@@ -1373,25 +1373,25 @@
    "low": 12.5,
    "high": 12.5,
    "open": false,
-   "text": "~$13"
+   "text": "~$12.50"
   },
   {
    "low": 12.5,
    "high": 12.5,
    "open": true,
-   "text": "$13 + unpriced"
+   "text": "$12.50 + unpriced"
   },
   {
    "low": 12.5,
    "high": 1234.5,
    "open": false,
-   "text": "$13–1,235"
+   "text": "$12.50–1,234.50"
   },
   {
    "low": 12.5,
    "high": 1234.5,
    "open": true,
-   "text": "$13–1,235 + unpriced"
+   "text": "$12.50–1,234.50 + unpriced"
   },
   {
    "low": 12.5,
@@ -1409,13 +1409,13 @@
    "low": 1234.5,
    "high": 1234.5,
    "open": false,
-   "text": "~$1,235"
+   "text": "~$1,234.50"
   },
   {
    "low": 1234.5,
    "high": 1234.5,
    "open": true,
-   "text": "$1,235 + unpriced"
+   "text": "$1,234.50 + unpriced"
   },
   {
    "low": 1234.5,

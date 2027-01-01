@@ -1025,7 +1025,7 @@ def estimate_run(
     (cost_class: paid, plan, mayCost or free); ``free`` lists the sourced $0
     nodes, which are neither priced nor paid (design, PR #203), and
     ``sourcedZero`` is whether they are the run's only provider calls."""
-    from services import node_route, preview_drafts
+    from services import money, node_route, preview_drafts
 
     drafts = preview_drafts.connected(items, links, definitions.get(preview_drafts.MODEL) or {}, api_keys)
     nodes_pricing = pricing.get("nodes") or {}
@@ -1151,7 +1151,7 @@ def estimate_run(
     return {
         "currency": "usd",
         "low": round(low, 6) if priced else None,
-        "high": round(high, 6) if priced else None,
+        "high": money.upper_micros(high) if priced else None,
         "priced": priced,
         "unpriced": unpriced,
         **({"unconfirmed": unconfirmed} if unconfirmed else {}),

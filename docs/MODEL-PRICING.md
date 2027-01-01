@@ -20,7 +20,13 @@ without a sourced price is shown as unpriced, never guessed.
 
 ## Where it shows
 
-- **Run chips** on the bottom bar and selection bar round the estimate for display.
+- **Run chips** on the bottom bar and selection bar round the estimate after
+  multiplying by the number of seconds, batch items and repeat runs.
+  Maximums round up to the cent, including above $10. Ranges round outward.
+  A maximum below one cent reads “<$0.01”. The provider picker and cost
+  question keep two significant figures below $0.10. For example, 5 seconds
+  at $0.235 per second shows $1.18, and three 21-second clips at $0.59 per
+  second show $37.17.
   - "~$0.16" for one estimated amount.
   - "$0.04–0.43" when a setting such as `auto` quality only resolves at run time.
   - " + unpriced" when part of the run has no list price.
@@ -32,7 +38,7 @@ without a sourced price is shown as unpriced, never guessed.
   of the estimate, including repeats in a batch. The Run total can include
   other nodes. The inspector uses the same rounding as the Run chip.
   For example, Sound Effects v2 at $0.002 per second for 0.5 to 22 seconds
-  shows “Up to $0.04” for a range of $0.001 to $0.044. The inspector also
+  shows “Up to $0.05” for a range of $0.001 to $0.044. The inspector also
   shows the exact rate and $0.044 limit per clip. A missing estimate reads
   **Unpriced**. A workspace selection reads **Krea plan**.
 - **The provider picker** shows each provider's rate for the selected settings.

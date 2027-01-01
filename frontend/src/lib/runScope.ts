@@ -12,7 +12,7 @@ import {
 import { namesSeveral, nodeNameList } from './errorCopy';
 import { cinemaSceneBase, isLocalRun } from './nodeKeys';
 import {
-  awaitsInput, chipEstimate, chipTitle, entryForRoute, estimateNode, formatChipEstimate, formatUsd,
+  awaitsInput, chipEstimate, chipTitle, entryForRoute, estimateNode, formatChipEstimate, formatUsdUpper,
   formatUsdRange, sizingPorts, type InputSize, type PricingTable,
 } from './pricing';
 import { cleanPending, pendingIncludedLine, runSkips, skipSummaryOf, type PendingSkipSummary } from './pendingNodes';
@@ -812,7 +812,7 @@ export function runCostConfirmMessage({ cost, gated, pendingIncluded, review }: 
     const priced = cost?.lines.map((line) => `• ${line.name}: ${formatUsdRange(line.low, line.high)}${runsLabel(line.runs)}`);
     return [
       review.subtotal === null ? 'The total cost is unknown.'
-        : `The listed subtotal is ${formatUsd(review.subtotal)}. The full cost may be higher.`,
+        : `The listed subtotal is ${formatUsdUpper(review.subtotal)}. The full cost may be higher.`,
       pendingIncludedLine(pendingIncluded),
       priced?.join('\n'),
       review.items.filter((item) => item.reason !== 'the input’s billable size or length is unknown').map(reviewLine).join('\n'),
@@ -826,7 +826,7 @@ export function runCostConfirmMessage({ cost, gated, pendingIncluded, review }: 
   const included = pendingIncludedLine(pendingIncluded);
   const lines = cost.lines.map((line) => `• ${line.name}: ${formatUsdRange(line.low, line.high)}${runsLabel(line.runs)}`);
   return [
-    [`This run could cost up to ${formatUsd(cost.high)} at list prices.`, included].filter(Boolean).join('\n'),
+    [`This run could cost up to ${formatUsdUpper(cost.high)} at list prices.`, included].filter(Boolean).join('\n'),
     lines.join('\n'),
     ...runCostNotes({ cost, gated }),
     'Run it?',

@@ -404,3 +404,22 @@ covers the retry. A changed amount or different missing charge needs a new
 decision. A lost response never triggers a retry. Agents still use proposals,
 including when all dollar limits are off. An existing daily-total proposal
 already in progress must not be submitted a second time.
+
+Price maximums round up after multiplication. Chips retain the design’s
+cent precision and round ranges outward. More precise figures stay in the
+details. A three-clip run at $12.39 per clip now shows $37.17. Settings
+and amounts already spent keep their own formatters. A provider charge
+less than a millionth above a confirmed amount still needs a fresh OK.
+
+Rechecked January 1, 2027 on the published rate pages.
+[fal Kling 4](https://fal.ai/models/kling/v4/text-to-video/llms.txt)
+lists $0.235 per second at 1080p.
+[Krea Kling 4](https://www.krea.ai/docs/api-reference/video/kling-40.md)
+lists $0.439 per second at 4K SDR and
+[Happy-Wan Prime](https://www.krea.ai/docs/api-reference/video/happywan-prime.md)
+lists $0.59 per second at 4K HDR.
+[Krea’s price list](https://www.krea.ai/app/api/pricing) shows $0.002 per
+second for Sound Effects v2 and Qwen Image 3.5 starting at $0.012 for 1K
+and $0.024 for 2K. The [Krea schema](https://api.krea.ai/openapi.json)
+sets the sound clip range at 0.5 to 22 seconds. A publication date for
+each rate was not found.

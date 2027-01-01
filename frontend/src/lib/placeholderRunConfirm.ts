@@ -7,7 +7,7 @@ import { allParamDefinitions, canvasTitle, hasRoutes, isDefaultTitle, nameOnRout
 import { costClass } from './costClass';
 import { isLocalRun, modelChoice } from './nodeKeys';
 import { cleanPending, type PendingAgent } from './pendingNodes';
-import { formatUsdRange } from './pricing';
+import { formatUsdRange, upperCents } from './pricing';
 import { reviewLine, type CostReview } from './runCostReview';
 import { runCostNotes, runNodeName, type RunCost, type RunScopeSummary } from './runScope';
 import { nodeNameList } from './errorCopy';
@@ -611,15 +611,9 @@ function rowPrice(nodeId: string, summary: RunScopeSummary, name: string): { tex
 /** USD rounded up to the cent, and never under a cent when above zero: what the person confirms (design:
  * "amounts the person confirms (button and total line)
  * ALWAYS show cents, rounded UP to the next cent, regardless of size ... and
- * "$0.01" for anything under a cent"). Read at 6 places first, Nebula's own
- * arithmetic (main._run_estimate), so float noise (0.07 * 100 =
- * 7.000000000000001) never adds a cent. */
+ * "$0.01" for anything under a cent"). */
 export function roundUpToCent(amount: number): number {
-  if (!(amount > 0)) return 0;
-  const micros = Math.round(amount * 1e6);
-  // An amount under half a millionth still costs something,
-  // so it confirms a cent, never $0.00 (backend main._six_places agrees).
-  return Math.max(0.01, Math.ceil(micros / 1e4) / 100);
+  return upperCents(amount) / 100;
 }
 
 /** "$0.21", "$10.49", "$0.01": an amount the person confirms, always in
