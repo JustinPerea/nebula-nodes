@@ -26,7 +26,7 @@ The node library's provider line names every route in Auto order (`modelDiscover
 | Node | Routes, in Auto order | Notes |
 |---|---|---|
 | `flux-3-1-image` FLUX 3.1 Image | `bfl` (maker), `krea` | Up to ten images including a mask. Both offer Quality and Fast. |
-| `flux-3-1-video` FLUX 3.1 Video | `bfl` (maker), `krea` | A start frame or up to eight mixed references. Krea is unpriced. |
+| `flux-3-1-video` FLUX 3.1 Video | `bfl` (maker), `krea` | A start frame or up to eight mixed references. Both providers [price video by the second](model-providers/bfl/flux-3-1.md), with a different rate for references. |
 | `flux-3-image` FLUX 3 Image | `bfl` (maker), `fal`, `replicate`, `openrouter` | Up to 10 reference images on every route. fal takes no 1.5k or 9:21 (its `valueMap`); `grounding` is BFL and Replicate only, `enable_prompt_expansion` fal only. fal's price is `unconfirmed`. |
 | `flux-3-image-klein` FLUX 3 Image Klein | `bfl` (maker), `openrouter` | `steps` and `output_format` on BFL only; OpenRouter takes no seed. fal's Klein endpoints are left out. |
 | `flux-3-image-klein-base` FLUX 3 Image Klein Base | `fal` | BFL's API doesn't serve Klein Base, so the node is fal-only (`apiProvider: fal`). Price `unconfirmed`. |
@@ -36,7 +36,7 @@ The node library's provider line names every route in Auto order (`modelDiscover
 | `flux-2-pro` FLUX.2 | `bfl` (maker), `fal` | `model` picks the endpoint on both routes: FLUX.2 [pro], [max], [flex], [klein] 9B and [klein] 4B on both, fal's FLUX 2 Flash on fal only. The option labels are the providers' own names (BFL's, and fal's for Flash; 2026-10-16), the values unchanged. Param names are fal's (the node ran on fal before); BFL gets `width`/`height` from the preset, integer `safety_tolerance`, `steps`/`guidance` (shown on Flex only; a hidden value left from Flex isn't sent). Each route's `accepts` lists its models, so a `model` outside them (`"MAX"`) stops instead of running Pro. `enable_safety_checker` is fal's own. fal's Flash and Klein prices are `unconfirmed` row by row. Was a fal-only handler; saved graphs make the same fal requests (`test_flux2_nodes.py`), except that Flash no longer sends `safety_tolerance` (`APPROVED_LEGACY_DELTA`, PR 5). |
 | `omnihuman-1-5` OmniHuman 1.5 | `fal`, `replicate` | `fast_mode` (fal sends it as `turbo_mode`), `resolution` (fal only), `seed` (Replicate only). Inputs `image`, `audio` (both required), optional `prompt`. Priced per second of the audio's length (fal $0.16, Replicate $0.16), so unpriced until the audio is measured. No maker route yet (BytePlus signs Vision AI calls with an access key and secret). |
 | `omnihuman-2` OmniHuman 2.0 | `fal` | Same ports, no settings. fal $0.105 per second of audio (4 to 300 s). Replicate doesn't host it. |
-| `kling-v4-image` Kling 4 Image | `fal`, `krea` | Text or up to ten references. Krea is unpriced. |
+| `kling-v4-image` Kling 4 Image | `fal`, `krea` | Text or up to ten references. Both providers [charge per image and per reference](model-providers/fal/kling-4.md). |
 | `kling-v4` Kling 4 | `fal`, `krea` | HDR requires 1080p or 4K. Middle frames require fal. |
 | `kling-v4-flash` Kling 4 Flash | `fal`, `krea` | 720p, including video edits. Video input changes the billing formula on both providers. |
 | `kling-v4-5-preview` Kling 4.5 Preview | `fal`, `krea` | Connect a draft ID alone to finish at 1080p on the original account. |
