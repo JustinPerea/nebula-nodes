@@ -1357,7 +1357,7 @@ def test_cli_proposal_json_and_formatting():
         "Check the outcome: nebula proposal p_9a1c3e02 --wait",
     ]
     priced = {**view, "cost": {**view["cost"], "estimate": {"low": 0.0047, "high": 0.43, "open": True}}}
-    assert "(fal), $0.0047–0.43+ at list prices" in format_proposal(priced, now_ms=1_000_000)
+    assert "(fal), listed subtotal $0.0047–0.43" in format_proposal(priced, now_ms=1_000_000)
     exact = {**view, "cost": {**view["cost"], "estimate": {"low": 0.067, "high": 0.067, "open": False}}}
     assert "(fal), $0.067 at list prices" in format_proposal(exact, now_ms=1_000_000)
     event = {"seq": 3, "at": 0, "kind": "proposal.created", "actor": {"kind": "agent", "name": "Codex"},

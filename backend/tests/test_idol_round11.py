@@ -77,7 +77,7 @@ PAID_AND_PLAN = {
                 _entry("plan", "on Krea plan"), _entry("free", "free · fal.ai", provider="fal"),
                 _entry("free", "free · runs locally")]},
      "1 paid run (openai), 1 that may bill the person's own account (Idol), 1 on the person's Krea plan "
-     "and 2 free (1 fal, 1 local), $0.011+ at list prices"),
+     "and 2 free (1 fal, 1 local), listed subtotal $0.011"),
     ({"paidRuns": 2, "freeRuns": 0, "providers": ["anthropic"], "estimate": None},
      "2 paid runs (anthropic), no list price"),
 ], ids=["paid-and-plan", "plan-only", "plan-and-free", "sourced-zero", "local", "every-class", "no-price"])

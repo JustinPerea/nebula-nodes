@@ -57,6 +57,9 @@ without a sourced price is shown as unpriced, never guessed.
 - **Agent spending limits:** the same threshold, plus a per-session budget and
   per-model limits, decide when an agent must propose a run instead of
   starting it (see [MCP-SETUP](MCP-SETUP.md#spending-limits)).
+- **Agent lookups** keep six decimal places for prices at default settings.
+  `nebula nodes`, `nebula info` and `nebula proposal` round maximums up
+  when displaying them. A partial dollar amount is a listed subtotal.
 - **Agent proposals:** `cost.estimate` and each node's `price` (see
   [MCP-SETUP](MCP-SETUP.md#proposals)).
 

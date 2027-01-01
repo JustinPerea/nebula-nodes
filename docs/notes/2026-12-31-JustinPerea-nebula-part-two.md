@@ -411,6 +411,12 @@ details. A three-clip run at $12.39 per clip now shows $37.17. Settings
 and amounts already spent keep their own formatters. A provider charge
 less than a millionth above a confirmed amount still needs a fresh OK.
 
+In the agent catalog, rounding at four decimal places understated eight
+default route estimates and could label a small positive price as free.
+Catalog lookups now keep the same six places as run estimates. CLI prices
+and proposals round maximums up at display time. An incomplete proposal
+calls the listed amount a subtotal. No provider rate changed.
+
 Rechecked January 1, 2027 on the published rate pages.
 [fal Kling 4](https://fal.ai/models/kling/v4/text-to-video/llms.txt)
 lists $0.235 per second at 1080p.

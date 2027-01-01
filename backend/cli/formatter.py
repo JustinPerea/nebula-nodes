@@ -5,6 +5,7 @@ from collections import Counter
 from typing import Any
 
 # The readiness rule lives with the backend so the CLI and MCP server agree.
+from services import money
 from services.wording import collapsed_owner, collapsed_summary, port_words
 from services.node_readiness import node_access  # noqa: F401 (re-exported for tests and callers)
 from services.agent_name_in_sentence import in_sentence
@@ -463,8 +464,7 @@ def _price(value: Any) -> str:
     if value in ("free", "by input size", "by audio length"):
         return str(value)
     if isinstance(value, (list, tuple)) and len(value) == 2:
-        low, high = float(value[0]), float(value[1])
-        return _usd(high) if _usd(low) == _usd(high) else f"{_usd(low)}–{_usd(high)[1:]}"
+        return money.usd_estimate(float(value[0]), float(value[1]))
     return "no list price"
 
 
@@ -1202,8 +1202,10 @@ def _cost_line(cost: dict[str, Any]) -> str:
     if not estimate or estimate.get("high") is None:
         return line + ", no list price"
     low, high = float(estimate.get("low") or 0), float(estimate["high"])
-    amount = _usd(high) if _usd(low) == _usd(high) else f"{_usd(low)}–{_usd(high)[1:]}"
-    return line + f", {amount}{'+' if estimate.get('open') else ''} at list prices"
+    amount = money.usd_estimate(low, high)
+    if estimate.get("open"):
+        return line + f", listed subtotal {amount}"
+    return line + f", {amount} at list prices"
 
 
 # A local node's cost entry (canvas_proposals.cost_for).
@@ -1242,7 +1244,7 @@ def daily_total_line(daily: dict[str, Any]) -> str:
     """The daily total over everything that isn't the person, as `nebula
     context` and `nebula spend` print it: the limit as Settings writes it
     ("$5"), used and left to the cent."""
-    from services import agent_spend, money
+    from services import agent_spend
 
     limit = daily.get("limitUsd")
     used = money.usd_spent(float(daily.get("usedUsd") or 0))
@@ -1254,7 +1256,7 @@ def daily_total_line(daily: dict[str, Any]) -> str:
 
 
 def _usd(amount: float) -> str:
-    """Matches the canvas: cents from a dime up, two significant figures below."""
+    """Settings and budgets use their own rounding. Run prices use money.usd_estimate."""
     if amount <= 0:
         return "$0"
     if amount >= 10:

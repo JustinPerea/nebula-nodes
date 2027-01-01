@@ -487,3 +487,19 @@ def test_nebula_nodes_prints_idols_billing_line_under_the_table():
     # Not ready here: no billing line (its row says what's missing instead).
     out = format_agent_nodes([{**idol_row, "runsWith": None, "missing": "HF_TOKEN"}, text_row], ranked=False)
     assert "BILLING:" not in out
+
+
+@pytest.mark.parametrize("rate", [0.07484, 0.000012])
+def test_agent_node_lookups_keep_the_default_price_before_the_cli_formats_it(surfaces, monkeypatch, rate):
+    """Synthetic rates that the old four-place rounding understated or called free."""
+    client = surfaces({"BFL_API_KEY": "set"})
+    prices = main.model_pricing.load_pricing()
+    row = prices["nodes"][TABLE["id"]]["routes"]["bfl"]["rows"][0]
+    monkeypatch.setitem(row, "price", rate)
+    result = client.get("/api/agent/nodes", params={"query": "fixture image"}).json()
+    listed = next(node for node in result["nodes"] if node["id"] == TABLE["id"])
+    detail = client.get(f"/api/agent/nodes/{TABLE['id']}").json()
+    route = next(item for item in detail["routes"] if item["id"] == "bfl")
+    assert listed["price"] == {"usd": [rate, rate]}
+    assert route["price"] == listed["price"]
+    assert detail["price"]["atDefaultsUsd"] == [rate, rate]

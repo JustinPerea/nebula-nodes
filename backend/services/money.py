@@ -7,13 +7,16 @@ contracts/fixtures/money/cases.json, so neither side can drift:
 - ``usd_spent``: what was spent, to the cent, as Settings and ``nebula spend``
   show it ("$3.40", "$1,234.50"). "$0.00" only ever means nothing: a
   non-zero amount that rounds to no cents is "<$0.01" (design, PR #198).
-- ``usd_amount``: a price, a limit or a cost in a line (spend refusals, and
-  settings): two significant figures under $0.10 ("$0.0047"),
-  cents under $10 ("$0.43", "$4.20"), whole dollars from $10 ("$12"). It is
+- ``usd_amount`` shows a price or a limit in settings with two significant
+  figures under $0.10 ("$0.0047"), cents under $10 ("$0.43", "$4.20") and
+  whole dollars from $10 ("$12"). It is
   rounded first and the form is picked from the rounded value, so $0.0995
   is "$0.10" (never "$0.1") and $9.996 is "$10" (never "$10.00").
 
-Negative and non-finite amounts are clamped to nothing. Neither form has a
+- ``usd_upper`` and ``usd_estimate`` round a run maximum or range outward
+  after multiplication. They keep cents above $10 when needed.
+
+Negative and non-finite amounts are clamped to nothing. No form has a
 use for them: what was spent and what a run costs are sums of prices, and
 the only way to get below zero is float noise from a subtraction (a limit
 minus what was used), where "nothing left" is the true reading. A refund
@@ -143,18 +146,31 @@ def upper_micros(amount: float) -> float:
     return _bound_units(amount * 1e6) / 1e6
 
 
-def usd_upper(amount: Any) -> str:
-    """A run estimate, rounded up after all multiplications. See formatUsdUpper."""
+def _usd_bound(amount: Any, *, upper: bool) -> str:
     value = _clamped(amount)
     if value < TINY_USD or value > CEILING_USD:
         return usd_amount(value)
     if value < 0.1:
         decimals = 1 - math.floor(math.log10(value))
         scale = 10 ** decimals
-        rounded = _bound_units(value * scale) / scale
+        rounded = _bound_units(value * scale, upper=upper) / scale
         if rounded < 0.1:
             return f"${rounded:.{decimals}f}".rstrip("0")
-    return _chip_usd(_bound_units(value * 100))
+    return _chip_usd(_bound_units(value * 100, upper=upper))
+
+
+def usd_upper(amount: Any) -> str:
+    """A run estimate, rounded up after all multiplications. See formatUsdUpper."""
+    return _usd_bound(amount, upper=True)
+
+
+def usd_estimate(low: float, high: float) -> str:
+    """The CLI's compact range, rounded outward like the canvas."""
+    end = usd_upper(max(low, high))
+    if low >= high:
+        return end
+    start = _usd_bound(low, upper=False)
+    return end if start == end else f"{start}–{end.removeprefix('$')}"
 
 
 def _chip_usd(cents: int, force_cents: bool = False) -> str:

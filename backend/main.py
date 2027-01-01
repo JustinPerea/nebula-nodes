@@ -7425,6 +7425,14 @@ SIZED_PRICE = "by input size"
 LENGTH_PRICE = "by audio length"
 
 
+def _agent_price_bounds(estimate: Mapping[str, Any] | None) -> list[float] | None:
+    """Preserve run-estimate precision in catalog and route lookups. Rounding to
+    four places could turn a paid model into a free one in find_nodes."""
+    if not estimate or estimate.get("currency") != "usd":
+        return None
+    return [round(estimate["low"], 6), money.upper_micros(estimate["high"])]
+
+
 def _agent_node_row(definition: Mapping[str, Any], context: Mapping[str, Any]) -> dict[str, Any]:
     """One node type as find_nodes lists it: whether it runs here (and if not,
     what's missing) and its list price at default settings."""
@@ -7459,8 +7467,7 @@ def _agent_node_row(definition: Mapping[str, Any], context: Mapping[str, Any]) -
                     else model_pricing.route_provider(definition, settings.get("apiKeys") or {}))
         entry = context["pricing"].get(definition["id"])
         estimate = model_pricing.estimate_node(entry, definition, {}, provider)
-        row["price"] = ([round(estimate["low"], 4), round(estimate["high"], 4)]
-                        if estimate and estimate.get("currency") == "usd" else None)
+        row["price"] = _agent_price_bounds(estimate)
         if row["price"] == [0.0, 0.0]:
             # A sourced $0 (a Hugging Face Space on the person's allowance)
             # reads like every other free node, with who can bill past it.
@@ -7606,7 +7613,7 @@ def _describe_routes(
     prices = model_pricing.estimate_routes(definition, {}, (), pricing)
     rows = []
     for spec in node_route.routes_of(definition):
-        estimate = prices.get(str(spec["id"]))
+        bounds = _agent_price_bounds(prices.get(str(spec["id"])))
         row: dict[str, Any] = {
             "id": spec["id"], "provider": spec.get("provider"),
             "name": node_route.provider_label(spec.get("provider")),
@@ -7619,8 +7626,7 @@ def _describe_routes(
                        for param in node_route.route_param_definitions(definition, str(spec["id"]))
                        if not str(param.get("key", "")).startswith("_") and not param.get("hidden")],
             "block": node_route.block_dict(node_route.route_block(definition, spec, {})),
-            "price": ({"usd": [round(estimate["low"], 4), round(estimate["high"], 4)]}
-                      if estimate and estimate.get("currency") == "usd" else None),
+            "price": {"usd": bounds} if bounds is not None else None,
         }
         sized = model_pricing.size_note(model_pricing.entry_for_route(
             (pricing.get("nodes") or {}).get(str(definition.get("id") or "")), str(spec.get("pricing") or spec["id"])),
@@ -7861,8 +7867,7 @@ async def agent_describe_node(definition_id: str) -> dict[str, Any]:
             routed = model_pricing.entry_for_route(entry, provider)
             result["price"] = {
                 **price_table(routed or entry),
-                "atDefaultsUsd": ([round(estimate["low"], 4), round(estimate["high"], 4)]
-                                  if estimate and estimate.get("currency") == "usd" else None),
+                "atDefaultsUsd": _agent_price_bounds(estimate),
             }
             if (routed or entry).get("unconfirmed") is True:
                 # The vendor's page doesn't state it exactly (the entry's notes say what's assumed).
