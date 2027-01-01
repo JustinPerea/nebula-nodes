@@ -123,6 +123,46 @@
   },
   {
    "kind": "key",
+   "node": "flux-3-1-image",
+   "name": "FLUX 3.1 Image",
+   "one": "needs your Black Forest Labs or Krea API key. Add one in Settings.",
+   "many": "need your Black Forest Labs or Krea API key. Add one in Settings.",
+   "line": "“FLUX 3.1 Image” needs your Black Forest Labs or Krea API key. Add one in Settings.",
+   "logOne": "needs your Black Forest Labs or Krea API key. Add one in Settings, then run the node again.",
+   "logMany": "need your Black Forest Labs or Krea API key. Add one in Settings, then run the nodes again."
+  },
+  {
+   "kind": "route_key",
+   "node": "flux-3-1-image",
+   "name": "FLUX 3.1 Image",
+   "one": "is set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea.",
+   "many": "are set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea.",
+   "line": "“FLUX 3.1 Image” is set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea.",
+   "logOne": "is set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea. Then run the node again.",
+   "logMany": "are set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea. Then run the nodes again."
+  },
+  {
+   "kind": "route_key",
+   "node": "flux-3-1-image",
+   "name": "FLUX 3.1 Image",
+   "one": "is set to Krea, which needs your Krea API key. Add it in Settings.",
+   "many": "are set to Krea, which needs your Krea API key. Add it in Settings.",
+   "line": "“FLUX 3.1 Image” is set to Krea, which needs your Krea API key. Add it in Settings.",
+   "logOne": "is set to Krea, which needs your Krea API key. Add it in Settings, then run the node again.",
+   "logMany": "are set to Krea, which needs your Krea API key. Add it in Settings, then run the nodes again."
+  },
+  {
+   "kind": "route_key",
+   "node": "flux-3-1-image",
+   "name": "FLUX 3.1 Image",
+   "one": "is set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs.",
+   "many": "are set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs.",
+   "line": "“FLUX 3.1 Image” is set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs.",
+   "logOne": "is set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs. Then run the node again.",
+   "logMany": "are set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs. Then run the nodes again."
+  },
+  {
+   "kind": "key",
    "node": "flux-3-image",
    "name": "FLUX 3 Image",
    "one": "needs your Black Forest Labs API key, fal.ai API key, Replicate token or OpenRouter API key. Add one in Settings.",
@@ -275,16 +315,6 @@
    "kind": "route_key",
    "node": "flux-3-video",
    "name": "FLUX 3 Video",
-   "one": "is set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea.",
-   "many": "are set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea.",
-   "line": "“FLUX 3 Video” is set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea.",
-   "logOne": "is set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea. Then run the node again.",
-   "logMany": "are set to Black Forest Labs, which needs your Black Forest Labs API key. Add it in Settings, or switch to Krea. Then run the nodes again."
-  },
-  {
-   "kind": "route_key",
-   "node": "flux-3-video",
-   "name": "FLUX 3 Video",
    "one": "is set to fal.ai, which needs your fal.ai API key. Add it in Settings, or switch to Krea.",
    "many": "are set to fal.ai, which needs your fal.ai API key. Add it in Settings, or switch to Krea.",
    "line": "“FLUX 3 Video” is set to fal.ai, which needs your fal.ai API key. Add it in Settings, or switch to Krea.",
@@ -310,26 +340,6 @@
    "line": "“FLUX 3 Video” is set to OpenRouter, which needs your OpenRouter API key. Add it in Settings, or switch to Krea.",
    "logOne": "is set to OpenRouter, which needs your OpenRouter API key. Add it in Settings, or switch to Krea. Then run the node again.",
    "logMany": "are set to OpenRouter, which needs your OpenRouter API key. Add it in Settings, or switch to Krea. Then run the nodes again."
-  },
-  {
-   "kind": "route_key",
-   "node": "flux-3-video",
-   "name": "FLUX 3 Video",
-   "one": "is set to Krea, which needs your Krea API key. Add it in Settings.",
-   "many": "are set to Krea, which needs your Krea API key. Add it in Settings.",
-   "line": "“FLUX 3 Video” is set to Krea, which needs your Krea API key. Add it in Settings.",
-   "logOne": "is set to Krea, which needs your Krea API key. Add it in Settings, then run the node again.",
-   "logMany": "are set to Krea, which needs your Krea API key. Add it in Settings, then run the nodes again."
-  },
-  {
-   "kind": "route_key",
-   "node": "flux-3-video",
-   "name": "FLUX 3 Video",
-   "one": "is set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs.",
-   "many": "are set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs.",
-   "line": "“FLUX 3 Video” is set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs.",
-   "logOne": "is set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs. Then run the node again.",
-   "logMany": "are set to Krea, which needs your Krea API key. Add it in Settings, or switch to Black Forest Labs. Then run the nodes again."
   },
   {
    "kind": "route_key",
@@ -433,6 +443,16 @@
   },
   {
    "kind": "key",
+   "node": "happy-wan",
+   "name": "Happy-Wan",
+   "one": "needs your fal.ai or Krea API key. Add one in Settings.",
+   "many": "need your fal.ai or Krea API key. Add one in Settings.",
+   "line": "“Happy-Wan” needs your fal.ai or Krea API key. Add one in Settings.",
+   "logOne": "needs your fal.ai or Krea API key. Add one in Settings, then run the node again.",
+   "logMany": "need your fal.ai or Krea API key. Add one in Settings, then run the nodes again."
+  },
+  {
+   "kind": "key",
    "node": "higgsfield",
    "name": "Higgsfield",
    "one": "needs your Higgsfield API key. Add it in Settings.",
@@ -453,6 +473,56 @@
   },
   {
    "kind": "key",
+   "node": "ideogram-4-6",
+   "name": "Ideogram 4.6",
+   "one": "needs your Ideogram or Krea API key. Add one in Settings.",
+   "many": "need your Ideogram or Krea API key. Add one in Settings.",
+   "line": "“Ideogram 4.6” needs your Ideogram or Krea API key. Add one in Settings.",
+   "logOne": "needs your Ideogram or Krea API key. Add one in Settings, then run the node again.",
+   "logMany": "need your Ideogram or Krea API key. Add one in Settings, then run the nodes again."
+  },
+  {
+   "kind": "route_key",
+   "node": "ideogram-4-6",
+   "name": "Ideogram 4.6",
+   "one": "is set to Ideogram, which needs your Ideogram API key. Add it in Settings.",
+   "many": "are set to Ideogram, which needs your Ideogram API key. Add it in Settings.",
+   "line": "“Ideogram 4.6” is set to Ideogram, which needs your Ideogram API key. Add it in Settings.",
+   "logOne": "is set to Ideogram, which needs your Ideogram API key. Add it in Settings, then run the node again.",
+   "logMany": "are set to Ideogram, which needs your Ideogram API key. Add it in Settings, then run the nodes again."
+  },
+  {
+   "kind": "route_key",
+   "node": "ideogram-4-6",
+   "name": "Ideogram 4.6",
+   "one": "is set to Ideogram, which needs your Ideogram API key. Add it in Settings, or switch to Krea.",
+   "many": "are set to Ideogram, which needs your Ideogram API key. Add it in Settings, or switch to Krea.",
+   "line": "“Ideogram 4.6” is set to Ideogram, which needs your Ideogram API key. Add it in Settings, or switch to Krea.",
+   "logOne": "is set to Ideogram, which needs your Ideogram API key. Add it in Settings, or switch to Krea. Then run the node again.",
+   "logMany": "are set to Ideogram, which needs your Ideogram API key. Add it in Settings, or switch to Krea. Then run the nodes again."
+  },
+  {
+   "kind": "route_key",
+   "node": "ideogram-4-6",
+   "name": "Ideogram 4.6",
+   "one": "is set to Krea, which needs your Krea API key. Add it in Settings, or switch to Ideogram.",
+   "many": "are set to Krea, which needs your Krea API key. Add it in Settings, or switch to Ideogram.",
+   "line": "“Ideogram 4.6” is set to Krea, which needs your Krea API key. Add it in Settings, or switch to Ideogram.",
+   "logOne": "is set to Krea, which needs your Krea API key. Add it in Settings, or switch to Ideogram. Then run the node again.",
+   "logMany": "are set to Krea, which needs your Krea API key. Add it in Settings, or switch to Ideogram. Then run the nodes again."
+  },
+  {
+   "kind": "key",
+   "node": "ideogram-4-6-remix",
+   "name": "Ideogram 4.6 Remix",
+   "one": "needs your Ideogram API key. Add it in Settings.",
+   "many": "need your Ideogram API key. Add it in Settings.",
+   "line": "“Ideogram 4.6 Remix” needs your Ideogram API key. Add it in Settings.",
+   "logOne": "needs your Ideogram API key. Add it in Settings, then run the node again.",
+   "logMany": "need your Ideogram API key. Add it in Settings, then run the nodes again."
+  },
+  {
+   "kind": "key",
    "node": "ideogram-character",
    "name": "Ideogram Character",
    "one": "needs your Ideogram or fal.ai API key. Add one in Settings.",
@@ -460,16 +530,6 @@
    "line": "“Ideogram Character” needs your Ideogram or fal.ai API key. Add one in Settings.",
    "logOne": "needs your Ideogram or fal.ai API key. Add one in Settings, then run the node again.",
    "logMany": "need your Ideogram or fal.ai API key. Add one in Settings, then run the nodes again."
-  },
-  {
-   "kind": "key",
-   "node": "ideogram-describe",
-   "name": "Ideogram Describe",
-   "one": "needs your Ideogram API key. Add it in Settings.",
-   "many": "need your Ideogram API key. Add it in Settings.",
-   "line": "“Ideogram Describe” needs your Ideogram API key. Add it in Settings.",
-   "logOne": "needs your Ideogram API key. Add it in Settings, then run the node again.",
-   "logMany": "need your Ideogram API key. Add it in Settings, then run the nodes again."
   },
   {
    "kind": "key",
@@ -570,16 +630,6 @@
    "line": "“Nano Banana (Krea)” needs your Gemini or Krea API key. Add one in Settings.",
    "logOne": "needs your Gemini or Krea API key. Add one in Settings, then run the node again.",
    "logMany": "need your Gemini or Krea API key. Add one in Settings, then run the nodes again."
-  },
-  {
-   "kind": "key",
-   "node": "krea-image-ideogram-ideogram-3",
-   "name": "Ideogram 3.0 (Krea)",
-   "one": "needs your Ideogram or Krea API key. Add one in Settings.",
-   "many": "need your Ideogram or Krea API key. Add one in Settings.",
-   "line": "“Ideogram 3.0 (Krea)” needs your Ideogram or Krea API key. Add one in Settings.",
-   "logOne": "needs your Ideogram or Krea API key. Add one in Settings, then run the node again.",
-   "logMany": "need your Ideogram or Krea API key. Add one in Settings, then run the nodes again."
   },
   {
    "kind": "key",

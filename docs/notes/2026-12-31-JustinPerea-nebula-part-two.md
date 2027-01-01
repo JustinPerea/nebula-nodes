@@ -349,3 +349,19 @@ allows 0.5 to 22 seconds. Both were checked December 31, 2026. The
 inspector also gives the exact rate and $0.044 maximum per clip. The
 generator uses the same rate and duration limit as the price table.
 A test against the estimate first failed on the missing note.
+
+## Full-suite checks on January 1, 2027
+
+The first CI run found four failures. Both router checks still expected
+the previous list. The list now names all 12 new route-table nodes.
+The generated examples of why a run cannot start were also stale. The
+generator takes the first model in sorted order for each message, which
+now includes FLUX 3.1 Image. The contributing guide now lists this step.
+The router tests, generated file check and 141 browser cases passed locally.
+
+Returning from the Commons-off view can be the first time a project
+loads the canvas. The test read the page before the deferred renderer
+arrived. Both Commons navigation tests now wait for the canvas they
+assert on. They keep React Flow’s provider for the Updates panel and
+start with the saved cost preference. All nine cases passed. These
+changes affect tests and documentation only.
