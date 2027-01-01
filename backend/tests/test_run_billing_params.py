@@ -28,6 +28,7 @@ from services import agent_spend  # noqa: E402
 from services.cli_graph import CLIGraph  # noqa: E402
 from services.project_store import ProjectStore  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
+from tests.reviewed_run import assert_refresh_required  # noqa: E402
 
 ROUTED = "flux-2-pro"  # a route-table node: Auto, bfl or fal
 DUAL = "krea-2-generate"  # bills the API token or the signed-in Krea plan
@@ -124,11 +125,17 @@ def test_a_run_request_cant_pick_the_provider(client, headers):
                  node("n9", ROUTED, {"seed": 1, "_provider": "bfl"})):      # not on the canvas
         for route, body in bodies(sent):
             response = client.post(route, json=body, headers=headers)
+            if headers == FORGED_ORIGIN:
+                assert_refresh_required(response)
+                continue
             assert response.status_code == 403, (route, response.text)
             assert PROVIDER_REFUSED in response.json()["detail"] and "propose_change" in response.json()["detail"]
     quick = {"definitionId": ROUTED, "params": {"_provider": "fal"}, "inputs": {"prompt": "a cat"}}
     response = client.post("/api/quick", json=quick, headers=headers)
-    assert response.status_code == 403 and PROVIDER_REFUSED in response.json()["detail"]
+    if headers == FORGED_ORIGIN:
+        assert_refresh_required(response)
+    else:
+        assert response.status_code == 403 and PROVIDER_REFUSED in response.json()["detail"]
     main.execute_graph.assert_not_awaited()
     assert main.agent_spend_ledger.spent_outside() == agent_spend.Spent()
 
@@ -160,7 +167,10 @@ def test_a_cinema_shot_cant_bill_an_upstream_node_to_the_plan(client, headers):
     on_canvas = add_node(client, DUAL, {"seed": 1})
     _, body = bodies(node(on_canvas, DUAL, {"seed": 1, "_kreaAuth": "mcp"}))[2]
     response = client.post("/api/cinema/generate-shot", json=body, headers=headers)
-    assert response.status_code == 403 and "_kreaAuth" in response.json()["detail"]
+    if headers == FORGED_ORIGIN:
+        assert_refresh_required(response)
+    else:
+        assert response.status_code == 403 and "_kreaAuth" in response.json()["detail"]
     main.execute_graph.assert_not_awaited()
 
 
@@ -173,6 +183,9 @@ def test_a_run_request_cant_open_a_boards_notes(client, headers):
     on_canvas = add_node(client, "nebula-moodboard", {"send_notes": "board"})
     for route, body in bodies(node(on_canvas, "nebula-moodboard", {"send_notes": "yes"})):
         response = client.post(route, json=body, headers=headers)
+        if headers == FORGED_ORIGIN and route == "/api/cinema/generate-shot":
+            assert_refresh_required(response)
+            continue
         assert response.status_code == 403, (route, response.text)
         assert NOTES_REFUSED in response.json()["detail"]
     quick = {"definitionId": "nebula-moodboard", "params": {"send_notes": "yes"}, "inputs": {}}

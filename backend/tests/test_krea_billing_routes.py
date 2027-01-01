@@ -21,6 +21,7 @@ from services import agent_spend  # noqa: E402
 from services.cli_graph import CLIGraph  # noqa: E402
 from services.project_store import ProjectStore  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
+from tests.reviewed_run import assert_refresh_required  # noqa: E402
 
 DUAL = "krea-2-generate"  # bills the API token or the signed-in plan
 AGENT = {"X-Nebula-Agent": "Codex"}
@@ -95,6 +96,9 @@ def test_a_run_request_cant_bill_a_node_to_the_plan(client, headers):
         ("/api/quick", {"definitionId": DUAL, "params": {"_kreaAuth": "mcp"}, "inputs": {"prompt": "a cat"}}),
     ):
         response = client.post(route, json=body, headers=headers)
+        if headers == FORGED_ORIGIN:
+            assert_refresh_required(response)
+            continue
         assert response.status_code == 403, (route, response.text)
         assert REFUSED in response.json()["detail"] and "propose_change" in response.json()["detail"]
     main.execute_graph.assert_not_awaited()

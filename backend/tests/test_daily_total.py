@@ -23,7 +23,7 @@ from services.agent_presence import AgentIdentity  # noqa: E402
 from services.canvas_proposals import Proposal, ProposalBook, ProposalSpec, update_text  # noqa: E402
 from services.node_names import node_name_list  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
-from tests.reviewed_run import reviewed_run
+from tests.reviewed_run import assert_refresh_required, reviewed_run
 
 PAID = "gpt-image-1-generate"
 KEY = "X-Nebula-Proposal-Key"
@@ -445,10 +445,18 @@ def connected_app(api, tmp_path, monkeypatch):
     return {"Authorization": f"Agent {token}"}
 
 
-@pytest.mark.parametrize("kind", ["chat agent", "outside agent", "connected app", "personal agent", "script",
-                                  "unconnected tab"])
+def test_an_unconnected_tab_cannot_use_the_daily_agent_allowance(api):
+    price(2.0)
+    response = api.client.post("/api/graph/run", json={"targetNodeId": _node(api)}, headers=FORGED_ORIGIN)
+    assert_refresh_required(response)
+    api.main.execute_graph.assert_not_awaited()
+    assert api.main.agent_spend_ledger.spent_daily().total == 0
+    assert api.main.canvas_proposals.open_list() == []
+
+
+@pytest.mark.parametrize("kind", ["chat agent", "outside agent", "connected app", "personal agent", "script"])
 def test_each_kind_that_isnt_the_person_counts_toward_the_total(api, kind, request):
-    """Every caller that isn't the person counts, by its own key shape (a chat's
+    """Every non-browser caller that isn't the person counts, by its own key shape (a chat's
     copy, the shared outside key, an app's, a personal agent's). One that names
     itself waits as a proposal; a nameless one is refused, with no proposal."""
     from commons.actors import agent_registry
@@ -465,18 +473,17 @@ def test_each_kind_that_isnt_the_person_counts_toward_the_total(api, kind, reque
     elif kind == "connected app":
         headers = request.getfixturevalue("connected_app")
     else:
-        headers = {"outside agent": CLAUDE, "script": {}, "unconnected tab": FORGED_ORIGIN}[kind]
+        headers = {"outside agent": CLAUDE, "script": {}}[kind]
     try:
         first = api.client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=headers)
         assert first.status_code == 200, first.text
         assert api.main.agent_spend_ledger.spent_daily().total == pytest.approx(2.0)
         api.client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=headers)
         third = api.client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=headers)
-        if kind in ("script", "unconnected tab"):
+        if kind == "script":
             assert third.status_code == 403, third.text  # $4 used, $2 more passes $5
             assert third.json()["detail"] == NAMELESS
-            # Neither names itself with a marker: the person gate's code, so a
-            # tab shows its own not-connected line (the canvas reads the code).
+            # A script without an agent marker still gets the person gate's code.
             assert third.json()["code"] == "person_required"
             assert api.main.canvas_proposals.open_list() == []
         else:
@@ -500,8 +507,11 @@ def test_a_nameless_caller_over_the_total_is_refused_with_no_proposal(api, route
     body = {"graph/run": {"targetNodeId": node_id}, "execute": {"nodes": nodes, "edges": []},
             "execute-node": {"nodes": nodes, "edges": [], "targetNodeId": node_id}}[route]
     response = api.client.post(f"/api/{route}", headers=headers, json=body)
-    assert response.status_code == 403, response.text
-    assert response.json()["detail"] == NAMELESS and response.json()["code"] == "person_required"
+    if who == "unconnected tab":
+        assert_refresh_required(response)
+    else:
+        assert response.status_code == 403, response.text
+        assert response.json()["detail"] == NAMELESS and response.json()["code"] == "person_required"
     assert api.main.canvas_proposals.open_list() == []
     assert not [m for m in api.browser if m.get("type") == "proposalOpened"]
     api.main.execute_graph.assert_not_awaited()

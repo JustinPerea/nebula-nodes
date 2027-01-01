@@ -631,6 +631,11 @@ need to refresh. A sample confers no permission. The server still checks
 the person, the actual graph and each charge, then consumes the receipt.
 Neither computer’s wall clock changes that deadline.
 
+A disconnected tab used to count as an agent. The daily total test
+reproduced a $2 start without a decision. It now checks the refresh
+instruction and zero spend. The billing tests keep the original refusals
+for scripts and agents, including an agent carrying a person header.
+
 ### Missing values in a draft selection
 
 The engine now uses the same connected ports in the same order as the

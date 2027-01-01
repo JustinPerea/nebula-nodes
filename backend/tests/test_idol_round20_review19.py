@@ -314,16 +314,16 @@ def test_the_done_bubble_says_whole_sentences_and_the_log_the_whole_line(world):
     assert line["say"] == "Ran “Image Input” in under 1 s."
 
 
-def test_a_tab_not_connected_as_the_person_gets_its_own_card_body(world):
+def test_a_tab_not_connected_as_the_person_stops_before_the_idol_run(world):
+    from tests.reviewed_run import assert_refresh_required
+
     tab = {"Origin": "http://localhost:5173", **CANVAS_PARAMS_VERSION}
     response = _execute(world, tab, "r-tab")
-    assert response.status_code == 200, response.text
-    _done(world, "r-tab")
-    [stop] = [m for m in world.sent if m.get("type") == "error" and m.get("proposalNeeded")]
-    # Design, PR #203, verbatim; the gate is unchanged: no request.
-    assert stop["person"] == ("This node could bill your Hugging Face account, so only you can run it. You can run "
-                              "it when this tab is connected as you.")
-    assert stop["category"] == "waiting" and _space(world.hosts) == []
+    # The tab now stops before even the first card. The handler's own
+    # fallback wording is covered in test_idol_round20_copy.
+    assert_refresh_required(response)
+    assert not [m for m in world.sent if m.get("runId") == "r-tab" and m.get("type") == "executing"]
+    assert _space(world.hosts) == [] and _stops(world) == []
 
 
 def test_an_agents_stop_keeps_the_agent_card_body(world):

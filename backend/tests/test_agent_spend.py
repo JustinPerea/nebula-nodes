@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from services import agent_spend  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
-from tests.reviewed_run import reviewed_run
+from tests.reviewed_run import assert_refresh_required, http_person, reviewed_run
 
 PAID = "gpt-image-1-generate"
 FREE = "text-input"
@@ -273,6 +273,8 @@ def test_a_forged_browser_origin_is_held_to_it(client):
     price(None)
     node_id = add_paid_node(client)
     response = client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=FORGED_ORIGIN)
+    assert_refresh_required(response)
+    response = client.post("/api/graph/run", json={"targetNodeId": node_id})
     assert response.status_code == 403 and "no list price" in response.json()["detail"]
     main.execute_graph.assert_not_awaited()
     spend = client.get("/api/agent/spend", headers=FORGED_ORIGIN).json()
@@ -284,13 +286,13 @@ def test_an_agent_with_the_person_token_is_still_held_to_it(client):
     price(None)
     node_id = add_paid_node(client)
     response = client.post("/api/graph/run", json={"targetNodeId": node_id},
-                           headers={**PERSON, "X-Nebula-Agent": "Claude Code"})
+                           headers={**http_person(), "X-Nebula-Agent": "Claude Code"})
     # Held to the daily total, which an unpriced node always waits on: a proposal (Justin's ruling).
     assert response.status_code == 202 and response.json()["status"] == "waiting"
     total_off(client)
     client.put("/api/settings", json={"runCostConfirmUsd": 1}, headers=PERSON)
     again = client.post("/api/graph/run", json={"targetNodeId": node_id},
-                        headers={**PERSON, "X-Nebula-Agent": "Codex"})
+                        headers={**http_person(), "X-Nebula-Agent": "Codex"})
     assert again.status_code == 403
 
 
