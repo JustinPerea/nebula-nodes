@@ -924,6 +924,10 @@ ENDPOINT_PARAMS = {
     for suffix, mode in [("", "quality"), ("-fast", "fast")]
 }
 FOLDED = {
+    "/generate/image/kling/kling-4-image": ("kling-v4-image", "krea", {"images": "image_urls"}),
+    "/generate/video/kling/kling-4": ("kling-v4", "krea", {}),
+    "/generate/video/kling/kling-4-flash": ("kling-v4-flash", "krea", {}),
+    "/generate/video/kling/kling-4-5-preview": ("kling-v4-5-preview", "krea", {}),
     **{FLUX31_IMAGE + suffix: ("flux-3-1-image", "krea", {"images": "image_urls", "mask": "mask_url"})
        for suffix in ("", "-fast")},
     **{FLUX31_VIDEO + suffix: ("flux-3-1-video", "krea", {}) for suffix in ("", "-fast")},

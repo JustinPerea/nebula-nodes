@@ -62,6 +62,10 @@ python3 scripts/sync-krea-catalog.py --refresh # Fetch the public OpenAPI and re
 | `/generate/video/black-forest-labs/flux-3-video` | `flux-3-video` | krea-video-black-forest-labs-flux-3-video |
 | `/generate/video/black-forest-labs/flux-video-edit` | `flux-video-edit` | krea-video-black-forest-labs-flux-video-edit |
 | `/generate/enhance/black-forest-labs/flux-video-upscale` | `flux-video-upscale` | krea-enhance-black-forest-labs-flux-video-upscale |
+| `/generate/image/kling/kling-4-image` | `kling-v4-image` | None |
+| `/generate/video/kling/kling-4` | `kling-v4` | None |
+| `/generate/video/kling/kling-4-flash` | `kling-v4-flash` | None |
+| `/generate/video/kling/kling-4-5-preview` | `kling-v4-5-preview` | None |
 | `/generate/image/krea/krea-3` | `krea-3` | none (new; see `krea-3.md`) |
 
 `--openapi /path/to/openapi.json` refreshes from a supplied local document. None of these commands submits a provider job or uses a token. Regenerate `docs/MODEL_REFERENCE.md` through its existing script after changing the node registry.

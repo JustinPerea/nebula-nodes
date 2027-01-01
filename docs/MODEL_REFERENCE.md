@@ -888,6 +888,42 @@ Nodes: 339 | Source: [`backend/data/node_definitions.json`](../backend/data/node
 
 ---
 
+### Kling 4 Image
+
+| | |
+|---|---|
+| **ID** | `kling-v4-image` |
+| **Provider** | FAL |
+| **API Key** | FAL_KEY, KREA_API_TOKEN |
+| **Endpoint** | `kling/v4/text-to-image` |
+| **Execution** | async-poll |
+| **Inputs** | Prompt (Text)*, Images (Image ×n) |
+| **Outputs** | Image (Image)* |
+| **Audited** | 2026-12-31 |
+
+**Routes** (Auto tries them in this order; `_provider` picks one)
+
+| Route | Provider | Keys | Endpoint | Notes |
+|---|---|---|---|---|
+| `fal` | fal.ai | FAL_KEY | `kling/v4/text-to-image` | — |
+| `krea` | Krea | KREA_API_TOKEN | `/generate/image/kling/kling-4-image` | Krea plan: optional |
+
+**fal.ai (`fal`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Resolution | `resolution` | enum | 2k | `2k` 2K, `4k` 4K, `8k` 8K | always |
+| Aspect ratio | `aspect_ratio` | enum | auto | `auto` Auto, `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `3:2`, `2:3` | always |
+
+**Krea (`krea`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Resolution | `resolution` | enum | 2k | `2k` 2K, `4k` 4K, `8k` 8K | always |
+| Aspect ratio | `aspect_ratio` | enum | auto | `auto` Auto, `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9`, `3:2`, `2:3` | always |
+
+---
+
 ### Krea 2
 
 | | |
@@ -1686,29 +1722,6 @@ Nodes: 339 | Source: [`backend/data/node_definitions.json`](../backend/data/node
 | Image URL | string | — | — |
 | Mask URL | string | — | — |
 | Reference images · JSON | textarea | [] | — |
-
----
-
-### Kling Image 4.0 (Krea)
-
-| | |
-|---|---|
-| **ID** | `krea-image-kling-kling-4-image` |
-| **Provider** | Krea |
-| **API Key** | KREA_API_TOKEN |
-| **Endpoint** | `/generate/image/kling/kling-4-image` |
-| **Execution** | async-poll |
-| **Inputs** | Prompt (Text), Image URLs (Image ×n) |
-| **Outputs** | Image (Image)*, All images (Array), All artifacts (Array), Job (Any) |
-| **Audited** | — |
-
-| Parameter | Type | Default | Options/Range |
-|-----------|------|---------|---------------|
-| Krea connection | enum | api-token | API key · API balance, Krea account · workspace compute |
-| Prompt | textarea | — | — |
-| Aspect ratio | enum | auto | 21:9, 16:9, 3:2, 4:3, 1:1, 3:4, 2:3, 9:16, … |
-| Resolution | enum | 2k | 2k, 4K, 8K |
-| Image URLs · JSON | textarea | — | — |
 
 ---
 
@@ -2929,6 +2942,125 @@ No settings.
 
 ---
 
+### Kling 4
+
+| | |
+|---|---|
+| **ID** | `kling-v4` |
+| **Provider** | FAL |
+| **API Key** | FAL_KEY, KREA_API_TOKEN |
+| **Endpoint** | `kling/v4/text-to-video` |
+| **Execution** | async-poll |
+| **Inputs** | Prompt (Text)*, Start image (Image), Middle frames (Image ×n), End image (Image), Reference images (Image ×n), Reference videos (Video ×n) |
+| **Outputs** | Video (Video)* |
+| **Audited** | 2026-12-31 |
+
+**Routes** (Auto tries them in this order; `_provider` picks one)
+
+| Route | Provider | Keys | Endpoint | Notes |
+|---|---|---|---|---|
+| `fal` | fal.ai | FAL_KEY | `kling/v4/text-to-video` | — |
+| `krea` | Krea | KREA_API_TOKEN | `/generate/video/kling/kling-4` | Krea plan: optional |
+
+**fal.ai (`fal`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Duration | `duration` | int | 5 | 3–30 | always |
+| Resolution | `resolution` | enum | 1080p | `720p`, `1080p`, `4k` 4K | always |
+| Dynamic range | `dynamic_range` | enum | sdr | `sdr` SDR, `hdr` HDR | always |
+| Aspect ratio | `aspect_ratio` | enum | 16:9 | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9` | always |
+| Keep video audio | `keep_audio` | bool | false | — | always |
+
+**Krea (`krea`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Duration | `duration` | int | 5 | 3–30 | always |
+| Resolution | `resolution` | enum | 1080p | `720p`, `1080p`, `4k` 4K | always |
+| Dynamic range | `dynamic_range` | enum | sdr | `sdr` SDR, `hdr` HDR | always |
+| Aspect ratio | `aspect_ratio` | enum | 16:9 | `16:9`, `9:16`, `1:1`, `21:9` | always |
+
+---
+
+### Kling 4.5 Preview
+
+| | |
+|---|---|
+| **ID** | `kling-v4-5-preview` |
+| **Provider** | FAL |
+| **API Key** | FAL_KEY, KREA_API_TOKEN |
+| **Endpoint** | `kling/v4.5-preview/text-to-video` |
+| **Execution** | async-poll |
+| **Inputs** | Prompt (Text), Start image (Image), End image (Image), Reference images (Image ×n), Draft ID (Text) |
+| **Outputs** | Video (Video)*, Draft ID (Text) |
+| **Audited** | 2026-12-31 |
+
+**Routes** (Auto tries them in this order; `_provider` picks one)
+
+| Route | Provider | Keys | Endpoint | Notes |
+|---|---|---|---|---|
+| `fal` | fal.ai | FAL_KEY | `kling/v4.5-preview/text-to-video` | — |
+| `krea` | Krea | KREA_API_TOKEN | `/generate/video/kling/kling-4-5-preview` | Krea plan: optional |
+
+**fal.ai (`fal`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Duration | `duration` | int | 10 | 3–45 | always |
+| Resolution | `resolution` | enum | 1080p | `1080p`, `480p` 480p draft | always |
+| Aspect ratio | `aspect_ratio` | enum | 16:9 | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9` | always |
+
+**Krea (`krea`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Duration | `duration` | int | 10 | 3–45 | always |
+| Resolution | `resolution` | enum | 1080p | `1080p`, `480p` 480p draft | always |
+| Aspect ratio | `aspect_ratio` | enum | 16:9 | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9` | always |
+
+---
+
+### Kling 4 Flash
+
+| | |
+|---|---|
+| **ID** | `kling-v4-flash` |
+| **Provider** | FAL |
+| **API Key** | FAL_KEY, KREA_API_TOKEN |
+| **Endpoint** | `kling/v4/flash/text-to-video` |
+| **Execution** | async-poll |
+| **Inputs** | Prompt (Text)*, Start image (Image), Reference images (Image ×n), Reference videos (Video ×n), Video to edit (Video) |
+| **Outputs** | Video (Video)* |
+| **Audited** | 2026-12-31 |
+
+**Routes** (Auto tries them in this order; `_provider` picks one)
+
+| Route | Provider | Keys | Endpoint | Notes |
+|---|---|---|---|---|
+| `fal` | fal.ai | FAL_KEY | `kling/v4/flash/text-to-video` | — |
+| `krea` | Krea | KREA_API_TOKEN | `/generate/video/kling/kling-4-flash` | Krea plan: optional |
+
+**fal.ai (`fal`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Duration | `duration` | int | 5 | 3–20 | always |
+| Resolution | `resolution` | enum | 720p | `720p` | always |
+| Aspect ratio | `aspect_ratio` | enum | 16:9 | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9` | always |
+| Keep video audio | `keep_audio` | bool | false | — | always |
+
+**Krea (`krea`) settings**
+
+| Parameter | Key | Type | Default | Options/Range | Shown when |
+|---|---|---|---|---|---|
+| Duration | `duration` | int | 5 | 3–20 | always |
+| Resolution | `resolution` | enum | 720p | `720p` | always |
+| Aspect ratio | `aspect_ratio` | enum | 16:9 | `16:9`, `9:16`, `1:1`, `21:9` | always |
+| Tagged references (JSON) | `element_references` | textarea | — | — | always |
+
+---
+
 ### HappyWan (Krea)
 
 | | |
@@ -3689,89 +3821,6 @@ No settings.
 | Generate audio | bool | false | — |
 | Mode | enum | std | Standard, Pro, 4K |
 | Multi prompt · JSON | textarea | — | — |
-
----
-
-### Kling 4.0 (Krea)
-
-| | |
-|---|---|
-| **ID** | `krea-video-kling-kling-4` |
-| **Provider** | Krea |
-| **API Key** | KREA_API_TOKEN |
-| **Endpoint** | `/generate/video/kling/kling-4` |
-| **Execution** | async-poll |
-| **Inputs** | Prompt (Text), Start image (Image), End image (Image), Reference images (Image ×n), Reference videos (Video ×n) |
-| **Outputs** | Video (Video)*, All videos (Array), All artifacts (Array), Job (Any) |
-| **Audited** | — |
-
-| Parameter | Type | Default | Options/Range |
-|-----------|------|---------|---------------|
-| Krea connection | enum | api-token | API key · API balance, Krea account · workspace compute |
-| Prompt | textarea | — | — |
-| Start image | string | — | — |
-| Aspect ratio | enum | 16:9 | 16:9, 9:16, 1:1, 21:9 |
-| End image | string | — | — |
-| Resolution | enum | 1080p | 720p, 1080p, 4K |
-| Dynamic range | enum | sdr | Sdr, HDR |
-| Duration | int | 5 | 3–30 |
-| Reference images · JSON | textarea | — | — |
-| Reference videos · JSON | textarea | — | — |
-
----
-
-### Kling 4.5 Preview (Krea)
-
-| | |
-|---|---|
-| **ID** | `krea-video-kling-kling-4-5-preview` |
-| **Provider** | Krea |
-| **API Key** | KREA_API_TOKEN |
-| **Endpoint** | `/generate/video/kling/kling-4-5-preview` |
-| **Execution** | async-poll |
-| **Inputs** | Start image (Image), End image (Image), Reference images (Image ×n), Prompt (Text) |
-| **Outputs** | Video (Video)*, All videos (Array), All artifacts (Array), Job (Any) |
-| **Audited** | — |
-
-| Parameter | Type | Default | Options/Range |
-|-----------|------|---------|---------------|
-| Krea connection | enum | api-token | API key · API balance, Krea account · workspace compute |
-| Start image | string | — | — |
-| End image | string | — | — |
-| Reference images · JSON | textarea | — | — |
-| Resolution | enum | 1080p | 480p, 1080p |
-| Aspect ratio | enum | 16:9 | 21:9, 16:9, 4:3, 1:1, 3:4, 9:16 |
-| Duration | int | 10 | 3–45 |
-| Prompt | textarea | — | — |
-| Draft job ID | string | — | — |
-
----
-
-### Kling 4.0 Flash (Krea)
-
-| | |
-|---|---|
-| **ID** | `krea-video-kling-kling-4-flash` |
-| **Provider** | Krea |
-| **API Key** | KREA_API_TOKEN |
-| **Endpoint** | `/generate/video/kling/kling-4-flash` |
-| **Execution** | async-poll |
-| **Inputs** | Prompt (Text), Start image (Image), Reference images (Image ×n), Reference videos (Video ×n), Element references (Any ×n), Edit video (Video) |
-| **Outputs** | Video (Video)*, All videos (Array), All artifacts (Array), Job (Any) |
-| **Audited** | — |
-
-| Parameter | Type | Default | Options/Range |
-|-----------|------|---------|---------------|
-| Krea connection | enum | api-token | API key · API balance, Krea account · workspace compute |
-| Prompt | textarea | — | — |
-| Start image | string | — | — |
-| Aspect ratio | enum | 16:9 | 16:9, 9:16, 1:1, 21:9 |
-| Resolution | enum | 720p | 720p |
-| Duration | int | 5 | 3–20 |
-| Reference images · JSON | textarea | — | — |
-| Reference videos · JSON | textarea | — | — |
-| Element references · JSON | textarea | — | — |
-| Edit video | string | — | — |
 
 ---
 

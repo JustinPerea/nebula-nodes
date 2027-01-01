@@ -15096,6 +15096,1167 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ]
   },
 
+  // Kling 4, Flash and 4.5 Preview on fal and Krea.
+  'kling-v4-image': {
+    "id": "kling-v4-image",
+    "displayName": "Kling 4 Image",
+    "description": "Generate an image from a prompt or edit up to ten reference images. Refer to them in order as @Image1, @Image2 and so on.",
+    "category": "image-gen",
+    "apiProvider": "fal",
+    "apiEndpoint": "kling/v4/text-to-image",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "FAL_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "images",
+        "label": "Images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 10
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "image",
+        "label": "Image",
+        "dataType": "Image",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "fal.ai",
+            "value": "fal"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "2k",
+        "options": [
+          {
+            "label": "2K",
+            "value": "2k"
+          },
+          {
+            "label": "4K",
+            "value": "4k"
+          },
+          {
+            "label": "8K",
+            "value": "8k"
+          }
+        ]
+      },
+      {
+        "key": "aspect_ratio",
+        "label": "Aspect ratio",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "9:16",
+            "value": "9:16"
+          },
+          {
+            "label": "1:1",
+            "value": "1:1"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          },
+          {
+            "label": "3:4",
+            "value": "3:4"
+          },
+          {
+            "label": "21:9",
+            "value": "21:9"
+          },
+          {
+            "label": "3:2",
+            "value": "3:2"
+          },
+          {
+            "label": "2:3",
+            "value": "2:3"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "fal",
+        "provider": "fal",
+        "keys": [
+          "FAL_KEY"
+        ],
+        "handler": "fal",
+        "endpoint": "kling/v4/text-to-image",
+        "sendDefaults": true,
+        "params": [],
+        "endpointWhen": [
+          {
+            "when": {
+              "images": "(set)"
+            },
+            "endpoint": "kling/v4/image-to-image"
+          }
+        ],
+        "valueMap": {
+          "resolution": {
+            "2k": "2K",
+            "4k": "4K",
+            "8k": "8K"
+          }
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/image/kling/kling-4-image",
+        "sendDefaults": true,
+        "params": []
+      }
+    ]
+  },
+  'kling-v4': {
+    "id": "kling-v4",
+    "displayName": "Kling 4",
+    "description": "Create a 3 to 30 second clip. On fal, use middle frames between the start and end images, or name your references in the prompt as @Image1 and @Video1.",
+    "category": "video-gen",
+    "apiProvider": "fal",
+    "apiEndpoint": "kling/v4/text-to-video",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "FAL_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "start_image",
+        "label": "Start image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "keyframes",
+        "label": "Middle frames",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 8
+      },
+      {
+        "id": "end_image",
+        "label": "End image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "reference_images",
+        "label": "Reference images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 10
+      },
+      {
+        "id": "reference_videos",
+        "label": "Reference videos",
+        "dataType": "Video",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 5
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "video",
+        "label": "Video",
+        "dataType": "Video",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "fal.ai",
+            "value": "fal"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "duration",
+        "label": "Duration",
+        "type": "integer",
+        "required": false,
+        "default": 5,
+        "min": 3,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "1080p",
+        "options": [
+          {
+            "label": "720p",
+            "value": "720p"
+          },
+          {
+            "label": "1080p",
+            "value": "1080p"
+          },
+          {
+            "label": "4K",
+            "value": "4k"
+          }
+        ]
+      },
+      {
+        "key": "dynamic_range",
+        "label": "Dynamic range",
+        "type": "enum",
+        "required": false,
+        "default": "sdr",
+        "options": [
+          {
+            "label": "SDR",
+            "value": "sdr"
+          },
+          {
+            "label": "HDR",
+            "value": "hdr"
+          }
+        ]
+      },
+      {
+        "key": "aspect_ratio",
+        "label": "Aspect ratio",
+        "type": "enum",
+        "required": false,
+        "default": "16:9",
+        "options": [
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "9:16",
+            "value": "9:16"
+          },
+          {
+            "label": "1:1",
+            "value": "1:1"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          },
+          {
+            "label": "3:4",
+            "value": "3:4"
+          },
+          {
+            "label": "21:9",
+            "value": "21:9"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "fal",
+        "provider": "fal",
+        "keys": [
+          "FAL_KEY"
+        ],
+        "handler": "fal",
+        "endpoint": "kling/v4/text-to-video",
+        "sendDefaults": true,
+        "params": [
+          {
+            "key": "keep_audio",
+            "label": "Keep video audio",
+            "type": "boolean",
+            "required": false,
+            "default": false
+          }
+        ],
+        "endpointWhen": [
+          {
+            "when": {
+              "reference_images": "(set)"
+            },
+            "endpoint": "kling/v4/reference-to-video"
+          },
+          {
+            "when": {
+              "reference_videos": "(set)"
+            },
+            "endpoint": "kling/v4/reference-to-video"
+          },
+          {
+            "when": {
+              "start_image": "(set)"
+            },
+            "endpoint": "kling/v4/image-to-video"
+          }
+        ],
+        "rename": {
+          "dynamic_range": "hdr"
+        },
+        "valueMap": {
+          "dynamic_range": {
+            "hdr": true,
+            "sdr": false
+          }
+        },
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "end_image": "(set)",
+                "start_image": "(unset)"
+              },
+              "label": "an end image without a start image"
+            },
+            {
+              "match": {
+                "dynamic_range": "hdr",
+                "resolution": "720p"
+              },
+              "label": "HDR at 720p. Choose 1080p or 4K"
+            },
+            {
+              "match": {
+                "keyframes": "(set)",
+                "start_image": "(unset)"
+              },
+              "label": "middle frames without a start image"
+            },
+            {
+              "match": {
+                "keyframes": "(set)",
+                "end_image": "(unset)"
+              },
+              "label": "middle frames without an end image"
+            },
+            {
+              "match": {
+                "keep_audio": true,
+                "reference_videos": "(unset)"
+              },
+              "label": "keeping audio without a reference video"
+            }
+          ],
+          "ports": {
+            "frames": {
+              "max": 10,
+              "of": [
+                "start_image",
+                "keyframes",
+                "end_image",
+                "reference_images"
+              ],
+              "label": "images including start, middle and end frames"
+            }
+          }
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/video/kling/kling-4",
+        "sendDefaults": true,
+        "params": [],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "end_image": "(set)",
+                "start_image": "(unset)"
+              },
+              "label": "an end image without a start image"
+            },
+            {
+              "match": {
+                "dynamic_range": "hdr",
+                "resolution": "720p"
+              },
+              "label": "HDR at 720p. Choose 1080p or 4K"
+            }
+          ],
+          "ports": {
+            "keyframes": {
+              "max": 0
+            },
+            "frames": {
+              "max": 10,
+              "of": [
+                "start_image",
+                "keyframes",
+                "end_image",
+                "reference_images"
+              ],
+              "label": "images including start, middle and end frames"
+            }
+          },
+          "accepts": {
+            "aspect_ratio": {
+              "values": [
+                "16:9",
+                "9:16",
+                "1:1",
+                "21:9"
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  'kling-v4-flash': {
+    "id": "kling-v4-flash",
+    "displayName": "Kling 4 Flash",
+    "description": "Make a 3 to 20 second clip at 720p. Animate a start image, generate a new scene from references or connect a video to edit.",
+    "category": "video-gen",
+    "apiProvider": "fal",
+    "apiEndpoint": "kling/v4/flash/text-to-video",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "FAL_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": true
+      },
+      {
+        "id": "start_image",
+        "label": "Start image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "reference_images",
+        "label": "Reference images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 10
+      },
+      {
+        "id": "reference_videos",
+        "label": "Reference videos",
+        "dataType": "Video",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 5
+      },
+      {
+        "id": "edit_video",
+        "label": "Video to edit",
+        "dataType": "Video",
+        "required": false
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "video",
+        "label": "Video",
+        "dataType": "Video",
+        "required": true
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "fal.ai",
+            "value": "fal"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "duration",
+        "label": "Duration",
+        "type": "integer",
+        "required": false,
+        "default": 5,
+        "min": 3,
+        "max": 20,
+        "step": 1
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "720p",
+        "options": [
+          {
+            "label": "720p",
+            "value": "720p"
+          }
+        ]
+      },
+      {
+        "key": "aspect_ratio",
+        "label": "Aspect ratio",
+        "type": "enum",
+        "required": false,
+        "default": "16:9",
+        "options": [
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "9:16",
+            "value": "9:16"
+          },
+          {
+            "label": "1:1",
+            "value": "1:1"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          },
+          {
+            "label": "3:4",
+            "value": "3:4"
+          },
+          {
+            "label": "21:9",
+            "value": "21:9"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "fal",
+        "provider": "fal",
+        "keys": [
+          "FAL_KEY"
+        ],
+        "handler": "fal",
+        "endpoint": "kling/v4/flash/text-to-video",
+        "sendDefaults": true,
+        "params": [
+          {
+            "key": "keep_audio",
+            "label": "Keep video audio",
+            "type": "boolean",
+            "required": false,
+            "default": false
+          }
+        ],
+        "endpointWhen": [
+          {
+            "when": {
+              "edit_video": "(set)"
+            },
+            "endpoint": "kling/v4/flash/video-to-video"
+          },
+          {
+            "when": {
+              "reference_images": "(set)"
+            },
+            "endpoint": "kling/v4/flash/reference-to-video"
+          },
+          {
+            "when": {
+              "reference_videos": "(set)"
+            },
+            "endpoint": "kling/v4/flash/reference-to-video"
+          },
+          {
+            "when": {
+              "start_image": "(set)"
+            },
+            "endpoint": "kling/v4/flash/image-to-video"
+          }
+        ],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "edit_video": "(set)",
+                "start_image": "(set)"
+              },
+              "label": "a video to edit together with a start image"
+            },
+            {
+              "match": {
+                "keep_audio": true,
+                "reference_videos": "(unset)",
+                "edit_video": "(unset)"
+              },
+              "label": "keeping audio without a video"
+            }
+          ],
+          "ports": {
+            "frames": {
+              "max": 10,
+              "of": [
+                "start_image",
+                "reference_images"
+              ],
+              "label": "images including the start frame"
+            },
+            "clips": {
+              "max": 5,
+              "of": [
+                "edit_video",
+                "reference_videos"
+              ],
+              "label": "videos including the clip to edit"
+            }
+          }
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/video/kling/kling-4-flash",
+        "sendDefaults": true,
+        "params": [
+          {
+            "key": "element_references",
+            "label": "Tagged references (JSON)",
+            "type": "textarea",
+            "required": false,
+            "placeholder": "Each tag needs two to four image URLs."
+          }
+        ],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "edit_video": "(set)",
+                "start_image": "(set)"
+              },
+              "label": "a video to edit together with a start image"
+            }
+          ],
+          "ports": {
+            "frames": {
+              "max": 10,
+              "of": [
+                "start_image",
+                "reference_images"
+              ],
+              "label": "images including the start frame"
+            },
+            "clips": {
+              "max": 5,
+              "of": [
+                "edit_video",
+                "reference_videos"
+              ],
+              "label": "videos including the clip to edit"
+            }
+          },
+          "accepts": {
+            "aspect_ratio": {
+              "values": [
+                "16:9",
+                "9:16",
+                "1:1",
+                "21:9"
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  'kling-v4-5-preview': {
+    "id": "kling-v4-5-preview",
+    "displayName": "Kling 4.5 Preview",
+    "description": "Generate 3 to 45 seconds at 1080p or make a 480p draft. To finish a draft, connect only its ID on the same provider within 14 days. You pay for its full length.",
+    "category": "video-gen",
+    "apiProvider": "fal",
+    "apiEndpoint": "kling/v4.5-preview/text-to-video",
+    "executionPattern": "async-poll",
+    "envKeyName": [
+      "FAL_KEY",
+      "KREA_API_TOKEN"
+    ],
+    "inputPorts": [
+      {
+        "id": "prompt",
+        "label": "Prompt",
+        "dataType": "Text",
+        "required": false
+      },
+      {
+        "id": "start_image",
+        "label": "Start image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "end_image",
+        "label": "End image",
+        "dataType": "Image",
+        "required": false
+      },
+      {
+        "id": "reference_images",
+        "label": "Reference images",
+        "dataType": "Image",
+        "required": false,
+        "multiple": true,
+        "maxConnections": 9
+      },
+      {
+        "id": "draft_job_id",
+        "label": "Draft ID",
+        "dataType": "Text",
+        "required": false
+      }
+    ],
+    "outputPorts": [
+      {
+        "id": "video",
+        "label": "Video",
+        "dataType": "Video",
+        "required": true
+      },
+      {
+        "id": "draft_job_id",
+        "label": "Draft ID",
+        "dataType": "Text",
+        "required": false
+      }
+    ],
+    "params": [
+      {
+        "key": "_provider",
+        "label": "Provider",
+        "type": "enum",
+        "required": false,
+        "default": "auto",
+        "options": [
+          {
+            "label": "Auto",
+            "value": "auto"
+          },
+          {
+            "label": "fal.ai",
+            "value": "fal"
+          },
+          {
+            "label": "Krea",
+            "value": "krea"
+          }
+        ],
+        "hidden": true
+      },
+      {
+        "key": "_kreaAuth",
+        "label": "Krea connection",
+        "type": "enum",
+        "required": false,
+        "default": "api-token",
+        "options": [
+          {
+            "value": "api-token",
+            "label": "API key · API balance"
+          },
+          {
+            "value": "mcp",
+            "label": "Krea account · workspace compute"
+          }
+        ]
+      }
+    ],
+    "sharedParams": [
+      {
+        "key": "duration",
+        "label": "Duration",
+        "type": "integer",
+        "required": false,
+        "default": 10,
+        "min": 3,
+        "max": 45,
+        "step": 1
+      },
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "type": "enum",
+        "required": false,
+        "default": "1080p",
+        "options": [
+          {
+            "label": "1080p",
+            "value": "1080p"
+          },
+          {
+            "label": "480p draft",
+            "value": "480p"
+          }
+        ]
+      },
+      {
+        "key": "aspect_ratio",
+        "label": "Aspect ratio",
+        "type": "enum",
+        "required": false,
+        "default": "16:9",
+        "options": [
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "9:16",
+            "value": "9:16"
+          },
+          {
+            "label": "1:1",
+            "value": "1:1"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          },
+          {
+            "label": "3:4",
+            "value": "3:4"
+          },
+          {
+            "label": "21:9",
+            "value": "21:9"
+          }
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "fal",
+        "provider": "fal",
+        "keys": [
+          "FAL_KEY"
+        ],
+        "handler": "fal",
+        "endpoint": "kling/v4.5-preview/text-to-video",
+        "sendDefaults": true,
+        "params": [],
+        "endpointWhen": [
+          {
+            "when": {
+              "draft_job_id": "(set)"
+            },
+            "endpoint": "kling/v4.5-preview/draft-to-video"
+          },
+          {
+            "when": {
+              "reference_images": "(set)"
+            },
+            "endpoint": "kling/v4.5-preview/reference-to-video"
+          },
+          {
+            "when": {
+              "start_image": "(set)"
+            },
+            "endpoint": "kling/v4.5-preview/image-to-video"
+          }
+        ],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "end_image": "(set)",
+                "start_image": "(unset)"
+              },
+              "label": "an end image without a start image"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "a start image together with reference images"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "an end image together with reference images"
+            },
+            {
+              "match": {
+                "draft_job_id": "(set)",
+                "prompt": "(set)"
+              },
+              "label": "a draft ID together with other inputs. Connect only the draft ID"
+            },
+            {
+              "match": {
+                "draft_job_id": "(set)",
+                "start_image": "(set)"
+              },
+              "label": "a draft ID together with other inputs. Connect only the draft ID"
+            },
+            {
+              "match": {
+                "draft_job_id": "(set)",
+                "end_image": "(set)"
+              },
+              "label": "a draft ID together with other inputs. Connect only the draft ID"
+            },
+            {
+              "match": {
+                "draft_job_id": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "a draft ID together with other inputs. Connect only the draft ID"
+            },
+            {
+              "match": {
+                "resolution": "480p",
+                "draft_job_id": "(set)"
+              },
+              "label": "finishing a draft at 480p. Choose 1080p"
+            }
+          ]
+        }
+      },
+      {
+        "id": "krea",
+        "provider": "krea",
+        "plan": "optional",
+        "keys": [
+          "KREA_API_TOKEN"
+        ],
+        "handler": "krea",
+        "endpoint": "/generate/video/kling/kling-4-5-preview",
+        "sendDefaults": true,
+        "params": [],
+        "rules": {
+          "rejectsWhen": [
+            {
+              "match": {
+                "end_image": "(set)",
+                "start_image": "(unset)"
+              },
+              "label": "an end image without a start image"
+            },
+            {
+              "match": {
+                "start_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "a start image together with reference images"
+            },
+            {
+              "match": {
+                "end_image": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "an end image together with reference images"
+            },
+            {
+              "match": {
+                "draft_job_id": "(set)",
+                "prompt": "(set)"
+              },
+              "label": "a draft ID together with other inputs. Connect only the draft ID"
+            },
+            {
+              "match": {
+                "draft_job_id": "(set)",
+                "start_image": "(set)"
+              },
+              "label": "a draft ID together with other inputs. Connect only the draft ID"
+            },
+            {
+              "match": {
+                "draft_job_id": "(set)",
+                "end_image": "(set)"
+              },
+              "label": "a draft ID together with other inputs. Connect only the draft ID"
+            },
+            {
+              "match": {
+                "draft_job_id": "(set)",
+                "reference_images": "(set)"
+              },
+              "label": "a draft ID together with other inputs. Connect only the draft ID"
+            },
+            {
+              "match": {
+                "resolution": "480p",
+                "draft_job_id": "(set)"
+              },
+              "label": "finishing a draft at 480p. Choose 1080p"
+            }
+          ]
+        }
+      }
+    ]
+  },
+
   // BEGIN GENERATED KREA CATALOG (scripts/sync-krea-catalog.py)
   'krea-image-krea-krea-2-medium': {
     "id": "krea-image-krea-krea-2-medium",
@@ -36864,156 +38025,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"
   },
-  'krea-image-kling-kling-4-image': {
-    "id": "krea-image-kling-kling-4-image",
-    "displayName": "Kling Image 4.0 (Krea)",
-    "category": "image-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/image/kling/kling-4-image",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "image_urls",
-        "label": "Image URLs",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 10
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "image",
-        "label": "Image",
-        "dataType": "Image",
-        "required": true
-      },
-      {
-        "id": "images",
-        "label": "All images",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "3:2",
-            "value": "3:2"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "2:3",
-            "value": "2:3"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "Auto",
-            "value": "auto"
-          }
-        ],
-        "default": "auto"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "2k",
-            "value": "2k"
-          },
-          {
-            "label": "4K",
-            "value": "4k"
-          },
-          {
-            "label": "8K",
-            "value": "8k"
-          }
-        ],
-        "default": "2k"
-      },
-      {
-        "key": "image_urls",
-        "label": "Image URLs · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
   'krea-image-bytedance-seedream-5-5': {
     "id": "krea-image-bytedance-seedream-5-5",
     "displayName": "Seedream 5.5 (Krea)",
@@ -37138,562 +38149,6 @@ export const NODE_DEFINITIONS: Record<string, ModelNodeDefinition> = {
             "value": "opaque"
           }
         ]
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-kling-kling-4': {
-    "id": "krea-video-kling-kling-4",
-    "displayName": "Kling 4.0 (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/kling/kling-4",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "end_image",
-        "label": "End image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "reference_images",
-        "label": "Reference images",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 10
-      },
-      {
-        "id": "reference_videos",
-        "label": "Reference videos",
-        "dataType": "Video",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 5
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "end_image",
-        "label": "End image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "720p",
-            "value": "720p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          },
-          {
-            "label": "4K",
-            "value": "4k"
-          }
-        ],
-        "default": "1080p"
-      },
-      {
-        "key": "dynamic_range",
-        "label": "Dynamic range",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "Sdr",
-            "value": "sdr"
-          },
-          {
-            "label": "HDR",
-            "value": "hdr"
-          }
-        ],
-        "default": "sdr"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "integer",
-        "min": 3,
-        "max": 30,
-        "step": 1,
-        "default": 5
-      },
-      {
-        "key": "reference_images",
-        "label": "Reference images · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "reference_videos",
-        "label": "Reference videos · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-kling-kling-4-flash': {
-    "id": "krea-video-kling-kling-4-flash",
-    "displayName": "Kling 4.0 Flash (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/kling/kling-4-flash",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      },
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "reference_images",
-        "label": "Reference images",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 10
-      },
-      {
-        "id": "reference_videos",
-        "label": "Reference videos",
-        "dataType": "Video",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 5
-      },
-      {
-        "id": "element_references",
-        "label": "Element references",
-        "dataType": "Any",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 7
-      },
-      {
-        "id": "edit_video",
-        "label": "Edit video",
-        "dataType": "Video",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": true,
-        "type": "textarea"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "21:9",
-            "value": "21:9"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "720p",
-            "value": "720p"
-          }
-        ],
-        "default": "720p"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "integer",
-        "min": 3,
-        "max": 20,
-        "step": 1,
-        "default": 5
-      },
-      {
-        "key": "reference_images",
-        "label": "Reference images · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "reference_videos",
-        "label": "Reference videos · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "element_references",
-        "label": "Element references · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "edit_video",
-        "label": "Edit video",
-        "required": false,
-        "type": "string"
-      }
-    ],
-    "docUrl": "docs/model-providers/krea/krea-gateway.md"
-  },
-  'krea-video-kling-kling-4-5-preview': {
-    "id": "krea-video-kling-kling-4-5-preview",
-    "displayName": "Kling 4.5 Preview (Krea)",
-    "category": "video-gen",
-    "apiProvider": "krea",
-    "apiEndpoint": "/generate/video/kling/kling-4-5-preview",
-    "envKeyName": "KREA_API_TOKEN",
-    "executionPattern": "async-poll",
-    "inputPorts": [
-      {
-        "id": "start_image",
-        "label": "Start image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "end_image",
-        "label": "End image",
-        "dataType": "Image",
-        "required": false
-      },
-      {
-        "id": "reference_images",
-        "label": "Reference images",
-        "dataType": "Image",
-        "required": false,
-        "multiple": true,
-        "maxConnections": 9
-      },
-      {
-        "id": "prompt",
-        "label": "Prompt",
-        "dataType": "Text",
-        "required": false
-      }
-    ],
-    "outputPorts": [
-      {
-        "id": "video",
-        "label": "Video",
-        "dataType": "Video",
-        "required": true
-      },
-      {
-        "id": "videos",
-        "label": "All videos",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "artifacts",
-        "label": "All artifacts",
-        "dataType": "Array",
-        "required": false
-      },
-      {
-        "id": "job",
-        "label": "Job",
-        "dataType": "Any",
-        "required": false
-      }
-    ],
-    "params": [
-      {
-        "key": "_kreaAuth",
-        "label": "Krea connection",
-        "type": "enum",
-        "required": false,
-        "options": [
-          {
-            "value": "api-token",
-            "label": "API key · API balance"
-          },
-          {
-            "value": "mcp",
-            "label": "Krea account · workspace compute"
-          }
-        ],
-        "default": "api-token"
-      },
-      {
-        "key": "start_image",
-        "label": "Start image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "end_image",
-        "label": "End image",
-        "required": false,
-        "type": "string"
-      },
-      {
-        "key": "reference_images",
-        "label": "Reference images · JSON",
-        "required": false,
-        "type": "textarea",
-        "placeholder": "JSON array or object matching this model"
-      },
-      {
-        "key": "resolution",
-        "label": "Resolution",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "480p",
-            "value": "480p"
-          },
-          {
-            "label": "1080p",
-            "value": "1080p"
-          }
-        ],
-        "default": "1080p"
-      },
-      {
-        "key": "aspect_ratio",
-        "label": "Aspect ratio",
-        "required": false,
-        "type": "enum",
-        "options": [
-          {
-            "label": "21:9",
-            "value": "21:9"
-          },
-          {
-            "label": "16:9",
-            "value": "16:9"
-          },
-          {
-            "label": "4:3",
-            "value": "4:3"
-          },
-          {
-            "label": "1:1",
-            "value": "1:1"
-          },
-          {
-            "label": "3:4",
-            "value": "3:4"
-          },
-          {
-            "label": "9:16",
-            "value": "9:16"
-          }
-        ],
-        "default": "16:9"
-      },
-      {
-        "key": "duration",
-        "label": "Duration",
-        "required": false,
-        "type": "integer",
-        "min": 3,
-        "max": 45,
-        "step": 1,
-        "default": 10
-      },
-      {
-        "key": "prompt",
-        "label": "Prompt",
-        "required": false,
-        "type": "textarea"
-      },
-      {
-        "key": "draft_job_id",
-        "label": "Draft job ID",
-        "required": false,
-        "type": "string"
       }
     ],
     "docUrl": "docs/model-providers/krea/krea-gateway.md"

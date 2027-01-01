@@ -2695,6 +2695,18 @@
     }
   ],
   "shippedRouteCases": [
+    {"name": "Kling 4 Image has no Krea list price", "nodeId": "kling-v4-image", "params": {}, "wired": [], "expected": {"fal": 0.063, "krea": null}},
+    {"name": "Kling 4 Image adds one to ten reference fees to 8K", "nodeId": "kling-v4-image", "params": {"resolution": "8k"}, "wired": ["images"], "expected": {"fal": [0.16, 0.187], "krea": null}},
+    {"name": "Kling 4 defaults to five seconds at 1080p", "nodeId": "kling-v4", "params": {}, "wired": [], "expected": {"fal": 1.175, "krea": 0.94}},
+    {"name": "Kling 4 adds HDR per output second", "nodeId": "kling-v4", "params": {"duration": 30, "dynamic_range": "hdr", "resolution": "4k"}, "wired": ["start_image", "end_image"], "expected": {"fal": 18.81, "krea": 15.03}},
+    {"name": "Kling 4 HDR is unavailable at 720p", "nodeId": "kling-v4", "params": {"resolution": "720p", "dynamic_range": "hdr"}, "wired": [], "expected": {"fal": null, "krea": null}},
+    {"name": "Kling 4 with video references needs actual input seconds", "nodeId": "kling-v4", "params": {}, "wired": ["reference_videos"], "expected": {"fal": null, "krea": null}},
+    {"name": "Kling 4 Flash with image references has a fixed rate", "nodeId": "kling-v4-flash", "params": {"duration": 20}, "wired": ["reference_images"], "expected": {"fal": 1.88, "krea": 1.5}},
+    {"name": "Kling 4 Flash with a video uses a different billing formula", "nodeId": "kling-v4-flash", "params": {}, "wired": ["reference_videos"], "expected": {"fal": null, "krea": null}},
+    {"name": "Kling 4 Flash video edits also depend on source seconds", "nodeId": "kling-v4-flash", "params": {}, "wired": ["edit_video"], "expected": {"fal": null, "krea": null}},
+    {"name": "Kling 4.5 Preview starts at ten seconds", "nodeId": "kling-v4-5-preview", "params": {}, "wired": [], "expected": {"fal": 2.46, "krea": 1.968}},
+    {"name": "Kling 4.5 Preview drafts use the lower rate", "nodeId": "kling-v4-5-preview", "params": {"resolution": "480p", "duration": 45}, "wired": ["reference_images"], "expected": {"fal": 2.97, "krea": 2.376}},
+    {"name": "Finishing a Kling 4.5 Preview draft depends on its original duration", "nodeId": "kling-v4-5-preview", "params": {}, "wired": ["draft_job_id"], "expected": {"fal": null, "krea": null}},
     {"name": "FLUX 3.1 Image defaults to the stated 1 MP rate", "nodeId": "flux-3-1-image", "params": {}, "wired": [], "expected": {"bfl": 0.03, "krea": 0.03}},
     {"name": "FLUX 3.1 Image Fast uses its own 16 MP price", "nodeId": "flux-3-1-image", "params": {"mode": "fast", "resolution": "16MP"}, "wired": ["images"], "expected": {"bfl": 0.11, "krea": 0.11}},
     {"name": "FLUX 3.1 Video with a start frame", "nodeId": "flux-3-1-video", "params": {}, "wired": ["start_image"], "expected": {"bfl": 0.6, "krea": null}},

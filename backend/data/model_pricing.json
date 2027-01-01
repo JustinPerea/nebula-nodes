@@ -5017,6 +5017,347 @@
       ],
       "checked": "2026-10-12"
     },
+    "kling-v4": {
+      "routes": {
+        "fal": {
+          "currency": "usd",
+          "per": "second",
+          "rows": [
+            {
+              "match": {
+                "resolution": "720p",
+                "dynamic_range": "sdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.157
+            },
+            {
+              "match": {
+                "resolution": "1080p",
+                "dynamic_range": "sdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.235
+            },
+            {
+              "match": {
+                "resolution": "1080p",
+                "dynamic_range": "hdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.282
+            },
+            {
+              "match": {
+                "resolution": "4k",
+                "dynamic_range": "sdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.549
+            },
+            {
+              "match": {
+                "resolution": "4k",
+                "dynamic_range": "hdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.627
+            }
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "notes": "A video input adds the greater of the input and output durations. The cost stays unknown until the source length is known.",
+          "sources": [
+            {
+              "url": "https://fal.ai/models/kling/v4/text-to-video/llms.txt",
+              "quote": "720p $0.157/s, 1080p $0.235/s, 4K $0.549/s. HDR adds $0.047/s or $0.078/s at 1080p or 4K."
+            },
+            {
+              "url": "https://fal.ai/models/kling/v4/image-to-video/llms.txt",
+              "quote": "720p $0.157/s, 1080p $0.235/s, 4K $0.549/s. HDR adds $0.047/s or $0.078/s at 1080p or 4K."
+            },
+            {
+              "url": "https://fal.ai/models/kling/v4/reference-to-video/llms.txt",
+              "quote": "720p $0.157/s, 1080p $0.235/s, 4K $0.549/s. HDR adds $0.047/s or $0.078/s at 1080p or 4K. Video input $0.094/$0.141/$0.329 per billable second."
+            }
+          ],
+          "checked": "2026-12-31"
+        },
+        "krea": {
+          "currency": "usd",
+          "per": "second",
+          "rows": [
+            {
+              "match": {
+                "resolution": "720p",
+                "dynamic_range": "sdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.126
+            },
+            {
+              "match": {
+                "resolution": "1080p",
+                "dynamic_range": "sdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.188
+            },
+            {
+              "match": {
+                "resolution": "1080p",
+                "dynamic_range": "hdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.226
+            },
+            {
+              "match": {
+                "resolution": "4k",
+                "dynamic_range": "sdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.439
+            },
+            {
+              "match": {
+                "resolution": "4k",
+                "dynamic_range": "hdr",
+                "(wired reference_videos)": "no"
+              },
+              "price": 0.501
+            }
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "notes": "A video input adds the greater of the input and output durations. The cost stays unknown until the source length is known.",
+          "sources": [
+            {
+              "url": "https://www.krea.ai/docs/api-reference/video/kling-40.md",
+              "quote": "720p $0.126/s, 1080p SDR/HDR $0.188/$0.226, 4K SDR/HDR $0.439/$0.501. Video input $0.075/$0.113/$0.263 per billable second plus HDR."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
+    },
+    "kling-v4-5-preview": {
+      "routes": {
+        "fal": {
+          "currency": "usd",
+          "per": "second",
+          "rows": [
+            {
+              "match": {
+                "resolution": "480p",
+                "(wired draft_job_id)": "no"
+              },
+              "price": 0.066
+            },
+            {
+              "match": {
+                "resolution": "1080p",
+                "(wired draft_job_id)": "no"
+              },
+              "price": 0.246
+            }
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "notes": "A draft ID uses the original duration. Finishing it costs the 1080p rate and stays unpriced.",
+          "sources": [
+            {
+              "url": "https://fal.ai/models/kling/v4.5-preview/text-to-video/llms.txt",
+              "quote": "480p $0.066/s, 1080p $0.246/s."
+            },
+            {
+              "url": "https://fal.ai/models/kling/v4.5-preview/image-to-video/llms.txt",
+              "quote": "480p $0.066/s, 1080p $0.246/s."
+            },
+            {
+              "url": "https://fal.ai/models/kling/v4.5-preview/reference-to-video/llms.txt",
+              "quote": "480p $0.066/s, 1080p $0.246/s."
+            },
+            {
+              "url": "https://fal.ai/models/kling/v4.5-preview/draft-to-video/llms.txt",
+              "quote": "1080p conversion $0.246 per second of the original draft."
+            }
+          ],
+          "checked": "2026-12-31"
+        },
+        "krea": {
+          "currency": "usd",
+          "per": "second",
+          "rows": [
+            {
+              "match": {
+                "resolution": "480p",
+                "(wired draft_job_id)": "no"
+              },
+              "price": 0.0528
+            },
+            {
+              "match": {
+                "resolution": "1080p",
+                "(wired draft_job_id)": "no"
+              },
+              "price": 0.1968
+            }
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "notes": "A draft ID uses the original duration. Finishing it costs the 1080p rate and stays unpriced.",
+          "sources": [
+            {
+              "url": "https://www.krea.ai/docs/api-reference/video/kling-45-preview.md",
+              "quote": "480p $0.0528/s, 1080p $0.1968/s."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
+    },
+    "kling-v4-flash": {
+      "routes": {
+        "fal": {
+          "currency": "usd",
+          "per": "second",
+          "rows": [
+            {
+              "match": {
+                "(wired reference_videos)": "no",
+                "(wired edit_video)": "no"
+              },
+              "price": 0.094
+            }
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "notes": "A video input adds the greater of the input and output durations. The cost stays unknown until the source length is known.",
+          "sources": [
+            {
+              "url": "https://fal.ai/models/kling/v4/flash/text-to-video/llms.txt",
+              "quote": "720p $0.094 per output second."
+            },
+            {
+              "url": "https://fal.ai/models/kling/v4/flash/image-to-video/llms.txt",
+              "quote": "720p $0.094 per output second."
+            },
+            {
+              "url": "https://fal.ai/models/kling/v4/flash/reference-to-video/llms.txt",
+              "quote": "720p $0.094 per output second. Video input $0.063 per billable second."
+            },
+            {
+              "url": "https://fal.ai/models/kling/v4/flash/video-to-video/llms.txt",
+              "quote": "Editing $0.063 per billable second."
+            }
+          ],
+          "checked": "2026-12-31"
+        },
+        "krea": {
+          "currency": "usd",
+          "per": "second",
+          "rows": [
+            {
+              "match": {
+                "(wired reference_videos)": "no",
+                "(wired edit_video)": "no"
+              },
+              "price": 0.075
+            }
+          ],
+          "multiplyBy": [
+            "duration"
+          ],
+          "notes": "A video input adds the greater of the input and output durations. The cost stays unknown until the source length is known.",
+          "sources": [
+            {
+              "url": "https://www.krea.ai/docs/api-reference/video/kling-40-flash.md",
+              "quote": "720p $0.075 per output second. With video input $0.050 per billable second."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
+    },
+    "kling-v4-image": {
+      "routes": {
+        "fal": {
+          "currency": "usd",
+          "per": "image",
+          "rows": [
+            {
+              "match": {
+                "resolution": "2k",
+                "(wired images)": "no"
+              },
+              "price": 0.063
+            },
+            {
+              "match": {
+                "resolution": "2k",
+                "(wired images)": "yes"
+              },
+              "price": [
+                0.066,
+                0.093
+              ]
+            },
+            {
+              "match": {
+                "resolution": "4k",
+                "(wired images)": "no"
+              },
+              "price": 0.094
+            },
+            {
+              "match": {
+                "resolution": "4k",
+                "(wired images)": "yes"
+              },
+              "price": [
+                0.097,
+                0.124
+              ]
+            },
+            {
+              "match": {
+                "resolution": "8k",
+                "(wired images)": "no"
+              },
+              "price": 0.157
+            },
+            {
+              "match": {
+                "resolution": "8k",
+                "(wired images)": "yes"
+              },
+              "price": [
+                0.16,
+                0.187
+              ]
+            }
+          ],
+          "notes": "One output. With references, the range covers one through ten images.",
+          "sources": [
+            {
+              "url": "https://fal.ai/models/kling/v4/text-to-image/llms.txt",
+              "quote": "2K $0.063, 4K $0.094, 8K $0.157 per image."
+            },
+            {
+              "url": "https://fal.ai/models/kling/v4/image-to-image/llms.txt",
+              "quote": "Each reference image adds $0.003."
+            }
+          ],
+          "checked": "2026-12-31"
+        }
+      }
+    },
     "krea-2-generate": {
       "currency": "usd",
       "per": "request",
@@ -14033,2227 +14374,6 @@
         {
           "url": "https://kling.ai/document-api/apiReference/model/textToVideo",
           "quote": "sum of all shot durations must equal the total video duration"
-        }
-      ],
-      "checked": "2026-12-31",
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-video-kling-kling-4": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth",
-        "duration",
-        "dynamic_range",
-        "resolution"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 3
-          },
-          "price": 0.378
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 4
-          },
-          "price": 0.504
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 3
-          },
-          "price": 0.564
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 5
-          },
-          "price": 0.63
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 3
-          },
-          "price": 0.678
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 4
-          },
-          "price": 0.752
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 6
-          },
-          "price": 0.756
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 7
-          },
-          "price": 0.882
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 4
-          },
-          "price": 0.904
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 5
-          },
-          "price": 0.94
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 8
-          },
-          "price": 1.008
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 6
-          },
-          "price": 1.128
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 5
-          },
-          "price": 1.13
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 9
-          },
-          "price": 1.134
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 10
-          },
-          "price": 1.26
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 7
-          },
-          "price": 1.316
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 3
-          },
-          "price": 1.317
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 6
-          },
-          "price": 1.356
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 11
-          },
-          "price": 1.386
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 3
-          },
-          "price": 1.503
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 8
-          },
-          "price": 1.504
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 12
-          },
-          "price": 1.512
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 7
-          },
-          "price": 1.582
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 13
-          },
-          "price": 1.638
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 9
-          },
-          "price": 1.692
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 4
-          },
-          "price": 1.756
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 14
-          },
-          "price": 1.764
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 8
-          },
-          "price": 1.808
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 10
-          },
-          "price": 1.88
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 15
-          },
-          "price": 1.89
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 4
-          },
-          "price": 2.004
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 16
-          },
-          "price": 2.016
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 9
-          },
-          "price": 2.034
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 11
-          },
-          "price": 2.068
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 17
-          },
-          "price": 2.142
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 5
-          },
-          "price": 2.195
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 12
-          },
-          "price": 2.256
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 10
-          },
-          "price": 2.26
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 18
-          },
-          "price": 2.268
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 19
-          },
-          "price": 2.394
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 13
-          },
-          "price": 2.444
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 11
-          },
-          "price": 2.486
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 5
-          },
-          "price": 2.505
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 20
-          },
-          "price": 2.52
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 14
-          },
-          "price": 2.632
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 6
-          },
-          "price": 2.634
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 21
-          },
-          "price": 2.646
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 12
-          },
-          "price": 2.712
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 22
-          },
-          "price": 2.772
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 15
-          },
-          "price": 2.82
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 23
-          },
-          "price": 2.898
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 13
-          },
-          "price": 2.938
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 6
-          },
-          "price": 3.006
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 16
-          },
-          "price": 3.008
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 24
-          },
-          "price": 3.024
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 7
-          },
-          "price": 3.073
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 25
-          },
-          "price": 3.15
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 14
-          },
-          "price": 3.164
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 17
-          },
-          "price": 3.196
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 26
-          },
-          "price": 3.276
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 18
-          },
-          "price": 3.384
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 15
-          },
-          "price": 3.39
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 27
-          },
-          "price": 3.402
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 7
-          },
-          "price": 3.507
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 8
-          },
-          "price": 3.512
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 28
-          },
-          "price": 3.528
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 19
-          },
-          "price": 3.572
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 16
-          },
-          "price": 3.616
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 29
-          },
-          "price": 3.654
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 20
-          },
-          "price": 3.76
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "720p",
-            "dynamic_range": "sdr",
-            "duration": 30
-          },
-          "price": 3.78
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 17
-          },
-          "price": 3.842
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 21
-          },
-          "price": 3.948
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 9
-          },
-          "price": 3.951
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 8
-          },
-          "price": 4.008
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 18
-          },
-          "price": 4.068
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 22
-          },
-          "price": 4.136
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 19
-          },
-          "price": 4.294
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 23
-          },
-          "price": 4.324
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 10
-          },
-          "price": 4.39
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 9
-          },
-          "price": 4.509
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 24
-          },
-          "price": 4.512
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 20
-          },
-          "price": 4.52
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 25
-          },
-          "price": 4.7
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 21
-          },
-          "price": 4.746
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 11
-          },
-          "price": 4.829
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 26
-          },
-          "price": 4.888
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 22
-          },
-          "price": 4.972
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 10
-          },
-          "price": 5.01
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 27
-          },
-          "price": 5.076
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 23
-          },
-          "price": 5.198
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 28
-          },
-          "price": 5.264
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 12
-          },
-          "price": 5.268
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 24
-          },
-          "price": 5.424
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 29
-          },
-          "price": 5.452
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 11
-          },
-          "price": 5.511
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "sdr",
-            "duration": 30
-          },
-          "price": 5.64
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 25
-          },
-          "price": 5.65
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 13
-          },
-          "price": 5.707
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 26
-          },
-          "price": 5.876
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 12
-          },
-          "price": 6.012
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 27
-          },
-          "price": 6.102
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 14
-          },
-          "price": 6.146
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 28
-          },
-          "price": 6.328
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 13
-          },
-          "price": 6.513
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 29
-          },
-          "price": 6.554
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 15
-          },
-          "price": 6.585
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "dynamic_range": "hdr",
-            "duration": 30
-          },
-          "price": 6.78
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 14
-          },
-          "price": 7.014
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 16
-          },
-          "price": 7.024
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 17
-          },
-          "price": 7.463
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 15
-          },
-          "price": 7.515
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 18
-          },
-          "price": 7.902
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 16
-          },
-          "price": 8.016
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 19
-          },
-          "price": 8.341
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 17
-          },
-          "price": 8.517
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 20
-          },
-          "price": 8.78
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 18
-          },
-          "price": 9.018
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 21
-          },
-          "price": 9.219
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 19
-          },
-          "price": 9.519
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 22
-          },
-          "price": 9.658
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 20
-          },
-          "price": 10.02
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 23
-          },
-          "price": 10.097
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 21
-          },
-          "price": 10.521
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 24
-          },
-          "price": 10.536
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 25
-          },
-          "price": 10.975
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 22
-          },
-          "price": 11.022
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 26
-          },
-          "price": 11.414
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 23
-          },
-          "price": 11.523
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 27
-          },
-          "price": 11.853
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 24
-          },
-          "price": 12.024
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 28
-          },
-          "price": 12.292
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 25
-          },
-          "price": 12.525
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 29
-          },
-          "price": 12.731
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 26
-          },
-          "price": 13.026
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "sdr",
-            "duration": 30
-          },
-          "price": 13.17
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 27
-          },
-          "price": 13.527
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 28
-          },
-          "price": 14.028
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 29
-          },
-          "price": 14.529
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "4k",
-            "dynamic_range": "hdr",
-            "duration": 30
-          },
-          "price": 15.03
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/video/kling/kling-4 (spec sha256 1fad97fc67cb)"
-        }
-      ],
-      "checked": "2026-12-31",
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-video-kling-kling-4-5-preview": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth",
-        "draft_job_id",
-        "duration",
-        "resolution"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 3,
-            "draft_job_id": ""
-          },
-          "price": 0.1584
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 4,
-            "draft_job_id": ""
-          },
-          "price": 0.2112
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 5,
-            "draft_job_id": ""
-          },
-          "price": 0.264
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 6,
-            "draft_job_id": ""
-          },
-          "price": 0.3168
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 7,
-            "draft_job_id": ""
-          },
-          "price": 0.3696
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 8,
-            "draft_job_id": ""
-          },
-          "price": 0.4224
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 9,
-            "draft_job_id": ""
-          },
-          "price": 0.4752
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 10,
-            "draft_job_id": ""
-          },
-          "price": 0.528
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 11,
-            "draft_job_id": ""
-          },
-          "price": 0.5808
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 3,
-            "draft_job_id": ""
-          },
-          "price": 0.5904
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 12,
-            "draft_job_id": ""
-          },
-          "price": 0.6336
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 13,
-            "draft_job_id": ""
-          },
-          "price": 0.6864
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 14,
-            "draft_job_id": ""
-          },
-          "price": 0.7392
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 4,
-            "draft_job_id": ""
-          },
-          "price": 0.7872
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 15,
-            "draft_job_id": ""
-          },
-          "price": 0.792
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 16,
-            "draft_job_id": ""
-          },
-          "price": 0.8448
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 17,
-            "draft_job_id": ""
-          },
-          "price": 0.8976
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 18,
-            "draft_job_id": ""
-          },
-          "price": 0.9504
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 5,
-            "draft_job_id": ""
-          },
-          "price": 0.984
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 19,
-            "draft_job_id": ""
-          },
-          "price": 1.0032
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 20,
-            "draft_job_id": ""
-          },
-          "price": 1.056
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 21,
-            "draft_job_id": ""
-          },
-          "price": 1.1088
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 22,
-            "draft_job_id": ""
-          },
-          "price": 1.1616
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 6,
-            "draft_job_id": ""
-          },
-          "price": 1.1808
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 23,
-            "draft_job_id": ""
-          },
-          "price": 1.2144
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 24,
-            "draft_job_id": ""
-          },
-          "price": 1.2672
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 25,
-            "draft_job_id": ""
-          },
-          "price": 1.32
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 26,
-            "draft_job_id": ""
-          },
-          "price": 1.3728
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 7,
-            "draft_job_id": ""
-          },
-          "price": 1.3776
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 27,
-            "draft_job_id": ""
-          },
-          "price": 1.4256
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 28,
-            "draft_job_id": ""
-          },
-          "price": 1.4784
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 29,
-            "draft_job_id": ""
-          },
-          "price": 1.5312
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 8,
-            "draft_job_id": ""
-          },
-          "price": 1.5744
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 30,
-            "draft_job_id": ""
-          },
-          "price": 1.584
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 31,
-            "draft_job_id": ""
-          },
-          "price": 1.6368
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 32,
-            "draft_job_id": ""
-          },
-          "price": 1.6896
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 33,
-            "draft_job_id": ""
-          },
-          "price": 1.7424
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 9,
-            "draft_job_id": ""
-          },
-          "price": 1.7712
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 34,
-            "draft_job_id": ""
-          },
-          "price": 1.7952
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 35,
-            "draft_job_id": ""
-          },
-          "price": 1.848
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 36,
-            "draft_job_id": ""
-          },
-          "price": 1.9008
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 37,
-            "draft_job_id": ""
-          },
-          "price": 1.9536
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 10,
-            "draft_job_id": ""
-          },
-          "price": 1.968
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 38,
-            "draft_job_id": ""
-          },
-          "price": 2.0064
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 39,
-            "draft_job_id": ""
-          },
-          "price": 2.0592
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 40,
-            "draft_job_id": ""
-          },
-          "price": 2.112
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 11,
-            "draft_job_id": ""
-          },
-          "price": 2.1648
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 41,
-            "draft_job_id": ""
-          },
-          "price": 2.1648
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 42,
-            "draft_job_id": ""
-          },
-          "price": 2.2176
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 43,
-            "draft_job_id": ""
-          },
-          "price": 2.2704
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 44,
-            "draft_job_id": ""
-          },
-          "price": 2.3232
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 12,
-            "draft_job_id": ""
-          },
-          "price": 2.3616
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "480p",
-            "duration": 45,
-            "draft_job_id": ""
-          },
-          "price": 2.376
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 13,
-            "draft_job_id": ""
-          },
-          "price": 2.5584
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 14,
-            "draft_job_id": ""
-          },
-          "price": 2.7552
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 15,
-            "draft_job_id": ""
-          },
-          "price": 2.952
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 16,
-            "draft_job_id": ""
-          },
-          "price": 3.1488
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 17,
-            "draft_job_id": ""
-          },
-          "price": 3.3456
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 18,
-            "draft_job_id": ""
-          },
-          "price": 3.5424
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 19,
-            "draft_job_id": ""
-          },
-          "price": 3.7392
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 20,
-            "draft_job_id": ""
-          },
-          "price": 3.936
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 21,
-            "draft_job_id": ""
-          },
-          "price": 4.1328
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 22,
-            "draft_job_id": ""
-          },
-          "price": 4.3296
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 23,
-            "draft_job_id": ""
-          },
-          "price": 4.5264
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 24,
-            "draft_job_id": ""
-          },
-          "price": 4.7232
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 25,
-            "draft_job_id": ""
-          },
-          "price": 4.92
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 26,
-            "draft_job_id": ""
-          },
-          "price": 5.1168
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 27,
-            "draft_job_id": ""
-          },
-          "price": 5.3136
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 28,
-            "draft_job_id": ""
-          },
-          "price": 5.5104
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 29,
-            "draft_job_id": ""
-          },
-          "price": 5.7072
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 30,
-            "draft_job_id": ""
-          },
-          "price": 5.904
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 31,
-            "draft_job_id": ""
-          },
-          "price": 6.1008
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 32,
-            "draft_job_id": ""
-          },
-          "price": 6.2976
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 33,
-            "draft_job_id": ""
-          },
-          "price": 6.4944
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 34,
-            "draft_job_id": ""
-          },
-          "price": 6.6912
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 35,
-            "draft_job_id": ""
-          },
-          "price": 6.888
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 36,
-            "draft_job_id": ""
-          },
-          "price": 7.0848
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 37,
-            "draft_job_id": ""
-          },
-          "price": 7.2816
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 38,
-            "draft_job_id": ""
-          },
-          "price": 7.4784
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 39,
-            "draft_job_id": ""
-          },
-          "price": 7.6752
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 40,
-            "draft_job_id": ""
-          },
-          "price": 7.872
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 41,
-            "draft_job_id": ""
-          },
-          "price": 8.0688
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 42,
-            "draft_job_id": ""
-          },
-          "price": 8.2656
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 43,
-            "draft_job_id": ""
-          },
-          "price": 8.4624
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 44,
-            "draft_job_id": ""
-          },
-          "price": 8.6592
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "resolution": "1080p",
-            "duration": 45,
-            "draft_job_id": ""
-          },
-          "price": 8.856
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced. A finished draft bills at its own length and final resolution, so it is unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/video/kling/kling-4-5-preview (spec sha256 1fad97fc67cb)"
-        }
-      ],
-      "checked": "2026-12-31",
-      "generatedBy": "scripts/sync-krea-catalog.py"
-    },
-    "krea-video-kling-kling-4-flash": {
-      "currency": "usd",
-      "per": "request",
-      "priceParams": [
-        "_kreaAuth",
-        "duration"
-      ],
-      "rows": [
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 3
-          },
-          "price": 0.225
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 4
-          },
-          "price": 0.3
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 5
-          },
-          "price": 0.375
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 6
-          },
-          "price": 0.45
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 7
-          },
-          "price": 0.525
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 8
-          },
-          "price": 0.6
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 9
-          },
-          "price": 0.675
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 10
-          },
-          "price": 0.75
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 11
-          },
-          "price": 0.825
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 12
-          },
-          "price": 0.9
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 13
-          },
-          "price": 0.975
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 14
-          },
-          "price": 1.05
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 15
-          },
-          "price": 1.125
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 16
-          },
-          "price": 1.2
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 17
-          },
-          "price": 1.275
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 18
-          },
-          "price": 1.35
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 19
-          },
-          "price": 1.425
-        },
-        {
-          "match": {
-            "_kreaAuth": "api-token",
-            "duration": 20
-          },
-          "price": 1.5
-        }
-      ],
-      "notes": "API-token runs only. Krea account runs bill workspace compute units, which Krea doesn't publish per option, so they stay unpriced.",
-      "sources": [
-        {
-          "url": "https://api.krea.ai/openapi.json",
-          "quote": "x-krea-pricing on POST /generate/video/kling/kling-4-flash (spec sha256 1fad97fc67cb)"
         }
       ],
       "checked": "2026-12-31",

@@ -12,6 +12,10 @@ Drop nodes, connect their inputs and outputs, and run a creative pipeline using 
 
 ## Recently added
 
+### Kling 4
+
+Use [Kling 4 Image, Kling 4, Flash or 4.5 Preview](docs/model-providers/fal/kling-4.md) on fal or Krea. To finish a 480p preview, connect its draft ID to a second 4.5 Preview node on the same account. The 1080p run bills separately for the draft’s original length.
+
 ### FLUX 3.1
 
 [FLUX 3.1 Image and Video](docs/model-providers/bfl/flux-3-1.md) run on Black Forest Labs or Krea. Edit an image with a mask, animate a start image, or mix up to eight image, video and audio references in one clip. Both nodes offer Quality and Fast. Existing FLUX 3 nodes keep their model.

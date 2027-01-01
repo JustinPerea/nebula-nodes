@@ -300,7 +300,7 @@ async def handle_fal_universal(
         request_id = submit_data.get("request_id")
         if not request_id:
             # Some FAL endpoints return the result directly (no queue)
-            return _parse_fal_output(submit_data)
+            return _parse_fal_output(submit_data, draft=node.definition_id == "kling-v4-5-preview")
 
         # Step 2: Poll for status
         # Use URLs from FAL response (canonical), fall back to constructed URLs
@@ -351,10 +351,10 @@ async def handle_fal_universal(
     # Image endpoints: {"images": [{"url": "...", "content_type": "image/png"}]}
     # Audio endpoints: {"audio_url": "..."}
     # Text endpoints: {"text": "..."}
-    return _parse_fal_output(result_data)
+    return _parse_fal_output(result_data, draft=node.definition_id == "kling-v4-5-preview")
 
 
-def _parse_fal_output(data: dict[str, Any]) -> dict[str, Any]:
+def _parse_fal_output(data: dict[str, Any], *, draft: bool = False) -> dict[str, Any]:
     """Parse FAL output into our standard port format."""
     # 3D mesh output — check before images since some 3D endpoints also return preview images
     # Meshy pattern: {"model_urls": {"glb": "url", "fbx": "url"}}
@@ -417,7 +417,10 @@ def _parse_fal_output(data: dict[str, Any]) -> dict[str, Any]:
     # Video output
     video_url = data.get("video", {}).get("url", "") or data.get("video_url", "")
     if video_url:
-        return {"video": {"type": "Video", "value": video_url}}
+        result = {"video": {"type": "Video", "value": video_url}}
+        if draft and isinstance(data.get("draft_id"), str) and data["draft_id"]:
+            result["draft_job_id"] = {"type": "Text", "value": data["draft_id"]}
+        return result
 
     # Text fallback
     text = data.get("text", data.get("output", ""))

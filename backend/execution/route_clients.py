@@ -403,7 +403,30 @@ async def run_bfl(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: d
 
 FAL_FPS = 24
 FAL_DEFAULT_KEYFRAME_DURATION = 5
+# These endpoints accept different fields even where the last path segment
+# is the same. Keep whole IDs here. Their local media go through fal storage
+# so the request doesn't inline a collection of full-size images or clips.
+# fal.ai/api/openapi/queue/openapi.json?endpoint_id=... (2026-12-31).
+_KLING_FRAMES = {"start_image": ("start_image_url", False), "end_image": ("end_image_url", False)}
+_KLING_KEYS = {**_KLING_FRAMES, "keyframes": ("middle_image_urls", True)}
+_KLING_REFS = {"reference_images": ("image_urls", True), "reference_videos": ("video_urls", True)}
+_FAL_MEDIA_ROUTES: dict[str, dict[str, tuple[str, bool]]] = {
+    "kling/v4/text-to-image": {},
+    "kling/v4/image-to-image": {"images": ("image_urls", True)},
+    "kling/v4/text-to-video": {},
+    "kling/v4/image-to-video": _KLING_KEYS,
+    "kling/v4/reference-to-video": {**_KLING_KEYS, **_KLING_REFS},
+    "kling/v4/flash/text-to-video": {},
+    "kling/v4/flash/image-to-video": {"start_image": ("start_image_url", False)},
+    "kling/v4/flash/reference-to-video": {"start_image": ("start_image_url", False), **_KLING_REFS},
+    "kling/v4/flash/video-to-video": {"edit_video": ("video_url", False), **_KLING_REFS},
+    "kling/v4.5-preview/text-to-video": {},
+    "kling/v4.5-preview/image-to-video": _KLING_FRAMES,
+    "kling/v4.5-preview/reference-to-video": {"reference_images": ("image_urls", True)},
+}
+
 _FAL_FIELDS: dict[str, dict[str, tuple[str, bool]]] = {
+    **_FAL_MEDIA_ROUTES,
     # segment, or endpoint id -> {port: (fal field, a list)}
     "text-to-image": {},
     "edit-image": {"images": ("image_urls", True)},
@@ -451,6 +474,13 @@ FAL_ENDPOINT_SWITCHES = frozenset({"draft"})
 # hidden by their own visibleWhen the same way.
 _FLUX2_SWITCHES = frozenset({"model"})
 FAL_ENDPOINT_DROPS: dict[str, frozenset[str]] = {
+    # On fal a frame-only animation takes its proportions from the image.
+    "kling/v4/image-to-video": frozenset({"aspect_ratio", "keep_audio"}),
+    "kling/v4/text-to-video": frozenset({"keep_audio"}),
+    "kling/v4/flash/image-to-video": frozenset({"aspect_ratio", "keep_audio"}),
+    "kling/v4/flash/text-to-video": frozenset({"keep_audio"}),
+    "kling/v4/flash/video-to-video": frozenset({"aspect_ratio"}),
+    "kling/v4.5-preview/image-to-video": frozenset({"aspect_ratio"}),
     "fal-ai/flux-2-pro": _FLUX2_SWITCHES,
     "fal-ai/flux-2-max": _FLUX2_SWITCHES,
     "fal-ai/flux-2/flash": _FLUX2_SWITCHES,
@@ -495,6 +525,10 @@ _FAL_AUDIO_DRIVEN = frozenset({"fal-ai/bytedance/omnihuman/v1.5", "bytedance/omn
 # so they get a fixed cap that keeps the request a sane size.
 FAL_DATA_URI_MAX_BYTES = 20 * 1024 * 1024
 FAL_MEDIA_MAX_BYTES: dict[tuple[str, str], int] = {
+    # Each Kling 4 schema gives the same x-fal.max_file_size per type.
+    **{(path, port): (300 if "video" in field else 30) * 1024 * 1024
+       for path, fields in _FAL_MEDIA_ROUTES.items() if path.startswith("kling/")
+       for port, (field, _) in fields.items()},
     ("bytedance/omnihuman/v2", "image"): 30 * 1024 * 1024,
     ("bytedance/omnihuman/v2", "audio"): 15 * 1024 * 1024,
 }
@@ -551,12 +585,14 @@ FAL_MIN_AUDIO_SECONDS: dict[str, float] = {"bytedance/omnihuman/v2": 4.0}
 def fal_fields(endpoint: str, params: Mapping[str, Any], inputs: Mapping[str, Any],
                node_name: str = "This node", *, upload: bool = False) -> dict[str, Any]:
     """The media fields for ``endpoint`` from the wired ports. A local file goes
-    as a base64 data URI, except with ``upload`` on a talking-head endpoint:
-    fal refuses data: URLs there (HTTP 422 "Failed to download the file", seen
-    in a real run 2026-11-04), so the local path is kept for ``upload_local_media``
-    to replace with the URL fal's storage gives it."""
+    as a base64 data URI unless the endpoint uses fal storage. This avoids
+    inline files on talking heads (HTTP 422 on 2026-11-04) and on routes
+    with large collections of references. ``upload_local_media`` replaces
+    the local paths with URLs after every input has been checked."""
     shape = fal_shape(endpoint)
     where = Where(f"fal.ai's {endpoint}", f"{node_name} on fal.ai")
+    if shape in _FAL_MEDIA_ROUTES and not (prompt_of(inputs) or "").strip():
+        raise refuse(where, "needs a prompt", "needs a prompt. Connect one, then run the node again.")
     if shape == FAL_KEYFRAMES:
         refuse_unwired(inputs, {"prompt", "start_image", "keyframes", "end_image"}, where)
         frames = video_frames(inputs, where)
@@ -585,10 +621,10 @@ def fal_fields(endpoint: str, params: Mapping[str, Any], inputs: Mapping[str, An
             raise refuse(where, f"takes one source for {field}; disconnect one of the connected inputs",
                          f"takes one source {kind}, but the {' and the '.join(both)} are both connected. "
                          "Disconnect one.")
-        if shape in _FAL_AUDIO_DRIVEN:
+        if shape in _FAL_AUDIO_DRIVEN or (shape, port) in FAL_MEDIA_MAX_BYTES:
             refuse_too_large(where, shape, port, values)
         as_field = media_url
-        if upload and shape in _FAL_AUDIO_DRIVEN:
+        if upload and (shape in _FAL_AUDIO_DRIVEN or shape in _FAL_MEDIA_ROUTES):
             # a local file stays a path (media_url keeps a data: URI as it is); upload_local_media
             # sends both to fal's storage
             as_field = lambda v: str(v) if local_media_path(v) is not None else media_url(v)  # noqa: E731
@@ -628,10 +664,14 @@ async def upload_local_media(fields: dict[str, Any], api_key: str, where: Where)
     from execution.missing_credential import MissingCredentialError
 
     sources: dict[str, tuple[Path | bytes, str, str, str]] = {}  # value -> (source, file name, mime, what)
-    for field, value in fields.items():
-        if not isinstance(value, str) or field not in ("image_url", "audio_url") or value in sources:
+    # Only the media fields produced by fal_fields reach this function.
+    # Preserve list order, and upload a repeated local file only once.
+    values = ((field, item) for field, field_value in fields.items()
+              for item in (field_value if isinstance(field_value, list) else [field_value]))
+    for field, value in values:
+        if not isinstance(value, str) or not field.endswith(("_url", "_urls")) or value in sources:
             continue
-        what = "audio" if field == "audio_url" else "image"
+        what = "audio" if "audio" in field else "video" if "video" in field else "image"
         path = local_media_path(value)
         if path is not None:
             sources[value] = (path, path.name, mimetypes.guess_type(path.name)[0] or "application/octet-stream", what)
@@ -650,8 +690,12 @@ async def upload_local_media(fields: dict[str, Any], api_key: str, where: Where)
         raise MissingCredentialError("FAL_KEY is required")
     uploaded = {value: await _upload_to_fal(source, name, mime, api_key, where, what)
                 for value, (source, name, mime, what) in sources.items()}
-    return {field: uploaded.get(value, value) if field in ("image_url", "audio_url") and isinstance(value, str)
-            else value for field, value in fields.items()}
+
+    def replace(value: Any) -> Any:
+        return uploaded.get(value, value) if isinstance(value, str) else value
+
+    return {field: [replace(item) for item in value] if isinstance(value, list) else replace(value)
+            for field, value in fields.items()}
 
 
 async def _upload_to_fal(source: Path | bytes, file_name: str, mime: str, api_key: str, where: Where,
@@ -732,10 +776,20 @@ async def run_fal(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: d
     endpoint_id = str(endpoint if endpoint is not None else route.get("endpoint") or "").strip("/")
     dropped = FAL_ENDPOINT_SWITCHES | FAL_ENDPOINT_DROPS.get(endpoint_id, frozenset())
     sent = {key: value for key, value in _set(node.params).items() if key not in dropped}
-    fields = fal_fields(endpoint_id, node.params, inputs, _node_name(definition), upload=True)
+    if endpoint_id == "kling/v4.5-preview/draft-to-video":
+        # A draft determines the full request, including its billed length.
+        # Its opaque ID is text and must never be treated as a local file.
+        where = where_for(node, route, endpoint_id)
+        refuse_unwired(inputs, {"draft_job_id"}, where)
+        draft = one_value(inputs, "draft_job_id", where)
+        if not isinstance(draft, str) or not draft.strip():
+            raise refuse(where, "needs a draft ID", "needs a draft ID. Connect the ID from a 480p draft.")
+        sent, fields = {"draft_id": draft.strip()}, {}
+    else:
+        fields = fal_fields(endpoint_id, node.params, inputs, _node_name(definition), upload=True)
     await refuse_short_audio(endpoint_id, inputs, _node_name(definition))
-    if fal_shape(endpoint_id) in _FAL_AUDIO_DRIVEN:
-        # The size cap above ran before any file was read; now each local file goes to fal's storage.
+    if fal_shape(endpoint_id) in _FAL_AUDIO_DRIVEN or endpoint_id in _FAL_MEDIA_ROUTES:
+        # Input checks ran before any file upload.
         fields = await upload_local_media(fields, api_keys.get("FAL_KEY", ""), Where(
             f"fal.ai's {endpoint_id}", f"{_node_name(definition)} on fal.ai"))
     params = {**sent, **fields}
@@ -930,7 +984,19 @@ async def run_krea(node: GraphNode, inputs: dict[str, PortValueDict], api_keys: 
     if output_port(definition)[1] == "Video":
         # Krea's catalog schema leaves end_image optional on its own.
         refuse_end_alone(inputs, where_for(node, route, f"Krea's {key}"))
+    preview = node.definition_id == "kling-v4-5-preview"
+    if preview:
+        where = where_for(node, route, key)
+        if port_values(inputs, "draft_job_id"):
+            refuse_unwired(inputs, {"draft_job_id"}, where)
+            node = node.model_copy(update={"params": {"_kreaAuth": node.params.get("_kreaAuth")}})
+        elif not (prompt_of(inputs) or "").strip():
+            raise refuse(where, "needs a prompt or a draft ID", "needs a prompt or a draft ID. Connect one to run it.")
     result = await handle_krea_catalog(key, node, krea_inputs(catalog_models()[key], inputs), api_keys, emit=emit)
+    if preview and node.params.get("resolution") == "480p":
+        job_id = result["job"]["value"].get("job_id")
+        if job_id:
+            result["draft_job_id"] = {"type": "Text", "value": job_id}
     return rekey(definition, result, "Krea")
 
 

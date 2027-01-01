@@ -107,3 +107,23 @@ image leaves it at the text rate.
 The schema and sparse recipe tests and the shared Python and TypeScript
 price cases failed before adding the nodes. The requests went to local
 mocks. Both providers' image prices match at every size and speed.
+
+## Kling 4, 4 Flash and 4.5 Preview
+
+[Provider listings, publication dates, request schemas and prices](../model-providers/fal/kling-4.md)
+were checked on December 31. The fal listings mark the endpoints public.
+The Preview label stays in the name. Image has its own node. The three
+video nodes choose the fal endpoint from the connected inputs. Krea
+keeps one endpoint per model. fal and Krea already have connections in
+Nebula. This change adds no provider or credential type.
+
+A connected draft ID is the only input allowed for a finish. The second
+run bills at the full rate for the original length. No price is guessed.
+Both Kling 4 and Flash change the seconds billed for video inputs. Krea's
+model pages explain this extra charge even though the OpenAPI price
+points list only the output duration. Video inputs stay unpriced.
+Multi-shot, fal elements and custom voices are outside these controls.
+
+The mocked requests for all 13 fal paths and four Krea paths, draft output,
+file limits, route blocks and shared price cases failed before their changes.
+The tests compare every Krea point with the displayed output-only rate.

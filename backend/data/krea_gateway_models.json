@@ -14585,7 +14585,11 @@
       ],
       "jsonParams": [
         "image_urls"
-      ]
+      ],
+      "foldedInto": "kling-v4-image",
+      "portFields": {
+        "images": "image_urls"
+      }
     },
     "krea-image-bytedance-seedream-5-5": {
       "endpoint": "/generate/image/bytedance/seedream-5-5",
@@ -15929,7 +15933,8 @@
             }
           }
         ]
-      }
+      },
+      "foldedInto": "kling-v4"
     },
     "krea-video-kling-kling-4-flash": {
       "endpoint": "/generate/video/kling/kling-4-flash",
@@ -16197,7 +16202,8 @@
             }
           }
         ]
-      }
+      },
+      "foldedInto": "kling-v4-flash"
     },
     "krea-video-kling-kling-4-5-preview": {
       "endpoint": "/generate/video/kling/kling-4-5-preview",
@@ -16927,7 +16933,8 @@
             }
           }
         ]
-      }
+      },
+      "foldedInto": "kling-v4-5-preview"
     },
     "krea-video-pixverse-pixverse-v7": {
       "endpoint": "/generate/video/pixverse/pixverse-v7",

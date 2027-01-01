@@ -4542,6 +4542,650 @@
     "cfg_scale"
    ]
   },
+  "kling-v4": {
+   "routes": [
+    {
+     "id": "fal",
+     "provider": "fal",
+     "keys": [
+      "FAL_KEY"
+     ],
+     "handler": "fal",
+     "paramKeys": [
+      "keep_audio"
+     ],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "end_image": "(set)",
+         "start_image": "(unset)"
+        },
+        "label": "an end image without a start image"
+       },
+       {
+        "match": {
+         "dynamic_range": "hdr",
+         "resolution": "720p"
+        },
+        "label": "HDR at 720p. Choose 1080p or 4K"
+       },
+       {
+        "match": {
+         "keyframes": "(set)",
+         "start_image": "(unset)"
+        },
+        "label": "middle frames without a start image"
+       },
+       {
+        "match": {
+         "keyframes": "(set)",
+         "end_image": "(unset)"
+        },
+        "label": "middle frames without an end image"
+       },
+       {
+        "match": {
+         "keep_audio": true,
+         "reference_videos": "(unset)"
+        },
+        "label": "keeping audio without a reference video"
+       }
+      ],
+      "ports": {
+       "frames": {
+        "max": 10,
+        "of": [
+         "start_image",
+         "keyframes",
+         "end_image",
+         "reference_images"
+        ],
+        "label": "images including start, middle and end frames"
+       }
+      }
+     }
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "end_image": "(set)",
+         "start_image": "(unset)"
+        },
+        "label": "an end image without a start image"
+       },
+       {
+        "match": {
+         "dynamic_range": "hdr",
+         "resolution": "720p"
+        },
+        "label": "HDR at 720p. Choose 1080p or 4K"
+       }
+      ],
+      "ports": {
+       "keyframes": {
+        "max": 0
+       },
+       "frames": {
+        "max": 10,
+        "of": [
+         "start_image",
+         "keyframes",
+         "end_image",
+         "reference_images"
+        ],
+        "label": "images including start, middle and end frames"
+       }
+      },
+      "accepts": {
+       "aspect_ratio": {
+        "values": [
+         "16:9",
+         "9:16",
+         "1:1",
+         "21:9"
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "duration",
+    "resolution",
+    "dynamic_range",
+    "aspect_ratio",
+    "keep_audio"
+   ],
+   "routeParams": {
+    "fal": [
+     {
+      "key": "duration",
+      "min": 3,
+      "max": 30
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "720p",
+       "1080p",
+       "4k"
+      ]
+     },
+     {
+      "key": "dynamic_range",
+      "options": [
+       "sdr",
+       "hdr"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16",
+       "1:1",
+       "4:3",
+       "3:4",
+       "21:9"
+      ]
+     },
+     {
+      "key": "keep_audio"
+     }
+    ],
+    "krea": [
+     {
+      "key": "duration",
+      "min": 3,
+      "max": 30
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "720p",
+       "1080p",
+       "4k"
+      ]
+     },
+     {
+      "key": "dynamic_range",
+      "options": [
+       "sdr",
+       "hdr"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16",
+       "1:1",
+       "21:9"
+      ]
+     }
+    ]
+   }
+  },
+  "kling-v4-5-preview": {
+   "routes": [
+    {
+     "id": "fal",
+     "provider": "fal",
+     "keys": [
+      "FAL_KEY"
+     ],
+     "handler": "fal",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "end_image": "(set)",
+         "start_image": "(unset)"
+        },
+        "label": "an end image without a start image"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "a start image together with reference images"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "an end image together with reference images"
+       },
+       {
+        "match": {
+         "draft_job_id": "(set)",
+         "prompt": "(set)"
+        },
+        "label": "a draft ID together with other inputs. Connect only the draft ID"
+       },
+       {
+        "match": {
+         "draft_job_id": "(set)",
+         "start_image": "(set)"
+        },
+        "label": "a draft ID together with other inputs. Connect only the draft ID"
+       },
+       {
+        "match": {
+         "draft_job_id": "(set)",
+         "end_image": "(set)"
+        },
+        "label": "a draft ID together with other inputs. Connect only the draft ID"
+       },
+       {
+        "match": {
+         "draft_job_id": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "a draft ID together with other inputs. Connect only the draft ID"
+       },
+       {
+        "match": {
+         "resolution": "480p",
+         "draft_job_id": "(set)"
+        },
+        "label": "finishing a draft at 480p. Choose 1080p"
+       }
+      ]
+     }
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": [],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "end_image": "(set)",
+         "start_image": "(unset)"
+        },
+        "label": "an end image without a start image"
+       },
+       {
+        "match": {
+         "start_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "a start image together with reference images"
+       },
+       {
+        "match": {
+         "end_image": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "an end image together with reference images"
+       },
+       {
+        "match": {
+         "draft_job_id": "(set)",
+         "prompt": "(set)"
+        },
+        "label": "a draft ID together with other inputs. Connect only the draft ID"
+       },
+       {
+        "match": {
+         "draft_job_id": "(set)",
+         "start_image": "(set)"
+        },
+        "label": "a draft ID together with other inputs. Connect only the draft ID"
+       },
+       {
+        "match": {
+         "draft_job_id": "(set)",
+         "end_image": "(set)"
+        },
+        "label": "a draft ID together with other inputs. Connect only the draft ID"
+       },
+       {
+        "match": {
+         "draft_job_id": "(set)",
+         "reference_images": "(set)"
+        },
+        "label": "a draft ID together with other inputs. Connect only the draft ID"
+       },
+       {
+        "match": {
+         "resolution": "480p",
+         "draft_job_id": "(set)"
+        },
+        "label": "finishing a draft at 480p. Choose 1080p"
+       }
+      ]
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "duration",
+    "resolution",
+    "aspect_ratio"
+   ],
+   "routeParams": {
+    "fal": [
+     {
+      "key": "duration",
+      "min": 3,
+      "max": 45
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "1080p",
+       "480p"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16",
+       "1:1",
+       "4:3",
+       "3:4",
+       "21:9"
+      ]
+     }
+    ],
+    "krea": [
+     {
+      "key": "duration",
+      "min": 3,
+      "max": 45
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "1080p",
+       "480p"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16",
+       "1:1",
+       "4:3",
+       "3:4",
+       "21:9"
+      ]
+     }
+    ]
+   }
+  },
+  "kling-v4-flash": {
+   "routes": [
+    {
+     "id": "fal",
+     "provider": "fal",
+     "keys": [
+      "FAL_KEY"
+     ],
+     "handler": "fal",
+     "paramKeys": [
+      "keep_audio"
+     ],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "edit_video": "(set)",
+         "start_image": "(set)"
+        },
+        "label": "a video to edit together with a start image"
+       },
+       {
+        "match": {
+         "keep_audio": true,
+         "reference_videos": "(unset)",
+         "edit_video": "(unset)"
+        },
+        "label": "keeping audio without a video"
+       }
+      ],
+      "ports": {
+       "frames": {
+        "max": 10,
+        "of": [
+         "start_image",
+         "reference_images"
+        ],
+        "label": "images including the start frame"
+       },
+       "clips": {
+        "max": 5,
+        "of": [
+         "edit_video",
+         "reference_videos"
+        ],
+        "label": "videos including the clip to edit"
+       }
+      }
+     }
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": [
+      "element_references"
+     ],
+     "rules": {
+      "rejectsWhen": [
+       {
+        "match": {
+         "edit_video": "(set)",
+         "start_image": "(set)"
+        },
+        "label": "a video to edit together with a start image"
+       }
+      ],
+      "ports": {
+       "frames": {
+        "max": 10,
+        "of": [
+         "start_image",
+         "reference_images"
+        ],
+        "label": "images including the start frame"
+       },
+       "clips": {
+        "max": 5,
+        "of": [
+         "edit_video",
+         "reference_videos"
+        ],
+        "label": "videos including the clip to edit"
+       }
+      },
+      "accepts": {
+       "aspect_ratio": {
+        "values": [
+         "16:9",
+         "9:16",
+         "1:1",
+         "21:9"
+        ]
+       }
+      }
+     }
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "duration",
+    "resolution",
+    "aspect_ratio",
+    "keep_audio",
+    "element_references"
+   ],
+   "routeParams": {
+    "fal": [
+     {
+      "key": "duration",
+      "min": 3,
+      "max": 20
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "720p"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16",
+       "1:1",
+       "4:3",
+       "3:4",
+       "21:9"
+      ]
+     },
+     {
+      "key": "keep_audio"
+     }
+    ],
+    "krea": [
+     {
+      "key": "duration",
+      "min": 3,
+      "max": 20
+     },
+     {
+      "key": "resolution",
+      "options": [
+       "720p"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "16:9",
+       "9:16",
+       "1:1",
+       "21:9"
+      ]
+     },
+     {
+      "key": "element_references"
+     }
+    ]
+   }
+  },
+  "kling-v4-image": {
+   "routes": [
+    {
+     "id": "fal",
+     "provider": "fal",
+     "keys": [
+      "FAL_KEY"
+     ],
+     "handler": "fal",
+     "paramKeys": []
+    },
+    {
+     "id": "krea",
+     "provider": "krea",
+     "keys": [
+      "KREA_API_TOKEN"
+     ],
+     "plan": "optional",
+     "handler": "krea",
+     "paramKeys": []
+    }
+   ],
+   "allParamKeys": [
+    "_provider",
+    "_kreaAuth",
+    "resolution",
+    "aspect_ratio"
+   ],
+   "routeParams": {
+    "fal": [
+     {
+      "key": "resolution",
+      "options": [
+       "2k",
+       "4k",
+       "8k"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "auto",
+       "16:9",
+       "9:16",
+       "1:1",
+       "4:3",
+       "3:4",
+       "21:9",
+       "3:2",
+       "2:3"
+      ]
+     }
+    ],
+    "krea": [
+     {
+      "key": "resolution",
+      "options": [
+       "2k",
+       "4k",
+       "8k"
+      ]
+     },
+     {
+      "key": "aspect_ratio",
+      "options": [
+       "auto",
+       "16:9",
+       "9:16",
+       "1:1",
+       "4:3",
+       "3:4",
+       "21:9",
+       "3:2",
+       "2:3"
+      ]
+     }
+    ]
+   }
+  },
   "kling-video-to-audio": {
    "routes": [
     {
@@ -7614,25 +8258,6 @@
     "image_url",
     "mask_url",
     "reference_images"
-   ]
-  },
-  "krea-image-kling-kling-4-image": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "aspect_ratio",
-    "resolution",
-    "image_urls"
    ]
   },
   "krea-image-krea-krea-2-large": {
@@ -10754,77 +11379,6 @@
     "generate_audio",
     "mode",
     "multi_prompt"
-   ]
-  },
-  "krea-video-kling-kling-4": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "aspect_ratio",
-    "end_image",
-    "resolution",
-    "dynamic_range",
-    "duration",
-    "reference_images",
-    "reference_videos"
-   ]
-  },
-  "krea-video-kling-kling-4-5-preview": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "start_image",
-    "end_image",
-    "reference_images",
-    "resolution",
-    "aspect_ratio",
-    "duration",
-    "prompt",
-    "draft_job_id"
-   ]
-  },
-  "krea-video-kling-kling-4-flash": {
-   "routes": [
-    {
-     "id": "krea",
-     "provider": "krea",
-     "keys": [
-      "KREA_API_TOKEN"
-     ],
-     "paramKeys": []
-    }
-   ],
-   "allParamKeys": [
-    "_kreaAuth",
-    "prompt",
-    "start_image",
-    "aspect_ratio",
-    "resolution",
-    "duration",
-    "reference_images",
-    "reference_videos",
-    "element_references",
-    "edit_video"
    ]
   },
   "krea-video-kling-kling-o1": {
