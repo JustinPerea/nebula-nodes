@@ -2,6 +2,8 @@ import type { CostClass } from './costClass';
 import { decimalUsd } from './decimalUsd';
 import type { RunScope, RunScopeSummary } from './runScope';
 
+export const INPUTS_CHANGED = 'Nothing ran. The canvas changed. Check the current inputs and run again.';
+
 /** A partial estimate is a subtotal. The server binds the second POST to
  * the exact inputs, selected routes, workspace and freshly measured costs. */
 export interface ReviewItem {

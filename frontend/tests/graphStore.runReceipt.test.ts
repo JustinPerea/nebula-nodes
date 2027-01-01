@@ -113,3 +113,21 @@ it('shows the reason for a changed receipt and waits for another click', async (
   expect(window.confirm).not.toHaveBeenCalled();
   expect(get().isExecuting).toBe(false);
 });
+
+it.each(['graph', 'node', 'cluster', 'concurrent'] as const)(
+  'keeps a click on %s tied to the original prompt while settings load', async (kind) => {
+    const image = node('n2', 'krea-image-xai-grok-imagine-2', {});
+    useGraphStore.setState({ nodes: [prompt, image] });
+    useUIStore.setState({ settingsCache: { loaded: false, apiKeys: {} }, runCostConfirmUsd: null });
+    send.mockImplementationOnce(async () => response({ apiKeys: { XAI_API_KEY: 'set' } }));
+    const run = ({
+      node: () => get().executeNode('n2'), graph: () => get().executeGraph(),
+      cluster: () => get().executeCluster(['n1', 'n2']), concurrent: () => get().executeClusterConcurrent(['n1', 'n2']),
+    }[kind])();
+    expect(get().runStarting).toBe(true);
+    useGraphStore.setState({ nodes: [node('n1', 'text-input', { value: 'Blue ocean' }), image] });
+    await run;
+    expect(starts()).toHaveLength(0);
+    expect(get().runStarting).toBe(false);
+    expect(get().nodes[0].data.params.value).toBe('Blue ocean');
+  });

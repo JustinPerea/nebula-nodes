@@ -127,7 +127,7 @@ import { useUIStore } from './uiStore';
 import { usePricingStore } from './pricingStore';
 import { useInputSizeStore } from './inputSizeStore';
 import { useStoredAssetsStore } from './storedAssetsStore';
-import { receiptLines, type RunDecision, type RunLine } from '../lib/runCostReview';
+import { INPUTS_CHANGED, receiptLines, type RunDecision, type RunLine } from '../lib/runCostReview';
 import { nodesThatRun, repeatRun, runCostConfirmMessage, shouldConfirmRunCost, summarizeRunScope, type RunScope, type RunScopeSummary } from '../lib/runScope';
 import { runKeyLockLine } from '../lib/runKeyLock';
 import { PRICE_DEPENDS_ON_INPUT, PRICE_NOT_LISTED, mayBeRefused, mergeRunEstimates, movedRowIds, modelNotChosenText, planDecidesRefusal, placeholderRefusalOf, placeholderRunConfirm, runPlaceholders, withRefusalFlags, withRunEstimate, type PlaceholderRunConfirm, type PlaceholderRunOptions, type RunEstimate } from '../lib/placeholderRunConfirm';
@@ -8459,9 +8459,10 @@ async function executeHistoricalRun(
     let saved = snapshotCanvas(snapshot, get().nodes);
     // What the refusal reads is known first.
     if (runInputsUnknown(saved.nodes, saved.edges, { kind: 'graph' })) {
-      await waitForRunInputs(saved.nodes, saved.edges, { kind: 'graph' }, CANVAS_RUN);
+      const unchanged = await waitForRunInputs(saved.nodes, saved.edges, { kind: 'graph' }, CANVAS_RUN);
       if (get().isExecuting || get().isImportingGraph) return;
       saved = snapshotCanvas(snapshot, get().nodes);
+      if (!unchanged(saved)) return;
     }
     if (refuseUnchosenModel(saved.nodes, saved.edges, { kind: 'graph' })) return;
     const review = confirmRunCost(saved.nodes, saved.edges, { kind: 'graph' }, 1, pressedAt);
@@ -11912,7 +11913,11 @@ const CANVAS_RUN = ['canvas'] as const;
 const shotRunKey = (nodeId: string, shotId: string) => `shot:${nodeId}:${shotId}`;
 
 /** knowRunInputs, held as starting (`holds`) while it waits. */
-async function waitForRunInputs(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope, holds: readonly string[]): Promise<void> {
+async function waitForRunInputs(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope,
+  holds: readonly string[]): Promise<(graph: DirectRunGraph) => boolean> {
+  // For a below-threshold run the click itself is the decision. A slow
+  // settings read must not silently swap in an edit made after that click.
+  const before = runInputs(scope, { nodes, edges });
   const token = {};
   waitingRuns.set(token, holds);
   useGraphStore.setState({ runStarting: true });
@@ -11922,6 +11927,11 @@ async function waitForRunInputs(nodes: Node<NodeData>[], edges: Edge[], scope: R
     waitingRuns.delete(token);
     useGraphStore.setState({ runStarting: waitingRuns.size > 0 });
   }
+  return (graph) => {
+    if (runInputs(scope, graph) === before) return true;
+    useGraphStore.getState().notify(INPUTS_CHANGED, 'info');
+    return false;
+  };
 }
 
 /** How long a run waits for those to load before it leaves the refusal to the backend. */
@@ -12021,8 +12031,7 @@ function studioSurface(action: keyof GraphState, options?: unknown): [] | ['stud
 
 /** Check unsaved edits as well as the server's saved graph. A queued
  * state, a rename or the spinner on a shot is not a change to its inputs. */
-function liveRunInputs(scope: RunScope): string {
-  const { nodes, edges } = useGraphStore.getState();
+function runInputs(scope: RunScope, { nodes, edges }: DirectRunGraph = useGraphStore.getState()): string {
   const selected = nodesThatRun(nodes, edges, scope);
   const ids = new Set(selected.map((n) => n.id));
   const inputs = selected.map(({ id, data: { definitionId, params } }) => {
@@ -12038,8 +12047,8 @@ function liveRunInputs(scope: RunScope): string {
 
 function runDecision(scope: RunScope, passes: number, lines?: RunLine[], decidedAt = Date.now()): RunDecision | undefined {
   if (!lines?.length) return undefined;
-  const before = liveRunInputs(scope);
-  return { scope: scope.kind, decidedAt, passes, lines, current: () => liveRunInputs(scope) === before };
+  const before = runInputs(scope);
+  return { scope: scope.kind, decidedAt, passes, lines, current: () => runInputs(scope) === before };
 }
 
 /** A complete price below the preference needs no question, but the
@@ -12205,13 +12214,13 @@ function confirmDirectRun(
   // What the refusal reads isn't known yet: read it first.
   if (!runInputsUnknown(graph.nodes, graph.edges, { kind: 'node', nodeId })) return decide(graph);
   return (async () => {
-    await waitForRunInputs(graph.nodes, graph.edges, { kind: 'node', nodeId }, holds);
+    const unchanged = await waitForRunInputs(graph.nodes, graph.edges, { kind: 'node', nodeId }, holds);
     const now = read();
     if (!now) {
       announceDroppedYes(verb, busy);
       return null;
     }
-    return decide(now);
+    return unchanged(now) ? decide(now) : null;
   })();
 }
 
@@ -14070,7 +14079,8 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     if (get().isExecuting || get().runStarting || get().isImportingGraph) return;
     // What the refusal reads is known first.
     if (runInputsUnknown(get().nodes, get().edges, { kind: 'graph' })) {
-      await waitForRunInputs(get().nodes, get().edges, { kind: 'graph' }, CANVAS_RUN);
+      const unchanged = await waitForRunInputs(get().nodes, get().edges, { kind: 'graph' }, CANVAS_RUN);
+      if (!unchanged(get())) return;
     }
     const { nodes, edges, isExecuting, resetExecution } = get();
     if (isExecuting || get().isImportingGraph) return;
@@ -14170,8 +14180,8 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       let graph = { nodes, edges };
       // What the refusal reads is known first.
       if (runInputsUnknown(nodes, edges, scope)) {
-        await waitForRunInputs(nodes, edges, scope, CANVAS_RUN);
-        if (get().isExecuting || get().isImportingGraph) return;
+        const unchanged = await waitForRunInputs(nodes, edges, scope, CANVAS_RUN);
+        if (get().isExecuting || get().isImportingGraph || !unchanged(get())) return;
         graph = { nodes: get().nodes, edges: get().edges };
       }
       if (refuseUnchosenModel(graph.nodes, graph.edges, scope)) return;
@@ -14503,7 +14513,8 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     if (get().isExecuting || get().runStarting || get().isImportingGraph) return;
     // What the refusal reads is known first.
     if (runInputsUnknown(get().nodes, get().edges, { kind: 'cluster', nodeIds })) {
-      await waitForRunInputs(get().nodes, get().edges, { kind: 'cluster', nodeIds }, CANVAS_RUN);
+      const unchanged = await waitForRunInputs(get().nodes, get().edges, { kind: 'cluster', nodeIds }, CANVAS_RUN);
+      if (!unchanged(get())) return;
     }
     const { nodes, edges, isExecuting, resetExecution } = get();
     if (isExecuting || get().isImportingGraph) return;
@@ -14604,8 +14615,8 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     if (get().isImportingGraph || runWaiting(holds)) return;
     // What the refusal reads is known first.
     if (runInputsUnknown(get().nodes, get().edges, { kind: 'cluster', nodeIds })) {
-      await waitForRunInputs(get().nodes, get().edges, { kind: 'cluster', nodeIds }, holds);
-      if (get().isImportingGraph) return;
+      const unchanged = await waitForRunInputs(get().nodes, get().edges, { kind: 'cluster', nodeIds }, holds);
+      if (get().isImportingGraph || !unchanged(get())) return;
     }
     const { nodes, edges } = get();
     if (createOrigin && (!get().createLaunchingIds.includes(createOrigin.genId)

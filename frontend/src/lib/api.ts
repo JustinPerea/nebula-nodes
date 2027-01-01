@@ -1,6 +1,6 @@
 import { CANVAS_WAIT, canStartRun, type RunSurface } from './canvasReady';
 import { apiFetch, rewriteBackendAssetUrls } from './backend';
-import type { RunDecision } from './runCostReview';
+import { INPUTS_CHANGED, type RunDecision } from './runCostReview';
 import { apiRequest } from './apiRequest';
 import { resolveProjectId } from './currentProject';
 import type { Character, Moodboard } from '../types';
@@ -198,7 +198,7 @@ async function startRequest(heading: string, path: string, body: object, review?
       if (prepared?.status === 'reviewed') {
         const { runId, costReviewId } = prepared;
         if (!runId || runId !== run.runId || typeof costReviewId !== 'string' || !costReviewId || (!history && !review.current())) {
-          throw new ExecutionStartRejectedError('Nothing ran. The canvas changed. Check the current inputs and run again.', 409, { heading, code: 'run_receipt_changed' });
+          throw new ExecutionStartRejectedError(INPUTS_CHANGED, 409, { heading, code: 'run_receipt_changed' });
         }
         if (Date.now() - review.decidedAt > 300_000) {
           throw new ExecutionStartRejectedError('Nothing ran. More than five minutes passed. Review the run and try again.', 409, { heading, code: 'run_receipt_changed' });
