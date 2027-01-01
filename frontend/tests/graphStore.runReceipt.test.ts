@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Edge, Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
 import type { PricingTable } from '../src/lib/pricing';
-import { useGraphStore, captureRunSnapshotForTest } from '../src/store/graphStore';
+import { useGraphStore, captureRunSnapshotForTest, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
 import { usePricingStore } from '../src/store/pricingStore';
 import { useUIStore } from '../src/store/uiStore';
 import { noteRunClock } from '../src/lib/runCostReview';
@@ -48,6 +48,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   noteRunClock(null);
+  resetDeletedSceneEditsForTests();
   get().resetExecution();
   useGraphStore.setState(initial[0]);
   usePricingStore.setState(initial[1]);
