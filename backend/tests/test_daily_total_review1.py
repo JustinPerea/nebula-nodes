@@ -498,22 +498,28 @@ def test_the_unpriced_line_gives_way_to_the_existing_one_when_the_priced_part_pa
     assert api.main.canvas_proposals.get(body["proposalId"]).wait["over"] is True
 
 
-def test_with_the_total_off_an_unpriced_node_runs_as_before(api):
+def test_with_the_total_off_an_unpriced_node_needs_a_proposal(api):
     _unpriced()
     saved = api.client.put("/api/settings", json={"runCostConfirmUsd": None,
                                                   "agentSpend": {"dailyTotalUsd": None, "models": {}}},
                            headers=PERSON)
     assert saved.status_code == 200, saved.text
     writer = _node(api, "Writer")
-    assert _run(api, writer, CLAUDE).status_code == 200
-    api.main.execute_graph.assert_awaited_once()
+    response = _run(api, writer, CLAUDE)
+    assert response.status_code == 403 and "no list price" in response.json()["detail"]
+    api.main.execute_graph.assert_not_awaited()
     assert api.main.canvas_proposals.open_list() == []
 
 
-def test_the_persons_own_run_of_an_unpriced_node_is_never_limited(api):
+def test_the_persons_own_unpriced_run_asks_once_without_consuming_a_limit(api):
     _unpriced()
     writer = _node(api, "Writer")
-    assert _run(api, writer, PERSON).status_code == 200
+    refused = _run(api, writer, PERSON)
+    assert refused.status_code == 409
+    api.main.execute_graph.assert_not_awaited()
+    ok = api.client.post("/api/graph/run", headers=PERSON,
+                         json={"targetNodeId": writer, "costReviewId": refused.json()["detail"]["reviewId"]})
+    assert ok.status_code == 200
     api.main.execute_graph.assert_awaited_once()
     assert api.main.canvas_proposals.open_list() == []
 

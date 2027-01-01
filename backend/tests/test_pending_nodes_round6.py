@@ -162,7 +162,10 @@ def test_a_normal_unpriced_node_counts_nothing_on_both_sides(pend, monkeypatch):
     estimate = _run(pend, paid, confirmedPlaceholders=[paid], confirmedCost=0).json()["detail"]["estimate"]
     assert upscale in estimate["unpriced"] and upscale not in estimate["nodes"]
     assert set(estimate["nodes"]) == {paid}
-    ok = _run(pend, paid, confirmedPlaceholders=[paid], confirmedCost=estimate["high"])
+    confirmed = {"confirmedPlaceholders": [paid], "confirmedCost": estimate["high"], "runId": "mixed-review"}
+    review = _run(pend, paid, **confirmed)
+    assert review.status_code == 409 and review.json()["detail"]["items"][0]["id"] == upscale
+    ok = _run(pend, paid, costReviewId=review.json()["detail"]["reviewId"], **confirmed)
     assert ok.status_code == 200, ok.text
 
 

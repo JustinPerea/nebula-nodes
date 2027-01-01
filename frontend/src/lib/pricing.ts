@@ -55,6 +55,7 @@ export interface NodeEstimate {
   currency: string;
   low: number;
   high: number;
+  unconfirmed?: boolean;
   /** A real cost on top that the vendor doesn't publish, e.g. "input images". */
   plus?: string;
 }
@@ -325,6 +326,7 @@ export function estimateNode(
   routeProvider?: string | null,
   wired: Iterable<string> = [],
   size?: InputSize | null,
+  flagUnconfirmed = false,
 ): NodeEstimate | null {
   const entry = entryForRoute(priceEntry, routeProvider);
   if (!entry) return null;
@@ -364,6 +366,7 @@ export function estimateNode(
   }
   const result: NodeEstimate = { currency: entry.currency, low: low * factor, high: high * factor * frameRateSurcharge(entry, size) };
   if (entry.plus) result.plus = String(entry.plus);
+  if (flagUnconfirmed && (entry.unconfirmed || row.unconfirmed)) result.unconfirmed = true;
   return result;
 }
 

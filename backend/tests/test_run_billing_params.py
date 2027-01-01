@@ -50,7 +50,10 @@ def client(monkeypatch, person, tmp_path):
 
     monkeypatch.setattr(main, "cli_graph", CLIGraph(persist_path=tmp_path / "state.json"))
     monkeypatch.setattr(main, "project_store", ProjectStore(tmp_path / "projects"))
-    monkeypatch.setattr(main.model_pricing, "load_pricing", lambda path=None: {"nodes": {}})
+    # Give every billable fixture a price so these tests reach the route check.
+    price = {"currency": "usd", "rows": [{"match": {}, "price": 0.03}]}
+    prices = {"nodes": {model: price for model in (ROUTED, DUAL, "seedream-4-5")}}
+    monkeypatch.setattr(main.model_pricing, "load_pricing", lambda path=None: prices)
     monkeypatch.setattr(main, "execute_graph", AsyncMock(side_effect=runs_nothing))
     monkeypatch.setattr(main, "agent_spend_ledger", agent_spend.SpendLedger(None))
     # No keys or prompts here; what's tested is who may bill what. A quick

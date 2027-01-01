@@ -333,7 +333,7 @@ interface UIState {
   /** Zoomed out past the level-of-detail cutoff (lib/canvasOverview.ts); set by the canvas. */
   canvasZoomedOut: boolean;
   canvasMinimapEnabled: boolean;
-  /** Confirm before a run estimated to cost at least this much (USD); null never asks. */
+  /** Ask at this amount (USD). Unknown costs always ask, even with the threshold off. */
   runCostConfirmUsd: number | null;
   notificationPrefs: NotificationPrefs;
   hasOnboarded: boolean;

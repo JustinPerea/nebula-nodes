@@ -3402,7 +3402,7 @@ Justin approved these on 2026-10-24; the wording was settled on 2026-10-25.
   "$10.49", anything under a cent "$0.01"); the rows keep their own prices.
   A dollar amount shows only when it covers every paid row (a
   Krea-plan row costs nothing extra): with a row that has none the total
-  reads "The listed prices total $0.43." and the button just "Run", and a
+  reads "The listed subtotal is $0.43." and the button just "Run", and a
   footnote names those rows: "“Flux still” has no list price, so the run
   may cost more." (two by name, "3 nodes have no list price, …" for more);
   for rows priced by their input, "“Upscale” is priced by its input, so the
@@ -3888,8 +3888,9 @@ The person decides what agents may spend, in **Settings > Preferences**:
   price, so Nebula can’t count it toward the $5 daily total." When the
   priced part of the run already passes the total, the line above stays
   ("This would pass the $5 daily total, and “Sketch” has no list price.").
-  With the total off ("No limit"), an unpriced node is as before: it runs
-  unless another limit is set, and then it is refused.
+  With the total off ("No limit"), an unpriced run still needs a proposal.
+  If the response already includes a proposal ID, check its status before
+  doing anything else.
 - **Ask before costly runs** (default $1): the canvas asks the person before
   a run that could cost this much, and an agent run at or over it is refused.
   Off means no per-run limit.
@@ -3906,14 +3907,23 @@ The person decides what agents may spend, in **Settings > Preferences**:
 - **Connect your agent**: a token per outside agent app, with its own optional
   daily limit (see "Connect your agent" below).
 
-Any limit, and the daily total on its own (while it is on), also makes an
-agent ask before running a node with no list price, since Nebula can't check
-it. A refusal that says "Propose it instead" names only your surface's call:
+A run with an unknown maximum needs the person’s approval even if all
+spending limits are off. This includes a missing price table, an unconfirmed
+rate or a published price that excludes other charges. A refusal that says "Propose it instead" names only your surface's call:
 `propose_change` over MCP, `nebula propose` in the CLI. That includes a Video QC node in vision-llm mode (it calls a vision model,
 which has no list price; Jev mode is priced per request) and a node whose priced setting arrives by connection (Krea Kling 3.0's
 `multi_prompt` port), or is set to something the price list doesn't cover
 (multi-shot Kling). Free nodes always pass. The person's own runs from the
 canvas are never limited.
+
+For a person in a verified browser tab, the backend checks the submitted
+graph, including History snapshots and the target’s dependencies. A 409
+with `detail.code` equal to `run_cost_review_required` means nothing ran.
+Review the named costs and any listed subtotal. Only the person can approve
+a retry of that same request with `detail.runId` as `runId` and
+`detail.reviewId` as `costReviewId`. That decision works once, within five
+minutes. Changed inputs, routes, prices or workspace require a fresh review.
+The CLI and MCP have no new approval field. Use the proposal path above.
 
 Some prices depend on the input file (SeedVR2 Upscale and Video Upscale,
 FLUX Video Upscale and Edit [fast], and the talking-head nodes, which are priced

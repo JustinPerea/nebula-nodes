@@ -1,4 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { approveMissingTable } from '../helpers/approveMissingTable';
 import type { Node, Edge } from '@xyflow/react';
 import type { NodeData } from '../../src/types';
 
@@ -32,6 +33,7 @@ function resetStore() {
   useGraphStore.setState({ nodes: [], edges: [], undoStack: [], redoStack: [], runHistory: [], isExecuting: false });
 }
 
+beforeEach(approveMissingTable);
 beforeEach(() => {
   executeGraphMock.mockClear();
   executeGraphMock.mockResolvedValue({ status: 'started' });

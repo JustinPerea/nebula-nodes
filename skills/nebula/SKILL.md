@@ -429,8 +429,11 @@ a note that open canvases were told late (`canvasSync: "deferred"` over
 MCP), the run is still going: follow it with `nebula result <run-id>`, and
 never start it again.
 
-Runs spend the person's own provider credits. A run over their limits, or
-with a node that has no list price, is refused: send it as a proposal.
+Runs spend the person's own provider credits. A run over their limits or
+without a reliable maximum needs their OK. Missing, partial and unconfirmed
+prices need approval even with all limits off. If refused, use
+`nebula propose` (MCP `propose_change`). If the response already includes
+a proposal ID, follow that proposal. Never resubmit it or confirm for them.
 One that would pass their daily total (everything that isn't them shares it
 over the last 24 hours, $5 unless they picked another), or has a node with
 no list price while that total is on (Nebula can't count it toward the
@@ -466,8 +469,7 @@ anywhere else could change between the check and the run, so a run from it
 is refused. The talking-head nodes (OmniHuman, Kling AI Avatar) are priced from the
 length of the audio in their `audio` port, at a per-second rate, so the audio has to be
 an Audio Input holding a file in Nebula's folder (`nebula upload voice.wav`). If Nebula can't read the
-length of that audio, the node has no price at all (never a price from the file's size), so a run under
-spending limits is refused. Add your file first:
+length of that audio, the node has no price at all (never a price from the file's size), so a run needs approval. Add your file first:
 
 ```bash
 nebula upload clip.mp4     # copies it into Nebula; prints the Video Input it made (MCP: upload_file)

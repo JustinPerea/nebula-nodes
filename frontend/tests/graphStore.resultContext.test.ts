@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import type { Node, Edge } from '@xyflow/react';
 import type { NodeData, PortValue } from '../src/types';
 import * as api from '../src/lib/api';
@@ -24,6 +25,7 @@ function emit(nodeId: string, runId: string | undefined, outputs: Record<string,
 }
 
 describe('ordinary executions produce reusable frozen result context', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     vi.useFakeTimers();
     useGraphStore.getState().resetExecution();

@@ -102,7 +102,7 @@ describe('rows priced by their input under a total (design)', () => {
       unpriced: ['Upscale'], awaitingInput: ['Upscale'], ...ids(['u'], ['u']) }))!;
     expect(model.rows.find((row) => row.nodeId === 'u')?.price).toBe('price depends on its input');
     expect(model.runLabel).toBe('Run');
-    expect(model.totalLine).toBe('The listed prices total $0.43.');
+    expect(model.totalLine).toBe('The listed subtotal is $0.43.');
     expect(model.notes).toEqual(['“Upscale” is priced by its input, so the run may cost more.']);
   });
 
@@ -180,7 +180,7 @@ describe('amounts the person confirms show cents, rounded up (design)', () => {
     expect(range.confirmCost).toBe(0.44);
     const withUnlisted = placeholderRunConfirm([...nodes, node('f', 'Flux still', codex)], [...edges, wire('f', 'o')], 'o', summaryOf({
       low: 0.067, high: 0.067, lines: [line('h', 'Hero still', 0.067, 0.067)], unpriced: ['Flux still'] }))!;
-    expect(withUnlisted.totalLine).toBe('The listed prices total $0.07.');
+    expect(withUnlisted.totalLine).toBe('The listed subtotal is $0.07.');
     expect(withUnlisted.confirmCost).toBe(0.07);
   });
 });

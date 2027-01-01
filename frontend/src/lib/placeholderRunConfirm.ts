@@ -8,6 +8,7 @@ import { costClass } from './costClass';
 import { isLocalRun, modelChoice } from './nodeKeys';
 import { cleanPending, type PendingAgent } from './pendingNodes';
 import { formatUsdRange } from './pricing';
+import { reviewLine, type CostReview } from './runCostReview';
 import { runCostNotes, runNodeName, type RunCost, type RunScopeSummary } from './runScope';
 import { nodeNameList } from './errorCopy';
 import { agentNameInSentence } from './personalAgentName';
@@ -65,6 +66,7 @@ export interface PlaceholderRunRow {
 }
 
 export interface PlaceholderRunConfirm {
+  review?: CostReview;
   heading: string;
   intro: string;
   /** Under the intro on a replay that still has placeholders being set up,
@@ -84,7 +86,7 @@ export interface PlaceholderRunConfirm {
   canvasOrder?: string[];
   /** "Plus 1 free node." / "Plus 2 free nodes.", or null. */
   freeLine: string | null;
-  /** The costly-run confirm's own line; "The listed prices total $0.43." when
+  /** The costly-run confirm's own line; "The listed subtotal is $0.43." when
    * a row's price isn't listed; null when no amount covers any row (design).
    * Its amount is in cents, rounded up (formatConfirmUsd). */
   totalLine: string | null;
@@ -643,13 +645,12 @@ function runLabelFor(cost: RunScopeSummary['cost'], anyMissing: boolean, verb: s
 /** The total under the rows (design, verbatim: "a dollar amount
  * shows only when it covers every paid row; Krea-plan rows cost nothing extra
  * and don't count as missing"): the costly-run confirm's own line when it
- * does; "The listed prices total (up to) $0.43." when a row's price isn't
+ * does; "The listed subtotal is $0.43." when a row's price isn't
  * listed; none when nothing in the run has a listed price. */
 function totalLineFor(cost: RunScopeSummary['cost'], anyMissing: boolean): string | null {
   if (!cost || cost.lines.length === 0) return null;
   if (!anyMissing) return `This run could cost up to ${formatConfirmUsd(cost.high)} at list prices.`;
-  return isRange(cost) ? `The listed prices total up to ${formatConfirmUsd(cost.high)}.`
-    : `The listed prices total ${formatConfirmUsd(cost.high)}.`;
+  return `The listed subtotal is ${formatConfirmUsd(cost.high)}.`;
 }
 
 /** Under a total, the rows no dollar amount covers (design, verbatim):
@@ -824,10 +825,14 @@ export function placeholderRunConfirm(
       : one ? `Run without the nodes ${agentNameInSentence(one)} was setting up?` : 'Run without the nodes the agents were setting up?';
     intro = left.length === 1 ? "It’s no longer in this run." : "They’re no longer in this run.";
   }
+  anyMissing ||= Boolean(summary.review);
   const totalLine = totalLineFor(cost, anyMissing);
   const footnote = totalLine ? missingFootnote(unlisted, byInput) : null;
   const costNotes = runCostNotes(summary, { prices: false });
+  const details = summary.review?.items.filter((item) => !item.reason.startsWith('there’s no list price')
+    && !item.reason.startsWith('the estimate excludes') && !item.reason.startsWith('your account')).map(reviewLine) ?? [];
   return {
+    ...(summary.review ? { review: summary.review } : {}),
     heading,
     intro,
     // Under the still-setting-up heading's body, before the left line (design).
@@ -838,7 +843,7 @@ export function placeholderRunConfirm(
     canvasOrder: nodes.filter((node) => scopeIds.has(node.id)).map((node) => node.id),
     freeLine: free > 0 ? `Plus ${free} free ${free === 1 ? 'node' : 'nodes'}.` : null,
     totalLine,
-    notes: [...costNotes, ...(footnote ? [footnote] : [])],
+    notes: [...costNotes, ...details, ...(footnote ? [footnote] : [])],
     costNotes,
     runLabel: runLabelFor(cost, anyMissing, verb),
     confirmIds: paid.map(({ node }) => node.id).sort(),

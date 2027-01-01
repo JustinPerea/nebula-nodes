@@ -388,3 +388,19 @@ Route rules still check combinations such as a source plus references.
 dimensions to the same mask check on both providers. The Krea test
 reached the upload stub with the wrong dimensions before the fix. A
 matching four-level mask still selects the same pixels on each provider.
+
+A missing price table used to remove the cost question. Run node, Run
+canvas, cluster runs, Cinema shots and both History actions now ask about
+every billable item without a reliable maximum. History checks the saved
+request, even when the open canvas has changed. The prompt distinguishes
+the listed subtotal from the unknown total. A complete estimate still uses
+the person’s threshold. A workspace plan keeps its own billing class.
+
+The backend prices the requested scope again after validation. An open
+amount returns a one-use decision tied to the workspace, inputs, connections,
+chosen routes, repetitions and estimate. Decisions last five minutes and
+stay in memory as digests. A matching question the person already accepted
+covers the retry. A changed amount or different missing charge needs a new
+decision. A lost response never triggers a retry. Agents still use proposals,
+including when all dollar limits are off. An existing daily-total proposal
+already in progress must not be submitted a second time.

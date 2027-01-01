@@ -59,10 +59,10 @@ events, under CHATS_DAILY, so the daily total rolls the same way over every
 key (``SpendLedger.spent_daily``). A give-back lands at the time of the
 run it gives back, so it never reaches into a later window.
 
-Rules, with any limit set:
+Rules:
 
-- A paid node without a list price needs a proposal, since its cost can't be
-  checked.
+- A paid node without a reliable maximum needs a proposal, including
+  partial or unconfirmed rates, even with all dollar limits off.
 - Per run: the estimate's upper bound at or over the limit needs a proposal,
   the same comparison the canvas makes (``shouldConfirmRunCost`` in
   frontend/src/lib/runScope.ts). Nodes with their own per-run limit are judged
@@ -98,7 +98,7 @@ The Video QC nodes are local too, but in any mode other than heuristic or
 opencv (vision-llm, or a value the handler would refuse) they call a vision
 model with the first of ANTHROPIC_API_KEY, OPENAI_API_KEY and GOOGLE_API_KEY
 that is set (the definition's ``providerVia``). Nebula has no list price for
-that, so such a run is unpriced: with any limit set it needs a proposal, as
+that, so such a run is unpriced and needs a proposal, as
 for any other paid node without one. Jev mode calls TypeSafe with
 TYPESAFE_API_KEY and is priced per request at its context ceiling (the QC
 entries in model_pricing.json), so it counts against a limit like any priced
@@ -151,7 +151,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, tzinfo
 from pathlib import Path
-from typing import Any, Callable, Iterator, Mapping, Sequence
+from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
 from services import model_pricing, money, node_route
 from services.node_names import node_name_list, quoted
@@ -1164,7 +1164,7 @@ def limit_usd(amount: float) -> str:
 # (DailyWait.also): the reason the guard gives first without the total.
 ALSO_PER_RUN = "perRun"            # over the per-run limit (Settings > Preferences > Runs)
 ALSO_MODEL_PER_RUN = "modelPerRun"  # over one model's own per-run limit
-ALSO_UNPRICED = "unpriced"          # a node with no list price, with a USD limit set
+ALSO_UNPRICED = "unpriced"          # a node with no list price
 ALSO_LIMIT = "limit"                # over a chat's, the outside agents', an app's or a model's budget
 ALSO_PLAN_RUNS = "planRuns"         # over a Krea plan-run limit
 
@@ -1649,6 +1649,7 @@ def decide(
     sizes: Mapping[str, Mapping[str, Any]] | None = None,
     size_reasons: Mapping[str, str] | None = None,
     size_inputs: SizeInputs | None = None,
+    links: Iterable[tuple[str, str | None, str, str | None]] = (),
 ) -> Decision:
     """Whether an agent may start this run itself, and what it would cost.
 
@@ -1678,7 +1679,7 @@ def decide(
     api_keys = settings.get("apiKeys") or {}
     multipliers = model_pricing.run_multipliers(list(items), [(source, target) for source, target, _ in edges])
     estimate = model_pricing.estimate_run(list(items), pricing, definitions, api_keys, multipliers,
-                                          model_pricing.wired_counts(list(items), edges), sizes)
+                                          model_pricing.wired_counts(list(items), edges), sizes, links=links)
     definition_of = {str(item["id"]): str(item.get("definitionId") or "") for item in items}
     # A node by its canvas title (the name the canvas shows).
     labels = {node_id: node_route.node_name(definitions.get(def_id), None) for node_id, def_id in definition_of.items()}
@@ -1714,8 +1715,8 @@ def decide(
     # (handlers/speridlabs_idol.run_idol, execution/run_origin.py). Its list
     # price stays $0, so it never counts toward a budget.
 
-    # Plan-run limits stand on their own: a Krea plan cap (on by default)
-    # doesn't make unpriced nodes need a proposal when no USD limit is set.
+    # Plan-run limits stand on their own. An unknown maximum always needs
+    # the person's decision, even when every dollar limit is off.
     # The daily total is a USD limit (Justin, 2026-10-31): with it on,
     # a node with no list price always waits for the person's OK, since
     # Nebula can't count it toward the total, even with no other limit set.
@@ -1750,20 +1751,27 @@ def decide(
                             plan_charge=plan_charge, definitions=definitions)
         return Decision(wait.refusal(how_to_ask), by_model, per_node, plan_charge, plan_per_node, wait=wait)
 
-    if not usd_limited and not any(budget.plan_runs is not None for budget in finer):
-        return decision(None)
-
-    if usd_limited and estimate["unpriced"]:
+    if estimate["unpriced"]:
         awaiting = [node_id for node_id in estimate["unpriced"] if node_id in (estimate.get("awaitingInput") or [])]
         unlisted = [node_id for node_id in estimate["unpriced"] if node_id not in awaiting]
         reasons = []
         if unlisted:
-            reasons.append(f"Nebula has no list price for {_names(unlisted, labels)}, "
-                           "so it can't check this run against the spending limits set in Nebula Settings.")
+            consequence = ("so it can't check this run against the spending limits set in Nebula Settings."
+                           if usd_limited else "so the person needs to review the cost before it runs.")
+            reasons.append(f"Nebula has no list price for {_names(unlisted, labels)}, {consequence}")
         if awaiting:
             reasons.extend(_awaiting_reasons(awaiting, size_reasons or {}, labels, definition_of, pricing,
                                               definitions, size_inputs))
         return refuse(" ".join(reasons))
+
+    # Optional account billing is already refused at the call for agents
+    # (Idol above). A partial or unconfirmed dollar figure needs a proposal.
+    incomplete = model_pricing.open_costs(estimate, include_account=False)
+    if incomplete:
+        return refuse(f"Nebula can’t confirm the full cost for {_names(sorted(incomplete), labels)}. "
+                      "The listed subtotal may leave out charges.")
+    if not usd_limited and not any(budget.plan_runs is not None for budget in finer):
+        return decision(None)
 
     # Per run: each model with its own limit, then everything else against the general one.
     for def_id, amount in sorted(by_model.items(), key=lambda kv: -kv[1]):

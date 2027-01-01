@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import type { RunRecord } from '../src/lib/runHistory';
 
 const apiFetchMock = vi.hoisted(() => vi.fn());
@@ -19,6 +20,7 @@ const modelId = 'krea-image-openai-gpt-image-2';
 const initialCache = useUIStore.getState().settingsCache;
 
 describe('Krea authoring and saved billing choice', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     useGraphStore.getState().resetExecution();
     useGraphStore.setState({ nodes: [], edges: [], undoStack: [], redoStack: [],

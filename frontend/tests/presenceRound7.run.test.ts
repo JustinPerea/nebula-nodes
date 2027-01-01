@@ -7,6 +7,7 @@
  * Harness from presenceRound6.run.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import type { ExecutionEvent } from '../src/lib/wsClient';
 
 const socket = vi.hoisted(() => ({ handlers: [] as Array<(event: ExecutionEvent) => void> }));
@@ -139,6 +140,7 @@ describe('a refused shot goes back to the output it last settled with', () => {
   afterEach(() => { notePersonPromoted(); vi.restoreAllMocks(); });
 
   it('a shot that had failed for another reason shows that failure again, not idle', async () => {
+    approveMissingTable();
     fresh([sceneNode(failedBefore)]);
     vi.spyOn(api, 'generateCinemaShot').mockRejectedValueOnce(gateStart("Couldn't start the shot."));
     reportPersonRequired();

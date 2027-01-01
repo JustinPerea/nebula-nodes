@@ -50,18 +50,18 @@ describe("the placeholder dialog's $0 lines (design)", () => {
     expect(model.runLabel).toBe('Run for up to $0.43');
   });
 
-  it('unlisted rows plus priced rows: plain "Run", and "The listed prices total up to $0.43." for a range', () => {
+  it('unlisted rows plus priced rows: plain "Run", and "The listed subtotal is $0.43." for a range', () => {
     const model = placeholderRunConfirm(nodes, edges, 'o', summaryOf({
       low: 0.0047, high: 0.43, lines: [line('i', 'Hero still', 0.0047, 0.43)], unpriced: ['Krea still'] }))!;
     expect(model.rows.map((row) => row.price)).toEqual(['$0.0047–$0.43', 'price not listed']);
-    expect(model.totalLine).toBe('The listed prices total up to $0.43.');
+    expect(model.totalLine).toBe('The listed subtotal is $0.43.');
     expect(model.runLabel).toBe('Run');
   });
 
-  it('unlisted rows plus a fixed price: "The listed prices total $0.43."', () => {
+  it('unlisted rows plus a fixed price: "The listed subtotal is $0.43."', () => {
     const model = placeholderRunConfirm(nodes, edges, 'o', summaryOf({
       low: 0.43, high: 0.43, lines: [line('i', 'Hero still', 0.43, 0.43)], unpriced: ['Krea still'] }))!;
-    expect(model.totalLine).toBe('The listed prices total $0.43.');
+    expect(model.totalLine).toBe('The listed subtotal is $0.43.');
     expect(model.runLabel).toBe('Run');
   });
 });

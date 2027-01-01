@@ -102,7 +102,7 @@ describe("the placeholder dialog's row names the route that runs, at its price",
     expect(rowSegments(flare)).toEqual(['“GPT Image 2.5 Flare”', 'via OpenAI', 'price not listed']);
     expect(flare.price).toBe('price not listed');
     expect(rowSegments(base)).toEqual(['“Base”', 'Grok Imagine 2.0 via xAI', '$0.06']);
-    expect(model.totalLine).toBe('The listed prices total $0.06.');
+    expect(model.totalLine).toBe('The listed subtotal is $0.06.');
     // Design: the footnote names it as its row does.
     expect(model.notes).toContain('“GPT Image 2.5 Flare” has no list price, so the run may cost more.');
   });

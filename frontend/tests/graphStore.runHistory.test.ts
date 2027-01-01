@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import { useGraphStore } from '../src/store/graphStore';
 import * as api from '../src/lib/api';
 import {
@@ -80,6 +81,7 @@ describe('graphStore run-history lifecycle', () => {
   });
 
   it('shows the exact backend capability error on a Canvas node run', async () => {
+    approveMissingTable();
     const message = 'Gemini Omni capability guardrail: use Veo 3.1 for video extension.';
     vi.spyOn(api, 'executeNode').mockResolvedValue({
       status: 'validation_error',

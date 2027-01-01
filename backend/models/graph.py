@@ -52,6 +52,7 @@ class GraphEdge(BaseModel):
 
 
 class ExecuteRequest(BaseModel):
+    cost_review_id: str | None = Field(None, alias="costReviewId", max_length=64)
     nodes: list[GraphNode]
     edges: list[GraphEdge]
     run_id: str | None = Field(None, alias="runId")
@@ -63,6 +64,7 @@ class ExecuteRequest(BaseModel):
 
 
 class ExecuteNodeRequest(BaseModel):
+    cost_review_id: str | None = Field(None, alias="costReviewId", max_length=64)
     nodes: list[GraphNode]
     edges: list[GraphEdge]
     target_node_id: str = Field(alias="targetNodeId")
@@ -85,6 +87,7 @@ class GenerateShotRequest(BaseModel):
     (nodes + edges) like ExecuteNodeRequest so upstream character/image inputs
     resolve, plus the cinema node id and the target shot id."""
 
+    cost_review_id: str | None = Field(None, alias="costReviewId", max_length=64)
     nodes: list[GraphNode]
     edges: list[GraphEdge]
     node_id: str = Field(alias="nodeId")

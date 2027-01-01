@@ -117,7 +117,7 @@ describe('placeholderRunConfirm', () => {
       expect(model.rows.map((row) => row.price)).toEqual(['$0.12', 'price not listed']);
       expect(model.runLabel).toBe('Run');
       // Design: the amount doesn't cover the unlisted row, so it says what it is.
-      expect(model.totalLine).toBe('The listed prices total $0.12.');
+      expect(model.totalLine).toBe('The listed subtotal is $0.12.');
     });
 
     it('a Krea-plan row: "on your Krea plan", which is not a missing price', () => {

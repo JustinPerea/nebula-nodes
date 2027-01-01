@@ -38,8 +38,16 @@ without a sourced price is shown as unpriced, never guessed.
 - **The provider picker** shows each provider's rate for the selected settings.
   A connected clip or draft can change the number of billable seconds. The
   new Kling and Happy-Wan routes say **Unpriced** when that length is unknown.
-- **Cost confirm:** before a run whose high estimate reaches the threshold in
-  Settings › Preferences › *Ask before costly runs* (default $1, or Never).
+- **Before you run**, a complete estimate at or above *Ask before costly runs*
+  in Settings › Preferences (default $1) asks for your OK. Turning that
+  setting off applies only to runs with a reliable upper limit.
+- **When the total is unknown**, Run node, Run canvas, cluster runs, shots,
+  Rerun and Run failed nodes ask every time. The question names the cards
+  and what’s missing, including a price table that hasn’t loaded, an
+  unconfirmed rate, an excluded charge or an input whose billable size or
+  duration is unknown. The listed subtotal covers the priced portion.
+  The backend checks the submitted graph and its routes again. A change
+  that the first decision didn’t cover needs your OK again.
 - **Agent spending limits:** the same threshold, plus a per-session budget and
   per-model limits, decide when an agent must propose a run instead of
   starting it (see [MCP-SETUP](MCP-SETUP.md#spending-limits)).

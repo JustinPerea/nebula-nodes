@@ -206,11 +206,11 @@ def test_the_existing_line_stays_with_the_per_run_limit_off_too():
     assert wait.bar_line() == "This would pass the $5 daily total, and “Mystery” has no list price."
 
 
-def test_with_the_total_off_an_unpriced_node_is_as_before():
-    """Total off, no other limit: it runs (it can't be counted). With the
-    per-run limit set it is refused as it always was, in the old words."""
+def test_with_the_total_off_an_unpriced_node_still_needs_a_proposal():
+    """An agent cannot cover an unknown maximum by lifting dollar limits."""
     off = {"runCostConfirmUsd": None, "agentSpend": {"dailyTotalUsd": None}}
-    assert _decide(0.4, 0.0, items=UNPRICED_ONLY, settings=off).refusal is None
+    open_cost = _decide(0.4, 0.0, items=UNPRICED_ONLY, settings=off)
+    assert open_cost.wait is None and "no list price for" in open_cost.refusal
     limited = _decide(0.4, 0.0, items=UNPRICED_ONLY,
                       settings={"runCostConfirmUsd": 1, "agentSpend": {"dailyTotalUsd": None}})
     assert limited.wait is None and "no list price for" in limited.refusal

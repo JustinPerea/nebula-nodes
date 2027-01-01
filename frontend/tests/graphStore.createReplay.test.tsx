@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import type { Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
 import * as api from '../src/lib/api';
@@ -27,6 +28,7 @@ const origin = { genId: 'original-generation', sessionId: 'fixture-session', pro
   modelNodeIds: ['model'], allNodeIds: ['model'] };
 const initialUI = { ...useUIStore.getState() };
 
+beforeEach(approveMissingTable);
 beforeEach(() => {
   vi.useFakeTimers();
   useGraphStore.getState().resetExecution();

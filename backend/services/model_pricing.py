@@ -690,6 +690,7 @@ def estimate_node(
     route_provider: str | None = None,
     wired: Iterable[str] = (),
     size: Mapping[str, Any] | None = None,
+    *, flag_unconfirmed: bool = False,
 ) -> dict[str, Any] | None:
     """{currency, low, high} for one run of this node, or None if unpriced.
 
@@ -748,6 +749,8 @@ def estimate_node(
                       "high": bounds[1] * factor * frame_rate_surcharge(entry, size)}
             if entry.get("plus"):
                 result["plus"] = str(entry["plus"])
+            if flag_unconfirmed and (entry.get("unconfirmed") or row.get("unconfirmed")):
+                result["unconfirmed"] = True
             return result
     return None
 
@@ -1029,6 +1032,7 @@ def estimate_run(
     low = high = 0.0
     priced: dict[str, dict[str, float]] = {}
     unpriced: list[str] = []
+    unconfirmed: list[str] = []
     plan: list[str] = []
     plan_runs: dict[str, dict[str, Any]] = {}
     plus: list[str] = []
@@ -1115,7 +1119,7 @@ def estimate_run(
         if draft and draft.seconds and not draft.mismatch(params):
             params = {**params, "resolution": "1080p", "duration": draft.seconds}
             ports = set(ports) - {preview_drafts.PORT}
-        estimate = estimate_node(entry, definition, params, price_key, ports, size)
+        estimate = estimate_node(entry, definition, params, price_key, ports, size, flag_unconfirmed=True)
         if estimate is None or estimate["currency"] != "usd":
             unpriced.append(node_id)
             if size is None and awaits_input(entry_for_route(entry, price_key)):
@@ -1138,6 +1142,8 @@ def estimate_run(
         priced[node_id] = line
         low += line["low"]
         high += line["high"]
+        if estimate.get("unconfirmed"):
+            unconfirmed.append(node_id)
         if estimate.get("plus") and estimate["plus"] not in plus:
             plus.append(estimate["plus"])
         if estimate.get("plus"):
@@ -1148,6 +1154,7 @@ def estimate_run(
         "high": round(high, 6) if priced else None,
         "priced": priced,
         "unpriced": unpriced,
+        **({"unconfirmed": unconfirmed} if unconfirmed else {}),
         "plan": plan,
         "planRuns": plan_runs,
         "plus": plus,
@@ -1162,6 +1169,15 @@ def estimate_run(
         "sourcedZero": bool(free) and not priced and not unpriced and not plan and not any(
             cls == MAY_COST for cls in classes.values()),
     }
+
+
+def open_costs(estimate: Mapping[str, Any], *, include_account: bool = True) -> set[str]:
+    """Billable calls for which the figure shown is not a dependable maximum."""
+    open_ids = set(estimate["unpriced"]) | set(estimate.get("unconfirmed", []))
+    open_ids.update(key for key, reason in estimate["reasons"].items() if reason["kind"] == "leftOut")
+    if include_account:
+        open_ids.update(key for key, cls in estimate["classes"].items() if cls == MAY_COST)
+    return open_ids
 
 
 def route_price_unconfirmed(entry: Mapping[str, Any] | None, definition: Mapping[str, Any], route_id: str,

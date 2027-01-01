@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
@@ -546,6 +547,7 @@ describe('workspace-independent graph file actions', () => {
   });
 
   it('fences every generation admission across real graphSync before the import response', async () => {
+    approveMissingTable();
     const scene = { ...node('n1'), data: { ...node('n1').data, definitionId: 'cinema-scene',
       params: { scene: { shots: [{ id: 'a', prompt: 'fixture' }] } } } };
     const previousEdges = [{ id: 'previous-wire', source: 'n1', sourceHandle: 'shot_a', target: 'n2', targetHandle: 'images' }];

@@ -254,16 +254,16 @@ describe('run cost', () => {
     expect(cluster.cost?.high).toBeCloseTo(0.05);
   });
 
-  it('asks before a run whose high estimate reaches the threshold', () => {
+  it('asks at any threshold when the listed amount excludes input charges', () => {
     const summary = summarizeRunScope([priced('e', 'gpt-image-2-edit', {}, 'Retouch')], [], { kind: 'graph' }, context);
     expect(shouldConfirmRunCost(summary, 0.2)).toBe(true);
-    expect(shouldConfirmRunCost(summary, 0.5)).toBe(false);
-    expect(shouldConfirmRunCost(summary, null)).toBe(false);
-    expect(shouldConfirmRunCost(summarizeRunScope([priced('c', 'claude-chat')], [], { kind: 'graph' }), 0)).toBe(false);
+    expect(shouldConfirmRunCost(summary, 0.5)).toBe(true);
+    expect(shouldConfirmRunCost(summary, null)).toBe(true);
+    expect(shouldConfirmRunCost(summarizeRunScope([priced('c', 'claude-chat')], [], { kind: 'graph' }), 0)).toBe(true);
     const message = runCostConfirmMessage(summary);
-    expect(message).toContain('could cost up to $0.20 at list prices');
+    expect(message).toContain('listed subtotal is $0.20');
     expect(message).toContain('• Retouch: $0.01–$0.20');
-    expect(message).toContain('Not included: input images.');
+    expect(message).toContain('“Retouch” — the estimate excludes input images.');
   });
 });
 

@@ -35,7 +35,7 @@ describe('the footnotes (design)', () => {
   it('one node: “Flux still” has no list price, so the run may cost more.', () => {
     const model = placeholderRunConfirm(nodes.filter((n) => n.id !== 'u'), edges, 'o', summaryOf({
       low: 0.43, high: 0.43, lines: [line('h', 'Hero still', 0.43, 0.43)], unpriced: ['Flux still'] }))!;
-    expect(model.totalLine).toBe('The listed prices total $0.43.');
+    expect(model.totalLine).toBe('The listed subtotal is $0.43.');
     expect(model.notes).toEqual(['“Flux still” has no list price, so the run may cost more.']);
   });
 
@@ -93,7 +93,7 @@ describe('every dollar in the total has a row (design)', () => {
     expect(text(model)).toEqual(['“Hero still” · Nano Banana 3 · $0.067', '“Plate” · Nano Banana 3 · price not listed']);
     expect(model.runLabel).toBe('Run');
     // In cents, rounded up (design); the row keeps $0.067.
-    expect(model.totalLine).toBe('The listed prices total $0.07.');
+    expect(model.totalLine).toBe('The listed subtotal is $0.07.');
     expect(model.notes).toEqual(['“Plate” has no list price, so the run may cost more.']);
   });
 

@@ -1,4 +1,5 @@
 import { apiFetch, rewriteBackendAssetUrls } from './backend';
+import { reviewedStart, type CostReview } from './runCostReview';
 import { apiRequest } from './apiRequest';
 import { resolveProjectId } from './currentProject';
 import type { Character, Moodboard } from '../types';
@@ -167,14 +168,18 @@ export async function deleteProviderRecovery(
 
 /** apiFetch for a run start: no answer stays ambiguous (a ConnectionLostError
  * under the heading); an answered failure is the start's error. */
-async function startRequest(heading: string, path: string, body: unknown): Promise<Response> {
+async function startRequest(heading: string, path: string, body: object, review?: CostReview): Promise<Response> {
   let response: Response;
+  const payload = JSON.stringify(body);
+  const send = (json: string) => apiFetch(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json,
+  });
   try {
-    response = await apiFetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    response = await send(payload);
+    if (response.status === 409) {
+      const receipt = await reviewedStart(response, review);
+      if (receipt) response = await send(JSON.stringify({ ...receipt, ...JSON.parse(payload) }));
+    }
   } catch (error) {
     throw withHeading(error, heading);
   }
@@ -189,10 +194,11 @@ export async function executeGraph(
   runId?: string,
   preserveGraphParams = false,
   approvalId?: string,
+  review?: CostReview,
 ): Promise<ExecutionStartResult> {
   const response = await startRequest("Couldn’t start the run.", '/api/execute', {
     nodes, edges, runId, ...(preserveGraphParams ? { preserveGraphParams } : {}), ...(approvalId ? { approvalId } : {}),
-  });
+  }, review);
   return response.json();
 }
 
@@ -209,12 +215,13 @@ export async function executeNode(
   confirmedPlaceholders?: string[],
   /** The upper total (USD) that dialog showed: the backend refuses a run it prices higher. */
   confirmedCost?: number,
+  review?: CostReview,
 ): Promise<ExecutionStartResult> {
   const response = await startRequest("Couldn’t run the node.", '/api/execute-node', {
     nodes, edges, targetNodeId, runId,
     ...(preserveGraphParams ? { preserveGraphParams } : {}), ...(approvalId ? { approvalId } : {}),
     ...confirmedFields(confirmedPlaceholders, confirmedCost),
-  });
+  }, review);
   return response.json();
 }
 
@@ -235,9 +242,10 @@ export async function generateCinemaShot(
   /** A shot is the person's direct run of the scene: as executeNode. */
   confirmedPlaceholders?: string[],
   confirmedCost?: number,
+  review?: CostReview,
 ): Promise<{ status: string; shotId?: string; variations?: number; errorCount?: number; errors?: ExecutionValidationError[] }> {
   const response = await startRequest("Couldn’t start the shot.", '/api/cinema/generate-shot',
-    { nodes, edges, nodeId, shotId, seed, variations, runId, ...confirmedFields(confirmedPlaceholders, confirmedCost) });
+    { nodes, edges, nodeId, shotId, seed, variations, runId, ...confirmedFields(confirmedPlaceholders, confirmedCost) }, review);
   return response.json();
 }
 

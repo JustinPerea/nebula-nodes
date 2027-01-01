@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import type { Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
 import { useGraphStore, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
@@ -23,6 +24,7 @@ function finish(runId: string) {
 }
 
 describe('shared concurrent run ownership', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     vi.useFakeTimers();
     useGraphStore.getState().resetExecution();

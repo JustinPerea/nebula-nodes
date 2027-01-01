@@ -104,9 +104,10 @@ def test_free_nodes_and_krea_plan_runs_pass():
     ]) is None
 
 
-def test_threshold_off_lets_everything_through():
+def test_threshold_off_still_distinguishes_a_priced_run_from_an_unknown_total():
+    assert refusal(ONE_PAID, settings={"runCostConfirmUsd": None}, amount=50) is None
     assert refusal([{"id": "n4", "definitionId": "unpriced", "params": {}}],
-                   settings={"runCostConfirmUsd": None}) is None
+                   settings={"runCostConfirmUsd": None}) is not None
 
 
 def test_the_charge_is_the_upper_bound_per_model():
@@ -256,10 +257,10 @@ def test_free_nodes_run_without_a_price(client):
     main.execute_graph.assert_awaited_once()
 
 
-def test_the_persons_runs_are_not_held_to_it(client):
+def test_the_persons_priced_runs_are_not_held_to_agent_limits(client):
     import main
 
-    price(None)
+    price(10.0)
     node_id = add_paid_node(client)
     assert client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=PERSON).status_code == 200
     main.execute_graph.assert_awaited_once()
@@ -292,13 +293,17 @@ def test_an_agent_with_the_person_token_is_still_held_to_it(client):
     assert again.status_code == 403
 
 
-def test_turning_the_threshold_off_lets_agents_run(client):
+def test_turning_the_threshold_off_lets_agents_run_with_a_known_total(client):
     import main
 
     price(None)
     node_id = add_paid_node(client)
     assert client.put("/api/settings", json={"runCostConfirmUsd": None, "agentSpend": {"dailyTotalUsd": None, "models": {}}},
                       headers=PERSON).status_code == 200
+    blocked = client.post("/api/graph/run", json={"targetNodeId": node_id})
+    assert blocked.status_code == 403 and "propose_change" in blocked.json()["detail"]
+    main.execute_graph.assert_not_awaited()
+    price(10.0)
     assert client.post("/api/graph/run", json={"targetNodeId": node_id}).status_code == 200
     main.execute_graph.assert_awaited_once()
 
@@ -1049,10 +1054,10 @@ def test_plan_runs_are_held_to_the_default_until_the_person_picks():
     assert asks is not None and "0 runs of its 0-run Krea plan limit" in asks
 
 
-def test_the_plan_run_default_doesnt_make_unpriced_nodes_ask():
-    # With every USD limit off, an unpriced node runs as before; plan runs are still capped.
+def test_the_plan_run_default_is_independent_of_unpriced_runs():
     unpriced = [{"id": "n4", "definitionId": "unpriced", "params": {}}]
-    assert refusal(unpriced, settings={"runCostConfirmUsd": None}) is None
+    assert refusal(unpriced, settings={"runCostConfirmUsd": None}) is not None
+    assert refusal(PLAN[:1], settings={"runCostConfirmUsd": None}) is None
 
 
 def test_plan_run_limits_are_kept_only_when_named():
@@ -1088,8 +1093,8 @@ def test_vision_llm_qc_needs_a_proposal_under_a_limit():
     assert refused is not None and "no list price for q (QC Frame Review)" in refused
     local = _real_decide([{**qc, "params": {"mode": "heuristic"}}])
     assert local.refusal is None and local.charge == {}
-    # With no limit set nothing is checked, as for any unpriced node.
-    assert _real_decide([qc], settings={"runCostConfirmUsd": None}).refusal is None
+    # The requested approval applies to any unpriced run.
+    assert "no list price" in _real_decide([qc], settings={"runCostConfirmUsd": None}).refusal
 
 
 def test_kling_multi_shot_needs_a_proposal_by_param_or_by_wire():

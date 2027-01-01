@@ -4279,6 +4279,26 @@ def _settle_hold(run_id: str) -> None:
         pass
 
 
+async def _require_cost_review(
+    run_id: str, nodes: list[GraphNode], edges: list[GraphEdge], settings: Mapping[str, Any],
+    review_id: str | None, *, passes: int = 1, server_scope: str | None = None,
+) -> None:
+    """Check the actual request, including History, after scoping and validation.
+    Agents have their own proposal gate and cannot redeem a person's decision."""
+    if not _is_person_request():
+        return
+    from services import run_cost_review
+
+    sizes = await _measure_confirmed_run(nodes, edges)
+    detail = run_cost_review.check(
+        run_id, nodes, edges, review_id=review_id, passes=passes, definitions=node_registry.get_all(),
+        api_keys=settings.get("apiKeys") or {}, sizes=sizes, name_of=_run_names(nodes),
+        workspace=_workspace_context()["workspaceRevision"], server_scope=server_scope)
+    if detail:
+        canvas_events.forget_run(run_id)
+        raise HTTPException(status_code=409, detail=detail)
+
+
 async def _require_run_spend_approval(
     run_id: str, nodes: list[GraphNode], edges: list[GraphEdge], *, approval_id: str | None = None,
     approval_scope: tuple[list[GraphNode], list[GraphEdge]] | None = None,
@@ -4481,6 +4501,7 @@ def _require_spend_approval(
         settings=settings, pricing=pricing, definitions=definitions,
         budgets=_spend_budgets(key, settings), how_to_ask=ask, passes=passes, sizes=measured.sizes,
         size_reasons=measured.reasons,
+        links=((e.source, e.source_handle, e.target, e.target_handle) for e in edges),
         # What is connected to a port with more than one input, by name, for the refusal to list.
         # Named from this run's own nodes (/api/execute and a shot price the
         # request's nodes, which needn't match the open canvas): _run_node_name.
@@ -15150,6 +15171,7 @@ async def execute(request: ExecuteRequest) -> dict:
     # once it registered (_admit_registered_run): a run refused at the last
     # fence leaves both as they were (PR #114).
     try:
+        await _require_cost_review(run_id, nodes, edges, settings, request.cost_review_id)
         await _require_run_spend_approval(run_id, nodes, edges, approval_id=request.approval_id,
                                           approval_scope=(requested_nodes, requested_edges),
                                           run_ids=_end_node_ids(nodes, edges), settings=settings, fence=fence,
@@ -15345,6 +15367,7 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
 
     # After validation, so a graph that can't run reports why, not its cost.
     try:
+        await _require_cost_review(run_id, sub_nodes, sub_edges, settings, request.cost_review_id)
         await _require_run_spend_approval(run_id, sub_nodes, sub_edges, approval_id=request.approval_id,
                                           approval_scope=(requested_nodes, requested_edges),
                                           run_ids=[request.target_node_id] if not skips else _end_node_ids(sub_nodes, sub_edges),
@@ -16041,6 +16064,7 @@ async def generate_cinema_shot(request: GenerateShotRequest) -> dict:
     spend_nodes, spend_edges = get_subgraph(request.nodes, request.edges, request.node_id)
     spend_nodes = [node for node in spend_nodes if node.id not in skips]
     spend_edges = [edge for edge in spend_edges if edge.source not in skips and edge.target not in skips]
+    await _require_cost_review(run_id, sub_nodes, sub_edges, settings, request.cost_review_id, passes=count)
     await _require_run_spend_approval(run_id, spend_nodes, spend_edges, run_ids=[request.node_id], passes=count,
                                 settings=settings, fence=fence)
     # The placeholders it runs turn normal once it registered (below).
@@ -26887,6 +26911,11 @@ async def run_graph(request: Request, body: dict[str, Any] | None = None) -> dic
     if errors:
         return await _refused_cli_run(run_id, target, errors, pending_skips)
 
+    # A verified tab posting to this route still needs to review open costs.
+    # The CLI and MCP run as agents and use the proposal path below.
+    review_id = (body or {}).get("costReviewId")
+    await _require_cost_review(run_id, sub_nodes, sub_edges, settings,
+                               review_id if isinstance(review_id, str) else None, server_scope='graph/run')
     # Checked last: a request refused for anything else must not count.
     measured = await _measure_run_inputs(sub_nodes, sub_edges)
     # Its nodes were read from the live graph before that await, and its
@@ -27676,6 +27705,9 @@ async def quick_execute(body: dict[str, Any]) -> dict:
     # A quick run has no canvas node to propose, so point at one.
     quick_run = f"quick-{uuid4().hex}"
     quick_ask = _quick_propose_hint(definition_id, _surface())
+    review_id = body.get("costReviewId")
+    await _require_cost_review(quick_run, temp_nodes, temp_edges, settings,
+                               review_id if isinstance(review_id, str) else None, server_scope="quick")
     measured = await _measure_run_inputs(temp_nodes, temp_edges)
     _require_spend_approval(temp_nodes, temp_edges, run_id=quick_run, on_canvas=False, settings=settings,
                             measured=measured, how_to_ask=quick_ask)

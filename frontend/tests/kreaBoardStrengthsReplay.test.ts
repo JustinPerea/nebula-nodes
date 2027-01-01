@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 vi.mock('../src/lib/wsClient', () => ({ wsClient: { connect: vi.fn(), subscribe: vi.fn() } }));
 import * as api from '../src/lib/api';
 import { useGraphStore } from '../src/store/graphStore';
@@ -99,6 +100,7 @@ describe('runReplayNotes', () => {
 });
 
 describe('replaying an old Krea 2 board recipe', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     useGraphStore.getState().resetExecution();
     window.localStorage.removeItem(RUN_HISTORY_STORAGE_KEY);
