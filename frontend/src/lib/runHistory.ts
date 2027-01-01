@@ -1,3 +1,4 @@
+import type { RunLine } from './runCostReview';
 import type { PaperRunInput, PortValue, VariantScope } from '../types';
 import type { PaperSourceRecord } from './paperSource';
 import { getProjectContext } from './projectContext';
@@ -69,6 +70,8 @@ export interface RunRecord {
   startedAt: number; // epoch ms
   status: RunStatus;
   snapshot: RunGraphSnapshot;
+  /** What the person reviewed on each card. Never retain a clock or a receipt ID. */
+  charges?: RunLine[];
   targetNodeId?: string;
   sourceRunId?: string;
   replayAction?: RunReplayAction;
@@ -710,6 +713,7 @@ export function openRunRecord(history: RunRecord[], rec: OpenRunRecord): RunReco
   } : {};
   return cappedRunHistory([{ ...rec, ...contract, snapshot, paramsVersion: GRAPH_PARAMS_VERSION,
     behaviourVersion: RUN_BEHAVIOUR_VERSION,
+    charges: rec.charges ? deepFreeze(rec.charges.map((line) => ({ ...line }))) : undefined,
     createOrigin: rec.createOrigin ? deepFreeze(JSON.parse(JSON.stringify(rec.createOrigin)) as CreateRunOrigin) : undefined,
     cinemaShot: rec.cinemaShot ? deepFreeze({ ...rec.cinemaShot }) : undefined,
     status: 'running' as const }, ...history]);
@@ -986,6 +990,7 @@ export function loadRunHistory(
         ...stamp,
         nodeLandedAt,
         snapshot: freezeRunSnapshot(record.snapshot),
+        charges: Array.isArray(record.charges) ? deepFreeze(record.charges) : undefined,
         createOrigin: record.createOrigin ? deepFreeze(record.createOrigin) : undefined,
         cinemaShot: record.cinemaShot ? deepFreeze(record.cinemaShot) : undefined,
         ...(record.paperInputs ? { paperInputs: deepFreeze(record.paperInputs) } : {}),

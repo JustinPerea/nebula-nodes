@@ -62,7 +62,11 @@ without a sourced price is shown as unpriced, never guessed.
   The server measures five minutes from its last clock update before
   you pressed Run. That includes time spent preparing the graph. If the
   tab needs to reconnect, refresh the page and review the cards again.
-  History uses the saved inputs at current prices and keeps your live edits.
+- **In History**, Rerun and Run failed nodes compare each card with its
+  saved provider, billing method and exact maximum. A change of provider or
+  billing method, a higher price or a missing comparison asks for approval
+  even below the limit. With the same provider and terms, the same or a
+  lower price uses your usual threshold. Your live edits stay in place.
 - **Agent spending limits:** the same threshold, plus a per-session budget and
   per-model limits, decide when an agent must propose a run instead of
   starting it (see [MCP-SETUP](MCP-SETUP.md#spending-limits)).

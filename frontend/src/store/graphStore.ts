@@ -127,8 +127,9 @@ import { useUIStore } from './uiStore';
 import { usePricingStore } from './pricingStore';
 import { useInputSizeStore } from './inputSizeStore';
 import { useStoredAssetsStore } from './storedAssetsStore';
-import { INPUTS_CHANGED, receiptLines, runClock, type RunDecision, type RunLine } from '../lib/runCostReview';
-import { nodesThatRun, repeatRun, runCostConfirmMessage, shouldConfirmRunCost, summarizeRunScope, type RunScope, type RunScopeSummary } from '../lib/runScope';
+import { formatUsdUpper } from '../lib/pricing';
+import { changedCharges, INPUTS_CHANGED, receiptLines, runClock, type RunDecision, type RunLine } from '../lib/runCostReview';
+import { nodesThatRun, repeatRun, runCostConfirmMessage, runNodeName, shouldConfirmRunCost, summarizeRunScope, type RunScope, type RunScopeSummary } from '../lib/runScope';
 import { runKeyLockLine } from '../lib/runKeyLock';
 import { PRICE_DEPENDS_ON_INPUT, PRICE_NOT_LISTED, mayBeRefused, mergeRunEstimates, movedRowIds, modelNotChosenText, planDecidesRefusal, placeholderRefusalOf, placeholderRunConfirm, runPlaceholders, withRefusalFlags, withRunEstimate, type PlaceholderRunConfirm, type PlaceholderRunOptions, type RunEstimate } from '../lib/placeholderRunConfirm';
 import { placeholderRunDialogModule } from '../lib/placeholderRunDialogModule';
@@ -136,7 +137,7 @@ import { useCreateDraftStore } from './createDraftStore';
 import { getCinemaUploadIssue, useCinemaUploadStore } from './cinemaUploadStore';
 import { cinemaMotionSource, cinemaMotionTarget, useCinemaMotionStore } from './cinemaMotionStore';
 import { getKreaConnection, nodeKeyStatus, normalizeKreaMode, withNewKreaMode } from '../lib/kreaConnection';
-import { allParamDefinitions, canvasTitle, envKeyNames, isDefaultTitle, nodeTitle } from '../lib/directRoute';
+import { allParamDefinitions, canvasTitle, envKeyNames, isDefaultTitle, nodeTitle, providerLabel } from '../lib/directRoute';
 import { universalSettingLabel } from '../lib/universalSettingLabel';
 import { keepRenderingShots, normalizeCinemaScene, renderingRemovalLine, renderingShots, runLockedLine, runLockedWiresLine, sceneDeleteBlockTitle, scenesDeleteBlockTitle,
   sceneDeleteRefusedLine, scenesKeptLine, settledParams, shotRemovalBlock, type RenderingShots } from '../lib/cinemaScene';
@@ -8450,7 +8451,7 @@ async function executeHistoricalRun(
       first = false;
       const graph = snapshotCanvas(snapshot, get().nodes, names);
       return shot ? { ...graph, nodes: oneShotCanvas(graph.nodes, shot.nodeId, shot.shotId) } : graph;
-    }, directTarget, { passes: shot?.variations ?? 1, busy: () => get().isExecuting, ...wording });
+    }, directTarget, { replay: source, passes: shot?.variations ?? 1, busy: () => get().isExecuting, ...wording });
     agreed = answer instanceof Promise ? await answer : answer;
     if (!agreed) return;
   } else {
@@ -8465,7 +8466,7 @@ async function executeHistoricalRun(
       if (!unchanged(saved)) return;
     }
     if (refuseUnchosenModel(saved.nodes, saved.edges, { kind: 'graph' })) return;
-    const review = confirmRunCost(saved.nodes, saved.edges, { kind: 'graph' }, 1, pressedAt);
+    const review = confirmRunCost(saved.nodes, saved.edges, { kind: 'graph' }, 1, pressedAt, source);
     if (review === false) return;
     graphReview = review;
   }
@@ -8477,7 +8478,7 @@ async function executeHistoricalRun(
   let trimmed: RunRecord[] = [];
   // Registers the replay; again after Nebula's refusal and a yes, unless
   // another run started meanwhile.
-  const begin = (again = false) => {
+  const begin = (again = false, charges = (agreed?.review ?? graphReview)?.lines) => {
     if (again && (get().isExecuting || get().isImportingGraph)) return false;
     before = runLookOf(get().nodes, scopeIds);
     const historyBefore = get().runHistory;
@@ -8490,7 +8491,7 @@ async function executeHistoricalRun(
       isCancelling: false,
       runHistory: persistedRunHistory(openRunRecord(state.runHistory, {
         id: runId,
-        trigger: source.trigger,
+        trigger: source.trigger, charges,
         startedAt: Date.now(),
         snapshot,
         targetNodeId,
@@ -8516,7 +8517,7 @@ async function executeHistoricalRun(
           sourceHandle: edge.sourceHandle, targetHandle: edge.targetHandle })), shot.nodeId,
           shot.shotId, shot.seed, shot.variations, runId, placeholders, cost, review && { ...review, scope: 'history' })
         : apiExecuteNode(snapshot.nodes, snapshot.edges, targetNodeId!, runId, true, undefined, placeholders, cost, review)),
-      { begin: () => begin(true), withdraw: () => withdrawRunStart(runId, set, before, trimmed),
+      { begin: (charges) => begin(true, charges), withdraw: () => withdrawRunStart(runId, set, before, trimmed),
         busy: () => get().isExecuting }, wording)
       : await apiExecuteGraph(snapshot.nodes, snapshot.edges, runId, true, undefined, graphReview);
     if (result === DECLINED) return;
@@ -12051,17 +12052,38 @@ function runDecision(scope: RunScope, passes: number, clock: string | null, line
   return { scope: scope.kind, clock, passes, lines, current: () => runInputs(scope) === before };
 }
 
+function chargeDetails(lines: RunLine[], nodes: Node<NodeData>[]): string {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  return lines.map((line) => {
+    const node = byId.get(line.id);
+    const name = node ? runNodeName(node, line.provider) : 'This card';
+    const price = line.billing === 'plan' ? 'on your plan' : line.billing === 'free' ? 'free'
+      : line.maximum === 'unknown' ? 'unpriced' : `up to ${formatUsdUpper(Number(line.maximum))}`;
+    return `“${name}” · ${providerLabel(line.provider)} · ${price}`;
+  }).join('\n');
+}
+
 /** A complete price below the preference needs no question, but the
  * provider, billing and upper limit at the time of Run still apply. */
 function confirmRunCost(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope, passes: number,
-  pressedAt: string | null): RunDecision | undefined | false {
+  pressedAt: string | null, replay?: RunRecord): RunDecision | undefined | false {
   const pricing = usePricingStore.getState().table;
   const { runCostConfirmUsd, settingsCache } = useUIStore.getState();
   const summary = repeatRun(summarizeRunScope(nodes, edges, scope, { pricing, apiKeys: settingsCache.apiKeys,
     sizes: useInputSizeStore.getState().sizes, forReceipt: true }), passes);
+  const lines = receiptLines(summary, passes);
+  const changed = replay ? changedCharges(replay.charges, lines) : [];
   const ask = shouldConfirmRunCost(summary, runCostConfirmUsd);
-  if (ask && (typeof window === 'undefined' || !window.confirm(runCostConfirmMessage(summary)))) return false;
-  return runDecision(scope, passes, pressedAt, receiptLines(summary, passes));
+  if (ask || changed.length) {
+    const message = [
+      changed.length && (replay?.charges ? 'The provider, billing method or price has changed.'
+        : 'This earlier run has no saved estimate. Check who will receive your inputs.'),
+      changed.length && chargeDetails(changed, nodes),
+      ask ? runCostConfirmMessage(summary) : 'Run it?',
+    ].filter(Boolean).join('\n\n');
+    if (typeof window === 'undefined' || !window.confirm(message)) return false;
+  }
+  return runDecision(scope, passes, pressedAt, lines);
 }
 
 /**
@@ -12194,7 +12216,7 @@ interface DirectRunConfirmed extends DirectRunGraph {
 function confirmDirectRun(
   read: () => DirectRunGraph | null,
   nodeId: string,
-  { passes = 1, verb, names, busy, holds = CANVAS_RUN }: { passes?: number;
+  { passes = 1, verb, names, busy, replay, holds = CANVAS_RUN }: { passes?: number; replay?: RunRecord;
     busy?: () => boolean; holds?: readonly string[] } & DirectRunWording = {},
 ): DirectRunConfirmed | null | Promise<DirectRunConfirmed | null> {
   const pressedAt = runClock();
@@ -12207,7 +12229,7 @@ function confirmDirectRun(
     // No dialog: answered at once, so the caller starts its run in the same
     // turn (a second click can't slip in), as before.
     if (!asked) {
-      const review = confirmRunCost(known.nodes, known.edges, { kind: 'node', nodeId }, passes, pressedAt);
+      const review = confirmRunCost(known.nodes, known.edges, { kind: 'node', nodeId }, passes, pressedAt, replay);
       return review === false ? null : { ...known, pressedAt, review };
     }
     return askUntilSettled(read, nodeId, asked, passes, { verb, names }, known, pressedAt, busy);
@@ -12356,7 +12378,7 @@ const DECLINED = Symbol('declined');
  * no Stop, nothing streaming) while the dialog asks again; `begin` starts it
  * again after a yes, or says it can't (another run started meanwhile). */
 interface DirectRunStart {
-  begin: () => boolean;
+  begin: (charges?: RunLine[]) => boolean;
   withdraw: () => void;
   /** Whether another run holds what this one needs: then a yes that can't
    * start says so. */
@@ -12445,7 +12467,7 @@ async function sendDirectRun<T>(
         // Design: which nodes' route or price moved.
         moved = movedRowIds(shown, asked);
       }
-      if (!begin()) {
+      if (!begin(shown.receiptLines)) {
         // The person said yes but another run started first (or an import
         // runs): it is left alone, and the yes is dropped out loud (design).
         announceDroppedYes(wording.verb, busy);
@@ -14109,7 +14131,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       isCancelling: false,
       runHistory: persistedRunHistory(openRunRecord(state.runHistory, {
         id: runId,
-        trigger: 'graph',
+        trigger: 'graph', charges: review?.lines,
         startedAt: Date.now(),
         snapshot,
         startedFreshPaidWorldLabs: runIncludesFreshPaidWorldLabsStart(snapshot),
@@ -14218,7 +14240,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     // Registers the run: its Run history record, its nodes Queued, Stop. Again
     // after Nebula's refusal and a yes, unless another run started meanwhile.
     const queuedScope = new Set<string>();
-    const begin = (again = false) => {
+    const begin = (again = false, charges = agreed?.review?.lines) => {
       if (again && (get().isExecuting || get().isImportingGraph)) return false;
       const state = get();
       before = runLookOf(state.nodes, new Set(nodesInExecutionScope(state.nodes, state.edges, nodeId).map((node) => node.id)));
@@ -14232,7 +14254,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
         isCancelling: false,
         runHistory: persistedRunHistory(openRunRecord(current.runHistory, {
           id: runId,
-          trigger: 'node',
+          trigger: 'node', charges,
           startedAt: Date.now(),
           snapshot,
           targetNodeId: nodeId,
@@ -14249,7 +14271,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
         () => ownsRun(runId) && !cancellationRequestedRunIds.has(runId),
         (placeholders, cost, review) => apiExecuteNode(snapshot.nodes, snapshot.edges, nodeId, runId, undefined,
           options?.approvalId, placeholders, cost, review, ...studioSurface('executeNode', options)),
-        { begin: () => begin(true), withdraw: () => withdrawRunStart(runId, set, before, trimmed),
+        { begin: (charges) => begin(true, charges), withdraw: () => withdrawRunStart(runId, set, before, trimmed),
           busy: () => get().isExecuting },
         { verb: options?.verb });
       // The person said no when Nebula asked again: nothing ran, and the
@@ -14399,7 +14421,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     // backend streams the terminal scene back via graphSync), its Run history
     // record, Stop. Again after Nebula's refusal and a yes, unless the shot
     // can't start now.
-    const begin = (again = false) => {
+    const begin = (again = false, charges = agreed?.review?.lines) => {
       if (again && get().isShotAdmissionBlocked(nodeId, shotId)) return false;
       const current = (get().nodes.find((n) => n.id === nodeId)?.data.params as { scene?: CinemaSceneSpec } | undefined)?.scene;
       const currentShot = current?.shots.find((s) => s.id === shotId);
@@ -14410,7 +14432,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       registerRun(runId, shotSnapshot, nodeId, shotId);
       pendingStartRunIds.add(runId);
       set((state) => ({ ...ownershipState(), runHistory: persistedRunHistory(openRunRecord(state.runHistory, {
-        id: runId, trigger: 'shot', startedAt: Date.now(), snapshot: shotSnapshot,
+        id: runId, trigger: 'shot', charges, startedAt: Date.now(), snapshot: shotSnapshot,
         targetNodeId: nodeId, startedFreshPaidWorldLabs: false,
         cinemaShot: { nodeId, shotId, seed, variations },
       })) }));
@@ -14435,7 +14457,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
         () => ownsRun(runId) && !cancellationRequestedRunIds.has(runId),
         (placeholders, cost, review) => apiGenerateShot(graphNodes, graphEdges, nodeId, shotId, seed, variations, runId,
           placeholders, cost, review, ...studioSurface('executeShot')),
-        { begin: () => begin(true), withdraw, busy: shotBusy }, wording);
+        { begin: (charges) => begin(true, charges), withdraw, busy: shotBusy }, wording);
       if (result === DECLINED) return;
       pendingStartRunIds.delete(runId);
       if (!ownsRun(runId)) return;
@@ -14561,7 +14583,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       isCancelling: false,
       runHistory: persistedRunHistory(openRunRecord(state.runHistory, {
         id: runId,
-        trigger: 'cluster',
+        trigger: 'cluster', charges: review?.lines,
         startedAt: Date.now(),
         snapshot,
         startedFreshPaidWorldLabs: runIncludesFreshPaidWorldLabsStart(snapshot),
@@ -14650,7 +14672,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       createLaunchingIds: createOrigin ? state.createLaunchingIds.filter((id) => id !== createOrigin.genId) : state.createLaunchingIds,
       nodes: markSnapshotScopeQueued(state.nodes, idSet),
       runHistory: persistedRunHistory(openRunRecord(state.runHistory, {
-        id: runId, trigger: 'cluster', startedAt: Date.now(), snapshot,
+        id: runId, trigger: 'cluster', charges: review?.lines, startedAt: Date.now(), snapshot,
         startedFreshPaidWorldLabs: false, createOrigin,
       })),
     }));

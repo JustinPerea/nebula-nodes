@@ -659,3 +659,13 @@ six-target limit. Each group still needs a separate decision. The
 refusal warns that shared inputs may be billed again. The tests parse
 every suggested group for 7, 11 and 13 targets with the server’s proposal
 validator and check the original order.
+
+### History keeps the terms shown on each run
+
+New records keep the provider, route, billing method, count and maximum
+for each card alongside the snapshot. They never store a start permission
+or clock. Rerun and Run failed nodes compare the saved offer with the
+current one, even below the preference. Earlier records without those
+details ask before replaying a billable card. A lower price on the same
+terms uses the normal threshold. Tests reload the saved record and change
+the live card independently to check that the decision follows History.

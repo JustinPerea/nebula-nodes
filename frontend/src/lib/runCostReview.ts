@@ -77,3 +77,21 @@ export function receiptLines(summary: RunScopeSummary, passes: number): RunLine[
       ...(unknown && high !== undefined ? { subtotal: amount } : {}) };
   });
 }
+
+/** Compare each recipient separately. A lower total can hide an increase
+ * on one card. Old history without a reliable quote must disclose the new
+ * recipient before replay. Mirror run_cost_review.changed_terms. */
+export function changedCharges(previous: RunLine[] | undefined, current: RunLine[]): RunLine[] {
+  const byId = new Map(Array.isArray(previous) ? previous.map((line) => [line?.id, line]) : []);
+  return current.filter((line) => {
+    const old = byId.get(line.id);
+    if (!old) return line.billing !== 'free';
+    if (line.provider !== old.provider || line.billing !== old.billing || line.mode !== old.mode
+      || line.routeId !== old.routeId || line.runs !== old.runs) return true;
+    if (line.maximum === 'unknown' || old.maximum === 'unknown') {
+      return line.maximum !== old.maximum || line.subtotal !== old.subtotal;
+    }
+    if (typeof old.maximum !== 'string' || !/^\d+(\.\d+)?$/.test(old.maximum) || old.maximum.length > 400) return true;
+    return decimalUsd([old.maximum, `-${line.maximum}`]).startsWith('-');
+  });
+}

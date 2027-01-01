@@ -28,11 +28,13 @@ beforeEach(() => {
   noteRunClock('before-click');
   get().resetExecution();
   const nodes = [prompt, card];
+  const charges = [{ id: 'n2', provider: 'krea', routeId: 'krea', mode: 'fallback', billing: 'paid' as const, runs: 1,
+    maximum: '0.94' }];
   const edges = [edge];
   useGraphStore.setState({ nodes, edges, isExecuting: false, isImportingGraph: false, providerRecoveries: [],
     providerStartAmbiguities: [], backendFreshStartPending: false, runHistory: [
-      { id: 'old', startedAt: 1, status: 'complete', trigger: 'graph', snapshot: captureRunSnapshotForTest(nodes, edges) },
-      { id: 'failed', startedAt: 2, status: 'failed', trigger: 'graph', snapshot: captureRunSnapshotForTest(nodes, edges) },
+      { id: 'old', startedAt: 1, status: 'complete', trigger: 'graph', charges, snapshot: captureRunSnapshotForTest(nodes, edges) },
+      { id: 'failed', startedAt: 2, status: 'failed', trigger: 'graph', charges, snapshot: captureRunSnapshotForTest(nodes, edges) },
     ] });
   send.mockReset().mockImplementation(async (_url, options) => {
     const { costReviewId, runId } = JSON.parse(options.body);
@@ -145,3 +147,54 @@ it('ignores a wall clock correction after the first response', async () => {
   expect(second).toEqual({ ...first, costReviewId: 'once' });
   expect(first.runReceipt).not.toHaveProperty('decidedAt');
 });
+
+it.each(['rerun', 'retry'] as const)('asks before History sends a saved image to a new recipient on %s', async (action) => {
+  const { persistRunHistory, loadRunHistory } = await import('../src/lib/runHistory');
+  const image = node('frame', 'image-input', { filePath: '/api/outputs/green.png' });
+  const auto = node('n2', 'kling-v4', { duration: 3, resolution: '1080p', _provider: 'auto' });
+  const inputs = [edge, { id: 'img', source: 'frame', sourceHandle: 'image', target: 'n2', targetHandle: 'start_image' }];
+  useGraphStore.setState({ nodes: [prompt, image, auto], edges: inputs });
+  if (action === 'retry') await get().executeNode('n2');
+  else await get().executeGraph();
+  expect(starts()[0].runReceipt.lines).toMatchObject([{ provider: 'krea', maximum: '0.564' }]);
+  const [record] = get().runHistory;
+  get().resetExecution();
+  persistRunHistory([{ ...record, status: action === 'retry' ? 'failed' : 'complete' }], localStorage);
+  const saved = loadRunHistory(localStorage);
+  expect(saved[0]?.snapshot).toEqual(record.snapshot);
+  useGraphStore.setState({ nodes: [prompt, image, node('n2', 'kling-v4', { ...auto.data.params, _provider: 'krea' })],
+    runHistory: saved });
+  useUIStore.setState({ settingsCache: { loaded: true, apiKeys: { KREA_API_TOKEN: 'set', FAL_KEY: 'set' } } });
+  send.mockClear();
+  vi.mocked(window.confirm).mockReturnValue(false);
+  const replay = () => action === 'retry' ? get().retryFailedRun(record.id) : get().rerunHistoryRecord(record.id);
+  await replay();
+  expect(window.confirm).toHaveBeenCalledOnce();
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/fal\.ai.*\$0\.71/));
+  expect(starts()).toHaveLength(0);
+  expect(get().isExecuting).toBe(false);
+  vi.mocked(window.confirm).mockReturnValue(true);
+  await replay();
+  expect(starts()).toHaveLength(2);
+  expect(starts()[0].runReceipt).toMatchObject({ scope: 'history', lines: [{ maximum: '0.705', provider: 'fal' }] });
+  expect(get().nodes.find((n) => n.id === 'n2')?.data.params._provider).toBe('krea');
+  expect(JSON.stringify(saved)).not.toContain('before-click');
+});
+
+it.each(['higher', 'billing', 'lower', 'same', 'legacy'] as const)(
+  'compares the exact saved price and billing on History (%s)', async (change) => {
+    const saved = get().runHistory[0];
+    const charges = [{ id: 'n2', provider: 'krea', routeId: 'krea', mode: 'fallback', runs: 1,
+      maximum: change === 'higher' ? '0.9399' : change === 'lower' ? '0.95' : '0.94',
+      billing: change === 'billing' ? 'plan' as const : 'paid' as const }];
+    useGraphStore.setState({ runHistory: [{ ...saved, charges: change === 'legacy' ? undefined : charges }] });
+    vi.mocked(window.confirm).mockReturnValue(false);
+    await get().rerunHistoryRecord(saved.id);
+    if (change === 'same' || change === 'lower') {
+      expect(window.confirm).not.toHaveBeenCalled();
+      expect(starts()).toHaveLength(2);
+    } else {
+      expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/Krea.*\$0\.94/));
+      expect(starts()).toHaveLength(0);
+    }
+  });
