@@ -265,7 +265,8 @@ describe('ProposalBar', () => {
   it('runs several targets as a cluster with their inputs', async () => {
     open(proposal('p_a'));
     graph.state.edges = [{ source: 'n1', target: 'n7' }];
-    net.apiFetch.mockResolvedValue(respond(200, { idMap: {}, runNodeIds: ['n7', 'n8'], nodes: [], edges: [], updatedNodes: [] }));
+    net.apiFetch.mockResolvedValue(respond(200, { idMap: {}, runNodeIds: ['n7', 'n8'], approvalId: 'ra_a',
+      nodes: [], edges: [], updatedNodes: [] }));
     render(<ProposalBar />);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Accept and run 1 paid' }));
@@ -277,7 +278,8 @@ describe('ProposalBar', () => {
   it('adds without running while a run is going, then offers Run', async () => {
     open(proposal('p_a'));
     graph.state.isExecuting = true;
-    net.apiFetch.mockResolvedValue(respond(200, { idMap: {}, runNodeIds: ['n7'], nodes: [], edges: [], updatedNodes: [] }));
+    net.apiFetch.mockResolvedValue(respond(200, { idMap: {}, runNodeIds: ['n7'], approvalId: 'ra_a',
+      nodes: [], edges: [], updatedNodes: [] }));
     // The offer is a notice in the app's notice region (NoticeRegion), beside the bar.
     render(<><ProposalBar /><DeferredRunNotice /></>);
     await act(async () => {

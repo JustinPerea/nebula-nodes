@@ -199,7 +199,7 @@ it.each(['higher', 'billing', 'lower', 'same', 'legacy'] as const)(
     }
   });
 
-it.each(['price', 'unchanged', 'deferred', 'multi'] as const)(
+it.each(['price', 'unchanged', 'deferred', 'multi', 'missing approval'] as const)(
   'keeps the quote and server time from Accept and run through %s', async (change) => {
     const { useCanvasProposalsStore } = await import('../src/store/canvasProposalsStore');
     const { resetPersonSessionForTests } = await import('../src/lib/personSession');
@@ -223,7 +223,8 @@ it.each(['price', 'unchanged', 'deferred', 'multi'] as const)(
         if (change === 'price') useUIStore.setState({ settingsCache: { loaded: true,
           apiKeys: { KREA_API_TOKEN: 'set', FAL_KEY: 'set' } } });
         if (change === 'deferred') useGraphStore.setState({ isExecuting: true });
-        return response({ idMap: {}, runNodeIds: targets, approvalId: 'accepted', nodes: [], edges: [] });
+        return response({ idMap: {}, runNodeIds: targets, approvalId: change === 'missing approval' ? null : 'accepted',
+          nodes: [], edges: [] });
       }
       if (options.method === 'DELETE') return response({ status: 'released' });
       const { costReviewId, runId } = JSON.parse(options.body);
@@ -240,6 +241,9 @@ it.each(['price', 'unchanged', 'deferred', 'multi'] as const)(
     if (change === 'price') {
       expect(starts()).toHaveLength(0);
       expect(notice).toHaveBeenCalledWith(expect.stringMatching(/fal.*\$0\.71/i), 'info');
+    } else if (change === 'missing approval') {
+      expect(starts()).toHaveLength(0);
+      expect(notice).toHaveBeenCalledWith(expect.stringMatching(/refresh the page/i), 'info');
     } else {
       expect(starts()).toHaveLength(2);
       expect(starts()[0].runReceipt).toEqual(receipt);

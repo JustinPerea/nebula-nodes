@@ -128,7 +128,7 @@ import { usePricingStore } from './pricingStore';
 import { useInputSizeStore } from './inputSizeStore';
 import { useStoredAssetsStore } from './storedAssetsStore';
 import { formatUsdUpper } from '../lib/pricing';
-import { changedCharges, INPUTS_CHANGED, receiptLines, runClock, type RunDecision, type RunLine } from '../lib/runCostReview';
+import { changedCharges, INPUTS_CHANGED, receiptLines, REVIEW_REQUIRED, runClock, type RunDecision, type RunLine } from '../lib/runCostReview';
 import { nodesThatRun, repeatRun, runCostConfirmMessage, runNodeName, shouldConfirmRunCost, summarizeRunScope, type RunScope, type RunScopeSummary } from '../lib/runScope';
 import { runKeyLockLine } from '../lib/runKeyLock';
 import { PRICE_DEPENDS_ON_INPUT, PRICE_NOT_LISTED, mayBeRefused, mergeRunEstimates, movedRowIds, modelNotChosenText, planDecidesRefusal, placeholderRefusalOf, placeholderRunConfirm, runPlaceholders, withRefusalFlags, withRunEstimate, type PlaceholderRunConfirm, type PlaceholderRunOptions, type RunEstimate } from '../lib/placeholderRunConfirm';
@@ -12110,7 +12110,7 @@ function confirmRunCost(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope,
     // Only a local tool may lack a decision. Never fill one in from
     // settings read after accepting a proposal or authoring a cluster.
     if (!runQuote({ nodes, edges }, scope, 1).recipients?.length) return undefined;
-    useGraphStore.getState().notify('Nothing ran. Refresh the page and check the cost before running again.', 'info');
+    useGraphStore.getState().notify(REVIEW_REQUIRED, 'info');
     return false;
   }
   const { runCostConfirmUsd } = useUIStore.getState();

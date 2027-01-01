@@ -685,6 +685,8 @@ waiting. Generate captures the actual seeds, prompt and images in the
 cluster it is about to save. Both authoring paths substitute only the ids
 assigned to new nodes. A held run keeps the offer from Accept. A missing
 decision stops the run. Editing another card outside the scope is fine.
+An incomplete Accept response with targets but no approval also stops.
+It can’t fall through to the path for a new click on Run.
 
 A proposal retains a private copy of its scoped price inputs. It uses the
 same quote calculation as the start check when settings change, when a

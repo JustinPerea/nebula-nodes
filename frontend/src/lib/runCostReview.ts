@@ -3,6 +3,7 @@ import { decimalUsd } from './decimalUsd';
 import type { RunScope, RunScopeSummary } from './runScope';
 
 export const INPUTS_CHANGED = 'Nothing ran. The canvas changed. Check the current inputs and run again.';
+export const REVIEW_REQUIRED = 'Nothing ran. Refresh the page and check the cost before running again.';
 
 /** A partial estimate is a subtotal. The server binds the second POST to
  * the exact inputs, selected routes, workspace and freshly measured costs. */

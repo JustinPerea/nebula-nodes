@@ -19,7 +19,7 @@ import {
 } from '../lib/canvasProposals';
 import type { Point } from '../lib/agentCursorMotion';
 import { assignRunIds, captureRunPress, type RunPress, useGraphStore, watchGraphSyncs } from './graphStore';
-import type { RunLine } from '../lib/runCostReview';
+import { REVIEW_REQUIRED, type RunLine } from '../lib/runCostReview';
 import { PERSON_REQUIRED_CODE, becauseLine, failureMessage } from '../lib/errorCopy';
 import { refuseEditWhileOffline } from '../lib/backendConnection';
 import { onPersonPromoted, personUnconfirmed } from '../lib/personSession';
@@ -215,7 +215,12 @@ function cancelExit(id: string): void {
  */
 async function runNodes(nodeIds: string[], approvalId: string | null, press?: RunPress): Promise<void> {
   const graph = useGraphStore.getState();
-  const options = approvalId ? { approvalId, ...(press && { press }) } : undefined;
+  // An incomplete Accept reply must never become an ordinary Run click.
+  if (!approvalId) {
+    graph.notify(REVIEW_REQUIRED, 'info');
+    return;
+  }
+  const options = { approvalId, ...(press && { press }) };
   try {
     if (nodeIds.length === 1) {
       await graph.executeNode(nodeIds[0], options);
@@ -224,7 +229,7 @@ async function runNodes(nodeIds: string[], approvalId: string | null, press?: Ru
       await graph.executeCluster(withAncestors(nodeIds, graph.edges), options);
     }
   } finally {
-    if (approvalId) await releaseOrHold(approvalId);
+    await releaseOrHold(approvalId);
   }
 }
 
@@ -393,7 +398,7 @@ export const useCanvasProposalsStore = create<CanvasProposalsState>((set, get) =
       } else if (result.runNodeIds.length > 0) {
         const approved = press && assignRunIds(press, result.idMap);
         // A run waiting for its inputs counts as running.
-        if (useGraphStore.getState().isExecuting || useGraphStore.getState().runStarting) {
+        if (result.approvalId && (useGraphStore.getState().isExecuting || useGraphStore.getState().runStarting)) {
           const deferred = { agentName: entry.view.agent.name, nodeIds: result.runNodeIds, approvalId: result.approvalId,
             ...(approved && { press: approved }) };
           // One already held: this one waits behind it.
