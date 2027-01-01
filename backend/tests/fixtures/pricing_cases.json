@@ -2706,7 +2706,7 @@
     {"name": "Ideogram 4.6 Precise is billed by the source even with a mask", "nodeId": "ideogram-4-6-precise", "params": {"quality": "high"}, "wired": ["image", "mask"], "expected": {"ideogram": [0.22, 0.6], "krea": [0.22, 0.6]}},
     {"name": "Ideogram 4.6 Remix costs less without additional references", "nodeId": "ideogram-4-6-remix", "params": {}, "wired": ["image"], "expected": {"ideogram": 0.1}},
     {"name": "Ideogram 4.6 Remix 4K with an extra reference", "nodeId": "ideogram-4-6-remix", "params": {"resolution": "4K"}, "wired": ["image", "reference_images"], "expected": {"ideogram": 0.6}},
-    {"name": "Ideogram 4.6 Layerize has a price on Krea only", "nodeId": "ideogram-4-6-layerize", "params": {}, "wired": ["image"], "expected": {"ideogram": null, "krea": 0.37}},
+    {"name": "Layerize costs a fixed amount on Krea and depends on the layer count on Ideogram", "nodeId": "ideogram-4-6-layerize", "params": {}, "wired": ["image"], "expected": {"ideogram": [0.04, 0.94], "krea": 0.37}},
     {"name": "Happy-Wan defaults to five seconds at 720p on both APIs", "nodeId": "happy-wan", "params": {}, "wired": [], "expected": {"fal": 0.5, "krea": 0.5}},
     {"name": "Happy-Wan can finish on an image at no extra cost", "nodeId": "happy-wan", "params": {"duration": 45, "resolution": "1080p", "generate_audio": false}, "wired": ["end_image"], "expected": {"fal": 9, "krea": 9}},
     {"name": "Happy-Wan with audio and image references keeps its output rate", "nodeId": "happy-wan", "params": {"duration": 10, "resolution": "480p"}, "wired": ["reference_audios", "reference_images"], "expected": {"fal": 0.5, "krea": 0.5}},

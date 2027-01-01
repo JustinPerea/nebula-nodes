@@ -5657,6 +5657,27 @@
     },
     "ideogram-4-6-layerize": {
       "routes": {
+        "ideogram": {
+          "currency": "usd",
+          "per": "image",
+          "rows": [
+            {
+              "match": {},
+              "price": [
+                0.04,
+                0.94
+              ]
+            }
+          ],
+          "notes": "The number of foreground layers depends on the image. Ideogram charges for up to 30 layers.",
+          "sources": [
+            {
+              "url": "https://ideogram.ai/models/ideogram-4.6-layerize/",
+              "quote": "Ideogram 4.6 Layerize · $0.04 base plus $0.03 for each foreground layer, with a $0.94 cap at both 1K and 2K."
+            }
+          ],
+          "checked": "2026-12-31"
+        },
         "krea": {
           "currency": "usd",
           "per": "image",

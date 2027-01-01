@@ -156,7 +156,10 @@ polarity, so only its request inverts the mask. Layer details use local
 image references and the same pixel boxes across providers. Fixed output
 sizes use multiples of 32 and stay within their listed billing tier.
 When a source determines the size, show the published range.
-The direct Ideogram Layerize price was not found.
+The main price table omitted Layerize. [Its own page](https://ideogram.ai/models/ideogram-4.6-layerize/)
+on December 31 gives $0.04 plus $0.03 per foreground layer up to 30
+at either size. The same price case failed in Python and TypeScript
+before the direct route showed $0.04 to $0.94.
 
 The 24 local tests first failed on the missing nodes, requests or layer
 coordinates. The shared price cases failed in both languages before the

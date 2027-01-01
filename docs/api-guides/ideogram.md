@@ -2,7 +2,7 @@
 
 ## Ideogram 4.6
 
-[Generate, Precise Edit and Layerize](../model-providers/ideogram/4-6.md) use Ideogram or Krea. Remix uses Ideogram and saves the uploaded source to your account. Keep using black for the area to edit with either provider. Layerize costs $0.37 per image on the Krea API. The price on Ideogram was not found on December 31, 2026.
+[Generate, Precise Edit and Layerize](../model-providers/ideogram/4-6.md) use Ideogram or Krea. Remix uses Ideogram and saves the uploaded source to your account. Keep using black for the area to edit with either provider. Layerize costs $0.37 per image on the Krea API. [Ideogram charges $0.04 to $0.94](https://ideogram.ai/models/ideogram-4.6-layerize/) depending on how many layers it finds. Checked December 31, 2026.
 
 ## Earlier Ideogram nodes
 
