@@ -508,3 +508,10 @@ original run, delete, undo and cache behavior. The provider schema check
 uses a real two-pixel source matching the mask on both Precise Edit routes.
 The Jev lookup cases keep sub-cent rates and the placeholder row agrees
 with the confirmed maximum.
+
+In production Chrome, the provider notice and clip limits ran together
+when both wrapped at 390 pixels. Each now has its own block. A finishing
+card with a saved duration of five seconds still showed that value even
+when the draft ran for 13. The inspector now states the original length
+beside the price when known. Removing the wire leaves the saved controls
+unchanged.

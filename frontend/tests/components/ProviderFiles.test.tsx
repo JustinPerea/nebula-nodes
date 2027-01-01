@@ -81,4 +81,27 @@ it.each([
   });
   await act(async () => { render(<Inspector embedded />); });
   expect(screen.getByText(text)).toBeVisible();
+  // A wrapped access notice and the reference limits need separate rows.
+  const notices = screen.getAllByRole('note').filter((el) => el.classList.contains('inspector__notice'));
+  expect(notices.length).toBeGreaterThanOrEqual(2);
+  expect(notices.slice(0, 2).map((el) => getComputedStyle(el).display)).toEqual(['block', 'block']);
+});
+
+it.each([true, false])('explains which length applies when finishing a draft (known length %s)', async (known) => {
+  const definitionId = 'kling-v4-5-preview';
+  const params = Object.freeze({ duration: 5, _provider: 'auto' });
+  const finish = { definitionId, label: 'Final', params, outputs: {}, state: 'idle' as const };
+  const source = { ...finish, label: 'Draft', definitionId: known ? definitionId : 'text-input',
+    params: known ? { duration: 13, resolution: '480p', _provider: 'krea' } : { value: 'pasted' } };
+  useGraphStore.setState({
+    nodes: [{ id: 'n1', position: { x: 0, y: 0 }, data: finish }, { id: 'n2', position: { x: 0, y: 0 }, data: source }],
+    edges: [{ id: 'e', source: 'n2', target: 'n1', sourceHandle: known ? 'draft_job_id' : 'text', targetHandle: 'draft_job_id' }],
+  });
+  await act(async () => { render(<Inspector embedded />); });
+  const note = screen.getByText(/settings below apply only to new videos/);
+  expect(note).toHaveTextContent(known ? 'all 13 seconds' : 'full length');
+  expect(note).not.toHaveTextContent('5 seconds');
+  act(() => useGraphStore.setState({ edges: [] }));
+  expect(screen.queryByText(/settings below apply only to new videos/)).toBeNull();
+  expect(useGraphStore.getState().nodes[0].data.params).toEqual(params);
 });

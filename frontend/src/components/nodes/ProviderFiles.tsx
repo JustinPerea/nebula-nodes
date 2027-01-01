@@ -75,7 +75,7 @@ export function ProviderFiles(props: Props) {
   const limits = props.showLimits && referenceLimits(props, route.provider);
   if (!line && !limits) return null;
   return <>
-    {line && <span className={props.className} role="note">{line}</span>}
-    {limits && <span className={props.className} role="note">{limits}</span>}
+    {line && <div className={props.className} role="note">{line}</div>}
+    {limits && <div className={props.className} role="note">{limits}</div>}
   </>;
 }

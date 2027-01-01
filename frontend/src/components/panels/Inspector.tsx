@@ -39,7 +39,7 @@ import { ProviderSwitcher } from '../nodes/ProviderSwitcher';
 import { InspectorFoot } from './InspectorFoot';
 import { FilePreviewFrame } from './FilePreviewFrame';
 import { useProviderNoteStore } from '../../store/providerNoteStore';
-import { connectedDrafts, draftRoute, PREVIEW } from '../../lib/previewDrafts';
+import { connectedDrafts, DRAFT_ID, draftRoute, PREVIEW } from '../../lib/previewDrafts';
 import { snapHidden } from '../../lib/providerSwitch';
 import { skippedLabel } from '../../lib/gating';
 import { nodeStateWord } from '../../lib/valueLabel';
@@ -1476,6 +1476,13 @@ export function Inspector({ embedded = false }: InspectorProps) {
       {definition && (
         <ProviderFiles showLimits className="inspector__notice" definition={definition}
           params={activeNodeData.params} wired={wiredCounts} draft={draft} />
+      )}
+
+      {definition?.id === PREVIEW && wiredCounts.has(DRAFT_ID) && (
+        <div className="inspector__notice" role="note">
+          {draft?.seconds ? `Finishing uses all ${draft.seconds} seconds of the draft.` : 'Finishing uses the draft’s full length.'}
+          {' '}The settings below apply only to new videos.
+        </div>
       )}
 
       {missingApiKeys.length > 0 && (
