@@ -31,6 +31,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from services import model_choice
+from tests.reviewed_run import http_person
 from tests.conftest import PERSON
 from tests.test_canvas_proposals import CLAUDE, CODEX, KEY, _key, api  # noqa: F401 - fixture
 from tests.test_pending_nodes import _apply, _direct, _execute_body, pend  # noqa: F401 - fixture
@@ -108,7 +109,7 @@ def _execute_node(client, definition_id: str, params: dict, run_id: str, *, need
     node = {"id": "n1", "definitionId": definition_id, "params": {"prompt": "a red cube", **params}}
     # This is a detached snapshot, outside the active canvas.
     body = {"nodes": [node], "edges": [], "targetNodeId": "n1", "runId": run_id, "preserveGraphParams": True}
-    response = client.post("/api/execute-node", headers=PERSON, json=body)
+    response = client.post("/api/execute-node", headers=http_person(), json=body)
     if needs_review or response.status_code == 409:
         assert response.status_code == 409 and not SENT
         review = response.json()["detail"]
@@ -117,7 +118,7 @@ def _execute_node(client, definition_id: str, params: dict, run_id: str, *, need
             assert review["items"][0]["provider"] == "openai"
         else:
             assert not review["items"]
-        response = client.post("/api/execute-node", headers=PERSON,
+        response = client.post("/api/execute-node", headers=http_person(),
                                json={**body, "costReviewId": review["reviewId"]})
     assert response.status_code == 200, response.text
     for _ in range(80):
@@ -282,11 +283,11 @@ def test_an_approval_run_of_gpt25_with_an_openai_key_is_not_refused(pend, monkey
     _keys(pend, monkeypatch, {"OPENAI_API_KEY": "sk-fake"})
     node_id = _node(pend, FLARE)
     body = {**_execute_body(pend), "targetNodeId": node_id, "runId": "r-flare"}
-    pending = pend.client.post("/api/execute-node", headers=PERSON, json=body)
+    pending = pend.client.post("/api/execute-node", headers=http_person(), json=body)
     assert pending.status_code == 409 and not pend.ran
     review = pending.json()["detail"]
     assert review["code"] == "run_cost_review_required"
-    answer = pend.client.post("/api/execute-node", headers=PERSON,
+    answer = pend.client.post("/api/execute-node", headers=http_person(),
                               json={**body, "costReviewId": review["reviewId"]}).json()
     assert answer.get("status") == "started", answer
 

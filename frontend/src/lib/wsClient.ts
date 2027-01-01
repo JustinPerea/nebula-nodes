@@ -1,4 +1,5 @@
 import { backendWebSocketUrl, personTokenForSocket } from './backend';
+import { noteRunClock } from './runCostReview';
 import { TAB_ID, onTabIdRekeyed, tabIdConfirmed, tabIdReady, withTabClaim } from './tabId';
 import { dropRefusedPersonToken, notePersonPromoted, onPersonConnected, reportPersonRequired } from './personSession';
 import type { PortValue, VariantScope } from '../types';
@@ -567,6 +568,7 @@ export type ExecutionEvent = (
       proposalsKept?: boolean;
       /** The backend process that sent it (a restart gives a new one). */
       bootId?: string;
+      runClock?: string;
       /** Existing nodes this change put somewhere new; the canvas takes their positions. */
       moved?: string[];
       /** The person's canvas finished an agent's arrange: not an edit, it joins
@@ -620,6 +622,13 @@ class WebSocketClient {
   /** Run before `handlers` (see subscribeFirst). */
   private firstHandlers: Set<EventHandler> = new Set();
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private clockTimer: ReturnType<typeof setInterval> | null = null;
+
+  private stopRunClock(): void {
+    if (this.clockTimer !== null) clearInterval(this.clockTimer);
+    this.clockTimer = null;
+    noteRunClock(null);
+  }
   private path: string;
   private connecting = false;
   private connectRun = 0;
@@ -784,7 +793,12 @@ class WebSocketClient {
 
         socket.onmessage = (event: MessageEvent) => {
           try {
-            const parsed = JSON.parse(event.data) as ExecutionEvent | { type: 'personRequired' };
+            const parsed = JSON.parse(event.data) as ExecutionEvent | { type: 'personRequired' }
+              | { type: 'runClock'; runClock: string };
+            if ((parsed.type === 'graphSync' || parsed.type === 'runClock') && parsed.runClock && this.ws === socket) {
+              noteRunClock(parsed.runClock);
+            }
+            if (parsed.type === 'runClock') return;
             if (parsed.type === 'personRequired') {
               // The server refused this socket's hello: demoted (design).
               if (this.promoted === socket) this.promoted = null;
@@ -806,6 +820,13 @@ class WebSocketClient {
             const promotedNow = parsed.type === 'proposalSync' && this.ws === socket;
             if (promotedNow) {
               this.promoted = socket;
+              // Refresh in advance. Fetching a clock on Run would exclude
+              // time already spent preparing the graph or waiting to send.
+              if (this.clockTimer === null) this.clockTimer = setInterval(() => {
+                if (this.ws === socket && this.promoted === socket && socket.readyState === WebSocket.OPEN) {
+                  socket.send(JSON.stringify({ type: 'runClock' }));
+                }
+              }, 2000);
               notePersonPromoted();
             }
             this.dispatch(parsed);
@@ -815,6 +836,7 @@ class WebSocketClient {
         };
 
         socket.onclose = () => {
+          if (this.ws === socket) this.stopRunClock();
           if (this.promoted === socket) this.promoted = null;
           this.forceDiscoveryOnReconnect = true;
           console.log('[ws] disconnected, reconnecting in 3s...');
@@ -836,6 +858,7 @@ class WebSocketClient {
   }
 
   disconnect(): void {
+    this.stopRunClock();
     this.connectRun += 1;
     this.connecting = false;
     if (this.reconnectTimer) {

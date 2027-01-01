@@ -5,6 +5,7 @@ import type { PricingTable } from '../src/lib/pricing';
 import { useGraphStore, captureRunSnapshotForTest } from '../src/store/graphStore';
 import { usePricingStore } from '../src/store/pricingStore';
 import { useUIStore } from '../src/store/uiStore';
+import { noteRunClock } from '../src/lib/runCostReview';
 import table from '../../backend/data/model_pricing.json';
 
 const send = vi.hoisted(() => vi.fn());
@@ -24,6 +25,7 @@ const starts = () => send.mock.calls.filter(([url]) => url.startsWith('/api/exec
 const response = (value: object, status = 200) => new Response(JSON.stringify(value), { status });
 
 beforeEach(() => {
+  noteRunClock('before-click');
   get().resetExecution();
   const nodes = [prompt, card];
   const edges = [edge];
@@ -43,6 +45,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
+  noteRunClock(null);
   get().resetExecution();
   useGraphStore.setState(initial[0]);
   usePricingStore.setState(initial[1]);
@@ -52,7 +55,6 @@ afterEach(() => {
 
 it.each(['node', 'graph', 'cluster', 'concurrent', 'rerun', 'retry'] as const)(
   'binds a below-limit %s run to what the person saw, with a separate choice to replay history', async (kind) => {
-    const before = Date.now();
     await ({
       node: () => get().executeNode('n2'), graph: () => get().executeGraph(),
       cluster: () => get().executeCluster(['n1', 'n2']), concurrent: () => get().executeClusterConcurrent(['n1', 'n2']),
@@ -63,31 +65,31 @@ it.each(['node', 'graph', 'cluster', 'concurrent', 'rerun', 'retry'] as const)(
     expect(first.runReceipt).toMatchObject({ passes: 1, lines: [{
       id: 'n2', provider: 'krea', routeId: 'krea', mode: 'fallback', billing: 'paid', runs: 1, maximum: '0.94',
     }] });
-    expect(first.runReceipt.decidedAt).toBeGreaterThanOrEqual(before);
+    expect(first.runReceipt.clock).toBe('before-click');
     expect(first.runReceipt.scope === 'history').toBe(kind === 'rerun' || kind === 'retry');
     expect(second).toEqual({ ...first, costReviewId: 'once' });
   });
 
-it('records the answer time, the exact ceiling and provider above the preference', async () => {
+it('keeps the click’s server clock, the exact ceiling and provider above the preference', async () => {
   useGraphStore.setState({ nodes: [prompt, node('n2', 'kling-v4', { duration: 5, resolution: '4k' })] });
   const click = Date.now();
   vi.spyOn(Date, 'now').mockReturnValue(click);
   vi.mocked(window.confirm).mockImplementation(() => {
     vi.mocked(Date.now).mockReturnValue(click + 50_000);
+    noteRunClock('during-confirm');
     return true;
   });
   await get().executeGraph();
   expect(window.confirm).toHaveBeenCalledOnce();
-  expect(starts()[0].runReceipt).toMatchObject({ decidedAt: click + 50_000, lines: [{ maximum: '2.195', provider: 'krea' }] });
+  expect(starts()[0].runReceipt).toMatchObject({ clock: 'before-click', lines: [{ maximum: '2.195', provider: 'krea' }] });
 });
 
-it.each(['new prompt', 'elapsed time', 'refusal'] as const)(
+it.each(['new prompt', 'refusal'] as const)(
   'does not send a second request after a change or refusal (%s)', async (how) => {
     usePricingStore.setState({ table: null });
     send.mockImplementation(async (_url, options) => {
       const { runId } = JSON.parse(options.body);
       if (how === 'new prompt') useGraphStore.setState({ nodes: [node('n1', 'text-input', { value: 'Blue ocean' }), card] });
-      if (how === 'elapsed time') vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 303_500);
       if (how === 'refusal') return response({ detail: {
         code: 'run_cost_review_required', runId, reviewId: 'old', subtotal: null,
         items: [{ id: 'n2', provider: 'krea', name: 'n2', reason: 'the price table is unavailable' }],
@@ -131,3 +133,15 @@ it.each(['graph', 'node', 'cluster', 'concurrent'] as const)(
     expect(get().runStarting).toBe(false);
     expect(get().nodes[0].data.params.value).toBe('Blue ocean');
   });
+
+it('ignores a wall clock correction after the first response', async () => {
+  send.mockImplementationOnce(async (_url, options) => {
+    const { runId } = JSON.parse(options.body);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 303_500);
+    return response({ status: 'reviewed', runId, costReviewId: 'once' });
+  });
+  await get().executeGraph();
+  const [first, second] = starts();
+  expect(second).toEqual({ ...first, costReviewId: 'once' });
+  expect(first.runReceipt).not.toHaveProperty('decidedAt');
+});

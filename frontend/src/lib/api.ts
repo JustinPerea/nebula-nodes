@@ -190,7 +190,7 @@ async function startRequest(heading: string, path: string, body: object, review?
   // Freeze the request once. Only a successful, non-executing preparation
   // for this very run can be redeemed. A refusal never triggers a retry.
   const payload = JSON.stringify(review ? { ...body, ...(history && { preserveGraphParams: true }),
-    runReceipt: { decidedAt: review.decidedAt, scope, passes: review.passes, seed: run.seed, lines: review.lines } } : body);
+    runReceipt: { clock: review.clock, scope, passes: review.passes, seed: run.seed, lines: review.lines } } : body);
   try {
     response = await postRun(heading, path, payload, surface);
     if (review && response.status === 200) {
@@ -199,9 +199,6 @@ async function startRequest(heading: string, path: string, body: object, review?
         const { runId, costReviewId } = prepared;
         if (!runId || runId !== run.runId || typeof costReviewId !== 'string' || !costReviewId || (!history && !review.current())) {
           throw new ExecutionStartRejectedError(INPUTS_CHANGED, 409, { heading, code: 'run_receipt_changed' });
-        }
-        if (Date.now() - review.decidedAt > 300_000) {
-          throw new ExecutionStartRejectedError('Nothing ran. More than five minutes passed. Review the run and try again.', 409, { heading, code: 'run_receipt_changed' });
         }
         response = await postRun(heading, path, JSON.stringify({ ...JSON.parse(payload), costReviewId }), surface);
       }

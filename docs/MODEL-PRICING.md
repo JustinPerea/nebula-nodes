@@ -59,8 +59,9 @@ without a sourced price is shown as unpriced, never guessed.
   checks the inputs, provider, billing method, seed, counts and maximum
   charge for each card. A lower price on one card can’t cover a higher
   price on another. If the decision no longer matches, nothing starts.
-  The five minutes to start count from your click on Run or your answer
-  to the cost question. Review the cards and click Run again to try again.
+  The server measures five minutes from its last clock update before
+  you pressed Run. That includes time spent preparing the graph. If the
+  tab needs to reconnect, refresh the page and review the cards again.
   History uses the saved inputs at current prices and keeps your live edits.
 - **Agent spending limits:** the same threshold, plus a per-session budget and
   per-model limits, decide when an agent must propose a run instead of

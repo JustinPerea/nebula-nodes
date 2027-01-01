@@ -17,7 +17,7 @@ from typing import Any, Callable, Mapping
 from uuid import uuid4
 
 from models.graph import GraphEdge, GraphNode, RunDecision, RunLine
-from services import model_pricing, money, preview_drafts
+from services import model_pricing, money, node_route, preview_drafts
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,31 @@ class Receipt:
 _REVIEWS: OrderedDict[str, Receipt] = OrderedDict()
 _MAX_REVIEWS = 64
 _LIFETIME = 300
+_CLOCKS: OrderedDict[str, float] = OrderedDict()
+
+
+def issue_clock() -> str:
+    """An opaque sample of *this boot's* monotonic clock, never permission.
+
+    A tab keeps the latest sample sent before the click. Share samples
+    across tabs for up to a second, so even a busy socket cannot evict
+    another tab's unexpired sample. The browser supplies no elapsed time.
+    """
+    now = time.monotonic()
+    if _CLOCKS:
+        last = next(reversed(_CLOCKS))
+        if 0 <= now - _CLOCKS[last] < 1:
+            return last
+    token = uuid4().hex
+    _CLOCKS[token] = now
+    while len(_CLOCKS) > _LIFETIME + 1:
+        _CLOCKS.popitem(last=False)
+    return token
+
+
+def deadline(clock: str | None) -> float | None:
+    start = _CLOCKS.get(clock) if clock else None
+    return None if start is None else start + _LIFETIME
 
 
 def _reason(node: GraphNode, ports: Mapping[str, int], estimate: Mapping[str, Any], missing: bool) -> str:
@@ -53,9 +78,10 @@ def _reason(node: GraphNode, ports: Mapping[str, int], estimate: Mapping[str, An
 
 _CANVAS = "The canvas changed. Check the current inputs and run again."
 _DECISION = "This decision no longer matches the run. Review the settings and run again."
-_EXPIRED = "More than five minutes passed. Review the run and try again."
-_PROVIDER = "The provider or billing method changed. Refresh the page and check the provider before you run again."
-_PRICE = "The price changed. Refresh the page and check the new estimate before you run again."
+_EXPIRED = "Run decisions expire after five minutes. Refresh the page and review the run again."
+_REFRESH = "Refresh the page to check the current cost before you run again."
+_PROVIDER = "The provider or billing method changed."
+_PRICE = "The price changed."
 
 
 def _refuse(message: str) -> dict[str, Any]:
@@ -67,7 +93,18 @@ def _amount(value: Decimal) -> str:
     return format(value.normalize(), "f")
 
 
-def _changed(shown: list[RunLine], actual: list[RunLine]) -> str | None:
+def describe(line: RunLine) -> str:
+    provider = node_route.provider_label(line.provider)
+    if line.billing == "plan":
+        return f"{provider} on your plan"
+    if line.billing == "free":
+        return f"{provider}, free"
+    if line.maximum == "unknown":
+        return f"{provider}, unpriced"
+    return f"{provider}, up to {money.usd_upper(float(line.maximum))}"
+
+
+def changed_terms(shown: list[RunLine], actual: list[RunLine], name_of: Callable[[str], str]) -> str | None:
     """A cheaper price on the same route is fine. Never trade an increase
     against a decrease on another card, or a known limit for an open cost."""
     by_id = {line.id: line for line in shown}
@@ -75,15 +112,18 @@ def _changed(shown: list[RunLine], actual: list[RunLine]) -> str | None:
         return _CANVAS
     for line in actual:
         old = by_id[line.id]
+        def explain(reason: str) -> str:
+            return f"{reason} “{name_of(line.id)}” now uses {describe(line)}. Check the settings and run again."
+
         if (line.provider, line.routeId, line.mode, line.billing) != (old.provider, old.routeId, old.mode, old.billing):
-            return _PROVIDER
+            return explain(_PROVIDER)
         if line.runs != old.runs:
             return _DECISION
         if line.maximum == "unknown" or old.maximum == "unknown":
             if line.maximum != old.maximum or line.subtotal != old.subtotal:
-                return _PRICE
+                return explain(_PRICE)
         elif Decimal(line.maximum) > Decimal(old.maximum):
-            return _PRICE
+            return explain(_PRICE)
     return None
 
 
@@ -166,10 +206,10 @@ def check(
     classes = estimate["classes"]
     if not decision and not review_id and all(kind == model_pricing.FREE for kind in classes.values()):
         return None
-    # Earlier tabs could automatically redeem an offer using an answer
-    # given before the request arrived. Only a fresh click has a timestamp.
-    if from_tab and not decision:
-        return _refuse("Refresh the page to check the current cost before you run again.")
+    # A tab never uses the external client's offer path, including before
+    # reconnecting after a restart. Old wall-clock decisions cannot qualify.
+    if (from_tab and not decision) or (decision and not decision.clock):
+        return _refuse(_REFRESH)
     if review_id and not previous:
         return _refuse(_DECISION)
     unknown = model_pricing.open_costs(estimate)
@@ -194,7 +234,7 @@ def check(
     if decision:
         if (decision.scope == "history") != history or decision.passes != passes or decision.seed != seed:
             return _refuse(_DECISION)
-        if changed := _changed(decision.lines, lines):
+        if changed := changed_terms(decision.lines, lines, name_of):
             return _refuse(changed)
     if not history and not server_scope:
         shot = (target, shot_id) if target and shot_id else None
@@ -210,18 +250,18 @@ def check(
                [n.model_dump(mode="json") for n in nodes], links, decision.model_dump() if decision else None]
     digest = hashlib.sha256(json.dumps(content, sort_keys=True, separators=(",", ":")).encode()).digest()
     now = time.monotonic()
-    age = time.time() - decision.decidedAt / 1000 if decision else 0
-    if age > _LIFETIME or age < -1 or previous and previous.expires <= now:
+    expires = deadline(decision.clock) if decision else now + _LIFETIME
+    if expires is None or expires <= now or previous and previous.expires <= now:
         return _refuse(_EXPIRED)
     if previous:
         if previous.content != digest:
             return _refuse(_DECISION)
-        if changed := _changed(previous.lines, lines):
+        if changed := changed_terms(previous.lines, lines, name_of):
             return _refuse(changed)
         return None
 
     token = uuid4().hex
-    _REVIEWS[token] = Receipt(now + _LIFETIME - max(age, 0), digest, decision.lines if decision else lines)
+    _REVIEWS[token] = Receipt(expires, digest, decision.lines if decision else lines)
     while len(_REVIEWS) > _MAX_REVIEWS:
         _REVIEWS.popitem(last=False)
     if decision:

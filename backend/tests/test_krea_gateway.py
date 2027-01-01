@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
+from tests.reviewed_run import http_person
 import respx
 from jsonschema import Draft202012Validator
 from PIL import Image
@@ -567,13 +568,13 @@ async def test_execute_http_admits_param_prompt_and_connected_prompt(monkeypatch
         # and the person's tab must see the open cost before either prompt runs.
         refused = await client.post("/api/execute", json=body)
         assert refused.status_code == 403 and "no list price" in refused.text
-        pending = await client.post("/api/execute", json=body, headers=person.headers)
+        pending = await client.post("/api/execute", json=body, headers=http_person(person.headers))
         assert pending.status_code == 409, pending.text
         review = pending.json()["detail"]
         assert review["code"] == "run_cost_review_required" and review["items"][0]["id"] == target.id
         execute.assert_not_awaited()
         response = await client.post("/api/execute", json={**body, "costReviewId": review["reviewId"]},
-                                     headers=person.headers)
+                                     headers=http_person(person.headers))
     assert response.status_code == 200 and response.json()["status"] == "started"
     record = registry.get(body["runId"])
     await record.task

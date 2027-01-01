@@ -112,7 +112,7 @@ from services.input_file_name import PARAM as INPUT_FILE_NAME_PARAM, file_name_p
 from services.file_param_preview import NO_PREVIEW_DEFINITIONS, follow_file_params
 from services import upload_names
 from services.preview_size import preview_size
-from services import agent_connect, agent_spend, backend_address, app_tokens, maker_sizes, model_pricing, money, node_readiness, node_route, output_preview
+from services import agent_connect, agent_spend, backend_address, app_tokens, maker_sizes, model_pricing, money, node_readiness, node_route, output_preview, run_cost_review
 from services.run_reports import STOPPED_FOR_PROPOSAL, one_line_error
 from services import settings as settings_notice_store
 from services import agent_start, input_sizes, node_categories, node_lookup, node_names
@@ -2261,7 +2261,11 @@ def _from_a_browser(request: Request) -> bool:
     ``Sec-Fetch-Site``. curl, Python (the CLI, MCP, agent tools) send neither,
     and Node's fetch sends only ``Sec-Fetch-Mode``. Checked 2026-10-17 against
     Electron 44.3 and Node 22.16."""
-    return request.headers.get("origin") is not None or request.headers.get("sec-fetch-site") is not None
+    return _browser_headers(request.headers)
+
+
+def _browser_headers(headers: Mapping[str, str]) -> bool:
+    return "origin" in headers or "sec-fetch-site" in headers
 
 
 def _params_outdated(request: Request) -> bool:
@@ -4301,14 +4305,17 @@ async def _require_cost_review(
 ) -> dict[str, Any] | None:
     """After scoping and validation, admit only the exact paid run the
     person reviewed. Agents have their own spend check and proposal gate."""
+    from_tab = _request_from_tab.get() or _browser_headers(current_request_headers() or {})
     if not _is_person_request():
         if review_id or (request and request.run_receipt):
             # A browser preparation is never permission for an agent run,
             # even if the tab lost its person connection before the POST.
             canvas_events.forget_run(run_id)
-            raise _person_only_refusal("Nothing ran. Reconnect the canvas and review the run again.")
-        return None
-    from services import run_cost_review
+            raise _person_only_refusal("Nothing ran. Refresh the page to reconnect and review the run again.")
+        if not from_tab:
+            return None
+        # An older tab has neither field. Check whether its graph is free
+        # before letting it through. It never inherits an agent allowance.
 
     sizes = await _measure_confirmed_run(nodes, edges)
     # An expired or edited proposal must explain why it cannot run. Keep a
@@ -4328,7 +4335,7 @@ async def _require_cost_review(
         workspace=_graph_fence(), live_graph=_receipt_canvas, server_scope=server_scope,
         target=target, shot_id=shot.shot_id if shot else None, seed=shot.seed if shot else None,
         decision=request.run_receipt if request else None, history=bool(request and request.preserve_graph_params),
-        approval_id=approval_id, from_tab=bool(request and _request_from_tab.get()))
+        approval_id=approval_id, from_tab=from_tab)
     if detail:
         canvas_events.forget_run(run_id)
         if detail.get("status") == "reviewed":
@@ -6440,6 +6447,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
             # On a timeout or failure it is closed and dropped; its tab reconnects.
             sync_text = json.dumps({"type": "graphSync", **export, "syncSeq": _next_graph_sync_seq(),
                                     "bootId": BACKEND_BOOT_ID, "bootStartedAt": BACKEND_BOOT_STARTED_AT,
+                                    "runClock": run_cost_review.issue_clock(),
                                     # What this boot's renumbering adds (PR #199).
                                     **_boot_first_sync()})
             if not await manager._send_bounded(websocket, sync_text):
@@ -6466,6 +6474,10 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                     await _person_tab_open(frame.get("projectId"))
                 elif isinstance(frame, dict) and frame.get("type") == "keptEdits":
                     manager.set_kept(websocket, frame.get("kept"), frame.get("tab"))
+                elif isinstance(frame, dict) and frame.get("type") == "runClock":
+                    await manager.send_direct(websocket, json.dumps({
+                        "type": "runClock", "runClock": run_cost_review.issue_clock(),
+                    }))
                 continue
             try:
                 # ValueError, not only JSONDecodeError: an int past 4,300

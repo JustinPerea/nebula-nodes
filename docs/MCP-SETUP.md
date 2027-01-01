@@ -3926,7 +3926,7 @@ canvas are never limited.
 
 The CLI and MCP use the proposal path above. Only a verified person can
 approve a run on the canvas. The browser sends the exact graph with
-`runReceipt`, including the time of the click, providers, billing methods,
+`runReceipt`, including a server clock sample, providers, billing methods,
 counts, seed and each card’s maximum in decimal dollars or `unknown`.
 This applies even below the preference. A response with `status: reviewed`
 means nothing started. The browser checks for local edits before submitting
@@ -3940,7 +3940,11 @@ equal to `run_cost_review_required` for billable work. Show the person
 `detail.lines`, any unpriced `items` and the listed subtotal. Only after
 their approval, submit that same request with `detail.runId` as `runId`
 and `detail.reviewId` as `costReviewId`. A receipt works once, within five
-minutes of the click or, for a server offer, its creation. HTTP 409 with
+minutes of the server sample the browser held at the click or, for a
+server offer, its creation. The initial `graphSync` supplies `runClock`.
+A connected tab refreshes it over the socket before a press. Send that
+sample unchanged as `runReceipt.clock` on both requests. Changing a
+computer’s clock has no effect. HTTP 409 with
 `run_receipt_changed` means nothing ran. Show the reason and wait for a
 new decision. Never resubmit a refused run automatically.
 

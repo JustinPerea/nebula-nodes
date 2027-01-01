@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.reviewed_run import http_person
 from tests.conftest import FORGED_ORIGIN, PERSON_TOKEN
 
 
@@ -1859,11 +1860,11 @@ def _review_quick_edit(client, person, *, body):
     reviews that exact request before the image plumbing runs."""
     denied = client.post("/api/quick", json=body)
     assert denied.status_code == 403 and "subtotal" in denied.text
-    pending = client.post("/api/quick", json=body, headers=person.headers)
+    pending = client.post("/api/quick", json=body, headers=http_person(person.headers))
     assert pending.status_code == 409, pending.text
     review = pending.json()["detail"]
     assert review["code"] == "run_cost_review_required" and review["subtotal"] is not None
-    return client.post("/api/quick", headers=person.headers, json={**body, "costReviewId": review["reviewId"]})
+    return client.post("/api/quick", headers=http_person(person.headers), json={**body, "costReviewId": review["reviewId"]})
 
 
 @pytest.mark.usefixtures("spending_limits_off")  # quick plumbing, not spending limits

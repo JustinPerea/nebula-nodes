@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from tests.conftest import PERSON
-from tests.reviewed_run import reviewed_run
+from tests.reviewed_run import http_person, reviewed_run
 from tests.test_canvas_pins import AGENT, api  # noqa: F401  (fixture)
 from tests.test_journal_write_project import CLAUDE, KEY, Race, _png
 
@@ -519,9 +519,9 @@ def test_a_cinema_shot_merges_nothing_once_its_canvas_was_cleared(race, monkeypa
             nodes, edges = race.graph.to_execute_format()
             route = "/api/cinema/generate-shot"
             body = {"nodes": nodes, "edges": edges, "nodeId": target, "shotId": "opening", "runId": "held-shot"}
-            offer = await c.post(route, headers=PERSON, json=body)
+            offer = await c.post(route, headers=http_person(), json=body)
             assert offer.status_code == 409 and offer.json()["detail"]["code"] == "run_cost_review_required"
-            started = await c.post(route, headers=PERSON, json={**body, "costReviewId": offer.json()["detail"]["reviewId"]})
+            started = await c.post(route, headers=http_person(), json={**body, "costReviewId": offer.json()["detail"]["reviewId"]})
             assert started.status_code == 200, started.text
             await _until(lambda: "ev" in gate)
             cleared = await c.request("DELETE", "/api/graph?force=true", headers=PERSON)

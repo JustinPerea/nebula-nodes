@@ -610,3 +610,23 @@ The production Chrome check also exercised MCP and the CLI. After a person
 declined the cost, the CLI’s default proposal view still printed the original
 plan. It now uses the same outcome as `--wait`. The agent’s summary says
 the run didn’t start and keeps the original targets in the request history.
+
+## January 1, 2027 · Third review
+
+I traced the browser controls, proposal and agent paths to five HTTP
+routes before changing the checks. Each route asks the same question
+after scoping and validation. The tests walk the callers of the graph
+engine and send a paid request with no decision to every route. A browser
+without a current person connection can still run local utilities. It
+can’t borrow the agent’s spending allowance. An older browser has to
+refresh even if it sends only an Origin or Sec-Fetch-Site header.
+
+The first graph sync carries an opaque sample of the server’s monotonic
+clock. A connected tab asks for another every two seconds. The server
+shares a sample for up to one second and retains at most 301. The sample
+in hand when Run is pressed stays with the decision through admission,
+including a settings read, confirmation and both requests. The five
+minutes can thus end a few seconds early. A slow or suspended tab may
+need to refresh. A sample confers no permission. The server still checks
+the person, the actual graph and each charge, then consumes the receipt.
+Neither computer’s wall clock changes that deadline.

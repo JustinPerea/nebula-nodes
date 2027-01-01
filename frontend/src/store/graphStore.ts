@@ -127,7 +127,7 @@ import { useUIStore } from './uiStore';
 import { usePricingStore } from './pricingStore';
 import { useInputSizeStore } from './inputSizeStore';
 import { useStoredAssetsStore } from './storedAssetsStore';
-import { INPUTS_CHANGED, receiptLines, type RunDecision, type RunLine } from '../lib/runCostReview';
+import { INPUTS_CHANGED, receiptLines, runClock, type RunDecision, type RunLine } from '../lib/runCostReview';
 import { nodesThatRun, repeatRun, runCostConfirmMessage, shouldConfirmRunCost, summarizeRunScope, type RunScope, type RunScopeSummary } from '../lib/runScope';
 import { runKeyLockLine } from '../lib/runKeyLock';
 import { PRICE_DEPENDS_ON_INPUT, PRICE_NOT_LISTED, mayBeRefused, mergeRunEstimates, movedRowIds, modelNotChosenText, planDecidesRefusal, placeholderRefusalOf, placeholderRunConfirm, runPlaceholders, withRefusalFlags, withRunEstimate, type PlaceholderRunConfirm, type PlaceholderRunOptions, type RunEstimate } from '../lib/placeholderRunConfirm';
@@ -8455,7 +8455,7 @@ async function executeHistoricalRun(
     if (!agreed) return;
   } else {
     // A whole-canvas replay sends the saved graph.
-    const pressedAt = Date.now();
+    const pressedAt = runClock();
     let saved = snapshotCanvas(snapshot, get().nodes);
     // What the refusal reads is known first.
     if (runInputsUnknown(saved.nodes, saved.edges, { kind: 'graph' })) {
@@ -12045,23 +12045,23 @@ function runInputs(scope: RunScope, { nodes, edges }: DirectRunGraph = useGraphS
   return JSON.stringify([canvasReplacementRevision, inputs, wires]);
 }
 
-function runDecision(scope: RunScope, passes: number, lines?: RunLine[], decidedAt = Date.now()): RunDecision | undefined {
+function runDecision(scope: RunScope, passes: number, clock: string | null, lines?: RunLine[]): RunDecision | undefined {
   if (!lines?.length) return undefined;
   const before = runInputs(scope);
-  return { scope: scope.kind, decidedAt, passes, lines, current: () => runInputs(scope) === before };
+  return { scope: scope.kind, clock, passes, lines, current: () => runInputs(scope) === before };
 }
 
 /** A complete price below the preference needs no question, but the
  * provider, billing and upper limit at the time of Run still apply. */
-function confirmRunCost(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope, passes = 1,
-  pressedAt = Date.now()): RunDecision | undefined | false {
+function confirmRunCost(nodes: Node<NodeData>[], edges: Edge[], scope: RunScope, passes: number,
+  pressedAt: string | null): RunDecision | undefined | false {
   const pricing = usePricingStore.getState().table;
   const { runCostConfirmUsd, settingsCache } = useUIStore.getState();
   const summary = repeatRun(summarizeRunScope(nodes, edges, scope, { pricing, apiKeys: settingsCache.apiKeys,
     sizes: useInputSizeStore.getState().sizes, forReceipt: true }), passes);
   const ask = shouldConfirmRunCost(summary, runCostConfirmUsd);
   if (ask && (typeof window === 'undefined' || !window.confirm(runCostConfirmMessage(summary)))) return false;
-  return runDecision(scope, passes, receiptLines(summary, passes), ask ? Date.now() : pressedAt);
+  return runDecision(scope, passes, pressedAt, receiptLines(summary, passes));
 }
 
 /**
@@ -12174,6 +12174,7 @@ type DirectRunWording = Pick<PlaceholderRunOptions, 'verb' | 'names'>;
  * and every placeholder it showed (`shown`): once it has shown, it stays the
  * authority for this run, also when Nebula refuses it. */
 interface DirectRunConfirmed extends DirectRunGraph {
+  pressedAt: string | null;
   review?: RunDecision;
   confirmedPlaceholders?: string[];
   confirmedCost?: number;
@@ -12196,7 +12197,7 @@ function confirmDirectRun(
   { passes = 1, verb, names, busy, holds = CANVAS_RUN }: { passes?: number;
     busy?: () => boolean; holds?: readonly string[] } & DirectRunWording = {},
 ): DirectRunConfirmed | null | Promise<DirectRunConfirmed | null> {
-  const pressedAt = Date.now();
+  const pressedAt = runClock();
   const graph = read();
   if (!graph) return null;
   const decide = (known: DirectRunGraph) => {
@@ -12207,9 +12208,9 @@ function confirmDirectRun(
     // turn (a second click can't slip in), as before.
     if (!asked) {
       const review = confirmRunCost(known.nodes, known.edges, { kind: 'node', nodeId }, passes, pressedAt);
-      return review === false ? null : { ...known, review };
+      return review === false ? null : { ...known, pressedAt, review };
     }
-    return askUntilSettled(read, nodeId, asked, passes, { verb, names }, known, busy);
+    return askUntilSettled(read, nodeId, asked, passes, { verb, names }, known, pressedAt, busy);
   };
   // What the refusal reads isn't known yet: read it first.
   if (!runInputsUnknown(graph.nodes, graph.edges, { kind: 'node', nodeId })) return decide(graph);
@@ -12261,6 +12262,7 @@ async function askUntilSettled(
   passes: number,
   wording: DirectRunWording,
   firstGraph: DirectRunGraph,
+  pressedAt: string | null,
   busy?: () => boolean,
 ): Promise<DirectRunConfirmed | null> {
   refreshSettingsCache();
@@ -12300,11 +12302,11 @@ async function askUntilSettled(
     const now = build(graph);
     if (!now) return null;
     if (sameConfirm(now, answer)) {
-      return { ...graph, review: runDecision({ kind: 'node', nodeId }, passes, now.receiptLines),
+      return { ...graph, pressedAt, review: runDecision({ kind: 'node', nodeId }, passes, pressedAt, now.receiptLines),
         confirmedPlaceholders: now.confirmIds, confirmedCost: now.confirmCost ?? undefined, shown };
     }
     if (now.confirmIds.length === 0 && coveredBy(answer, now)) {
-      return { ...graph, review: runDecision({ kind: 'node', nodeId }, passes, now.receiptLines),
+      return { ...graph, pressedAt, review: runDecision({ kind: 'node', nodeId }, passes, pressedAt, now.receiptLines),
         confirmedPlaceholders: [], confirmedCost: answer.confirmCost ?? undefined, shown };
     }
     asked = now;
@@ -12451,7 +12453,7 @@ async function sendDirectRun<T>(
       }
       placeholders = shown.confirmIds;
       cost = shown.confirmCost ?? undefined;
-      review = runDecision({ kind: 'node', nodeId }, passes, shown.receiptLines);
+      review = runDecision({ kind: 'node', nodeId }, passes, agreed.pressedAt, shown.receiptLines);
     }
   }
 }
@@ -14074,7 +14076,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
   },
 
   executeGraph: async () => {
-    const pressedAt = Date.now();
+    const pressedAt = runClock();
     // A run waiting for its inputs counts as starting.
     if (get().isExecuting || get().runStarting || get().isImportingGraph) return;
     // What the refusal reads is known first.
@@ -14175,7 +14177,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     // run sends the ones confirmed, and the backend refuses it without them.
     let agreed: DirectRunConfirmed | null;
     if (options?.approvalId) {
-      const pressedAt = Date.now();
+      const pressedAt = runClock();
       const scope = { kind: 'node', nodeId, direct: false } as const;
       let graph = { nodes, edges };
       // What the refusal reads is known first.
@@ -14186,7 +14188,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       }
       if (refuseUnchosenModel(graph.nodes, graph.edges, scope)) return;
       const review = confirmRunCost(graph.nodes, graph.edges, scope, 1, pressedAt);
-      agreed = review === false ? null : { ...graph, review };
+      agreed = review === false ? null : { ...graph, pressedAt, review };
     } else {
       // The dialog waits for the person: another run may start meanwhile.
       let first = true;
@@ -14508,7 +14510,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
   },
 
   executeCluster: async (nodeIds, options) => {
-    const pressedAt = Date.now();
+    const pressedAt = runClock();
     // A run waiting for its inputs counts as starting.
     if (get().isExecuting || get().runStarting || get().isImportingGraph) return;
     // What the refusal reads is known first.
@@ -14609,7 +14611,7 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
   },
 
   executeClusterConcurrent: async (nodeIds, createOrigin) => {
-    const pressedAt = Date.now();
+    const pressedAt = runClock();
     // Its nodes waiting in another start count as running.
     const holds = nodeIds.map((id) => `node:${id}`);
     if (get().isImportingGraph || runWaiting(holds)) return;

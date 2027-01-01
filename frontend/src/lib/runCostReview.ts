@@ -44,12 +44,22 @@ export interface RunLine extends Recipient {
 }
 
 export interface RunDecision {
-  decidedAt: number;
+  clock: string | null;
   scope: RunScope['kind'] | 'history' | 'studio';
   passes: number;
   lines: RunLine[];
   /** Stays in this tab, never part of the wire format. */
   current: () => boolean;
+}
+
+// Keep the most recent sample from the current connection. Only the
+// server can date a sample. A click copies it before doing any work.
+let clock: string | null = null;
+export function noteRunClock(sample: string | null): void {
+  clock = sample;
+}
+export function runClock(): string | null {
+  return clock;
 }
 
 /** Keep the charge for each card separate, even when a cheaper card

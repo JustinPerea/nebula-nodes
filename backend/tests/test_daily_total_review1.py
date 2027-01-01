@@ -23,6 +23,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from services import agent_spend  # noqa: E402
+from tests.reviewed_run import http_person
 from tests.conftest import PERSON  # noqa: E402
 from tests.test_daily_total import AGENTS, CLAUDE, PAID, _node, api, price  # noqa: E402,F401
 
@@ -514,10 +515,10 @@ def test_with_the_total_off_an_unpriced_node_needs_a_proposal(api):
 def test_the_persons_own_unpriced_run_asks_once_without_consuming_a_limit(api):
     _unpriced()
     writer = _node(api, "Writer")
-    refused = _run(api, writer, PERSON)
+    refused = _run(api, writer, http_person())
     assert refused.status_code == 409
     api.main.execute_graph.assert_not_awaited()
-    ok = api.client.post("/api/graph/run", headers=PERSON,
+    ok = api.client.post("/api/graph/run", headers=http_person(),
                          json={"targetNodeId": writer, "costReviewId": refused.json()["detail"]["reviewId"]})
     assert ok.status_code == 200
     api.main.execute_graph.assert_awaited_once()

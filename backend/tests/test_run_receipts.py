@@ -5,10 +5,12 @@ The fake engine in pend records starts. No provider client runs here.
 from __future__ import annotations
 
 from copy import deepcopy
-import time
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
+from tests.reviewed_run import http_person
 from tests.conftest import PERSON
 from tests.test_canvas_proposals import api  # noqa: F401
 from tests.test_pending_nodes import pend  # noqa: F401
@@ -32,13 +34,18 @@ def graph(canvas, model="seedream-4-5", **params):
 
 
 def receipt(maximum="0.04", provider="fal", *, age=0, billing="paid", mode="fallback", route=None):
-    return {"decidedAt": int(time.time() * 1000) - age, "scope": "graph", "passes": 1,
+    from services import run_cost_review
+
+    before = run_cost_review.time.monotonic() - age / 1000
+    with patch.object(run_cost_review, "time", SimpleNamespace(monotonic=lambda: before)):
+        clock = run_cost_review.issue_clock()
+    return {"clock": clock, "scope": "graph", "passes": 1,
             "lines": [{"id": "n2", "provider": provider, "billing": billing, "mode": mode,
                        "routeId": route, "runs": 1, "maximum": maximum}]}
 
 
 def send(canvas, request, path="/api/execute"):
-    return canvas.client.post(path, headers=PERSON, json=request)
+    return canvas.client.post(path, headers=http_person(), json=request)
 
 
 def prepare(canvas, request, path="/api/execute"):
@@ -219,14 +226,11 @@ def test_a_route_change_after_preparation_cannot_receive_the_file(canvas, resolu
 
 
 def test_the_receipt_includes_time_before_the_first_post_and_time_between_posts(canvas, monkeypatch):
-    from types import SimpleNamespace
     from services import run_cost_review
 
-    wall = time.time()
     elapsed = 0
-    monkeypatch.setattr(run_cost_review, "time", SimpleNamespace(time=lambda: wall + elapsed, monotonic=lambda: elapsed))
-    decision = receipt()
-    decision["decidedAt"] = int((wall - 290) * 1000)
+    monkeypatch.setattr(run_cost_review, "time", SimpleNamespace(monotonic=lambda: elapsed))
+    decision = receipt(age=290_000)
     approved = prepare(canvas, {**graph(canvas), "runReceipt": decision})
     elapsed = 11
     assert_stopped(canvas, send(canvas, approved), "five minutes")

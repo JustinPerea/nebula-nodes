@@ -18,7 +18,7 @@ from typing import Any
 import httpx
 import numpy as np
 
-from tests.conftest import PERSON
+from tests.reviewed_run import http_person
 from tests.test_route_clients import FakeHosts
 
 INFO_PATH = Path(__file__).parent / "fixtures" / "provider_schemas" / "speridlabs_idol_gradio_info.json"
@@ -143,10 +143,10 @@ def run_schema(info: Any = None) -> dict[str, Any]:
 
 def confirm_idol(client: Any, path: str, body: dict[str, Any]) -> httpx.Response:
     """Only a person expecting an Idol charge may answer this specific question."""
-    first = client.post(path, headers=PERSON, json=body)
+    first = client.post(path, headers=http_person(), json=body)
     assert first.status_code == 409, first.text
     review = first.json()["detail"]
     assert review["code"] == "run_cost_review_required"
     assert len(review["items"]) == 1 and review["subtotal"] is None
     assert review["items"][0]["reason"] == "your account may be charged after its allowance runs out"
-    return client.post(path, headers=PERSON, json={**body, "costReviewId": review["reviewId"]})
+    return client.post(path, headers=http_person(), json={**body, "costReviewId": review["reviewId"]})

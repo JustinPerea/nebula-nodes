@@ -3,13 +3,18 @@
 from tests.conftest import PERSON
 
 
+def http_person(headers=PERSON):
+    """A verified HTTP client. A browser must instead send the click itself."""
+    return {k: v for k, v in headers.items() if k.lower() != "origin"}
+
+
 def reviewed_run(client, path, body):
     """Exercise both halves of admission for tests expecting a paid start."""
-    offer = client.post(path, headers=PERSON, json=body)
+    offer = client.post(path, headers=http_person(), json=body)
     assert offer.status_code == 409, offer.text
     detail = offer.json()["detail"]
     assert detail["code"] == "run_cost_review_required" and detail["lines"], detail
-    return client.post(path, headers=PERSON, json={
+    return client.post(path, headers=http_person(), json={
         **body, "runId": detail["runId"], "costReviewId": detail["reviewId"],
     })
 

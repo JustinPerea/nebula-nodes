@@ -76,8 +76,10 @@ class RunLine(BaseModel):
 
 
 class RunDecision(BaseModel):
-    """Run, or the answer to a question, on the person's clock in milliseconds."""
-    decidedAt: int = Field(ge=0, strict=True)
+    """The server clock sample the tab already held when the person pressed Run."""
+    # An older tab sends only a wall time. Give it a refresh instruction
+    # at the admission check instead of a request-format error.
+    clock: str | None = Field(None, max_length=64)
     scope: Literal["graph", "node", "cluster", "studio", "history"]
     passes: int = Field(ge=1, le=4, strict=True)
     seed: int | None = None

@@ -14,7 +14,7 @@ import base64
 import io
 
 from services import agent_status, input_sizes
-from tests.reviewed_run import reviewed_node, reviewed_shot
+from tests.reviewed_run import http_person, reviewed_node, reviewed_shot
 from tests.conftest import PERSON
 from tests.test_canvas_proposals import CLAUDE, CODEX, KEY, _key, api  # noqa: F401 - fixture
 from tests.test_pending_nodes import (  # noqa: F401 - fixture
@@ -26,13 +26,13 @@ CHANGED_SHOT_LINE = "Nothing ran. This run changed since you last reviewed it. G
 
 
 def _run(pend, target: str, **extra):
-    return pend.client.post("/api/execute-node", headers=PERSON,
+    return pend.client.post("/api/execute-node", headers=http_person(),
                             json={**_execute_body(pend), "targetNodeId": target, **extra})
 
 
 def _shot(pend, cine: str, **extra):
     nodes, edges = pend.graph.to_execute_format()
-    return pend.client.post("/api/cinema/generate-shot", headers=PERSON,
+    return pend.client.post("/api/cinema/generate-shot", headers=http_person(),
                             json={"nodes": nodes, "edges": edges, "nodeId": cine, "shotId": "a", **extra})
 
 
