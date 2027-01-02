@@ -303,7 +303,8 @@ def test_plan_and_api_balance_are_separate_even_on_the_same_service():
     plan = {**_entry("a", "Draft"), "kind": "plan"}
     key = _entry("b", "Final", billed="your Krea API key")
     line = plan_line(_view(run=["a", "b"], cost={"paidRuns": 1, "planRuns": 1, "nodes": [plan, key]}))
-    assert "“Draft” on your Krea plan" in line and "“Final” on your Krea API key" in line
+    assert "Krea runs “Draft” on your plan and “Final” on your API key" in line
+    assert line.count("Krea") == 1
 
 
 def test_a_free_host_alongside_paid_runs_is_a_recipient_too():

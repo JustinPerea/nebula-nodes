@@ -802,6 +802,10 @@ NOTHING_RUNS = "nothing runs until you choose"
 PLAN_NO_PRICE = "no list price"
 
 
+_KREA_PLAN = "your Krea plan"
+_KREA_API = "your Krea API key"
+
+
 def billed_to(definition: Mapping[str, Any] | None, params: Mapping[str, Any] | None,
               cost: Mapping[str, Any], *, wired: Any = ()) -> str | None:
     """Who pays for a paid run, in the person's words: "your Krea plan",
@@ -817,12 +821,12 @@ def billed_to(definition: Mapping[str, Any] | None, params: Mapping[str, Any] | 
     if cost["kind"] == "plan" or node_route.uses_krea_plan(
         definition, node_route.with_wired_blockers(definition, params or {}, wired or ())
     ):
-        return "your Krea plan"
+        return _KREA_PLAN
     provider = str(cost.get("provider") or "")
     if not provider or provider == "utility" or provider not in node_route.PROVIDER_LABELS:
         return None
     if provider == "krea":
-        return "your Krea API key"
+        return _KREA_API
     if provider == "bytedance":
         return "your BytePlus key"
     label = node_route.provider_label(provider)
@@ -1083,6 +1087,10 @@ def _billing_segments(entries: list[Mapping[str, Any]], paid: int, plan_runs: in
     if not by_bill:  # Older summaries can have counts alone.
         return ([_plural(paid, "paid run")] if paid else []) + (
             [f"{plan_runs} on your Krea plan"] if plan_runs else [])
+    if by_bill.keys() == {_KREA_PLAN, _KREA_API}:
+        plan = _group_names(by_bill[_KREA_PLAN], names, set())
+        api = _group_names(by_bill[_KREA_API], names, set())
+        return [f"Krea runs {plan} on your plan and {api} on your API key"]
     segments = []
     for bill, refs in by_bill.items():
         who = (_plural(len(refs), "paid run" if paid else "run") if len(by_bill) == 1

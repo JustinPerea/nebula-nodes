@@ -743,8 +743,8 @@ in recipient when a reference makes the selected size available.
 
 The bar, CLI and MCP use the proposal’s current plan line. Runs on the same
 account share a single label. Mixed offers group nodes by billing method
-and include hosted inputs that run for free. An API key and a Krea plan
-remain separate even when they belong to the same service. This changes
+and include hosted inputs that run for free. A proposal that uses both
+Krea accounts names the service once and says which cards use each. This changes
 the summary only. The same receipt and the same price still go to Accept.
 
 A two-node test checks the browser event, reconnect, CLI and MCP at the
