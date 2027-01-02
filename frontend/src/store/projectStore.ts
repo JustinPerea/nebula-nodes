@@ -7,6 +7,7 @@ import { fetchCLIGraph } from '../lib/api';
 import { canonicalBackendAssetUrls } from '../lib/backend';
 import { normalizeRuntimeMediaParams, type SavedEditsFile } from '../lib/graphFileShared';
 import { projectSizeBytes } from '../lib/projectSize';
+import { MAX_RUN_HISTORY } from '../lib/runHistory';
 import { GRAPH_PARAMS_VERSION } from '../lib/savedParamsUpgrades';
 import { getProjectContext } from '../lib/projectContext';
 import { currentProjectOf, publishOpenProject } from '../lib/currentProject';
@@ -343,7 +344,11 @@ let savedForeignEdits = 0;
 let syncBeingApplied: 'edit' | 'canvas' | null = null;
 let syncSaving = false;
 let lastSaved = '';
-let savedHistory: ProjectSnapshot['runHistory'] = [];
+// A late reply belongs to the project load that sent it, even during a handoff.
+function historyAtLoad(saved: ProjectSnapshot['runHistory'] = []) {
+  return { saved, removed: new Set<string>() };
+}
+let historyEdits = historyAtLoad();
 /** The canvas the save under way is sending. While it is out, a change is
  * measured against it, not the last save that landed: React Flow measuring an
  * agent's new nodes gives the graph a new nodes array, and next to the older
@@ -628,7 +633,7 @@ export function resetProjectStoreForTests(): void {
   saveQueue = Promise.resolve();
   cancelPendingSaves();
   lastSaved = '';
-  savedHistory = [];
+  historyEdits = historyAtLoad();
   inFlight = null;
   lastSeen = '';
   personChanges = foreignEdits = savedPersonChanges = savedForeignEdits = 0;
@@ -696,6 +701,12 @@ export function cancelPendingSaves(): void {
   canvasTimer = null;
 }
 
+// Clear can return the canvas to its last saved state while the server
+// already has a run whose first save reply never reached this tab.
+function hasUnsavedSnapshot(fingerprint: string, baseline = lastSaved): boolean {
+  return fingerprint !== baseline || historyEdits.removed.size > 0;
+}
+
 /** Whether a store update changed what the project saves (since the last
  * one looked at) to something not saved or being saved yet. `recheck` asks
  * only the second half: after a switch, rename or delete held the tab busy,
@@ -706,7 +717,7 @@ function unsavedChange(recheck = false): boolean {
   const now = JSON.stringify(captureProjectSnapshot());
   const changed = recheck || now !== lastSeen;
   lastSeen = now;
-  return changed && now !== (inFlight ?? lastSaved);
+  return changed && hasUnsavedSnapshot(now, inFlight ?? lastSaved);
 }
 
 /** The person's own change: "Unsaved changes", then a save once they have
@@ -990,8 +1001,9 @@ export const core = {
   set lastRecoveredCopy(v: { id: string; name: string; sourceName?: string } | null) { lastRecoveredCopy = v; },
   get lastSaved() { return lastSaved; },
   set lastSaved(v) { lastSaved = v; },
-  get savedHistory() { return savedHistory; },
-  set savedHistory(v: ProjectSnapshot['runHistory']) { savedHistory = v; },
+  get historyEdits() { return historyEdits; },
+  resetHistory(records?: ProjectSnapshot['runHistory']) { historyEdits = historyAtLoad(records); },
+  hasUnsavedSnapshot,
   get lastSeen() { return lastSeen; },
   set lastSeen(v) { lastSeen = v; },
   get leavingFailure() { return leavingFailure; },
@@ -1187,9 +1199,23 @@ useProjectStore.subscribe((state, previous) => {
   if (state.switchNotice?.previousProjectId === id) useProjectStore.setState({ switchNotice: null });
 });
 
+// Compare what this tab showed immediately before and after the edit.
+// A save may still be awaiting a reply or have lost one. At the cap the
+// server trims finished runs across tabs. A refused start still comes out.
+function recordHistoryRemovals(before: ProjectSnapshot['runHistory'], after: ProjectSnapshot['runHistory']) {
+  const visible = new Set(after.map((record) => record.id));
+  for (const id of visible) historyEdits.removed.delete(id);
+  for (const { id, status } of before) {
+    if (!visible.has(id) && (after.length < MAX_RUN_HISTORY || status === 'running')) historyEdits.removed.add(id);
+  }
+}
+
 /** One coordinator stays mounted across Home, Canvas and all studios. */
 export function subscribeProjectAutosave(): () => void {
   const graph = useGraphStore.subscribe((state, previous) => {
+    if (!applying && state.runHistory !== previous.runHistory && getProjectContext()) {
+      recordHistoryRemovals(previous.runHistory, state.runHistory);
+    }
     if (state.nodes !== previous.nodes || state.edges !== previous.edges || state.runHistory !== previous.runHistory) noteChange();
   });
   const ui = useUIStore.subscribe((state, previous) => {

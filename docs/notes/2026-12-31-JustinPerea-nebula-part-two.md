@@ -762,10 +762,10 @@ person can read the recipients and expiry before accepting.
 ### Saving History in more than one window
 
 On a project save, `runHistoryChanges` lists the IDs added, updated and
-removed since that tab last loaded or saved the project. The comparison
-uses this window’s immutable records. A response can include other runs
-that this tab has never seen. Clear applies only to the list the person
-saw. A refused start can still put a record back after trimming the list.
+removed in that tab. The tab compares its own immutable records for
+additions and updates. A response can include other runs that this tab
+has never seen. Clear applies only to the list the person saw. A refused
+start can still put a record back after trimming the list.
 
 Both autosave and the last save after a project switch merge by ID inside
 the catalog transaction. A completed record keeps its charge details and
@@ -782,6 +782,14 @@ Clear and a switch while a save is in flight.
 Two World Labs recovery tests had simulated a removal by omitting a run.
 They now exercise an explicit deletion and 100 newer completions. Both
 verify which project still holds the run before checking the same guard.
+
+**January 2, 2027.** A save can reach disk even if the reply never arrives.
+The tab now records removals when the list changes, before a save or a
+project switch. Clear still needs a save if the list started empty and
+is empty again. Each successful reply retires only the IDs that request
+removed. Trimming the list leaves finished runs out of that set. The tests
+reopen the catalog after a stale save from another window and check that
+the other window’s unseen run survives.
 
 ### Five minutes include sleep
 
