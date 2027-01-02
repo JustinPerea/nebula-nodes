@@ -1007,9 +1007,9 @@ def propose_change(
     the next proposal's answer lists it in `stillOpen` ({id, note,
     withdrawWith}) and says so in `reminder`; nothing is withdrawn for you.
     `plan` is the line the person reads under your note on the card, word
-    for word: what Accept changes and runs, by node name; the model and who
-    pays for a single paid run ("Krea 2 on your Krea plan"); and the price
-    ("~$0.03", "no list price"). `cost.nodes` entries carry the same `name`,
+    for word. It names the changes, the runs on each service, how each
+    service bills them and the price ("~$0.03", "no list price").
+    `cost.nodes` entries carry the same `name`,
     `model` and `billedTo`; `edges` carry `sourceName`, `targetName` and
     `targetLabel`, and `names` maps each node it touches to its name (the
     far end of each connection in `removedEdges` among them).

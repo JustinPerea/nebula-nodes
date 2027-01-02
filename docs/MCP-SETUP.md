@@ -2886,9 +2886,11 @@ An agent can propose a change instead of making it: new nodes, connections, para
 changes on existing nodes, and which nodes to run. The person sees ghost
 nodes and dashed connections in the agent's colour and a bar at the bottom of the
 canvas: your note, then a line saying what Accept changes and runs, by node
-name, with the model and who pays for a single paid run and the price
-("Changes and runs “Hero shot” · Krea 2 on your Krea plan · no list price"),
-then **Show**, **Reject** and **Accept** (or **Accept and run**). The view's
+name, with the service, billing method and price. Runs on one account
+share a label such as “2 paid runs on your BytePlus key”. When services
+differ, the line groups the nodes by account. It distinguishes a Krea plan
+from a Krea API key and updates when a connection changes. Below the line
+are **Show**, **Reject** and **Accept** (or **Accept and run**). The view's
 `plan` is that line word for word, and `nebula proposal` prints it as
 `card`; `changeCount` is the count the card and the Update show (each new
 node, connection, changed node and removed connection). A model change that

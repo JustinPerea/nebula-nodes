@@ -241,8 +241,8 @@ $0 and spend tracking never counts it as paid.
     outside paid: "runs 2 paid models · 1 on Krea plan".
   - The plan line (design; `canvas_proposals.plan_line`): "Runs “Idol” · may use your Hugging Face credits"
     when Idol is all the plan runs, and with other runs the segment names the
-    node, as in "Runs “A”, “B” and “Idol” · 2 paid runs · “Idol” may use your
-    Hugging Face credits · ~$0.13" (two paid runs and Idol; with a free run
+    node, as in "Runs “A”, “B” and “Idol” · 2 paid runs on your Google key ·
+    “Idol” may use your Hugging Face credits · ~$0.13" (two paid runs and Idol; with a free run
     instead: "Runs “Idol” and “Splat” · “Idol” may use your Hugging Face
     credits"). It has no final stop and no provider tag; the chip under it
     reads "List prices, not a quote · expires in 14:59".

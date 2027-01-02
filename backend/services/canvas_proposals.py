@@ -814,13 +814,17 @@ def billed_to(definition: Mapping[str, Any] | None, params: Mapping[str, Any] | 
 
     if cost.get("kind") not in ("paid", "plan") or not definition:
         return None
-    if node_route.uses_krea_plan(definition, node_route.with_wired_blockers(definition, params or {}, wired or ())):
+    if cost["kind"] == "plan" or node_route.uses_krea_plan(
+        definition, node_route.with_wired_blockers(definition, params or {}, wired or ())
+    ):
         return "your Krea plan"
     provider = str(cost.get("provider") or "")
     if not provider or provider == "utility" or provider not in node_route.PROVIDER_LABELS:
         return None
     if provider == "krea":
         return "your Krea API key"
+    if provider == "bytedance":
+        return "your BytePlus key"
     label = node_route.provider_label(provider)
     keyed = provider in set(node_route.KEY_PROVIDERS.values())
     return f"your {label} {'key' if keyed else 'account'}"
@@ -1061,11 +1065,53 @@ def _may_cost_clauses(rows: list[Mapping[str, Any]], *, named: bool) -> str:
     return " · ".join(clauses)
 
 
+def _billing_segments(entries: list[Mapping[str, Any]], paid: int, plan_runs: int) -> list[str]:
+    """Group the actual run set, including paid inputs. Equal prices can
+    cover different services, and a plan and an API key are separate bills."""
+    if paid + plan_runs == 1 and len(entries) == 1:
+        entry = entries[0]
+        model = str(entry.get("model") or entry.get("name") or "1 paid run")
+        return [f"{model} on {entry['billedTo']}" if entry.get("billedTo") else model]
+
+    by_bill: dict[str, list[str]] = {}
+    names: dict[str, str | None] = {}
+    for entry in entries:
+        ref = str(entry["ref"])
+        names[ref] = _plan_name(entry.get("name") or entry.get("model"))
+        by_bill.setdefault(str(entry.get("billedTo") or ""), []).append(ref)
+
+    if not by_bill:  # Older summaries can have counts alone.
+        return ([_plural(paid, "paid run")] if paid else []) + (
+            [f"{plan_runs} on your Krea plan"] if plan_runs else [])
+    segments = []
+    for bill, refs in by_bill.items():
+        who = (_plural(len(refs), "paid run" if paid else "run") if len(by_bill) == 1
+               else _group_names(refs, names, set()))
+        segments.append(f"{who} on {bill}" if bill else f"No service available for {who}")
+    return segments
+
+
+def _free_hosts(entries: list[Mapping[str, Any]]) -> list[str]:
+    """A free provider receiving a file alongside a paid run is still a recipient."""
+    from services import node_route
+
+    hosts: dict[str, list[str]] = {}
+    names: dict[str, str | None] = {}
+    for entry in entries:
+        host = entry.get("runsOn") or entry.get("provider")
+        if entry.get("kind") != "free" or not host or host in ("local", "utility"):
+            continue
+        ref = str(entry["ref"])
+        names[ref] = _plan_name(entry.get("name") or entry.get("model"))
+        hosts.setdefault(node_route.provider_label(host), []).append(ref)
+    return [f"{_group_names(refs, names, set())} free on {host}" for host, refs in hosts.items()]
+
+
 def plan_line(view: Mapping[str, Any]) -> str:
     """What Accept changes and costs, in one line of segments joined by " · ":
     what happens, with node names (plan_groups, joined by ", "); for exactly
     one paid run its model and who pays ("Krea 2 on your Krea plan"), for
-    more the count ("3 paid runs"), for free runs "free"; then the run
+    more the runs on each account, for free runs "free"; then the run
     chip's price ("~$0.03", "Up to $0.43", "$0.07 + unpriced") or "no list
     price". The chip's "Up to" covers a paid run that may be skipped (design, PR #216).
     With no run it says nothing runs until the person
@@ -1100,15 +1146,9 @@ def plan_line(view: Mapping[str, Any]) -> str:
         may_rows = [row for row in (cost.get("mayCost") or []) if isinstance(row, Mapping)] \
             if int(cost.get("mayCostRuns") or 0) > 0 else []
         billed_entries = [entry for entry in entries if entry.get("kind") not in ("free", "mayCost")]
-        if paid + plan_runs == 1 and len(billed_entries) == 1:
-            entry = billed_entries[0]
-            model = str(entry.get("model") or entry.get("name") or "1 paid run")
-            segments.append(f"{model} on {entry['billedTo']}" if entry.get("billedTo") else model)
-        else:
-            if paid > 0:
-                segments.append(_plural(paid, "paid run"))
-            if plan_runs > 0:
-                segments.append(f"{plan_runs} on your Krea plan")
+        segments.extend(_billing_segments(billed_entries, paid, plan_runs))
+        if paid or plan_runs:
+            segments.extend(_free_hosts(entries))
         if may_rows:
             # The name is said whenever the plan runs anything beside the
             # may-cost nodes (paid, on the plan, or free), so the segment says
