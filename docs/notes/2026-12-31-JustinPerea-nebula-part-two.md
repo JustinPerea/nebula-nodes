@@ -750,6 +750,9 @@ the summary only. The same receipt and the same price still go to Accept.
 A two-node test checks the browser event, reconnect, CLI and MCP at the
 same price before and after a connection change. It repeats with one or
 both seeds set by the proposal. A separate case uses both Krea accounts.
+In a 390 px window, the marker for an agent outside the visible canvas
+could sit on the taller proposal. It now moves clear of the offer so the
+person can read the recipients and expiry before accepting.
 
 ### Saving History in more than one window
 

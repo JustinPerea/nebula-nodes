@@ -62,7 +62,7 @@ describe('the canvas chrome chips stand clear of', () => {
 
   it('every selector still names something the app renders', () => {
     const known = ['CanvasTabs.tsx', 'panels/Toolbar.tsx', 'WorkspaceRail.tsx', 'agent-notes/AgentNotesCorner.tsx',
-      'panels/AgentLog.tsx', 'panels/MessageBox.tsx', 'panels/NodeInspectorPopover.tsx', 'agent-notes/AgentNotesList.tsx', 'agent-notes/AgentNoteCard.tsx', 'ChatLauncher.tsx', 'canvas/CanvasLateNotice.tsx', 'ContextMenu.tsx', 'ConnectionPopup.tsx', 'asset-move/AssetMoveMenu.tsx']
+      'panels/AgentLog.tsx', 'panels/MessageBox.tsx', 'panels/NodeInspectorPopover.tsx', 'agent-notes/AgentNotesList.tsx', 'agent-notes/AgentNoteCard.tsx', 'ChatLauncher.tsx', 'canvas/CanvasLateNotice.tsx', 'canvas/ProposalBar.tsx', 'ContextMenu.tsx', 'ConnectionPopup.tsx', 'asset-move/AssetMoveMenu.tsx']
       .map((file) => readFileSync(resolve(process.cwd(), 'src/components', file), 'utf8')).join('\n');
     const names = CANVAS_CHROME_SELECTORS.flatMap((selector) => selector.split(',').map((part) => part.trim()))
       .filter((part) => part.startsWith('.')).map((part) => part.slice(1));
@@ -98,6 +98,19 @@ describe('open menus and popovers (final review of PR #233, finding 5)', () => {
     document.body.replaceChildren();
     const bare = planChips({ ...readChipView({ ...view, width: 1100 }), cursors });
     expect(overlap(bare.chips[0].box, MENU)).toBe(true);
+  });
+
+  it('keeps the recipients and expiry visible before Accept in a 390 px window', () => {
+    const screen = { left: 0, top: 0, width: 390, height: 844 };
+    const offer = { left: 64, top: 331, width: 310, height: 252 };
+    put('agent-log', { left: 34, top: 591, width: 340, height: 173 });
+    put('proposal-bar', offer);
+    for (const y of [345, 445]) {
+      const cursor = { ...cursors[0], tip: { x: 700, y } };
+      const { chips } = planChips({ ...readChipView(screen), cursors: [cursor] });
+      expect(chips).toHaveLength(1);
+      expect(overlap(chips[0].box, offer)).toBe(false);
+    }
   });
 
   it('lists the transient selectors among the chrome', () => {
