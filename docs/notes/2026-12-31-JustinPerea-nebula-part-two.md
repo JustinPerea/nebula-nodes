@@ -774,6 +774,9 @@ The shared limit keeps active records and the newest finished runs. The
 server checks the combined size before committing. Tests cover two runs,
 a proposal, the v0.2.1 stamps without charges, a stale edit, a retry after
 Clear and a switch while a save is in flight.
+Two World Labs recovery tests had simulated a removal by omitting a run.
+They now exercise an explicit deletion and 100 newer completions. Both
+verify which project still holds the run before checking the same guard.
 
 ### Five minutes include sleep
 
