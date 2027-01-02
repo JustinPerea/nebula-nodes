@@ -343,6 +343,7 @@ let savedForeignEdits = 0;
 let syncBeingApplied: 'edit' | 'canvas' | null = null;
 let syncSaving = false;
 let lastSaved = '';
+let savedHistory: ProjectSnapshot['runHistory'] = [];
 /** The canvas the save under way is sending. While it is out, a change is
  * measured against it, not the last save that landed: React Flow measuring an
  * agent's new nodes gives the graph a new nodes array, and next to the older
@@ -627,6 +628,7 @@ export function resetProjectStoreForTests(): void {
   saveQueue = Promise.resolve();
   cancelPendingSaves();
   lastSaved = '';
+  savedHistory = [];
   inFlight = null;
   lastSeen = '';
   personChanges = foreignEdits = savedPersonChanges = savedForeignEdits = 0;
@@ -988,6 +990,8 @@ export const core = {
   set lastRecoveredCopy(v: { id: string; name: string; sourceName?: string } | null) { lastRecoveredCopy = v; },
   get lastSaved() { return lastSaved; },
   set lastSaved(v) { lastSaved = v; },
+  get savedHistory() { return savedHistory; },
+  set savedHistory(v: ProjectSnapshot['runHistory']) { savedHistory = v; },
   get lastSeen() { return lastSeen; },
   set lastSeen(v) { lastSeen = v; },
   get leavingFailure() { return leavingFailure; },

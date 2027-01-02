@@ -750,3 +750,24 @@ the summary only. The same receipt and the same price still go to Accept.
 A two-node test checks the browser event, reconnect, CLI and MCP at the
 same price before and after a connection change. It repeats with one or
 both seeds set by the proposal. A separate case uses both Krea accounts.
+
+### Saving History in more than one window
+
+On a project save, `runHistoryChanges` lists the IDs added, updated and
+removed since that tab last loaded or saved the project. The comparison
+uses this window’s immutable records. A response can include other runs
+that this tab has never seen. Clear applies only to the list the person
+saw. A refused start can still put a record back after trimming the list.
+
+Both autosave and the last save after a project switch merge by ID inside
+the catalog transaction. A completed record keeps its charge details and
+cannot become a running record again. Older saves can contribute runs
+without deleting others. The project remembers removed IDs outside its
+snapshot while that workspace revision or its handoff can still save.
+This covers older tabs and a repeat write after a lost reply. No recipe
+or output is kept in the removal list.
+
+The shared limit keeps active records and the newest finished runs. The
+server checks the combined size before committing. Tests cover two runs,
+a proposal, the v0.2.1 stamps without charges, a stale edit, a retry after
+Clear and a switch while a save is in flight.

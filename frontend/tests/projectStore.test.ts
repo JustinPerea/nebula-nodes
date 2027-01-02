@@ -249,6 +249,36 @@ describe('saved project coordinator', () => {
     expect(useGraphStore.getState().nodes[0].data.params.value).toBe('changed');
     expect(useProjectStore.getState().saveStatus).toBe('saved');
   });
+  it('saves only this tab’s History edits and keeps Clear scoped to the records it saw', async () => {
+    const record = (id: string) => ({ id, trigger: 'graph' as const, status: 'complete' as const,
+      startedAt: 1, snapshot: { nodes: [], edges: [] } });
+    const saved = project();
+    saved.snapshot.runHistory = [record('old')];
+    vi.mocked(projects.getProject).mockResolvedValueOnce(saved);
+    const save = vi.mocked(projects.saveProject);
+    save.mockImplementation(async (id, snapshot) => ({ ...project(id), snapshot: {
+      ...snapshot, runHistory: [record('other-tab'), ...snapshot.runHistory],
+    } }));
+    await useProjectStore.getState().initialize();
+    unsubscribe = subscribeProjectAutosave();
+    vi.useFakeTimers();
+    const commit = async () => {
+      await vi.advanceTimersByTimeAsync(600);
+      return save.mock.calls.at(-1)?.[3]?.runHistoryChanges;
+    };
+    const [old] = useGraphStore.getState().runHistory;
+    const mine = record('mine');
+    useGraphStore.setState({ runHistory: [mine, old] });
+    expect(await commit()).toEqual({ added: ['mine'], updated: [], removed: [] });
+    useGraphStore.setState({ runHistory: [{ ...mine, durationSec: 4 }, old] });
+    expect(await commit()).toEqual({ added: [], updated: ['mine'], removed: [] });
+    useGraphStore.setState({ runHistory: [old] });
+    expect(await commit()).toEqual({ added: [], updated: [], removed: ['mine'] });
+    useGraphStore.getState().clearRunHistory();
+    expect(await commit()).toEqual({ added: [], updated: [], removed: ['old'] });
+    expect(useProjectStore.getState().saveStatus).toBe('saved');
+  });
+
   it('migrates browser history once into the recovered project', async () => {
     const history = [{ id: 'old-run', trigger: 'graph', status: 'complete', startedAt: 1,
       snapshot: { nodes: [], edges: [] } }];

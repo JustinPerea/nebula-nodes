@@ -128,7 +128,7 @@ from services.node_errors import NodeErrors
 from services.project_updates import ProjectUpdates, with_live_canvas
 from services import project_asset_purge, project_cover
 from services.node_result_runs import NodeResultRuns
-from services import graph_file_links, project_size
+from services import graph_file_links, project_history, project_size
 from services.cli_graph import OWNER_UNKNOWN, OWNER_UNPROVEN, SHORT_ID_RE, CLIGraph, require_backend_ids
 from services.retired_nodes import (
     folded_entry, migrate_graph, migrate_node, migrate_param_update, migrate_params, needs_graph_migration,
@@ -22314,7 +22314,7 @@ def _stage_project_snapshot(snapshot: Any, *, historical: dict[str, str] | None 
     if len(nodes) > RESTORE_MAX_GRAPH_NODES or len(edges) > RESTORE_MAX_GRAPH_EDGES:
         raise HTTPException(status_code=413, detail="Project contains too many nodes or connections")
     history = snapshot.get("runHistory", [])
-    if not isinstance(history, list) or len(history) > 500:
+    if not isinstance(history, list) or len(history) > project_history.MAX_SAVED_RUNS:
         raise HTTPException(status_code=400, detail="Project run history must be an array of at most 500 records")
     history_ids: set[str] = set()
     for record in history:
@@ -25701,6 +25701,19 @@ def _save_project(project_id: str, body: dict[str, Any], *, ingress: _IngressVer
     with project_store.transaction() as catalog:
         project = _project_id_or_404(project_id, catalog)
         handoff = _switch_handoffs(catalog).get(project_id)
+        previous_history = project["snapshot"].get("runHistory", [])
+
+        def save_history() -> None:
+            revisions = {handoff} if handoff else set()
+            if catalog["activeProjectId"] == project_id:
+                revisions.add(catalog["workspaceRevision"])
+            try:
+                merged = project_history.merge_history(project, previous_history, body.get("runHistoryChanges"), revisions)
+            except project_history.HistoryError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            if merged and (size := project_size.snapshot_bytes(project["snapshot"])) > MAX_PROJECT_BYTES:
+                raise ProjectSizeRefusal(size)
+
         if ("snapshot" in body and handoff is not None and body.get("workspaceRevision") == handoff):
             # Not once: an autosave already in flight at the switch lands
             # first, and the tab's own last save must still land after it.
@@ -25714,6 +25727,7 @@ def _save_project(project_id: str, body: dict[str, Any], *, ingress: _IngressVer
                                    base=_handoff_renumbering_base(project, handoff),
                                    deleted_ids=body.get("deletedNodeIds"),
                                    live_open=catalog["activeProjectId"] == project_id)
+            save_history()
             refresh_metadata(project)
             project_store.commit(catalog)
             removed: list[dict[str, Any]] = []
@@ -25741,6 +25755,7 @@ def _save_project(project_id: str, body: dict[str, Any], *, ingress: _IngressVer
             _live_pending_flags(staged["nodes"], cli_graph.nodes)
             _live_result_stamps(staged["nodes"], cli_graph.nodes, project["snapshot"].get("nodes"))
             project["snapshot"] = staged
+            save_history()
             # Which window saved each tab-local node. This save's own rule is
             # unchanged: the last window's autosave is the project.
             _note_tab_local_writers(project, _persons_tab_id())

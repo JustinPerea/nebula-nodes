@@ -33,7 +33,7 @@ import { fetchCLIGraph } from '../lib/api';
 import { canonicalBackendAssetUrls, rewriteBackendAssetUrls } from '../lib/backend';
 import { holdsPersonCredential } from '../lib/personSession';
 import { preloadCardChunks } from './projectFlowsLoader';
-import { clearPersistedRunHistory, loadRunHistory } from '../lib/runHistory';
+import { clearPersistedRunHistory, loadRunHistory, MAX_RUN_HISTORY } from '../lib/runHistory';
 import type { ProjectSwitch } from '../lib/wsClient';
 import type { HandoffPending } from './graphStore';
 import { sameValue, type EditOrigin } from '../lib/canvasUndo';
@@ -1239,6 +1239,7 @@ export function applyProject(project: SavedProject, revision: string, bootstrap 
       initialized: true, dirty: false, saveStatus: 'saved', error: null, errorRetry: null, saveError: null,
     });
     core.lastSaved = JSON.stringify(captureProjectSnapshot());
+    core.savedHistory = useGraphStore.getState().runHistory;
     core.lastSeen = core.lastSaved;
     core.savedPersonChanges = core.personChanges;
     core.savedForeignEdits = core.foreignEdits;
@@ -1924,6 +1925,7 @@ export function releaseLoadedProject(): void {
     useUIStore.setState({ createSessionId: null, canvasViewport: null });
   } finally { core.applying = false; }
   core.lastSaved = '';
+  core.savedHistory = [];
   if (sessionId) useCreateDraftStore.setState((drafts) => {
     const { [sessionId]: _removed, ...rest } = drafts.drafts;
     void _removed;
@@ -2158,6 +2160,7 @@ async function followProjectSwitch(notice: ProjectSwitch, context: { id: string;
   const latest = () => following.notices[following.notices.length - 1];
   // What this tab last saved or loaded for the project it is leaving.
   const lastSavedThere = core.lastSaved;
+  const history = useGraphStore.getState().runHistory;
   let keptCopy = false;
   let savingCopy = false;
   let copy: { id: string; name: string } | null = null;
@@ -2184,7 +2187,7 @@ async function followProjectSwitch(notice: ProjectSwitch, context: { id: string;
         // has already switched it), so no canvas header and no fence. Still
         // addressed to the project it came from (the backend keeps a handoff
         // for each project an agent's switches left).
-        const saved = await whenSent(() => api.saveProject(context.id, snapshot, context.revision, pending));
+        const saved = await whenSent(() => saveSnapshot(context, snapshot, history, pending));
         // The deletes Nebula kept (another window saved those nodes last).
         deletesKept = Array.isArray(saved?.deletesKept) ? saved.deletesKept : [];
         // The deletes a guard refused, each with its line.
@@ -2408,12 +2411,38 @@ function holdFollowWhileTyping(event: GraphSyncEvent): boolean {
 }
 
 
+/** Compare immutable records from this tab, never the merged list in a
+ * response. It can contain another window's runs this one has never seen.
+ * The server applies the cap across both tabs. A record trimmed to make
+ * room for a new run can come back if the start is refused. */
+function saveSnapshot(context: { id: string; revision: string }, snapshot: ProjectSnapshot,
+  history: ProjectSnapshot['runHistory'], pending?: HandoffPending) {
+  if (!core.savedHistory.length && !history.length) {
+    return pending ? api.saveProject(context.id, snapshot, context.revision, pending)
+      : api.saveProject(context.id, snapshot, context.revision);
+  }
+  const previous = new Map(core.savedHistory.map((record) => [record.id, record]));
+  const current = new Set(history.map((record) => record.id));
+  const added = history.filter((record) => !previous.has(record.id)).map((record) => record.id);
+  const updated = history.filter((record) => previous.has(record.id) && previous.get(record.id) !== record)
+    .map((record) => record.id);
+  const trimmed = history.length >= MAX_RUN_HISTORY && added.length > 0;
+  const removed = core.savedHistory.filter((record) => !current.has(record.id) && (!trimmed || record.status === 'running'))
+    .map((record) => record.id);
+  return api.saveProject(context.id, snapshot, context.revision, {
+    ...pending, runHistoryChanges: { added, updated, removed },
+  });
+}
+
 /** Follow `notice` away from the project this tab holds, handing off what it hasn't saved. */
 function followWithHandoff(event: GraphSyncEvent, notice: ProjectSwitch, context: { id: string; revision: string }, own?: OwnOpenFollow): void {
   startFollowing(notice);
   const stopped = useGraphStore.getState().beginAgentSwitch();
   const captured = captureProjectSnapshot();
-  const unsaved = JSON.stringify(captured) !== core.lastSaved || stopped.force;
+  const fingerprint = JSON.stringify(captured);
+  // Clearing a run while its first save is in flight can put this tab
+  // back at its old fingerprint. The handoff still owes the deletion.
+  const unsaved = fingerprint !== core.lastSaved || (core.inFlight !== null && fingerprint !== core.inFlight) || stopped.force;
   // An agent that reopened the project this tab shows
   // gave its tab-local nodes Nebula's ids; the handoff speaks of them by
   // those ids, so Nebula merges the person's latest typing into the node it
@@ -3083,6 +3112,7 @@ export const actions = {
         return false;
       }
       const snapshot = captureProjectSnapshot();
+      const history = useGraphStore.getState().runHistory;
       const fingerprint = JSON.stringify(snapshot);
       // Over the save limit: measured before sending, so nothing is
       // sent; it saves again by itself once it is at the limit or under.
@@ -3113,7 +3143,11 @@ export const actions = {
       if (!quiet) set({ saveStatus: 'saving' });
       core.inFlight = fingerprint;
       try {
-        const saved = await api.saveProject(context.id, snapshot, context.revision);
+        const baseline = core.savedHistory;
+        const saved = await saveSnapshot(context, snapshot, history);
+        // A handoff waits for this reply with no current project. It
+        // needs the IDs that landed. Loading any project resets the list.
+        if (core.savedHistory === baseline) core.savedHistory = history;
         if (getProjectContext()?.revision !== context.revision) return false;
         core.lastSaved = fingerprint;
         core.savedPersonChanges = captured.person;
