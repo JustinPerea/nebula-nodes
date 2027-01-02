@@ -7,12 +7,37 @@ import { useUIStore } from '../../src/store/uiStore';
 const initialUi = useUIStore.getState();
 afterEach(() => { cleanup(); useUIStore.setState(initialUi, true); });
 
-function composer(params: Record<string, unknown>) {
-  return <CreateComposer modelDef={NODE_DEFINITIONS['krea-image-openai-gpt-image-2']}
+function composer(params: Record<string, unknown>, model = 'krea-image-openai-gpt-image-2', referenceCount = 0) {
+  return <CreateComposer modelDef={NODE_DEFINITIONS[model]} referenceCount={referenceCount}
     prompt="a logo" params={params} activeCount={0} maxConcurrent={2} quantity={1}
     onPromptChange={vi.fn()} onSelectModel={vi.fn()} onParamsChange={vi.fn()}
     onGenerate={vi.fn()} onAttach={vi.fn()} onQuantityChange={vi.fn()} onOpenStyles={vi.fn()} />;
 }
+
+it('updates the recipient when a reference makes the selected size available on Runway', () => {
+  useUIStore.setState({ settingsCache: { apiKeys: { RUNWAY_API_KEY: 'set', KREA_API_TOKEN: 'set' }, loaded: true } });
+  const recipe = (count: number) => composer({ aspect_ratio: '960:960' }, 'krea-video-runway-gen-4-5', count);
+  const { container, rerender } = render(recipe(0));
+  expect(container.querySelector('.provider-readiness__route')).toHaveTextContent('Krea API key');
+  rerender(recipe(1));
+  expect(container.querySelector('.provider-readiness__route')).toHaveTextContent('Runway API');
+});
+
+it('names the recipient of the restored recipe in both the composer and the picker', () => {
+  useUIStore.setState({ settingsCache: { apiKeys: { BYTEPLUS_API_KEY: 'set', FAL_KEY: 'set' }, loaded: true } });
+  const { container, rerender } = render(composer({ model: '4.5', image_size: 'square_hd' }, 'seedream-4-5'));
+  const open = () => {
+    fireEvent.click(container.querySelector('.create-composer__model')!);
+    fireEvent.change(screen.getByLabelText('Search models'), { target: { value: 'Seedream' } });
+    return document.querySelector('.model-picker__row--active');
+  };
+  expect(container.querySelector('.provider-readiness__route')).toHaveTextContent('BytePlus API');
+  expect(open()).toHaveAccessibleName('Seedream, Image Generation, BytePlus');
+  fireEvent.keyDown(screen.getByLabelText('Search models'), { key: 'Escape' });
+  rerender(composer({ model: '4.5', seed: 123 }, 'seedream-4-5'));
+  expect(container.querySelector('.provider-readiness__route')).toHaveTextContent('fal.ai API');
+  expect(open()).toHaveAccessibleName('Seedream, Image Generation, fal.ai');
+});
 
 describe('Create Krea connection control', () => {
   it('opens connection settings from Create without changing workspace or recipe state', () => {

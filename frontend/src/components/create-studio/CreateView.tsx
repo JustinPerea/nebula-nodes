@@ -6,7 +6,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useGraphStore } from '../../store/graphStore';
 import { newCreateDraft, useCreateDraftStore, type CreateDraft, type CreateDraftSeed } from '../../store/createDraftStore';
 import { NODE_DEFINITIONS } from '../../constants/nodeDefinitions';
-import { buildDefaultParamsForUi } from '../../lib/createParams';
+import { buildDefaultParamsForUi, newCreateSeed } from '../../lib/createParams';
 import { isCreateModel } from '../../lib/createModels';
 import { normalizeKreaMode } from '../../lib/kreaConnection';
 import { attachCreateReferences, canRetryCreateReference, retryCreateReference, removeCreateReferenceUpload, clearCreateReferenceUploads } from '../../lib/createUploads';
@@ -87,6 +87,7 @@ export function CreateView() {
   }, [seeded]);
   const draft = useCreateDraftStore((state) => sessionId ? state.drafts[sessionId] : undefined) ?? seeded.draft;
   const { modelId, prompt, params, refs, quantity, uploads } = draft;
+  const [autoSeed, setAutoSeed] = useState(newCreateSeed);
   const updateDraft = (patch: Partial<CreateDraft> | ((current: CreateDraft) => Partial<CreateDraft>)) => {
     if (sessionId) useCreateDraftStore.getState().updateDraft(sessionId, patch);
   };
@@ -305,12 +306,14 @@ export function CreateView() {
     if (store.createLaunchingIds.length > 0) return;
     const genId = uuidv4();
     if (!store.reserveCreateGeneration(genId)) return;
+    setAutoSeed(newCreateSeed());
     const ts = Date.now();
     const layoutY = Math.max(80, ...store.nodes.filter((node) => node.data._createOrigin).map((node) => node.position.y + 320));
     let clusterAdded = false;
     try {
       const { modelNodeIds, allNodeIds, press } = await store.authorGenerationCluster({
         definitionId: currentModel.id,
+        autoSeed,
         prompt: currentDraft.prompt,
         params: currentDraft.params,
         refPaths: currentDraft.refs.map((r) => r.filePath),
@@ -459,6 +462,8 @@ export function CreateView() {
         <CreateComposer
           key={draft.revision}
           modelDef={modelDef}
+          autoSeed={autoSeed}
+          referenceCount={refs.length}
           prompt={prompt}
           params={params}
           activeCount={activeCount}

@@ -5,6 +5,8 @@ import { enhancePrompt } from '../../lib/enhancePrompt';
 import { ModelPicker } from './ModelPicker';
 import { ParamPills } from './ParamPills';
 import { isCreateModel } from '../../lib/createModels';
+import { prepareCreateRun } from '../../lib/createParams';
+import { useUIStore } from '../../store/uiStore';
 import { ProviderReadinessBadge } from '../ProviderReadinessBadge';
 import { failureMessage } from '../../lib/errorCopy';
 import { clearSetterOnPromote } from '../../lib/clearsOnPromote';
@@ -18,6 +20,8 @@ interface CreateComposerProps {
   modelDef: ModelNodeDefinition | null;
   prompt: string;
   params: Record<string, unknown>;
+  autoSeed?: number;
+  referenceCount?: number;
   activeCount: number;
   isLaunching?: boolean;
   referencesBlocked?: boolean;
@@ -40,7 +44,7 @@ function autoGrow(el: HTMLTextAreaElement) {
 
 export function CreateComposer({
   modelDef, prompt, params, activeCount, maxConcurrent, quantity, isLaunching = false,
-  referencesBlocked = false, referenceStatus,
+  referencesBlocked = false, referenceStatus, referenceCount = 0, autoSeed,
   onPromptChange, onSelectModel, onParamsChange, onGenerate, onAttach, onQuantityChange, onOpenStyles,
 }: CreateComposerProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -53,6 +57,8 @@ export function CreateComposer({
   const [prevPrompt, setPrevPrompt] = useState<string | null>(null);
   const [enhanceError, setEnhanceError] = useState<string | null>(null);
   const modelSupported = Boolean(modelDef && isCreateModel(modelDef));
+  const settings = useUIStore((s) => s.settingsCache);
+  const recipe = modelDef && prepareCreateRun(modelDef, params, settings, prompt, referenceCount, autoSeed);
   const canGenerate = modelSupported && !isLaunching && !referencesBlocked && activeCount < maxConcurrent && !lock.offline;
   const canEnhance = prompt.trim().length > 0 && !enhancing;
   const promptRef = useRef<HTMLTextAreaElement>(null);
@@ -104,7 +110,8 @@ export function CreateComposer({
   return (
     <div className="create-composer">
       {pickerOpen && (
-        <ModelPicker value={modelDef?.id ?? null} selectedParams={params} onSelect={onSelectModel} onClose={() => setPickerOpen(false)} />
+        <ModelPicker value={modelDef?.id ?? null} selectedParams={params} prompt={prompt} referenceCount={referenceCount}
+          autoSeed={autoSeed} onSelect={onSelectModel} onClose={() => setPickerOpen(false)} />
       )}
       {modelDef && !modelSupported && (
         <div className="create-composer__capability-note" role="note">
@@ -117,7 +124,7 @@ export function CreateComposer({
         </div>
       )}
       {referenceStatus && <div className="create-composer__capability-note" role="status">{referenceStatus}</div>}
-      {modelDef && <ProviderReadinessBadge definition={modelDef} params={params} />}
+      {modelDef && recipe && <ProviderReadinessBadge definition={modelDef} params={recipe.routed} />}
       <textarea
         ref={promptRef}
         className="create-composer__prompt"
@@ -176,7 +183,8 @@ export function CreateComposer({
         {enhanceError && (
           <span className="create-composer__enhance-error" role="alert"><LineText text={enhanceError} code /></span>
         )}
-        {modelDef && <ParamPills def={modelDef} params={params} onChange={onParamsChange} />}
+        {modelDef && recipe && <ParamPills def={modelDef} params={params} wired={recipe.wired}
+          routed={recipe.routed} onChange={onParamsChange} />}
         <div className="create-composer__qty" role="group" aria-label="Number of variations">
           <button type="button" onClick={() => onQuantityChange(Math.max(1, quantity - 1))} aria-label="Fewer" disabled={quantity <= 1}>−</button>
           <span>{quantity}</span>

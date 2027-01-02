@@ -722,3 +722,19 @@ and review the Cinema offer before checking the lock on an active shot.
 History checks use a saved price for a replay that should ask nothing.
 A record with no comparison still asks who receives the file, including
 when Krea uses the person’s plan.
+
+## January 1, 2027 · Fourth review
+
+### Creator Studio shows who receives each variation
+
+The picker, composer and cluster prepare the same defaults, input connections
+and seed before choosing the route. Generate keeps its random seed in memory
+until the click. A saved or typed seed still selects the service, including
+zero. If adding a seed or incrementing it would switch services, the node
+keeps the original choice and uses its unique creation ID for the cache.
+The temporary port markers used for the preview stay out of the saved recipe.
+
+The recording tests cover Seedream, Seedance and a saved Krea draft, including
+two variations, one or two services connected and a seed whose next value
+would send the second variation elsewhere. A Runway test checks the change
+in recipient when a reference makes the selected size available.

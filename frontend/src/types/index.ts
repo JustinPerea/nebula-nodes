@@ -885,6 +885,8 @@ export interface CreateOriginTag {
 
 export interface GenerationRequest {
   definitionId: string;
+  /** The next variation's random seed, held only while composing. */
+  autoSeed?: number;
   prompt: string;
   params: Record<string, unknown>;
   refPaths: string[];

@@ -1,6 +1,48 @@
 import type { ModelNodeDefinition, ParamDefinition, ParamOption } from '../types';
-import { hasRoutes, paramDefinitionsForRun, shownValues, visibleParams, visibleWhenHolds } from './directRoute';
-import { withNewKreaMode, type KreaConnectionMode } from './kreaConnection';
+import { hasRoutes, paramDefinitionsForRun, selectRoute, shownValues, visibleParams, visibleWhenHolds, withWiredBlockers } from './directRoute';
+import { withNewKreaMode, type CredentialReadiness, type KreaConnectionMode } from './kreaConnection';
+import { buildDefaultParams, withParamDefaults } from './paramDefaults';
+
+export function newCreateSeed() {
+  return Math.floor(Math.random() * 1_000_000_000);
+}
+
+/** The picker, Generate and the cluster use the same defaults, wires and
+ * variation. Only params go on the node. routed includes port markers for
+ * showing the service before those edges exist. */
+export function prepareCreateRun(
+  def: ModelNodeDefinition, draft: Record<string, unknown>, settings: CredentialReadiness,
+  prompt: string, referenceCount: number, autoSeed?: number, variation = 0,
+) {
+  const textPort = def.inputPorts.find((port) => port.dataType === 'Text');
+  const imagePort = def.inputPorts.find((port) => port.dataType === 'Image');
+  const wired = new Map<string, number>();
+  if (textPort && prompt.trim()) wired.set(textPort.id, 1);
+  if (imagePort && referenceCount) wired.set(imagePort.id, referenceCount);
+  const defaults = withNewKreaMode(def, buildDefaultParams(def), settings.kreaConnectionMode);
+  // A seed on another service can have its own default. Start with only
+  // the seed in the draft, including zero and values from a saved style.
+  delete defaults.seed;
+  const base = withParamDefaults(def, { ...defaults, ...draft }, draft);
+  const resolve = (params: Record<string, unknown>) => {
+    const routed = withWiredBlockers(def, params, wired);
+    return { params, routed, route: selectRoute(def, routed, settings.apiKeys), wired, textPort, imagePort };
+  };
+  const original = resolve(base);
+  const seed = typeof draft.seed === 'number' ? draft.seed : autoSeed;
+  if (seed !== undefined && original.route.kind !== 'unset' &&
+      paramDefinitionsForRun(def, original.routed, settings.apiKeys).some((p) => p.key === 'seed')) {
+    // Even incrementing an explicit seed can leave a route that only
+    // accepts the default. Keep every variation on the displayed service.
+    const next = resolve({ ...base, seed: seed + variation });
+    const { provider, kind, key, routeId } = original.route;
+    if (next.route.provider === provider && next.route.kind === kind &&
+        next.route.key === key && next.route.routeId === routeId) {
+      return { ...next, seeded: true };
+    }
+  }
+  return { ...original, seeded: false };
+}
 
 /** The params Create shows for the route this run would take (lib/directRoute.ts):
  * the maker's own on a maker key, the fal or Krea copy's otherwise, and Krea's

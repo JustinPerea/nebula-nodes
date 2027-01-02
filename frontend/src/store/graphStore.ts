@@ -156,7 +156,8 @@ import { isCanvasKept, keptCanvasTakesTyping, pulseKeptCanvas, refuseEditWhileKe
 import { checkKeptWire, refusedConnectionLine, refusedDropLine, targetHandleAllowsMultiple } from '../lib/keptWires';
 import { noteCanvasReplaced, type CanvasReplacement } from '../lib/canvasReplaced';
 import { boundingRect, findOpenGroupOffset, UNMEASURED_NODE_SIZE, type NodeRect } from '../lib/nodePlacement';
-import { withParamDefaults } from '../lib/paramDefaults';
+import { buildDefaultParams, withParamDefaults } from '../lib/paramDefaults';
+import { newCreateSeed, prepareCreateRun } from '../lib/createParams';
 import { replaceChanged, shareUnchanged } from '../lib/structuralShare';
 import { notePersonInput } from '../lib/personInput';
 import { addNodeLine, lockLine, runFinishesLine } from '../lib/runLock';
@@ -290,23 +291,6 @@ function restoreBatchPreview(node: Node<NodeData>, history: RunRecord[]): Node<N
   if (!outputs.length && Object.keys(node.data.outputs).length) return node;
   return { ...node, data: { ...node.data, batchRunId: record.id, batchOutputs: outputs,
     batchVariants: sanitizeVariantScopes(record.batchVariants?.[node.id], outputs.length) } };
-}
-
-/** Every route's defaults (lib/directRoute.ts allParamDefinitions): a
- * route-table node starts on `_provider: 'auto'` and keeps each route's
- * values, so a switch keeps them too. Every way of adding a node starts
- * here, so the router sends what the estimate and the switcher describe.
- * Values are copies, so editing a node never edits the definition. */
-function buildDefaultParams(def: ModelNodeDefinition): Record<string, unknown> {
-  const defaults: Record<string, unknown> = {};
-  for (const p of allParamDefinitions(def)) {
-    if (p.default !== undefined) defaults[p.key] = structuredClone(p.default);
-  }
-  return defaults;
-}
-
-function defHasParam(def: ModelNodeDefinition, key: string): boolean {
-  return allParamDefinitions(def).some((p) => p.key === key);
 }
 
 function definitionHasImageAndMaskPorts(definitionId: string): boolean {
@@ -14789,13 +14773,17 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
     const specEdges: { source: string; sourceHandle: string; target: string; targetHandle: string }[] = [];
     const { x: baseX, y: baseY } = request.layoutOrigin;
 
-    const textPort = def.inputPorts.find((p) => p.dataType === 'Text');
+    const settings = useUIStore.getState().settingsCache;
+    const seed = request.autoSeed ?? newCreateSeed();
+    const prepare = (variation: number) => prepareCreateRun(def, request.params, settings,
+      request.prompt, request.refPaths.length, seed, variation);
+    const first = prepare(0);
+    const { textPort, imagePort } = first;
     let textTemp: string | null = null;
     if (textPort && request.prompt.trim()) {
       textTemp = uuidv4();
       specNodes.push({ tempId: textTemp, definitionId: 'text-input', params: { value: request.prompt }, position: { x: baseX, y: baseY } });
     }
-    const imagePort = def.inputPorts.find((p) => p.dataType === 'Image');
     const imageTemps: string[] = [];
     if (imagePort) {
       request.refPaths.forEach((path, i) => {
@@ -14805,35 +14793,13 @@ export const useGraphStore = create<GraphState>()(noticeFollowsStacks((set, get)
       });
     }
     const count = Math.max(1, request.quantity);
-    const hasSeed = defHasParam(def, 'seed');
-    // Every authored model node must be a DISTINCT backend execution, or the
-    // ExecutionCache (keyed on definitionId + params + inputs) returns the SAME
-    // cached image for every variation and every re-generation of the same prompt.
-    // Seed-capable models get a fresh seed (respecting an explicit one, offset per
-    // variation). Models without a seed param (e.g. nano-banana) get a `_variant`
-    // nonce: underscore-prefixed so the backend accepts it and handlers ignore it,
-    // but it's part of the cache key so each node busts the cache and the model's
-    // own non-determinism yields a different image.
-    const seedBase =
-      typeof request.params.seed === 'number'
-        ? request.params.seed
-        : Math.floor(Math.random() * 1_000_000_000);
     const modelTemps: string[] = [];
     for (let v = 0; v < count; v++) {
       const t = uuidv4();
       modelTemps.push(t);
-      // A per-model default (Max Tokens) follows the model asked for unless the
-      // request sets it (lib/paramDefaults.ts).
-      const params = withParamDefaults(def, {
-        ...withNewKreaMode(def, buildDefaultParams(def),
-          useUIStore.getState().settingsCache.kreaConnectionMode),
-        ...request.params,
-      }, request.params);
-      if (hasSeed) {
-        params.seed = seedBase + v;
-      } else {
-        params._variant = uuidv4();
-      }
+      const { params, seeded } = v === 0 ? first : prepare(v);
+      // A route without a seed still needs a distinct execution cache key.
+      if (!seeded) params._variant = t;
       specNodes.push({ tempId: t, definitionId: def.id, params, position: { x: baseX + 360, y: baseY + v * 220 } });
       if (textTemp) specEdges.push({ source: textTemp, sourceHandle: 'text', target: t, targetHandle: textPort!.id });
       imageTemps.forEach((it) => specEdges.push({ source: it, sourceHandle: 'image', target: t, targetHandle: imagePort!.id }));
