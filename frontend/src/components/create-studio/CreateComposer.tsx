@@ -184,7 +184,7 @@ export function CreateComposer({
           <span className="create-composer__enhance-error" role="alert"><LineText text={enhanceError} code /></span>
         )}
         {modelDef && recipe && <ParamPills def={modelDef} params={params} wired={recipe.wired}
-          routed={recipe.routed} onChange={onParamsChange} />}
+          routed={recipe.routed} directAccount={recipe.directAccount?.join(' ')} onChange={onParamsChange} />}
         <div className="create-composer__qty" role="group" aria-label="Number of variations">
           <button type="button" onClick={() => onQuantityChange(Math.max(1, quantity - 1))} aria-label="Fewer" disabled={quantity <= 1}>−</button>
           <span>{quantity}</span>

@@ -40,6 +40,34 @@ it('names the recipient of the restored recipe in both the composer and the pick
 });
 
 describe('Create Krea connection control', () => {
+  it('shows the account Generate will use when a draft leaves the connection at its default', () => {
+    useUIStore.setState({ settingsCache: { apiKeys: { BYTEPLUS_API_KEY: 'set' }, loaded: true,
+      kreaConnectionMode: 'mcp', kreaConnection: { status: 'connected' } } });
+    const restored = composer({}, 'krea-video-bytedance-seedance-2', 1);
+    const { container } = render(restored);
+    expect(screen.getByLabelText('Krea connection')).toHaveDisplayValue('Krea account · workspace compute');
+    expect(container.querySelector('.provider-readiness__route')).toHaveTextContent('Krea sign-in');
+    expect(restored.props.params).toEqual({});
+    expect(restored.props.onParamsChange).not.toHaveBeenCalled();
+  });
+
+  it('shows who gets a Krea model’s file when a maker key can handle the settings', () => {
+    useUIStore.setState({ settingsCache: { apiKeys: { BYTEPLUS_API_KEY: 'set', KREA_API_TOKEN: 'set' }, loaded: true } });
+    const model = 'krea-video-bytedance-seedance-2';
+    const direct = composer({ _kreaAuth: 'api-token' }, model, 1);
+    const { container, rerender } = render(direct);
+    const account = screen.getByRole('combobox', { name: 'Runs on' });
+    expect(account).toHaveDisplayValue('BytePlus API key');
+    expect(container.querySelector('.provider-readiness__route')).toHaveTextContent('BytePlus API');
+    fireEvent.change(account, { target: { value: 'mcp' } });
+    expect(direct.props.onParamsChange).toHaveBeenCalledWith({ _kreaAuth: 'mcp' });
+    rerender(composer({ _kreaAuth: 'mcp' }, model, 1));
+    expect(screen.getByLabelText('Krea connection')).toHaveDisplayValue('Krea account · workspace compute');
+    rerender(composer({ _kreaAuth: 'api-token', seed: 456 }, model, 1));
+    expect(screen.getByLabelText('Krea connection')).toHaveDisplayValue('API key · API balance');
+    expect(container.querySelector('.provider-readiness__route')).toHaveTextContent('Krea API key');
+  });
+
   it('opens connection settings from Create without changing workspace or recipe state', () => {
     useUIStore.setState({ viewMode: 'create', settingsCache: { apiKeys: {}, loaded: true,
       kreaConnection: { status: 'needs_auth' } } });

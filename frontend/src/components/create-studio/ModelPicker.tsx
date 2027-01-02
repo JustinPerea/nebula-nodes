@@ -3,7 +3,6 @@ import { Search, Check } from 'lucide-react';
 import type { ModelNodeDefinition } from '../../types';
 import { getCreateModels, getFeaturedModels, searchModels } from '../../lib/createModels';
 import { buildDefaultParamsForUi, prepareCreateRun } from '../../lib/createParams';
-import { KEY_NAMES } from '../../lib/directRoute';
 import { useUIStore } from '../../store/uiStore';
 import { usePanelFocus } from '../../hooks/usePanelFocus';
 import { CATEGORY_LABELS, providerLabel, modelInputSummary, supportedModelProviders, matchesModelProvider } from '../../lib/modelDiscovery';
@@ -86,9 +85,8 @@ export function ModelPicker({ value, onSelect, onClose, selectedParams, prompt =
             {group.models.map((m) => {
               const draft = value === m.id && selectedParams ? selectedParams
                 : buildDefaultParamsForUi(m, settings.apiKeys, settings.kreaConnectionMode);
-              const { routed, route } = prepareCreateRun(m, draft, settings, prompt, referenceCount, autoSeed);
-              const maker = route.kind === 'direct' && route.key ? KEY_NAMES[route.key]?.[0] : undefined;
-              const recipient = maker ?? providerLabel(route.provider ?? m.apiProvider);
+              const { routed, route, directAccount } = prepareCreateRun(m, draft, settings, prompt, referenceCount, autoSeed);
+              const recipient = directAccount?.[0] ?? providerLabel(route.provider ?? m.apiProvider);
               return (
                 <div key={m.id} className="model-picker__entry">
                   <button

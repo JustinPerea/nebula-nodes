@@ -1,5 +1,5 @@
 import type { ModelNodeDefinition, ParamDefinition, ParamOption } from '../types';
-import { hasRoutes, paramDefinitionsForRun, selectRoute, shownValues, visibleParams, visibleWhenHolds, withWiredBlockers } from './directRoute';
+import { hasRoutes, KEY_NAMES, paramDefinitionsForRun, selectRoute, shownValues, visibleParams, visibleWhenHolds, withWiredBlockers } from './directRoute';
 import { withNewKreaMode, type CredentialReadiness, type KreaConnectionMode } from './kreaConnection';
 import { buildDefaultParams, withParamDefaults } from './paramDefaults';
 
@@ -26,7 +26,9 @@ export function prepareCreateRun(
   const base = withParamDefaults(def, { ...defaults, ...draft }, draft);
   const resolve = (params: Record<string, unknown>) => {
     const routed = withWiredBlockers(def, params, wired);
-    return { params, routed, route: selectRoute(def, routed, settings.apiKeys), wired, textPort, imagePort };
+    const route = selectRoute(def, routed, settings.apiKeys);
+    const directAccount = route.kind === 'direct' && route.key ? KEY_NAMES[route.key] : undefined;
+    return { params, routed, route, directAccount, wired, textPort, imagePort };
   };
   const original = resolve(base);
   const seed = typeof draft.seed === 'number' ? draft.seed : autoSeed;

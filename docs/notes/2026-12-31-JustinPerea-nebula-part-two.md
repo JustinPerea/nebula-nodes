@@ -739,6 +739,11 @@ two variations, one or two services connected and a seed whose next value
 would send the second variation elsewhere. A Runway test checks the change
 in recipient when a reference makes the selected size available.
 
+The picker keeps the catalog names. When a Krea model runs with a maker
+key, the connection control shows that key in place of Krea’s API balance.
+The Krea account is still selectable. A draft without a saved connection
+shows the default that Generate will use without writing it into the draft.
+
 ### Each proposed run names its recipient
 
 The bar, CLI and MCP use the proposal’s current plan line. Runs on the same
