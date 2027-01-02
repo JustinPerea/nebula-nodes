@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from decimal import Decimal
@@ -17,7 +16,7 @@ from typing import Any, Callable, Mapping
 from uuid import uuid4
 
 from models.graph import GraphEdge, GraphNode, RunDecision, RunLine
-from services import model_pricing, money, node_route, preview_drafts
+from services import model_pricing, money, node_route, preview_drafts, run_clock
 
 
 @dataclass(frozen=True)
@@ -40,7 +39,7 @@ def issue_clock() -> str:
     across tabs for up to a second, so even a busy socket cannot evict
     another tab's unexpired sample. The browser supplies no elapsed time.
     """
-    now = time.monotonic()
+    now = run_clock.elapsed()
     if _CLOCKS:
         last = next(reversed(_CLOCKS))
         if 0 <= now - _CLOCKS[last] < 1:
@@ -57,11 +56,11 @@ def deadline(clock: str | None) -> float | None:
     return None if start is None else start + _LIFETIME
 
 
-def remaining(clock: str | None) -> float:
-    """Bound an approval by the same pre-click sample even in a queue."""
+def approval_deadline(clock: str | None) -> float:
+    """Keep the pre-click deadline. Only an external client starts without a tab sample."""
     if clock is None:
-        return _LIFETIME
-    return max(0, (deadline(clock) or 0) - time.monotonic())
+        return run_clock.elapsed() + _LIFETIME
+    return deadline(clock) or 0
 
 
 def _reason(node: GraphNode, ports: Mapping[str, int], estimate: Mapping[str, Any], missing: bool) -> str:
@@ -251,7 +250,7 @@ def accept_decision(raw: Any, cost: Mapping[str, Any], *, from_tab: bool, target
             return _REFRESH
         if not decision.clock:
             return _REFRESH
-        if (deadline(decision.clock) or 0) <= time.monotonic():
+        if (deadline(decision.clock) or 0) <= run_clock.elapsed():
             return _EXPIRED
         if decision.scope != scope or decision.passes != 1 or decision.seed is not None:
             return _DECISION
@@ -320,7 +319,7 @@ def check(
     content = [workspace, identity, history, target, shot_id, seed, passes, approval_id,
                [n.model_dump(mode="json") for n in nodes], links, decision.model_dump() if decision else None]
     digest = hashlib.sha256(json.dumps(content, sort_keys=True, separators=(",", ":")).encode()).digest()
-    now = time.monotonic()
+    now = run_clock.elapsed()
     expires = deadline(decision.clock) if decision else now + _LIFETIME
     if expires is None or expires <= now or previous and previous.expires <= now:
         return _refuse(_EXPIRED)

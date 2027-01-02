@@ -79,17 +79,20 @@ def test_free_tools_keep_working_in_a_disconnected_tab(canvas):
 ])
 def test_only_elapsed_server_time_from_before_the_press_counts(canvas, monkeypatch, skew, correction,
                                                               first, second, starts):
-    from services import run_cost_review
+    from services import run_clock
 
     elapsed = 0
     wall = 1_800_000_000
-    monkeypatch.setattr(run_cost_review, "time", SimpleNamespace(
-        time=lambda: wall + elapsed + correction, monotonic=lambda: elapsed))
+    monkeypatch.setattr(run_clock, "platform", "linux")
+    monkeypatch.setattr(run_clock, "time", SimpleNamespace(
+        time=lambda: wall + elapsed + adjustment, CLOCK_BOOTTIME=7, clock_gettime=lambda counter: elapsed))
+    adjustment = 0
     with canvas.client.websocket_connect("/ws") as socket:
         sync = socket.receive_json()
     request = {**graph(canvas), "runReceipt": {**receipt(), "clock": sync.get("runClock"),
                                                 "decidedAt": int((wall + skew) * 1000)}}
     elapsed = first
+    adjustment = correction
     answer = send(canvas, request)
     if answer.status_code == 200:
         assert answer.json()["status"] == "reviewed" and not canvas.ran
@@ -116,11 +119,11 @@ def test_an_older_browser_without_the_tab_header_cannot_be_an_agent(canvas, mark
 
 
 def test_a_returning_tab_gets_a_fresh_sample_before_the_next_run(canvas, monkeypatch):
-    from services import run_cost_review
+    from services import run_clock
     from tests.conftest import PERSON_HELLO
 
     elapsed = 0
-    monkeypatch.setattr(run_cost_review, "time", SimpleNamespace(monotonic=lambda: elapsed))
+    monkeypatch.setattr(run_clock, "elapsed", lambda: elapsed)
     with canvas.client.websocket_connect("/ws") as socket:
         original = socket.receive_json().get("runClock")
         assert original
@@ -140,10 +143,10 @@ def test_a_returning_tab_gets_a_fresh_sample_before_the_next_run(canvas, monkeyp
 
 def test_two_consecutive_clicks_survive_a_slow_202_card_run_and_an_edit_outside_the_next_run(canvas, monkeypatch):
     """Only preparation is delayed. Both paid runs still need distinct receipts."""
-    from services import run_cost_review
+    from services import run_clock
 
     elapsed = 0
-    monkeypatch.setattr(run_cost_review, "time", SimpleNamespace(monotonic=lambda: elapsed))
+    monkeypatch.setattr(run_clock, "elapsed", lambda: elapsed)
     graph(canvas)
     extra = [canvas.graph.add_node("text-input", {"value": f"Extra {i}"}) for i in range(200)]
     nodes, edges = canvas.graph.to_execute_format()

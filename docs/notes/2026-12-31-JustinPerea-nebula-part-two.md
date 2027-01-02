@@ -771,3 +771,24 @@ The shared limit keeps active records and the newest finished runs. The
 server checks the combined size before committing. Tests cover two runs,
 a proposal, the v0.2.1 stamps without charges, a stale edit, a retry after
 Clear and a switch while a save is in flight.
+
+### Five minutes include sleep
+
+The decision, both requests, a server offer and the queue read the same
+elapsed clock. A queued approval keeps the original absolute deadline.
+The ordinary 30-minute lock on local tools is unchanged. The regression
+tests advance just the counter that would keep running through sleep.
+They also check a wall-clock correction. The test machine stayed awake.
+
+Platform sources checked January 1, 2027
+
+- [Python’s monotonic clock](https://docs.python.org/3.12/library/time.html#time.monotonic)
+  reads `mach_absolute_time` on macOS. [Apple’s clock implementation](https://github.com/apple-oss-distributions/Libc/blob/main/gen/clock_gettime.c#L107-L115)
+  uses [continuous time](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/mach/mach_time.h#L57-L63)
+  for `CLOCK_MONOTONIC_RAW`. This counter includes sleep on macOS.
+- [Linux timekeeping](https://docs.kernel.org/core-api/timekeeping.html)
+  specifies `CLOCK_BOOTTIME` for intervals that include suspension.
+- [Windows interrupt time](https://learn.microsoft.com/en-us/windows/win32/sysinfo/interrupt-time)
+  counts sleep and hibernation and is [independent of wall-clock adjustments](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryinterrupttime).
+  [QueryInterruptTimePrecise](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-queryinterrupttimeprecise)
+  reports 100-nanosecond units. The Windows test uses a stand-in for that call.

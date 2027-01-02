@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 import time
-from types import SimpleNamespace
 
 import pytest
 
-from services import run_cost_review
+from services import run_clock, run_cost_review
 from tests.conftest import PERSON
 from tests.test_canvas_proposals import CLAUDE, KEY, _key, _propose, api, runs  # noqa: F401
 
@@ -108,8 +107,8 @@ def test_an_old_offer_never_applies_the_edits_and_stays_open_for_another_click(a
 @pytest.mark.parametrize("changed", ["provider", "redated", "expired", "after preparation"])
 def test_a_delayed_accept_response_cannot_replace_the_original_offer(api, offered, runs, monkeypatch, changed):
     view, available = offered
-    now = time.monotonic()
-    monkeypatch.setattr(run_cost_review, "time", SimpleNamespace(monotonic=lambda: now))
+    now = run_clock.elapsed()
+    monkeypatch.setattr(run_clock, "elapsed", lambda: now)
     press = _press(view)
     accepted = _accept(api, view, press).json()
     second = _start(api, accepted, press).json()["costReviewId"] if changed == "after preparation" else None
@@ -165,7 +164,8 @@ def test_krea_accept_cannot_be_spent_on_a_matching_new_fal_receipt(api, offered,
     assert "fal" in answer.text and "$0.71" in answer.text
 
 
-def test_expiry_without_a_start_request_marks_a_held_paid_run_as_not_started(api, offered, runs):
+def test_expiry_without_a_start_request_marks_a_held_paid_run_as_not_started(api, offered, runs, monkeypatch):
+    monkeypatch.setattr(run_clock, "elapsed", api.clock)
     view, _ = offered
     _accept(api, view, _press(view)).raise_for_status()
     api.clock.now += 301

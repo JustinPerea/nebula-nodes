@@ -5,7 +5,6 @@ The fake engine in pend records starts. No provider client runs here.
 from __future__ import annotations
 
 from copy import deepcopy
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -34,10 +33,10 @@ def graph(canvas, model="seedream-4-5", **params):
 
 
 def receipt(maximum="0.04", provider="fal", *, age=0, billing="paid", mode="fallback", route=None):
-    from services import run_cost_review
+    from services import run_clock, run_cost_review
 
-    before = run_cost_review.time.monotonic() - age / 1000
-    with patch.object(run_cost_review, "time", SimpleNamespace(monotonic=lambda: before)):
+    before = run_clock.elapsed() - age / 1000
+    with patch.object(run_clock, "elapsed", lambda: before):
         clock = run_cost_review.issue_clock()
     return {"clock": clock, "scope": "graph", "passes": 1,
             "lines": [{"id": "n2", "provider": provider, "billing": billing, "mode": mode,
@@ -226,10 +225,10 @@ def test_a_route_change_after_preparation_cannot_receive_the_file(canvas, resolu
 
 
 def test_the_receipt_includes_time_before_the_first_post_and_time_between_posts(canvas, monkeypatch):
-    from services import run_cost_review
+    from services import run_clock
 
     elapsed = 0
-    monkeypatch.setattr(run_cost_review, "time", SimpleNamespace(monotonic=lambda: elapsed))
+    monkeypatch.setattr(run_clock, "elapsed", lambda: elapsed)
     decision = receipt(age=290_000)
     approved = prepare(canvas, {**graph(canvas), "runReceipt": decision})
     elapsed = 11

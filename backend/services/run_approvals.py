@@ -44,7 +44,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping
 
 from models.graph import RunDecision
-from services import pending_nodes, run_cost_review
+from services import pending_nodes, run_clock, run_cost_review
 
 APPROVAL_TTL_SECONDS = 1800
 MAX_APPROVALS = 50
@@ -155,6 +155,7 @@ class RunApproval:
     expires_at: float
     on_cancel: Callable[[str], None] | None = None
     decision: RunDecision | None = None
+    decision_deadline: float | None = None
 
 
 class RunApprovals:
@@ -176,9 +177,11 @@ class RunApprovals:
         on_cancel: Callable[[str], None] | None = None,
         decision: RunDecision | None = None,
     ) -> RunApproval:
-        ttl = self._ttl
+        # A paid decision has its own absolute deadline, including sleep.
+        # The ordinary lock timeout still applies to local tools as before.
+        decision_deadline = None
         if decision and any(line.billing != "free" for line in decision.lines):
-            ttl = min(ttl, run_cost_review.remaining(decision.clock))
+            decision_deadline = run_cost_review.approval_deadline(decision.clock)
         approval = RunApproval(
             id="ra_" + secrets.token_urlsafe(18),
             proposal_id=proposal_id,
@@ -186,8 +189,9 @@ class RunApprovals:
             run_node_ids=list(run_node_ids),
             fingerprint=dict(fingerprint),
             shape=dict(shape),
-            expires_at=self._clock() + ttl,
+            expires_at=self._clock() + self._ttl,
             decision=decision,
+            decision_deadline=decision_deadline,
             on_cancel=on_cancel,
         )
         self._items[approval.id] = approval
@@ -197,8 +201,10 @@ class RunApprovals:
 
     def sweep(self) -> None:
         now = self._clock()
-        for approval_id in [key for key, item in self._items.items() if item.expires_at <= now]:
-            self.drop(approval_id)
+        elapsed = run_clock.elapsed()
+        for approval_id, item in list(self._items.items()):
+            if item.expires_at <= now or (item.decision_deadline is not None and item.decision_deadline <= elapsed):
+                self.drop(approval_id)
 
     def open_list(self) -> list[RunApproval]:
         self.sweep()

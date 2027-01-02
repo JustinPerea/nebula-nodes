@@ -60,8 +60,9 @@ without a sourced price is shown as unpriced, never guessed.
   charge for each card. A lower price on one card can’t cover a higher
   price on another. If the decision no longer matches, nothing starts.
   The server measures five minutes from its last clock update before
-  you pressed Run. That includes time spent preparing the graph. If the
-  tab needs to reconnect, refresh the page and review the cards again.
+  you pressed Run. Time spent preparing the graph or while the computer
+  sleeps counts toward the limit. If the tab needs to reconnect, refresh
+  the page and review the cards again.
 - **In History**, Rerun and Run failed nodes compare each card with its
   saved provider, billing method and exact maximum. A change of provider or
   billing method, a higher price or a missing comparison asks for approval
@@ -77,7 +78,8 @@ without a sourced price is shown as unpriced, never guessed.
   provider, billing method and maximum. The bar updates when available
   providers change and on reload. The CLI and MCP report the same offer
   in `cost.estimate` and `cost.nodes` (see [MCP setup](MCP-SETUP.md#proposals)).
-  The five minutes include any time waiting for another run.
+  The five minutes include time waiting for another run, even if the
+  computer goes to sleep.
 - **Generate** keeps the inputs and provider you chose before Creator
   Studio adds the cards. A change in another tab stops that run and leaves
   the edits on the canvas.
