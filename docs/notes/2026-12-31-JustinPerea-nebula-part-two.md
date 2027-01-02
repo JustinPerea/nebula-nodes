@@ -1,4 +1,7 @@
-# Saved end images and new models
+# Saved end images and new models in Nebula Nodes v0.2.2
+
+The app, health check and agent connections report version 0.2.2. Saved
+settings stay at parameter version 2 and runs stay at behavior version 1.
 
 ## Seedance connections
 

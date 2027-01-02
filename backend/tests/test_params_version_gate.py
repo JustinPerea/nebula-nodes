@@ -354,7 +354,7 @@ def test_health_reports_the_params_version_and_keeps_its_identity():
     # another version (desktop/frontend-build.mjs). Health stays open: no
     # person token, no params header.
     body = TestClient(main_module.app).get("/api/health").json()
-    assert body == {"status": "ok", "app": "nebula", "version": "0.2.1", "paramsVersion": PARAMS_VERSION,
+    assert body == {"status": "ok", "app": "nebula", "version": "0.2.2", "paramsVersion": PARAMS_VERSION,
                     "bootId": main_module.BACKEND_BOOT_ID, "bootStartedAt": main_module.BACKEND_BOOT_STARTED_AT}
 
 

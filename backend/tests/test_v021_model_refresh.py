@@ -491,7 +491,7 @@ def test_hailuo_23_fast_is_not_offered_for_text_to_video() -> None:
 
 
 def test_the_app_version_is_one_constant() -> None:
-    assert APP_VERSION == "0.2.1"
+    assert APP_VERSION == "0.2.2"
     assert '"0.2' not in (ROOT / "backend/main.py").read_text()
 
 
