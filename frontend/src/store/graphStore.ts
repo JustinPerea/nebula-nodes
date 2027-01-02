@@ -14,7 +14,7 @@ import {
   type Connection,
 } from '@xyflow/react';
 import { v4 as uuidv4 } from 'uuid';
-import type { NodeData, DynamicNodeData, DynamicPortDefinition, DynamicParamDefinition, PortDataType, PortValue, CinemaSceneSpec, CinemaShot, ModelNodeDefinition, GenerationRequest, CreateOriginTag, NodeState } from '../types';
+import type { NodeData, DynamicNodeData, DynamicPortDefinition, DynamicParamDefinition, PortDataType, PortValue, CinemaSceneSpec, CinemaShot, GenerationRequest, CreateOriginTag, NodeState } from '../types';
 import { shotPortId } from '../constants/ports';
 import { NODE_DEFINITIONS } from '../constants/nodeDefinitions';
 import { withCurrentDefaultLabels } from '../lib/formerDefaultTitles';
@@ -156,7 +156,7 @@ import { isCanvasKept, keptCanvasTakesTyping, pulseKeptCanvas, refuseEditWhileKe
 import { checkKeptWire, refusedConnectionLine, refusedDropLine, targetHandleAllowsMultiple } from '../lib/keptWires';
 import { noteCanvasReplaced, type CanvasReplacement } from '../lib/canvasReplaced';
 import { boundingRect, findOpenGroupOffset, UNMEASURED_NODE_SIZE, type NodeRect } from '../lib/nodePlacement';
-import { buildDefaultParams, withParamDefaults } from '../lib/paramDefaults';
+import { buildDefaultParams } from '../lib/paramDefaults';
 import { newCreateSeed, prepareCreateRun } from '../lib/createParams';
 import { replaceChanged, shareUnchanged } from '../lib/structuralShare';
 import { notePersonInput } from '../lib/personInput';
