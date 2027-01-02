@@ -247,7 +247,7 @@ async def test_a_missing_input_or_an_extra_one_stops_before_any_request(monkeypa
         await handler(node("kling-ai-avatar-v2", **saved), av_ports(image=REF), dict(KEYS))
     with pytest.raises(ValueError, match="can't take the connected video"):
         await handler(node("kling-ai-avatar-v2", **saved), av_ports(image=REF, audio=AUDIO, video=CLIP), dict(KEYS))
-    with pytest.raises(ValueError, match="takes one audio, but 2 are connected"):
+    with pytest.raises(ValueError, match=r"“Audio” takes one file\. You connected 2\."):
         await handler(node("kling-ai-avatar-v2", **saved), av_ports(image=REF, audio=[AUDIO, AUDIO]), dict(KEYS))
     assert not hosts.requests
 

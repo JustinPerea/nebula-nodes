@@ -56,7 +56,7 @@ describe('one chip rule: "+" joins money, "·" joins classes', () => {
       at('k', 'table', 'Krea 2', 200, { _provider: 'krea', _kreaAuth: 'mcp' })];
     const summary = summarizeRunScope(graph, [], { kind: 'graph' },
       { pricing, apiKeys: { OPENAI_API_KEY: 'set', ANTHROPIC_API_KEY: 'set' } });
-    expect(runChipLabel(summary)).toMatch(/^~?\$0\.01 \+ unpriced · 1 on Krea plan$/);
+    expect(runChipLabel(summary)).toMatch(/^\$0\.02 \+ unpriced · 1 on Krea plan$/);
     expect(runChipLabel(summary)).not.toMatch(/ \+ 1 /);
   });
 

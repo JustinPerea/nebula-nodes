@@ -1,4 +1,6 @@
+import { CANVAS_WAIT, canStartRun, type RunSurface } from './canvasReady';
 import { apiFetch, rewriteBackendAssetUrls } from './backend';
+import { INPUTS_CHANGED, type RunDecision } from './runCostReview';
 import { apiRequest } from './apiRequest';
 import { resolveProjectId } from './currentProject';
 import type { Character, Moodboard } from '../types';
@@ -100,6 +102,10 @@ async function executionStartResponseError(heading: string, response: Response):
   // forwarded and the backend scheduled work, so it is not proof of rejection.
   // 507 is Nebula's explicit pre-provider durable-safety rejection.
   if ((response.status >= 500 && response.status !== 507) || response.status === 408) return error;
+  const detail = error.detail as { code?: string; message?: string } | null;
+  if (response.status === 409 && detail?.code === 'run_receipt_changed' && typeof detail.message === 'string') {
+    return new ExecutionStartRejectedError(detail.message, 409, { heading, detail, code: detail.code });
+  }
   return new ExecutionStartRejectedError(error.reason, response.status,
     { heading, detail: error.detail, code: error.code, sentAt: error.sentAt });
 }
@@ -165,16 +171,38 @@ export async function deleteProviderRecovery(
   );
 }
 
+function postRun(heading: string, path: string, json: string, surface?: RunSurface): Promise<Response> {
+  // The canvas could have unmounted while an input was being read or
+  // while the person was deciding about an incomplete estimate.
+  if (!canStartRun(surface)) throw new ExecutionStartRejectedError(CANVAS_WAIT, 409, { heading });
+  return apiFetch(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json,
+  });
+}
+
 /** apiFetch for a run start: no answer stays ambiguous (a ConnectionLostError
  * under the heading); an answered failure is the start's error. */
-async function startRequest(heading: string, path: string, body: unknown): Promise<Response> {
+async function startRequest(heading: string, path: string, body: object, review?: RunDecision, surface?: RunSurface): Promise<Response> {
   let response: Response;
+  const run = body as { runId?: string; seed?: number; preserveGraphParams?: boolean };
+  const history = run.preserveGraphParams || review?.scope === 'history';
+  const scope = history ? 'history' : surface === 'studio' ? 'studio' : review?.scope;
+  // Freeze the request once. Only a successful, non-executing preparation
+  // for this very run can be redeemed. A refusal never triggers a retry.
+  const payload = JSON.stringify(review ? { ...body, ...(history && { preserveGraphParams: true }),
+    runReceipt: { clock: review.clock, scope, passes: review.passes, seed: run.seed, lines: review.lines } } : body);
   try {
-    response = await apiFetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    response = await postRun(heading, path, payload, surface);
+    if (review && response.status === 200) {
+      const prepared = await response.clone().json();
+      if (prepared?.status === 'reviewed') {
+        const { runId, costReviewId } = prepared;
+        if (!runId || runId !== run.runId || typeof costReviewId !== 'string' || !costReviewId || (!history && !review.current())) {
+          throw new ExecutionStartRejectedError(INPUTS_CHANGED, 409, { heading, code: 'run_receipt_changed' });
+        }
+        response = await postRun(heading, path, JSON.stringify({ ...JSON.parse(payload), costReviewId }), surface);
+      }
+    }
   } catch (error) {
     throw withHeading(error, heading);
   }
@@ -189,10 +217,12 @@ export async function executeGraph(
   runId?: string,
   preserveGraphParams = false,
   approvalId?: string,
+  review?: RunDecision,
+  surface?: RunSurface,
 ): Promise<ExecutionStartResult> {
   const response = await startRequest("Couldn’t start the run.", '/api/execute', {
     nodes, edges, runId, ...(preserveGraphParams ? { preserveGraphParams } : {}), ...(approvalId ? { approvalId } : {}),
-  });
+  }, review, surface);
   return response.json();
 }
 
@@ -209,12 +239,14 @@ export async function executeNode(
   confirmedPlaceholders?: string[],
   /** The upper total (USD) that dialog showed: the backend refuses a run it prices higher. */
   confirmedCost?: number,
+  review?: RunDecision,
+  surface?: RunSurface,
 ): Promise<ExecutionStartResult> {
   const response = await startRequest("Couldn’t run the node.", '/api/execute-node', {
     nodes, edges, targetNodeId, runId,
     ...(preserveGraphParams ? { preserveGraphParams } : {}), ...(approvalId ? { approvalId } : {}),
     ...confirmedFields(confirmedPlaceholders, confirmedCost),
-  });
+  }, review, surface);
   return response.json();
 }
 
@@ -235,9 +267,11 @@ export async function generateCinemaShot(
   /** A shot is the person's direct run of the scene: as executeNode. */
   confirmedPlaceholders?: string[],
   confirmedCost?: number,
+  review?: RunDecision,
+  surface?: RunSurface,
 ): Promise<{ status: string; shotId?: string; variations?: number; errorCount?: number; errors?: ExecutionValidationError[] }> {
   const response = await startRequest("Couldn’t start the shot.", '/api/cinema/generate-shot',
-    { nodes, edges, nodeId, shotId, seed, variations, runId, ...confirmedFields(confirmedPlaceholders, confirmedCost) });
+    { nodes, edges, nodeId, shotId, seed, variations, runId, ...confirmedFields(confirmedPlaceholders, confirmedCost) }, review, surface);
   return response.json();
 }
 

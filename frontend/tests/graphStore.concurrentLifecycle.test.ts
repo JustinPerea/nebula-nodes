@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import type { Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
-import { useGraphStore, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
+import { captureRunPress, useGraphStore, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
 import * as api from '../src/lib/api';
 import { getBackendBaseUrl } from '../src/lib/backend';
 import { wsClient } from '../src/lib/wsClient';
@@ -23,6 +24,7 @@ function finish(runId: string) {
 }
 
 describe('shared concurrent run ownership', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     vi.useFakeTimers();
     useGraphStore.getState().resetExecution();
@@ -150,7 +152,8 @@ describe('shared concurrent run ownership', () => {
     expect(store.reserveCreateGeneration('g2')).toBe(true);
     expect(store.reserveCreateGeneration('g3')).toBe(false);
     const origin = { genId: 'g1', sessionId: 's', prompt: 'cat', ts: 123, modelNodeIds: ['one'], allNodeIds: ['one'] };
-    await store.executeClusterConcurrent(['one'], origin);
+    await store.executeClusterConcurrent(['one'], origin,
+        captureRunPress(useGraphStore.getState(), { kind: 'cluster', nodeIds: origin.allNodeIds }));
     origin.modelNodeIds.push('two');
     expect(useGraphStore.getState().createLaunchingIds).toEqual(['g2']);
     expect(useGraphStore.getState().runHistory[0].createOrigin?.modelNodeIds).toEqual(['one']);

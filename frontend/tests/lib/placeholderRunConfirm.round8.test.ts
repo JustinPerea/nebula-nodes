@@ -77,10 +77,10 @@ describe('any amount above zero confirms at least $0.01', () => {
     expect(formatConfirmUsd(amount)).toBe('$0.01');
   });
 
-  it('zero stays zero, and the 6-place read still keeps float noise out', () => {
+  it('zero stays zero, and a real fraction counts even below a millionth', () => {
     expect(roundUpToCent(0)).toBe(0);
     expect(roundUpToCent(0.07)).toBe(0.07);
-    expect(roundUpToCent(0.0700004)).toBe(0.07);
+    expect(roundUpToCent(0.0700004)).toBe(0.08);
     expect(roundUpToCent(0.201)).toBe(0.21);
   });
 });

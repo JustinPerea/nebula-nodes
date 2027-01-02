@@ -7,7 +7,8 @@ import { allParamDefinitions, canvasTitle, hasRoutes, isDefaultTitle, nameOnRout
 import { costClass } from './costClass';
 import { isLocalRun, modelChoice } from './nodeKeys';
 import { cleanPending, type PendingAgent } from './pendingNodes';
-import { formatUsdRange } from './pricing';
+import { formatUsdRange, upperCents } from './pricing';
+import { reviewLine, type CostReview, type RunLine } from './runCostReview';
 import { runCostNotes, runNodeName, type RunCost, type RunScopeSummary } from './runScope';
 import { nodeNameList } from './errorCopy';
 import { agentNameInSentence } from './personalAgentName';
@@ -65,6 +66,8 @@ export interface PlaceholderRunRow {
 }
 
 export interface PlaceholderRunConfirm {
+  review?: CostReview;
+  receiptLines?: RunLine[];
   heading: string;
   intro: string;
   /** Under the intro on a replay that still has placeholders being set up,
@@ -84,7 +87,7 @@ export interface PlaceholderRunConfirm {
   canvasOrder?: string[];
   /** "Plus 1 free node." / "Plus 2 free nodes.", or null. */
   freeLine: string | null;
-  /** The costly-run confirm's own line; "The listed prices total $0.43." when
+  /** The costly-run confirm's own line; "The listed subtotal is $0.43." when
    * a row's price isn't listed; null when no amount covers any row (design).
    * Its amount is in cents, rounded up (formatConfirmUsd). */
   totalLine: string | null;
@@ -392,7 +395,8 @@ export function unchosenOnRoute(definitionId: string, params: Record<string, unk
   const fields = requiredFields(definition);
   if (fields.length === 0) return null;
   const values = params ?? {};
-  const route = refusalRoute(definition, values, context);
+  const wires = Array.from(context.wired ?? []);
+  const route = refusalRoute(definition, values, { ...context, wired: wires });
   let needed: string[][];
   if (route.kind === 'plan') needed = context.planReady ? fields : [];
   else if (route.kind === 'unset' || !route.key || !String(context.apiKeys[route.key] ?? '').trim()) needed = [];
@@ -401,7 +405,10 @@ export function unchosenOnRoute(definitionId: string, params: Record<string, unk
     const sizes = makerSizesBy(definition, route.routeId);
     needed = fields.filter(([key]) => sizes.has(key));
   }
-  const missing = needed.find(([key]) => unset(values[key]));
+  // Scribe gets the media type from a connected file. A pasted URL needs a choice.
+  const scribeInput = (definitionId === 'krea-audio-elevenlabs-scribe-v2'
+    || definitionId === 'krea-audio-elevenlabs-scribe-v3') && wires.includes('media_url');
+  const missing = needed.find(([key]) => !(scribeInput && key === 'media_type') && unset(values[key]));
   return missing ? [fieldVerb(definition, missing[0]), missing[1]] : null;
 }
 
@@ -605,15 +612,9 @@ function rowPrice(nodeId: string, summary: RunScopeSummary, name: string): { tex
 /** USD rounded up to the cent, and never under a cent when above zero: what the person confirms (design:
  * "amounts the person confirms (button and total line)
  * ALWAYS show cents, rounded UP to the next cent, regardless of size ... and
- * "$0.01" for anything under a cent"). Read at 6 places first, Nebula's own
- * arithmetic (main._run_estimate), so float noise (0.07 * 100 =
- * 7.000000000000001) never adds a cent. */
+ * "$0.01" for anything under a cent"). */
 export function roundUpToCent(amount: number): number {
-  if (!(amount > 0)) return 0;
-  const micros = Math.round(amount * 1e6);
-  // An amount under half a millionth still costs something,
-  // so it confirms a cent, never $0.00 (backend main._six_places agrees).
-  return Math.max(0.01, Math.ceil(micros / 1e4) / 100);
+  return upperCents(amount) / 100;
 }
 
 /** "$0.21", "$10.49", "$0.01": an amount the person confirms, always in
@@ -639,13 +640,12 @@ function runLabelFor(cost: RunScopeSummary['cost'], anyMissing: boolean, verb: s
 /** The total under the rows (design, verbatim: "a dollar amount
  * shows only when it covers every paid row; Krea-plan rows cost nothing extra
  * and don't count as missing"): the costly-run confirm's own line when it
- * does; "The listed prices total (up to) $0.43." when a row's price isn't
+ * does; "The listed subtotal is $0.43." when a row's price isn't
  * listed; none when nothing in the run has a listed price. */
 function totalLineFor(cost: RunScopeSummary['cost'], anyMissing: boolean): string | null {
   if (!cost || cost.lines.length === 0) return null;
   if (!anyMissing) return `This run could cost up to ${formatConfirmUsd(cost.high)} at list prices.`;
-  return isRange(cost) ? `The listed prices total up to ${formatConfirmUsd(cost.high)}.`
-    : `The listed prices total ${formatConfirmUsd(cost.high)}.`;
+  return `The listed subtotal is ${formatConfirmUsd(cost.high)}.`;
 }
 
 /** Under a total, the rows no dollar amount covers (design, verbatim):
@@ -820,10 +820,14 @@ export function placeholderRunConfirm(
       : one ? `Run without the nodes ${agentNameInSentence(one)} was setting up?` : 'Run without the nodes the agents were setting up?';
     intro = left.length === 1 ? "It’s no longer in this run." : "They’re no longer in this run.";
   }
+  anyMissing ||= Boolean(summary.review);
   const totalLine = totalLineFor(cost, anyMissing);
   const footnote = totalLine ? missingFootnote(unlisted, byInput) : null;
   const costNotes = runCostNotes(summary, { prices: false });
+  const details = summary.review?.items.filter((item) => !item.reason.startsWith('there’s no list price')
+    && !item.reason.startsWith('the estimate excludes') && !item.reason.startsWith('your account')).map(reviewLine) ?? [];
   return {
+    ...(summary.review ? { review: summary.review } : {}),
     heading,
     intro,
     // Under the still-setting-up heading's body, before the left line (design).
@@ -834,7 +838,7 @@ export function placeholderRunConfirm(
     canvasOrder: nodes.filter((node) => scopeIds.has(node.id)).map((node) => node.id),
     freeLine: free > 0 ? `Plus ${free} free ${free === 1 ? 'node' : 'nodes'}.` : null,
     totalLine,
-    notes: [...costNotes, ...(footnote ? [footnote] : [])],
+    notes: [...costNotes, ...details, ...(footnote ? [footnote] : [])],
     costNotes,
     runLabel: runLabelFor(cost, anyMissing, verb),
     confirmIds: paid.map(({ node }) => node.id).sort(),
@@ -850,6 +854,8 @@ export interface RunEstimate {
   high: number | null;
   nodes: Record<string, { low: number; high: number }>;
   unpriced: string[];
+  /** A measured price can still leave part of the charge unknown. */
+  openCosts?: string[];
   plan: string[];
   /** The sourced $0 nodes, free by their own price. Absent from an older backend. */
   free?: string[];
@@ -891,6 +897,7 @@ function cleanEstimate(raw: unknown): RunEstimate | null {
   }
   return { low: numberOr(value.low, null), high: numberOr(value.high, null), nodes,
     unpriced: idList(value.unpriced), plan: idList(value.plan), free: idList(value.free),
+    ...(Array.isArray(value.openCosts) && { openCosts: idList(value.openCosts) }),
     plus: idList(value.plus), unavailable, awaitingInput: idList(value.awaitingInput) };
 }
 
@@ -938,7 +945,12 @@ export function withRunEstimate(summary: RunScopeSummary, estimate: RunEstimate,
       free: estimate.free ?? summary.cost?.ids?.free ?? [] },
     ...(Object.keys(unavailable).length ? { unavailable } : {}),
   };
-  return { ...summary, cost };
+  // Drop an earlier "unknown" only when the server measured that card
+  // and confirmed the amount covers the whole charge.
+  const items = summary.review?.items.filter(({ id }) =>
+    !estimate.openCosts || !estimate.nodes[id] || estimate.openCosts.includes(id));
+  const review = items?.length ? { items, subtotal: estimate.high } : undefined;
+  return { ...summary, cost, review };
 }
 
 /**
@@ -974,6 +986,7 @@ export function mergeRunEstimates(refused: RunEstimate, canvas: RunCost | undefi
     low: lines.length ? sum((line) => line.low) : null,
     high: lines.length ? sum((line) => line.high) : null,
     nodes, unpriced, plan,
+    ...(refused.openCosts && { openCosts: [...refused.openCosts.filter(keep), ...moved] }),
     plus: [...new Set([...refused.plus, ...(moved.size ? canvas?.plus ?? [] : [])])],
     unavailable, awaitingInput,
   };

@@ -7,6 +7,7 @@
  * node.". The person's own refused Run marks its nodes too.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import { cleanup, render } from '@testing-library/react';
 import type { Node, NodeProps } from '@xyflow/react';
 import type { NodeData } from '../src/types';
@@ -40,6 +41,7 @@ const node = (id: string, definitionId = 'gpt-image-1-generate', extra: Partial<
 const reason = (root: ParentNode) => root.querySelector('.model-node__error-message, .failure-lines__reason')?.textContent ?? null;
 const props = (id: string, data: NodeData) => ({ id, selected: false, data }) as unknown as NodeProps;
 
+beforeEach(approveMissingTable);
 beforeEach(() => {
   useGraphStore.getState().resetExecution();
   useGraphStore.setState({ nodes: [node('n1')], edges: [], runHistory: [] });

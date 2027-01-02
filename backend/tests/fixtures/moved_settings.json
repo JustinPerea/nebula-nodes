@@ -1,5 +1,34 @@
 {
   "about": "Settings that change with a retired model. test_v021_model_refresh.py checks services/retired_nodes.py against these and savedParamsUpgrades.v021.test.ts checks the browser's copy of the rule.",
+  "retiredKrea": [
+    "krea-3d-tencent-hunyuan3d-2-1",
+    "krea-enhance-topaz-astra",
+    "krea-enhance-topaz-starlight-precise",
+    "krea-enhance-topaz-wonder-35-enhance",
+    "krea-image-ideogram-ideogram-2-turbo",
+    "krea-image-openai-gpt-image",
+    "krea-video-alibaba-wan-2-1",
+    "krea-video-google-veo-2",
+    "krea-video-google-veo-3",
+    "krea-video-google-veo-3-fast",
+    "krea-video-luma-ray-2"
+  ],
+  "otherNotes": [
+    "openai-tts",
+    "worldlabs-environment",
+    "worldlabs-world-export",
+    "luma-ray2-t2v",
+    "luma-ray2-i2v",
+    "luma-ray2-flash-modify",
+    "pika-i2v",
+    "hunyuan-video"
+  ],
+  "foldedKrea": [
+    "krea-video-black-forest-labs-flux-3-video",
+    "krea-video-black-forest-labs-flux-video-edit",
+    "krea-enhance-black-forest-labs-flux-video-upscale"
+  ],
+  "droppedOutputs": ["videos", "artifacts", "job"],
   "cases": [
     {"node": "gemini-chat", "before": {"model": "gemini-2.5-pro"}, "after": {"model": "gemini-3.8-flash", "thinkingLevel": "low"}},
     {"node": "gemini-chat", "before": {"model": "gemini-2.5-flash"}, "after": {"model": "gemini-3.5-flash-lite", "thinkingLevel": "minimal"}},

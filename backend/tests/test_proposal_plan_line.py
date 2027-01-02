@@ -4,6 +4,7 @@ costs, by node name and never by id; the view carries it as `plan`, so the
 card, `nebula proposal` and MCP read the same words."""
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -69,10 +70,11 @@ def test_runs_say_their_class_paid_plan_may_cost_never_free():
     """Design, PR #203 (the frontend's old line 1, now the backend's)."""
     entries = [_entry("a", "A", model="GPT Image 2", billed="your OpenAI key"),
                _entry("b", "B", model="GPT Image 2", billed="your OpenAI key"),
-               _entry("+k", "Krea 2")]
+               {**_entry("+k", "Krea 2"), "kind": "plan"}]
     mixed = _view(run=["a", "b", "+k"], nodes=[{"ref": "+k", "name": "Krea 2"}],
                   cost={"paidRuns": 2, "planRuns": 1, "nodes": entries})
-    assert plan_line(mixed) == "Adds and runs “Krea 2”, runs “A” and “B” · 2 paid runs · 1 on your Krea plan · no list price"
+    assert plan_line(mixed) == ("Adds and runs “Krea 2”, runs “A” and “B” · “A” and “B” on your OpenAI key"
+                                " · “Krea 2” on your Krea plan · no list price")
     plan_only = _view(run=["+k"], cost={"paidRuns": 0, "planRuns": 1, "nodes": [entries[2]]})
     assert plan_line(plan_only) == "Runs “Krea 2” · Krea 2 on your Krea plan · no list price"
     may = _view(run=["n1"], cost={"mayCostRuns": 1, "mayCost": [{"name": "Idol", "account": "Hugging Face"}]})
@@ -140,11 +142,11 @@ def test_an_add_a_change_and_a_run_never_take_a_serial_comma():
     assert ", and " not in plan_line(merged) + plan_line(three)
 
 
-def test_several_paid_runs_are_a_count_and_free_runs_say_free():
+def test_several_paid_runs_include_the_paid_input_and_name_the_shared_account_once():
     view = _view(run=["n4", "n5"], cost={"paidRuns": 3, "upTo": True, "nodes": [
-        _entry("n4", "A", node_id="n4"), _entry("n5", "B", node_id="n5"), _entry("n3", "C", node_id="n3")]})
+        _entry(ref, name, billed="your Krea API key", node_id=ref) for ref, name in zip(("n4", "n5", "n3"), "ABC")]})
     # The chip's "Up to" carries a run that may be skipped (design, PR #216).
-    assert plan_line(view) == "Runs “A” and “B” · 3 paid runs · no list price"
+    assert plan_line(view) == "Runs “A” and “B” · 3 paid runs on your Krea API key · no list price"
     free = _view(run=["n4"], cost={"freeRuns": 1, "nodes": [_entry("n4", "Upscale", paid=False, node_id="n4")]})
     assert plan_line(free) == "Runs “Upscale” · free"
 
@@ -227,10 +229,8 @@ def test_the_api_token_not_ready_line_quotes_the_name_too(api):  # noqa: F811 - 
     assert row["missing"].startswith("needs ")
 
 
-def test_mcp_reads_the_plan_and_every_field_it_is_made_from(api, monkeypatch):  # noqa: F811 - pytest fixture
-    """Every feature ships for agents (Justin's standing rule): propose_change
-    and get_proposal return `plan`, and it is derivable from the fields beside
-    it (names, models, payers, the estimate)."""
+@pytest.fixture
+def mcp(api, monkeypatch):
     import httpx
 
     import mcp_server
@@ -244,18 +244,76 @@ def test_mcp_reads_the_plan_and_every_field_it_is_made_from(api, monkeypatch):  
     monkeypatch.setattr(mcp_server.httpx, "request", through_the_app)
     monkeypatch.delenv("NEBULA_AGENT_TOKEN", raising=False)
     monkeypatch.setenv("NEBULA_AGENT_NAME", "Claude Code")
+    return mcp_server
+
+
+def test_mcp_reads_the_plan_and_every_field_it_is_made_from(api, mcp):  # noqa: F811 - pytest fixture
+    """propose_change and get_proposal return the plan, derivable from the
+    names, models, payers and estimate beside it."""
     node_id = api.graph.add_node("krea-2-generate", {"_kreaAuth": "api-token"})
     api.graph.set_label(node_id, "Hero shot")
-    created = mcp_server.propose_change("One image at 1:1 first",
-                                        params=[{"nodeId": node_id, "params": {"_kreaAuth": "mcp"}}], run=[node_id])
+    created = mcp.propose_change("One image at 1:1 first",
+                                params=[{"nodeId": node_id, "params": {"_kreaAuth": "mcp"}}], run=[node_id])
     view = created["proposal"]
     assert view["plan"] == "Changes and runs “Hero shot” · Krea 2 on your Krea plan · no list price"
     entry = view["cost"]["nodes"][0]
     assert {"name", "model", "billedTo"} <= set(entry)
     assert {"title", "model"} <= set(view["params"][0])
-    read = mcp_server.get_proposal(view["id"])["proposal"]
+    read = mcp.get_proposal(view["id"])["proposal"]
     assert read["plan"] == view["plan"]
     assert plan_line({key: value for key, value in read.items() if key != "plan"}) == read["plan"]
+
+
+@pytest.mark.parametrize("seeds", [(), (123,), (123, 456)])
+def test_two_paid_nodes_show_every_account_on_the_bar_cli_and_mcp_before_accept(api, mcp, monkeypatch, seeds):
+    available = {"BYTEPLUS_API_KEY": "set", "FAL_KEY": "set"}
+    monkeypatch.setattr(api.main, "load_settings", lambda: {"apiKeys": dict(available)})
+    source = api.graph.add_node("text-input", {"value": "A green field"})
+    targets = []
+    for name in ("Mountains", "Valley"):
+        target = api.graph.add_node("seedream-4-5", {"model": "4.5", "image_size": "square_hd"})
+        api.graph.set_label(target, name)
+        api.graph.connect(source, "text", target, "prompt")
+        targets.append(target)
+    edits = [{"nodeId": node, "params": {"seed": seed}} for node, seed in zip(targets, seeds)]
+    created = mcp.propose_change("Two views", params=edits, run=targets)["proposal"]
+
+    def visible():
+        bar = [m["proposal"] for m in api.browser if m["type"] == "proposalOpened"][-1]
+        read = mcp.get_proposal(created["id"])["proposal"]
+        assert bar["plan"] == read["plan"] == api.main._proposal_sync_message()["proposals"][0]["plan"]
+        assert f"  card     {bar['plan']}" in format_proposal(read).splitlines()
+        assert bar["plan"].endswith(" · ~$0.08")
+        return bar["plan"]
+
+    before = visible()
+    assert before == created["plan"]
+    assert before.count("your BytePlus key") == int(len(seeds) < 2)
+    assert before.count("your fal.ai key") == int(bool(seeds))
+    if len(seeds) == 1:
+        assert "“Mountains” on your fal.ai key" in before and "“Valley” on your BytePlus key" in before
+    del available["BYTEPLUS_API_KEY"]
+    asyncio.run(api.main._broadcast_settings_changed(["BYTEPLUS_API_KEY"]))
+    after = visible()
+    assert "2 paid runs on your fal.ai key" in after and "BytePlus" not in after
+    assert (before != after) == (len(seeds) < 2)
+
+
+def test_plan_and_api_balance_are_separate_even_on_the_same_service():
+    plan = {**_entry("a", "Draft"), "kind": "plan"}
+    key = _entry("b", "Final", billed="your Krea API key")
+    line = plan_line(_view(run=["a", "b"], cost={"paidRuns": 1, "planRuns": 1, "nodes": [plan, key]}))
+    assert "Krea runs “Draft” on your plan and “Final” on your API key" in line
+    assert line.count("Krea") == 1
+
+
+def test_a_free_host_alongside_paid_runs_is_a_recipient_too():
+    rows = [_entry(ref, ref, billed="your fal.ai key") for ref in ("A", "B")]
+    rows.append({**_entry("C", "Idol", paid=False), "provider": "speridlabs", "runsOn": "huggingface"})
+    rows.append(_entry("D", "Image Input", paid=False))
+    line = plan_line(_view(run=["A", "B", "C"], cost={"paidRuns": 2, "freeRuns": 2, "nodes": rows}))
+    assert "2 paid runs on your fal.ai key · “Idol” free on Hugging Face" in line
+    assert "Image Input" not in line
 
 
 def test_a_route_line_names_the_node_in_curly_quotes():
@@ -290,9 +348,10 @@ def test_the_examples_word_for_word():
     assert plan_line({**adds, "run": []}) == "Adds “A” and 1 connection · nothing runs until you choose"
     # 5
     both = _view(params=[KREA], run=["n4", "n5"], names={"n4": "Krea 2", "n5": "GPT Image 2"},
-                 cost={"paidRuns": 2, "nodes": [_entry("n4", "Krea 2", node_id="n4"),
-                                                _entry("n5", "GPT Image 2", node_id="n5")]})
-    assert plan_line(both) == "Changes and runs “Krea 2”, runs “GPT Image 2” · 2 paid runs · no list price"
+                 cost={"paidRuns": 2, "nodes": [_entry("n4", "Krea 2", billed="your Krea API key", node_id="n4"),
+                                                _entry("n5", "GPT Image 2", billed="your OpenAI key", node_id="n5")]})
+    assert plan_line(both) == ("Changes and runs “Krea 2”, runs “GPT Image 2” · “Krea 2” on your Krea API key"
+                               " · “GPT Image 2” on your OpenAI key · no list price")
     # 9: removals close the line.
     swap = _view(params=[KREA], run=["n4"], removedEdges=_removed(2), cost=one_paid)
     assert plan_line(swap) == ("Changes and runs “Krea 2”, removes 2 connections"

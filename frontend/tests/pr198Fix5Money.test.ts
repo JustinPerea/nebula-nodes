@@ -94,8 +94,8 @@ describe('a range from $0 (design)', () => {
   it.each([
     [0, 0.43, false, 'Up to $0.43', 'Up to $0.43.'],
     [0, 0.43, true, 'Up to $0.43 + unpriced', 'The priced part of this run costs up to $0.43.'],
-    [0, 0.044, false, 'Up to $0.04', 'Up to $0.04.'],
-    [0, 12.4, false, 'Up to $12', 'Up to $12.'],
+    [0, 0.044, false, 'Up to $0.05', 'Up to $0.05.'],
+    [0, 12.4, false, 'Up to $12.40', 'Up to $12.40.'],
     [-1, 0.43, false, 'Up to $0.43', 'Up to $0.43.'],
     [Number.NaN, 0.43, false, 'Up to $0.43', 'Up to $0.43.'],
     // Under a cent at the top stays "<$0.01".
@@ -112,7 +112,7 @@ describe('detail lines write each end in full (design)', () => {
     [0.0047, 0.43, '$0.0047–$0.43'],
     [0, 0.43, '$0–$0.43'],
     [9.5, 12, '$9.50–$12'],
-    [0.0099, 0.0101, '$0.0099–$0.010'],
+    [0.0099, 0.0101, '$0.0099–$0.011'],
     [5e-324, 0.43, '<$0.000001–$0.43'],
     [0.04, 0.04, '$0.04'],
   ])('%s–%s reads %s', (low, high, text) => {

@@ -308,6 +308,23 @@ describe('snapHidden (a person editing a setting that controls a hidden one)', (
 });
 
 describe('a route priced from the input file', () => {
+  it.each([
+    ['kling-v4', 'reference_videos', {}],
+    ['kling-v4-flash', 'edit_video', {}],
+    ['kling-v4-5-preview', 'draft_job_id', {}],
+    ['happy-wan', 'reference_videos', { task: 'edit' }],
+    ['happy-wan-prime', 'reference_videos', { task: 'extend' }],
+  ] as const)('marks %s as Unpriced when the clip length is unknown', async (id, port, params) => {
+    const shipped = (await import('../../../backend/data/model_pricing.json')).default as unknown as PricingTable;
+    const definition = NODE_DEFINITIONS[id];
+    const ctx = context({ FAL_KEY: KEY }, { pricing: shipped });
+    const rows = providerSwitchState(definition, params, { ...ctx, wired: new Map([[port, 1]]) }).rows;
+    expect(Object.fromEntries(rows.map((row) => [row.id, row.price]))).toEqual({
+      auto: 'Unpriced', fal: 'Unpriced', krea: 'Unpriced', 'krea:plan': '-',
+    });
+    expect(providerSwitchState(definition, {}, ctx).rows[0].price).toMatch(/^\$/);
+  });
+
   it('shows "by size" where the clip will set the price, and "-" where nothing can', async () => {
     const shipped = (await import('../../../backend/data/model_pricing.json')).default as unknown as PricingTable;
     const state = providerSwitchState(NODE_DEFINITIONS['flux-video-upscale'], {}, {

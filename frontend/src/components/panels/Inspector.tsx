@@ -1,8 +1,13 @@
 import { groupedCount } from '../../lib/groupedCount';
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, useId } from 'react';
+import type { Edge, Node } from '@xyflow/react';
 import { useOfflineFirstBecause } from '../../hooks/useOfflineFirstBecause';
 import { Brush, Copy, Info, Play, Plus, RefreshCw, Star, Trash2, Upload, X } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
+import { usePricingStore } from '../../store/pricingStore';
+import { useInputSizeStore } from '../../store/inputSizeStore';
+import { summarizeRunScope } from '../../lib/runScope';
+import { formatChipEstimate } from '../../lib/pricing';
 import { storedAssetId } from '../../store/storedAssetsStore';
 import { StoredAssetPicker } from './StoredAssetPicker';
 import { canvasGeneration, sceneDeleteDisabledTitle, useGraphStore } from '../../store/graphStore';
@@ -29,10 +34,12 @@ import { allParamDefinitions, missingKeyLine, paramDefinitionsForRun, providerLa
 import { definitionSnap, definitionStartShapeNote, sizeNote } from '../../lib/makerSizes';
 import { paramDefaultFor, snapParamDefaults, type DefaultSnapNote } from '../../lib/paramDefaults';
 import { nodeWiredCounts, nodeWiredPorts } from '../../lib/runScope';
+import { ProviderFiles } from '../nodes/ProviderFiles';
 import { ProviderSwitcher } from '../nodes/ProviderSwitcher';
 import { InspectorFoot } from './InspectorFoot';
 import { FilePreviewFrame } from './FilePreviewFrame';
 import { useProviderNoteStore } from '../../store/providerNoteStore';
+import { connectedDrafts, DRAFT_ID, draftRoute, PREVIEW } from '../../lib/previewDrafts';
 import { snapHidden } from '../../lib/providerSwitch';
 import { skippedLabel } from '../../lib/gating';
 import { nodeStateWord } from '../../lib/valueLabel';
@@ -98,6 +105,30 @@ function normalizeHex(input: string): string | null {
 /** The executed event's notes, one line each (backend text: curled where it shows, design). */
 export function LastRunNotes({ notes }: { notes: readonly string[] }) {
   return <>{notes.map((note) => <div key={note} className="inspector__notice" role="note">{curlApostrophes(note)}</div>)}</>;
+}
+
+// Single-provider Krea cards have no provider menu, and the selection toolbar
+// hides its total at narrow widths. Read this node's line from the same run
+// estimate, including any batch repeats but excluding the cost of its inputs.
+function KreaNodeCost({ nodeId, nodes, edges, plan }: {
+  nodeId: string; nodes: Node<NodeData>[]; edges: Edge[]; plan: boolean;
+}) {
+  const pricing = usePricingStore((s) => s.table);
+  const sizes = useInputSizeStore((s) => s.sizes);
+  const apiKeys = useUIStore((s) => s.settingsCache.apiKeys);
+  const amount = useMemo(() => {
+    // The billing choice is known even before the price table loads.
+    if (plan) return 'Krea plan';
+    const { cost } = summarizeRunScope(nodes, edges, { kind: 'node', nodeId }, { pricing, apiKeys, sizes });
+    if (cost?.ids?.free?.includes(nodeId)) return 'Free';
+    const line = cost?.lines.find((item) => item.nodeId === nodeId);
+    return line ? formatChipEstimate(line.low, line.high, false) : 'Unpriced';
+  }, [nodeId, nodes, edges, pricing, apiKeys, sizes, plan]);
+  return (
+    <div className="inspector__label inspector__node-cost" aria-live="polite" aria-atomic="true">
+      <span>This node</span> <span>{amount}</span>
+    </div>
+  );
 }
 
 export function Inspector({ embedded = false }: InspectorProps) {
@@ -256,8 +287,11 @@ export function Inspector({ embedded = false }: InspectorProps) {
   // A Krea-only input that arrives by wire keeps the run on the copy
   // (withWiredBlockers, as the backend router reads it), so show that route's params.
   const settingsCache = useUIStore((s) => s.settingsCache);
-  const nodeParams = nodeData?.params;
   const renderNodeId = renderNode?.id;
+  const draft = useMemo(() => definition?.id === PREVIEW && renderNodeId
+    ? connectedDrafts(nodes, edges, settingsCache.loaded ? settingsCache.apiKeys : {}).get(renderNodeId) : undefined,
+  [definition, nodes, edges, settingsCache.loaded, settingsCache.apiKeys, renderNodeId]);
+  const nodeParams = useMemo(() => draft ? draftRoute(nodeData?.params ?? {}, draft) : nodeData?.params, [draft, nodeData?.params]);
   // A scene with a shot rendering can't be deleted yet (design, PR #198).
   const sceneHeld = useGraphStore((s) => (renderNodeId ? sceneDeleteDisabledTitle(s, [renderNodeId]) : null));
   // This tab's own run locks Run, Duplicate and Delete, and its line wins
@@ -279,6 +313,7 @@ export function Inspector({ embedded = false }: InspectorProps) {
     return runKeyLockLine(nodes, edges, { kind: 'node', nodeId: renderNodeId }, settingsCache);
   }, [renderNodeId, nodes, edges, settingsCache]);
   const keyLockId = useId();
+  const hintPrefix = useId();
   // The Run's props: the missing key first, then canvasLock's order (run,
   // following, offline): withKeyLock. A kept canvas holds it, with no key line.
   const runProps = withKeyLock(lock.act({ title: 'Run this node and its dependencies', kept: 'run' },
@@ -927,15 +962,30 @@ export function Inspector({ embedded = false }: InspectorProps) {
     }
 
     if (param.type === 'textarea') {
+      const example = 'jsonExample' in param && param.jsonExample;
+      const hint = example ? `${hintPrefix}-${param.key}` : undefined;
       return (
-        <textarea
-          className="inspector__field"
-          rows={3}
-          value={String(value)}
-          disabled={readOnly} {...lock.mark}
-          onChange={(e) => onParamChange(param.key, e.target.value)}
-          placeholder={param.placeholder}
-        />
+        <>
+          {example && (
+            <div className="inspector__json-help">
+              <div id={hint}>{param.placeholder}</div>
+              <details>
+                <summary>JSON example</summary>
+                <code>{example}</code>
+              </details>
+            </div>
+          )}
+          <textarea
+            className="inspector__field"
+            aria-label={example ? param.label : undefined}
+            aria-describedby={hint}
+            rows={3}
+            value={String(value)}
+            disabled={readOnly} {...lock.mark}
+            onChange={(e) => onParamChange(param.key, e.target.value)}
+            placeholder={example ? undefined : param.placeholder}
+          />
+        </>
       );
     }
 
@@ -1415,12 +1465,24 @@ export function Inspector({ embedded = false }: InspectorProps) {
       </div>
 
       {definition && switchable && (
-        <ProviderSwitcher definition={definition} params={activeNodeData.params} variant="inspector" wired={wiredCounts}
+        <ProviderSwitcher definition={definition} params={activeNodeData.params} variant="inspector" wired={wiredCounts} draft={draft}
           label={activeNodeData.label}
           onPick={(next, notes) => {
             updateNodeData(activeNode.id, { params: next });
             useProviderNoteStore.getState().show(activeNode.id, notes);
           }} />
+      )}
+
+      {definition && (
+        <ProviderFiles showLimits className="inspector__notice" definition={definition}
+          params={activeNodeData.params} wired={wiredCounts} draft={draft} />
+      )}
+
+      {definition?.id === PREVIEW && wiredCounts.has(DRAFT_ID) && (
+        <div className="inspector__notice" role="note">
+          {draft?.seconds ? `Finishing uses all ${draft.seconds} seconds of the draft.` : 'Finishing uses the draft’s full length.'}
+          {' '}The settings below apply only to new videos.
+        </div>
       )}
 
       {missingApiKeys.length > 0 && (
@@ -1435,6 +1497,10 @@ export function Inspector({ embedded = false }: InspectorProps) {
         <div className="inspector__notice inspector__notice--key" role="status">
           Krea sign-in required. Sign in to Krea in Settings.
         </div>
+      )}
+
+      {definition?.apiProvider === 'krea' && !definition.directRoute && !switchable && (
+        <KreaNodeCost nodeId={activeNode.id} nodes={nodes} edges={edges} plan={usesKreaMcp} />
       )}
 
       {definition?.capabilityNote && (

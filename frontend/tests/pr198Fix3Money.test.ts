@@ -62,12 +62,12 @@ describe('chips and detail lines at a cent', () => {
   // Design: chips never show sub-cent precision; a low end
   // under a cent is "Up to $Y", so the chip and its tooltip say the same figure.
   it('a low end under a cent reads "Up to", in the chip and its tooltip', () => {
-    expect(formatChipEstimate(0.0099, 0.0101, true)).toBe('Up to $0.01 + unpriced');
-    expect(chipTitle(chipEstimate(0.0099, 0.0101, true))).toBe('The priced part of this run costs up to $0.01.');
+    expect(formatChipEstimate(0.0099, 0.0101, true)).toBe('Up to $0.02 + unpriced');
+    expect(chipTitle(chipEstimate(0.0099, 0.0101, true))).toBe('The priced part of this run costs up to $0.02.');
   });
 
   it('two figures on each end of a detail line', () => {
-    expect(formatUsdRange(0.0099, 0.0101)).toBe('$0.0099–$0.010');
+    expect(formatUsdRange(0.0099, 0.0101)).toBe('$0.0099–$0.011');
     expect(formatUsdRange(0.01, 0.0149)).toBe('$0.010–$0.015');
     expect(formatUsdRange(0.04, 0.044)).toBe('$0.040–$0.044');
   });

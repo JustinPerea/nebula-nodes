@@ -71,16 +71,18 @@ describe('run cost confirmation', () => {
     expect(executeNode).toHaveBeenCalled();
   });
 
-  it('never asks when the threshold is off or no price table loaded', async () => {
+  it('applies Never to fully priced runs and asks if the table is missing', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     useUIStore.setState({ runCostConfirmUsd: null });
     await useGraphStore.getState().executeGraph();
     useGraphStore.getState().resetExecution();
     useGraphStore.setState({ isExecuting: false });
     useUIStore.setState({ runCostConfirmUsd: 1 });
+    expect(confirm).not.toHaveBeenCalled();
     usePricingStore.setState({ table: null });
     await useGraphStore.getState().executeGraph();
-    expect(confirm).not.toHaveBeenCalled();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(confirm.mock.calls[0][0]).toContain('price table');
   });
 
   // Design 2026-10-25: the cost shown before a run counts

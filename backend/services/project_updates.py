@@ -315,8 +315,10 @@ def with_live_canvas(project: Mapping[str, Any] | None, state: Mapping[str, Any]
     stored = project.get("snapshot") if isinstance(project, Mapping) and isinstance(project.get("snapshot"), dict) else {}
     old_nodes = {node["id"]: node for node in stored.get("nodes") or [] if isinstance(node, dict) and "id" in node}
     old_edges = {edge["id"]: edge for edge in stored.get("edges") or [] if isinstance(edge, dict) and "id" in edge}
-    held_nodes = set((project or {}).get("_backendNodeIds") or old_nodes)
-    held_edges = set((project or {}).get("_backendEdgeIds") or old_edges)
+    # An empty list means the browser held all of them. Only a missing list
+    # means the live graph held them all, as in main._overlaid_snapshot.
+    held_nodes = set((project or {}).get("_backendNodeIds", old_nodes))
+    held_edges = set((project or {}).get("_backendEdgeIds", old_edges))
     nodes, edges = [], []
     live_nodes = [node for node in state.get("nodes") or [] if isinstance(node, dict) and node.get("id")]
     live_edges = [edge for edge in state.get("edges") or [] if isinstance(edge, dict)]

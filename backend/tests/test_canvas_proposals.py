@@ -34,6 +34,7 @@ from services.provider_start_guard import ProviderStartGuard
 from services.run_approvals import APPROVAL_TTL_SECONDS, RunApprovals
 from services.selection_context import SelectionContextStore
 from tests.conftest import FORGED_ORIGIN, PERSON, PERSON_HELLO, asgi_get
+from tests.reviewed_run import reviewed_run
 
 CLAUDE = {"X-Nebula-Agent": "Claude Code"}
 CODEX = {"X-Nebula-Agent": "Codex"}
@@ -688,7 +689,7 @@ def _graph_state(api) -> dict:
     return {"nodes": copy.deepcopy(api.graph.nodes), "edges": copy.deepcopy(api.graph.edges)}
 
 
-def _canvas_run(api, target: str, approval_id: str | None, headers=PERSON, *, graph=None):
+def _canvas_run(api, target: str, approval_id: str | None, headers=PERSON, *, graph=None, review=False):
     """What the canvas sends for one node: its whole graph, the target, the approval."""
     state = graph or _graph_state(api)
     nodes = [{"id": node_id, "definitionId": node["definitionId"], "params": node.get("params") or {}, "outputs": {}}
@@ -698,6 +699,8 @@ def _canvas_run(api, target: str, approval_id: str | None, headers=PERSON, *, gr
     body = {"nodes": nodes, "edges": edges, "targetNodeId": target}
     if approval_id is not None:
         body["approvalId"] = approval_id
+    if review:
+        return reviewed_run(api.client, "/api/execute-node", body)
     return api.client.post("/api/execute-node", headers=headers, json=body)
 
 
@@ -747,7 +750,7 @@ def test_an_agent_cannot_change_an_approved_run_before_the_canvas_starts_it(api,
     assert api.client.put(f"/api/graph/node/{other}", headers=CLAUDE,
                           json={"params": {"value": "fine"}}).status_code == 200
     # The canvas's run is exactly what was approved.
-    started = _canvas_run(api, new_img, result["approvalId"])
+    started = _canvas_run(api, new_img, result["approvalId"], review=True)
     assert started.status_code == 200, started.text
     assert runs == [sorted([n1, new_img])]
     # Once it started, the locks lift (that run already has its values).
@@ -837,7 +840,7 @@ def test_a_run_of_several_approved_nodes_goes_through_execute(api, runs):
                    "target": e["target"], "targetHandle": e["targetHandle"]} for e in state["edges"]],
         "approvalId": result["approvalId"],
     }
-    started = api.client.post("/api/execute", headers=PERSON, json=request)
+    started = reviewed_run(api.client, "/api/execute", request)
     assert started.status_code == 200, started.text
     assert runs == [sorted([n1, *result["runNodeIds"]])]
 
@@ -884,9 +887,9 @@ def test_the_run_the_canvas_starts_for_an_accept_names_the_proposal(api, monkeyp
     monkeypatch.setattr(api.main, "validate_graph", lambda *args, **kwargs: [])
     n1, new_img, result = _accept_cheap_image(api)
     proposal_id = result["proposalId"]
-    approved = _canvas_run(api, new_img, result["approvalId"])
+    approved = _canvas_run(api, new_img, result["approvalId"], review=True)
     assert approved.status_code == 200, approved.text
-    by_hand = _canvas_run(api, new_img, None)
+    by_hand = _canvas_run(api, new_img, None, review=True)
     assert by_hand.status_code == 200, by_hand.text
     events = [e for e in api.journal.read(after=0, limit=100)["events"] if e["kind"] == "run.started"]
     runs: dict[str, set] = {}
@@ -924,7 +927,7 @@ def test_a_run_refused_after_its_approval_is_taken_forgets_its_proposal(api, mon
     body = {"nodes": nodes, "edges": edges, "approvalId": result["approvalId"], "runId": "run_refused"}
     if route == "/api/execute-node":
         body["targetNodeId"] = new_img
-    refused = api.client.post(route, headers=PERSON, json=body)
+    refused = reviewed_run(api.client, route, body)
     assert refused.status_code == 409, refused.text
     assert refused.json()["detail"] == ("a paid start is still settling" if refusal == "claim"
                                         else "run already registered")
@@ -1357,7 +1360,7 @@ def test_cli_proposal_json_and_formatting():
         "Check the outcome: nebula proposal p_9a1c3e02 --wait",
     ]
     priced = {**view, "cost": {**view["cost"], "estimate": {"low": 0.0047, "high": 0.43, "open": True}}}
-    assert "(fal), $0.0047–0.43+ at list prices" in format_proposal(priced, now_ms=1_000_000)
+    assert "(fal), listed subtotal $0.0047–0.43" in format_proposal(priced, now_ms=1_000_000)
     exact = {**view, "cost": {**view["cost"], "estimate": {"low": 0.067, "high": 0.067, "open": False}}}
     assert "(fal), $0.067 at list prices" in format_proposal(exact, now_ms=1_000_000)
     event = {"seq": 3, "at": 0, "kind": "proposal.created", "actor": {"kind": "agent", "name": "Codex"},

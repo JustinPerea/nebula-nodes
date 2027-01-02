@@ -1,9 +1,9 @@
 ---
 name: bfl
-description: Black Forest Labs (BFL) in Nebula — the FLUX 3 nodes (flux-3-image, flux-3-image-klein, flux-3-image-klein-base, flux-3-video, flux-video-edit, flux-video-upscale) and FLUX.2 (flux-2-pro: FLUX.2 [pro], [max], [flex], [klein] 9B and [klein] 4B, plus fal's FLUX 2 Flash), each one node with a provider switcher whose maker route is BFL's own API (api.bfl.ai, BFL_API_KEY) and whose other routes are fal, Replicate, OpenRouter and Krea. Activate when the user asks about FLUX 3, FLUX.2, Klein, FLUX video, video edit or upscale, BFL, BFL_API_KEY, a BFL error or moderation status, which provider a FLUX 3 node runs on, or why a FLUX 3 run stopped and offered another provider. Sourced from api.bfl.ai/openapi.json, docs.bfl.ai and bfl.ai/pricing (fetched 2026-10-15); user guide at docs/api-guides/bfl.md, routes at docs/PROVIDER-ROUTES.md.
+description: Black Forest Labs (BFL) in Nebula — the FLUX 3.1 nodes (flux-3-1-image, flux-3-1-video), FLUX 3 nodes (flux-3-image, flux-3-image-klein, flux-3-image-klein-base, flux-3-video, flux-video-edit, flux-video-upscale) and FLUX.2 (flux-2-pro: FLUX.2 [pro], [max], [flex], [klein] 9B and [klein] 4B, plus fal's FLUX 2 Flash), each one node with a provider switcher whose maker route is BFL's own API (api.bfl.ai, BFL_API_KEY) and whose other routes are fal, Replicate, OpenRouter and Krea. Activate when the user asks about FLUX 3, FLUX.2, Klein, FLUX video, video edit or upscale, BFL, BFL_API_KEY, a BFL error or moderation status, which provider a FLUX 3 node runs on, or why a FLUX 3 run stopped and offered another provider. Sourced from api.bfl.ai/openapi.json, docs.bfl.ai and bfl.ai/pricing (fetched 2026-10-15); user guide at docs/api-guides/bfl.md, routes at docs/PROVIDER-ROUTES.md.
 ---
 
-# Black Forest Labs (FLUX 3 and FLUX.2)
+# Black Forest Labs (FLUX 3.1, FLUX 3 and FLUX.2)
 
 ## Hard facts first
 
@@ -20,6 +20,8 @@ description: Black Forest Labs (BFL) in Nebula — the FLUX 3 nodes (flux-3-imag
 
 | Node | Ports | Routes, in Auto order |
 |---|---|---|
+| `flux-3-1-image` "FLUX 3.1 Image" | `prompt`, `images`, `mask` (white can change, ten files total) | bfl `/v1/flux-3.1-image` · krea |
+| `flux-3-1-video` "FLUX 3.1 Video" | `prompt`, optional `start_image` or up to eight `reference_images`, `reference_videos` and `reference_audios` combined | bfl `/v1/flux-3.1-video` · krea |
 | `flux-3-image` "FLUX 3 Image" | `prompt`; `images` (up to 10; wired means edit) | bfl `/v1/flux-3-image` · fal `blackforestlabs/flux-3/text-to-image` (`/edit-image` when images are wired) · replicate `black-forest-labs/flux-3-image` · openrouter `black-forest-labs/flux-3-image` (`/api/v1/images`) |
 | `flux-3-image-klein` "FLUX 3 Image Klein" | `prompt`; `images` (up to 10) | bfl `/v1/flux-3-image-klein` · openrouter `black-forest-labs/flux-3-image-klein` |
 | `flux-3-image-klein-base` "FLUX 3 Image Klein Base" | `prompt`; `images` (up to 10) | fal `blackforestlabs/flux-3/klein/base/text-to-image` (`/edit-image` when images are wired) only |
@@ -36,6 +38,10 @@ Every node outputs one port: `image` or `video`.
 - **The Krea plan** is used on these nodes only when the person picks the "Krea · plan" row (`_provider: krea`, `_kreaAuth: mcp`). Auto never bills the plan on a FLUX node, because BFL is the maker.
 
 ## What each route takes
+
+### FLUX 3.1 Image and Video
+
+Use `mode` quality or fast on both providers. Image starts at 1MP. Video starts at five seconds and hd. Use whole seconds from 5 to 20. An image, video or audio reference changes the rate on both providers. Name references by type and order, such as “image 1” and “video 2”. See [the prices and inputs](../../../docs/model-providers/bfl/flux-3-1.md), checked December 31, 2026.
 
 ### FLUX 3 Image
 

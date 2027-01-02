@@ -29,7 +29,7 @@ describe that attempt.
 | Frontend | `frontend/` | React 19 + Vite single-page app. The canvas is React Flow (`@xyflow/react`); state lives in Zustand stores (`src/store/`). |
 | `nebula` CLI | `nebula/` → `backend/cli/` | `python -m nebula` from the repo root. A client of the backend's HTTP API, for agents and scripts. |
 | MCP servers | `backend/mcp_server.py`, `backend/krea_mcp_server.py` | Expose the same canvas operations to MCP clients (Claude Desktop, Cursor, Claude Code, Codex). |
-| Node catalog | `frontend/src/constants/nodeDefinitions.ts`, `backend/data/node_definitions.json` | 292 node definitions: ports, params, routes, prices. Kept in step by `scripts/check-node-contracts.mjs`. |
+| Node catalog | `frontend/src/constants/nodeDefinitions.ts`, `backend/data/node_definitions.json` | The [340 node definitions](docs/MODEL_REFERENCE.md) describe ports, settings and routes. `scripts/check-node-contracts.mjs` compares the IDs. The prices live in `backend/data/model_pricing.json`. |
 | Contracts | `docs/contracts/`, `contracts/fixtures/` | Platform-neutral specs of the node shape, handler patterns and studio APIs, plus golden request and response bytes that backend tests compare against. |
 | Agent skills | `.agents/skills/`, `skills/nebula/` | Provider skills for Nebula's in-app chats, and the `nebula` CLI skill for agents outside Nebula. |
 
@@ -118,8 +118,10 @@ runs are never capped.
   internal-id and bidi scans read source files and docs, so a docs-only change
   can fail them. `npm --prefix frontend run check:ratchets` runs just those.
 - **The startup bundle budget.** `frontend/scripts/check-build-budget.mjs` fails
-  the build when the entry or startup set grows. New panels and modals load
-  lazily through `lib/deferredChunks.ts`.
+  the build when the entry or startup set exceeds its limit. The project list
+  loads the catalog and stores first. The canvas, library, Run toolbar and
+  keyboard shortcuts load together in `CanvasWorkspace` on idle or when a
+  project opens. New panels and modals load lazily through `lib/deferredChunks.ts`.
 - **Terminal events at reconnect.** A WebSocket reconnect can drop
   `graphComplete`. Anything waiting on a final event needs a reset path.
 - **Root-only behaviour in cloud machines.** Cloud sessions often run as root,

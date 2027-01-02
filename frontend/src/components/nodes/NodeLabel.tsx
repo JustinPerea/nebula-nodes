@@ -133,7 +133,8 @@ export function NodeLabel({ nodeId, label, displayName, defaultTitle }: NodeLabe
   return (
     <span
       className="model-node__label"
-      title={custom ? `${displayName} · double-click to rename` : 'Double-click to rename'}
+      data-model-name={!custom || undefined}
+      title={`${displayName || shown} · double-click to rename`}
       onDoubleClick={(event) => {
         event.stopPropagation();
         if (refuseEditWhileFollowing() || refuseEditWhileOffline()) return;

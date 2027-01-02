@@ -36,13 +36,19 @@ from execution import route_clients, run_origin
 from execution.maker_routes import translate_params
 from execution.run_origin import RunOrigin
 from services import node_route
+from tests import test_ideogram46_nodes as ideogram
+from tests.test_flux31_nodes import BFL as FLUX31
+from tests.test_happywan_nodes import SCHEMAS as HAPPY_WAN
+from tests.test_kling4_nodes import DRAFT, SCHEMAS as KLING4
 from tests.test_flux3_nodes import AUDIO, CATALOG, CLIP, P, REF, REGISTRY, defaults, hosts_for
 from tests.test_route_clients import (  # noqa: F401  (quick is an autouse fixture)
-    KEYS, SCHEMAS, node, ports, quick, registry_handler, validate,
+    KREA, SCHEMAS, node, ports, quick, registry_handler, validate,
 )
 
 NODES = sorted(node_id for node_id, definition in REGISTRY.items() if node_route.has_routes(definition))
-SAMPLE = {"string": "x", "text": "x", "integer": 7, "number": 7}
+BFL_REQUESTS = {**SCHEMAS["bfl"], **FLUX31}
+FAL_REQUESTS = {**SCHEMAS["fal"], **KLING4, **HAPPY_WAN}
+SAMPLE = {"string": "x", "text": "x", "textarea": "x", "integer": 7, "number": 7}
 
 
 def _controllers(definition: dict[str, Any], route: dict[str, Any]) -> list[str]:
@@ -70,6 +76,8 @@ def _values(definition: dict[str, Any], route: dict[str, Any], key: str) -> list
 
 
 def _sample(param: dict[str, Any]) -> Any:
+    if param["key"] == "element_references":
+        return json.dumps([{"tag": "sky", "images": [REF, "https://example.test/sky.png"]}])
     if param.get("options"):
         return param["options"][0]["value"]
     if param.get("type") == "boolean":
@@ -80,7 +88,9 @@ def _sample(param: dict[str, Any]) -> Any:
 
 
 def _port_value(port: dict[str, Any]) -> Any:
-    value = {"Image": REF, "Video": CLIP, "Audio": AUDIO, "Text": P}.get(port["dataType"])
+    if port["id"] == "draft_job_id":
+        return DRAFT
+    value = {"Mask": ideogram.MASK, "Image": REF, "Video": CLIP, "Audio": AUDIO, "Text": P}.get(port["dataType"])
     return [value] if port.get("multiple") and port["dataType"] != "Text" else value
 
 
@@ -90,8 +100,12 @@ def _fillings(definition: dict[str, Any]) -> list[dict[str, Any]]:
     inputs = definition.get("inputPorts") or []
     required = {p["id"]: _port_value(p) for p in inputs if p.get("required") or p["id"] == "prompt"}
     optional = [p for p in inputs if p["id"] not in required]
-    return [{**required, **{p["id"]: _port_value(p) for p in subset}}
-            for size in range(len(optional) + 1) for subset in itertools.combinations(optional, size)]
+    cases = [{**required, **{p["id"]: _port_value(p) for p in subset}}
+             for size in range(len(optional) + 1) for subset in itertools.combinations(optional, size)]
+    # The draft replaces every generation input, including the prompt.
+    if any(port["id"] == "draft_job_id" for port in optional):
+        cases.append({"draft_job_id": DRAFT})
+    return cases
 
 
 def _endpoints(route: dict[str, Any]) -> set[str]:
@@ -101,10 +115,12 @@ def _endpoints(route: dict[str, Any]) -> set[str]:
 
 def _schema_for(provider: str, url: str, sent: dict[str, Any]) -> list[dict[str, Any]]:
     parsed = httpx.URL(url)
+    if provider == "ideogram":
+        return [ideogram.SCHEMAS[parsed.path]]
     if provider == "bfl":
-        return [SCHEMAS["bfl"][parsed.path.removeprefix("/v1/")]]
+        return [BFL_REQUESTS[parsed.path.removeprefix("/v1/")]]
     if provider == "fal":
-        return [SCHEMAS["fal"][parsed.path.removeprefix("/")]]
+        return [FAL_REQUESTS[parsed.path.removeprefix("/")]]
     if provider == "replicate":
         match = re.fullmatch(r"/v1/models/([^/]+/[^/]+)/predictions", parsed.path)
         assert match, url
@@ -117,6 +133,25 @@ def _schema_for(provider: str, url: str, sent: dict[str, Any]) -> list[dict[str,
         assert parsed.path == "/gradio_api/call/run", url
         return [run_schema()]
     return [entry["requestSchema"] for entry in CATALOG.values() if entry["endpoint"] == parsed.path]
+
+
+def _hosts(monkeypatch, provider: str, video: bool, node_id: str):
+    if provider == "ideogram":
+        if node_id == ideogram.LAYERIZE:
+            document = {"schema_version": 1, "canvas": {"width": 2, "height": 1},
+                        "layers": [{"type": "image", "image": {"url": ideogram.CDN + "/back.png"}}]}
+            return ideogram.direct_hosts(monkeypatch, {"document": document})
+        return ideogram.direct_hosts(monkeypatch)
+    hosts = hosts_for(monkeypatch, provider, video)
+    if provider == "krea":
+        hosts.routes.append(("POST", KREA + "/assets", httpx.Response(200, json={"image_url": REF})))
+    return hosts
+
+
+def _body(request: httpx.Request) -> dict[str, Any]:
+    if request.headers["content-type"].startswith("multipart/form-data"):
+        return ideogram.schema_body(*ideogram.multipart(request))
+    return json.loads(request.content)
 
 
 def _cases() -> list[tuple[str, str, dict[str, Any], dict[str, Any]]]:
@@ -162,17 +197,21 @@ async def test_each_route_sends_only_fields_its_provider_takes(monkeypatch, node
             definition, params, {port: len(v) if isinstance(v, list) else 1 for port, v in wired.items()})
         if node_route.route_block(definition, route, routed) is not None:
             continue
-        hosts = hosts_for(monkeypatch, route["provider"], video)
+        hosts = _hosts(monkeypatch, route["provider"], video, node_id)
+        if route["provider"] == "ideogram" or node_id == ideogram.PRECISE:
+            # Both Precise Edit routes read the source to check mask dimensions.
+            wired = {k: ideogram.SOURCE if v == REF else [ideogram.SOURCE] if v == [REF] else v
+                     for k, v in wired.items()}
         # The person's own run: Idol's Hugging Face call with their token set
         # is the person's alone (execution/run_origin.py), and this harness
         # checks what each route sends, not who may send it.
         with run_origin.running(RunOrigin(person=True)):
-            await registry_handler(node_id)(node(node_id, **params), ports(**wired), dict(KEYS))
+            await registry_handler(node_id)(node(node_id, **params), ports(**wired), dict(ideogram.ACCOUNT))
         posts = [r for r in hosts.requests if r.method == "POST" and "/uploads" not in str(r.url)
                  and "/files" not in str(r.url)]
         assert posts, (node_id, route_id, params)
         request = posts[-1] if route["provider"] != "replicate" else posts[0]
-        sent = json.loads(request.content)
+        sent = _body(request)
         schemas = _schema_for(route["provider"], str(request.url), sent)
         assert schemas, (node_id, route_id, str(request.url))
         body = sent["input"] if route["provider"] == "replicate" else sent

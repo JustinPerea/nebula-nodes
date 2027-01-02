@@ -3,13 +3,13 @@ import { placeholderRunDialogModule } from './placeholderRunDialogModule';
 import { projectFlowsModule, registerCardPreloads } from '../store/projectFlowsLoader';
 
 /**
- * Code that is not needed for the first paint of the canvas, split out of the
- * startup entry (the 512 kB budget in scripts/check-build-budget.mjs, which
- * also budgets the startup set: the entry plus the chunks it loads statically).
+ * Projects opens before the canvas. Keep the renderer and optional panels
+ * out of its first paint. scripts/check-build-budget.mjs limits the entry
+ * and all chunks the page loads statically or preloads.
  *
  * Every split module is listed in `DEFERRED_MODULES` below, and
- * `tests/entrySplit.test.ts` walks the static import graph from src/main.tsx
- * to prove none of them is pulled back in. Import these lazy components (or
+ * `tests/entrySplit.test.ts` walks the static imports of both src/main.tsx
+ * and CanvasWorkspace to keep the panels out of both. Import these lazy components (or
  * their wrappers with fallbacks) instead of the modules themselves.
  *
  * New panels, menus, pickers and modals are deferred by default, so the entry
@@ -27,6 +27,13 @@ import { projectFlowsModule, registerCardPreloads } from '../store/projectFlowsL
  * lib/heldIntents.ts pattern) and list it in tests/entrySplit.test.ts's
  * STARTUP_STATE.
  */
+
+// Projects opens first. Warm the renderer on idle so opening a project
+// normally shows its canvas on the first render.
+export const DeferredCanvasWorkspace = lazyWithPreload(
+  () => import('../components/CanvasWorkspace'),
+  (module) => module.CanvasWorkspace,
+);
 
 // Docks, overlays and modals: rendered only once opened, preloaded on idle (or
 // on intent) so the first open renders synchronously with no fallback.
@@ -341,6 +348,7 @@ export { placeholderRunDialogModule } from './placeholderRunDialogModule';
 
 /** Fetch every deferred chunk; called once the canvas is idle after first paint. */
 export const DEFERRED_PRELOADS: readonly (() => Promise<unknown>)[] = [
+  DeferredCanvasWorkspace.preload,
   DeferredAgentLog.preload,
   DeferredAgentNotes.preload,
   DeferredAgentNoteOutlineLayer.preload,
@@ -377,6 +385,7 @@ export const DEFERRED_PRELOADS: readonly (() => Promise<unknown>)[] = [
 
 /** Source paths (relative to src/) that must stay out of the startup entry. */
 export const DEFERRED_MODULES: readonly string[] = [
+  'components/CanvasWorkspace.tsx',
   // Node cards for the kinds a canvas holds only sometimes (components/canvasTypes.ts).
   'components/nodes/EditNode.tsx',
   'components/nodes/RemotionNode.tsx',

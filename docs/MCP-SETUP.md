@@ -194,7 +194,7 @@ The server exposes these tools for building and running (see
   `get_proposal`, `list_proposals` and `nebula proposals` already read the
   keys set at each call. A proposal's cost entries carry `reason` for a
   paid node that leaves the total open (`noPrice`, `cantRun`,
-  `awaitingInput`, `missingKey` with its `keys`, `leftOut` with its
+  `awaitingInput`, `unconfirmed`, `missingKey` with its `keys`, `leftOut` with its
   `plus`), the reason the canvas's Accept chip prints. Every node that
   calls a provider has one cost class (`model_pricing.cost_class`): `paid`,
   `plan` (a run on the person's Krea plan: entry `kind: "plan"`, label "on
@@ -1006,10 +1006,13 @@ And these canvas tools:
   another model. Such a proposal is kept, with the warning; if the agent
   then proposes something else instead, it withdraws the first
   (`withdrawWith` is the exact call). See [Proposals](#proposals).
-- `get_proposal`: reads one of your proposals; `wait_seconds` (up to 300)
-  waits for the person's decision. On accept it returns `idMap` (your refs to
-  real node ids) and `runNodeIds` (what the canvas will run; don't run them
-  yourself).
+- `get_proposal` reads one of your proposals. `wait_seconds` (up to 300)
+  waits for the person’s decision. On accept it returns `idMap` (your refs to
+  real node ids). A requested run has its own `runStatus`. While `pending`,
+  the person can still decline the cost. Read the proposal again to see
+  whether the run `started` or was `canceled`. A cancellation keeps the edits,
+  empties `runNodeIds` and gives a `runReason`. This includes an expired
+  approval or a change to the approved graph. Don’t start the run yourself.
 - `withdraw_proposal`: takes back one of your open proposals. Withdraw one
   that can't run here before proposing something else instead.
 - `propose_asset_change`: proposes a change outside the canvas that is the
@@ -1456,6 +1459,7 @@ your own edits; `--as NAME` sets your name for that filtering.
 | `pin.reattached` | the undo of that delete (the person's Cmd+Z or Undo, or an agent's `undo_canvas_edit`) put the node back, and the note is on it again as before | `pinId`, `text`, `anchor` (`{nodeId}`) |
 | `proposal.created` | an agent proposed a change | `proposalId`, `note`, `adds`, `wires`, `sets`, `runs`, `paidRuns`, `mayCostRuns`, `planRuns`; for a [proposal outside the canvas](#proposals-outside-the-canvas) `kind`, `targetId`, `targetName`, `change` instead of the graph counts (the decisions after it carry `kind` and `targetId` too) |
 | `proposal.accepted` | the person accepted; the added nodes and connections follow as `node.added` / `edge.added` by the person (for a project cover, `project.cover` by the person) | `proposalId`, `idMap`, `runNodeIds`; outside the canvas `kind`, `targetId`, `targetName`, `applied` (what was set) |
+| `proposal.run_canceled` | the edits were accepted and the requested run didn’t start | `proposalId`, `agentId` |
 | `proposal.rejected` | the person rejected | `proposalId`, `reason` |
 | `proposal.accept_refused` | the person's Accept was refused because the canvas would be past Save's shape limits or the project over its size limit; nothing changed and the proposal is still open | `proposalId`, `agentId`, `code` (`proposal_too_complex`), `limit` (`kind`: `depth`, `values` or `size`, `max`; bytes for `size`) |
 | `proposal.withdrawn` / `proposal.expired` / `proposal.invalidated` | the agent took it back, 15 minutes passed, or the canvas changed under it | `proposalId`, `reason` |
@@ -1642,6 +1646,9 @@ the next passive wake.
   invalidated), from `propose_change` or `propose_asset_change`, unless it is
   already waiting for it in `get_proposal` or withdrew it. One an undo
   reopens counts again: its next decision wakes it too;
+- a cancellation after Accept, even if `get_proposal` already returned
+  `accepted` while the run was pending. If the agent already saw the
+  cancellation, it gets no duplicate notice.
 - the end of a run it started and stopped waiting for (`run_nodes` or
   `get_run` answered "running"), unless it is collecting it with `get_run`.
   The run the canvas starts for its accepted proposal counts as its own run:
@@ -2879,9 +2886,11 @@ An agent can propose a change instead of making it: new nodes, connections, para
 changes on existing nodes, and which nodes to run. The person sees ghost
 nodes and dashed connections in the agent's colour and a bar at the bottom of the
 canvas: your note, then a line saying what Accept changes and runs, by node
-name, with the model and who pays for a single paid run and the price
-("Changes and runs “Hero shot” · Krea 2 on your Krea plan · no list price"),
-then **Show**, **Reject** and **Accept** (or **Accept and run**). The view's
+name, with the service, billing method and price. Runs on one account
+share a label such as “2 paid runs on your BytePlus key”. When services
+differ, the line groups the nodes by account. It distinguishes a Krea plan
+from a Krea API key and updates when a connection changes. Below the line
+are **Show**, **Reject** and **Accept** (or **Accept and run**). The view's
 `plan` is that line word for word, and `nebula proposal` prints it as
 `card`; `changeCount` is the count the card and the Update show (each new
 node, connection, changed node and removed connection). A model change that
@@ -3012,21 +3021,23 @@ changed while this was open."; two or three by name, "4 nodes changed while
 this was open." past that), and its Run ignores clicks for half a second. Its
 rows price the nodes whose route moved at the canvas's own route-aware
 numbers, and the rest at the refusal's `estimate`.
-Upstream nodes that have no outputs yet
-are counted too, and then the count reads "up to", because the run cache may
-skip some of them. `cost.estimate` adds up list prices in USD from
+Upstream provider calls count even when the card has an earlier result.
+The count reads “up to” because the cache may skip some of those calls.
+Cached local helpers still feed the estimate, including the choice of draft. `cost.estimate` adds up list prices in USD from
 `backend/data/model_pricing.json`, where every price cites the vendor page it
 came from: `{currency, low, high, open, unpriced, plan, plus}`. `low` and
 `high` differ when a setting such as `auto` quality only resolves at run time
-or a batch repeats a node. `open` is true when some paid node has no list
-price (`unpriced`) or has a cost the vendor doesn't price up front (`plus`,
-e.g. input images), so the real total can be higher. Krea runs billed to a
+or a batch repeats a node. `open` is true when a paid node lacks a list
+price (`unpriced`), the estimate excludes a charge (`plus`) or the provider
+hasn’t confirmed a rate (`reason.kind` is `unconfirmed` on the affected node).
+The CLI calls the amount a listed subtotal. Krea runs billed to a
 Krea account's plan are listed in `plan`. `estimate` is `null` when no node
 in the run has a list price. Each entry in `cost.nodes` carries its own
-`price` ({low, high} or null). A node priced from its input file's size is
-priced from the file it would get (an upload, or an upstream output that
-already exists); while that file doesn't exist yet it is in `unpriced` and
-`awaitingInput`. These are list prices, not a quote.
+`price` ({low, high} or null). A node priced by size needs a fixed input
+such as an uploaded file. If the run can generate a replacement, the
+previous image or clip cannot set a limit. The price stays open until the
+new file exists. When the estimate includes a subtotal, the node appears
+in `unpriced` and `awaitingInput`. These amounts use list prices.
 
 **Nodes that can't run here.** `cost.notReady` lists every node the run
 reads, upstream nodes with outputs included, that can't run here as set up,
@@ -3092,7 +3103,9 @@ Rules:
 - Limits: 12 new nodes, 24 connections, 12 param changes and 6 run targets per
   proposal (the person reviews each item; direct edits have no such limit);
   3 open per agent and 12 in total (429 beyond); a 160-character
-  note. Proposals expire after 15 minutes.
+  note. Proposals expire after 15 minutes. For more than six targets,
+  the refusal lists separate proposals. Send one at a time and wait for
+  each decision. Stop on a decline. Shared inputs may be billed again.
 - Deleting a node a proposal refers to invalidates it; so do import, opening
   or making another project and Clear canvas. Reopening the project already
   open (yours, the person's, or Nebula's own at boot) doesn't: its open
@@ -3103,7 +3116,11 @@ Rules:
 - Proposals live in memory only and are lost on restart.
 - Accepting never executes anything on the backend. The canvas starts the
   runs through the same path as its own Run button.
-- Accept approves values, not just node ids (`backend/services/run_approvals.py`).
+- **Accept and run** covers the inputs, connections in order, provider,
+  billing method and upper price on each card. An open proposal updates
+  its offer as providers change. If the offer on the button is stale, the
+  server leaves the proposal open for another click. The browser carries
+  the same decision through a wait for another job to finish.
   Accept refuses (409, invalidated) if anything the listed runs would start
   changed since the proposal was made: a node's settings, its connections in, or a
   node gone. After Accept, every node those runs can start is locked against
@@ -3115,7 +3132,10 @@ Rules:
   still match what was accepted ("changed since you accepted" otherwise; the
   person can then run it by hand). An approval is used up by that run, and
   also ends when the person dismisses the waiting run, on import, project
-  switch or Clear canvas, and after 30 minutes.
+  switch or Clear canvas. A billable run expires five minutes from the
+  server’s last clock update before Accept. A local run can wait up to 30
+  minutes. When an accepted run expires or its inputs change, `runStatus`
+  becomes `canceled`. The edits stay on the canvas.
 
 Who can accept: only the person, enforced in three layers.
 
@@ -3402,7 +3422,7 @@ Justin approved these on 2026-10-24; the wording was settled on 2026-10-25.
   "$10.49", anything under a cent "$0.01"); the rows keep their own prices.
   A dollar amount shows only when it covers every paid row (a
   Krea-plan row costs nothing extra): with a row that has none the total
-  reads "The listed prices total $0.43." and the button just "Run", and a
+  reads "The listed subtotal is $0.43." and the button just "Run", and a
   footnote names those rows: "“Flux still” has no list price, so the run
   may cost more." (two by name, "3 nodes have no list price, …" for more);
   for rows priced by their input, "“Upscale” is priced by its input, so the
@@ -3851,7 +3871,8 @@ The person decides what agents may spend, in **Settings > Preferences**:
   are; the proposal's `proposal.created` event carries them under
   `waiting`. The proposal is already sent: don't propose it again (a
   run-only `propose_change` of the same nodes answers with that proposal).
-  The person accepts it on the canvas, and Accept runs it as theirs. The
+  The person accepts it on the canvas. If they approve the cost, the
+  canvas starts the run as theirs. The
   same caller asking again for the same nodes gets the same proposal, even
   when the requests arrive together. It is refused instead, in the total's
   words, with no proposal: a run off the canvas (`nebula quick`, a moodboard
@@ -3888,8 +3909,9 @@ The person decides what agents may spend, in **Settings > Preferences**:
   price, so Nebula can’t count it toward the $5 daily total." When the
   priced part of the run already passes the total, the line above stays
   ("This would pass the $5 daily total, and “Sketch” has no list price.").
-  With the total off ("No limit"), an unpriced node is as before: it runs
-  unless another limit is set, and then it is refused.
+  With the total off ("No limit"), an unpriced run still needs a proposal.
+  If the response already includes a proposal ID, check its status before
+  doing anything else.
 - **Ask before costly runs** (default $1): the canvas asks the person before
   a run that could cost this much, and an agent run at or over it is refused.
   Off means no per-run limit.
@@ -3906,23 +3928,49 @@ The person decides what agents may spend, in **Settings > Preferences**:
 - **Connect your agent**: a token per outside agent app, with its own optional
   daily limit (see "Connect your agent" below).
 
-Any limit, and the daily total on its own (while it is on), also makes an
-agent ask before running a node with no list price, since Nebula can't check
-it. A refusal that says "Propose it instead" names only your surface's call:
+A run with an unknown maximum needs the person’s approval even if all
+spending limits are off. This includes a missing price table, an unconfirmed
+rate or a published price that excludes other charges. A refusal that says "Propose it instead" names only your surface's call:
 `propose_change` over MCP, `nebula propose` in the CLI. That includes a Video QC node in vision-llm mode (it calls a vision model,
 which has no list price; Jev mode is priced per request) and a node whose priced setting arrives by connection (Krea Kling 3.0's
 `multi_prompt` port), or is set to something the price list doesn't cover
 (multi-shot Kling). Free nodes always pass. The person's own runs from the
 canvas are never limited.
 
+The CLI and MCP use the proposal path above. Only a verified person can
+approve a run on the canvas. The browser sends the exact graph with
+`runReceipt`, including a server clock sample, providers, billing methods,
+counts, seed and each card’s maximum in decimal dollars or `unknown`.
+This applies even below the preference. A response with `status: reviewed`
+means nothing started. The browser checks for local edits before submitting
+that same request with the returned `costReviewId`. The server checks the
+saved inputs again and prices the run at admission. History deliberately
+uses the saved run snapshot and preserves the current card settings.
+
+A tab opened before this change must refresh. A verified client outside
+the canvas without a receipt gets HTTP 409 with `detail.code`
+equal to `run_cost_review_required` for billable work. Show the person
+`detail.lines`, any unpriced `items` and the listed subtotal. Only after
+their approval, submit that same request with `detail.runId` as `runId`
+and `detail.reviewId` as `costReviewId`. A receipt works once, within five
+minutes of the server sample the browser held at the click or, for a
+server offer, its creation. The initial `graphSync` supplies `runClock`.
+A connected tab refreshes it over the socket before a press. Send that
+sample unchanged as `runReceipt.clock` on both requests. Changing a
+computer’s clock has no effect. HTTP 409 with
+`run_receipt_changed` means nothing ran. Show the reason and wait for a
+new decision. Never resubmit a refused run automatically.
+
 Some prices depend on the input file (SeedVR2 Upscale and Video Upscale,
 FLUX Video Upscale and Edit [fast], and the talking-head nodes, which are priced
 per second from the length of an Audio Input's file, and are unpriced (never priced
 from a size) when that length can't be read: `sizing` in
 [MODEL-PRICING](MODEL-PRICING.md#what-counts)). The check measures the file
-the run will send: an Image Input or Video Input's file, `nebula quick`'s
-file, or (in a proposal) an upstream output that already exists. The limit
-checks the top of the computed price.
+the run will send, including files supplied by input nodes and `nebula quick`.
+A proposal can use the size of an existing output only if that file is
+fixed for the run. If its generator may run again, connect the saved file
+through an input node to price that file. The limit checks the top of the
+computed price.
 
 Only inputs nothing can change after the check are measured, because the
 node reads its file later than the check (other nodes may run first): an
@@ -4101,8 +4149,8 @@ How it works (`backend/services/agent_spend.py`):
   Proposals carry `_kreaAuth`, and the person's Accept applies it. Nodes that
   offer only the plan (Krea Files, Moodboards) have nothing to switch.
 - A refusal is a 403 whose message names the cost, the limit and the exact
-  `nebula propose ... --run <node>` to send instead. Accepting a proposal is
-  the person's approval, so the canvas runs it without checking a limit.
+  `nebula propose ... --run <node>` to send instead. After Accept, the
+  person’s own cost preference and the usual check for unknown costs apply.
 - Which refusals carry a `code`: every 403 that refuses a request only
   because it isn't the person's (a billing change on any route above, a
   run the person approved started by someone else, a run or a Moodboard read
@@ -6759,8 +6807,9 @@ nebula moodboard delete <board>
     Gemini chat node, priced at its high estimate, so one above the per-run
     limit (default $1) is refused with the price and how to ask. The person
     can raise Gemini chat's limit in Settings > Agent spending. A request
-    that never started is given back. A read with no list price is refused
-    under any dollar limit.
+    that never started is given back. A paid read with a missing or
+    unconfirmed price stops even when limits are off. Check for a confirmed
+    price with `--estimate` or `estimate_only` before retrying.
   - The reader sees the images as A to F, never board numbers; reasons that
     name another image are cleaned before they are shown. A new look's name
     must be 1 to 60 characters and at most 4 words, of letters, digits,

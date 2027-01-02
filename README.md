@@ -6,11 +6,27 @@
 
 **A local AI creation studio. Connect models, media, and editable artwork on one canvas.**
 
-Drop nodes, connect their inputs and outputs, and run a creative pipeline using your own provider keys. Generate images, video, audio, text, 3D assets, and worlds. Your graph and outputs stay on your machine. Provider nodes send their inputs to the services you choose.
+Drop nodes, connect their inputs and outputs, and run a creative pipeline using your own provider keys. Generate images, video, audio, text, 3D assets, and worlds. Nebula keeps your graph and downloaded results on your machine. The providers you choose receive your inputs and may keep their own copies of inputs and results. [Who can open those files](docs/PROVIDER-FILES.md).
 
 [Quickstart](#quickstart) · [Recently added](#recently-added) · [Documentation](#documentation) · [Contributing](CONTRIBUTING.md)
 
 ## Recently added
+
+### Ideogram 4.6
+
+[Generate, Precise Edit, Remix and Layerize](docs/model-providers/ideogram/4-6.md) let you make an image, paint the area to change, make a variation or split a design into PNG layers. Choose Ideogram or Krea for all except Remix, which uses Ideogram.
+
+### Happy-Wan
+
+[Happy-Wan and Prime](docs/model-providers/fal/happy-wan.md) can generate, edit or extend video on fal or Krea. Start from a prompt, a start or end frame, or a mix of image, video and audio references. Prime also offers 4K HDR.
+
+### Kling 4
+
+Use [Kling 4 Image, Kling 4, Flash or 4.5 Preview](docs/model-providers/fal/kling-4.md) on fal or Krea. To finish a 480p preview, connect its draft ID to a second 4.5 Preview node on the same account. Auto follows the provider that made the draft. For a pasted ID, choose that provider yourself. The 1080p run bills separately for the draft’s original length.
+
+### FLUX 3.1
+
+[FLUX 3.1 Image and Video](docs/model-providers/bfl/flux-3-1.md) run on Black Forest Labs or Krea. Edit an image with a mask, animate a start image, or mix up to eight image, video and audio references in one clip. Both nodes offer Quality and Fast. Existing FLUX 3 nodes keep their model.
 
 ### Exa web search
 
@@ -26,9 +42,17 @@ Put a judge between your generators. **Jev Decide** asks one typed question abou
 
 Start at **Projects** to create a blank canvas or reopen recent work. Projects autosave their canvas, outputs, run history and Creator Studio draft locally. Use the home button in any workspace to return to the project list. Rename or delete a project from its card. Deleted projects go to **Recently deleted** for 30 days, where you can restore them (or use Undo right away); generated files always stay in your outputs folder. Existing canvases are preserved as **Recovered canvas**.
 
+Before a run, Nebula asks whenever it can’t put an upper limit on the cost. The question names each affected card and explains what’s missing. A subtotal covers only the listed charges. Fully priced runs use your **Ask before costly runs** setting, including when you rerun from History.
+
+Even below that limit, Nebula stops if a card’s inputs, provider or billing method change, if its price goes up, or if more than five minutes pass before the run starts. The same check applies while Creator Studio adds cards and while a run you accepted waits for another run to finish. Check the current cards and run again.
+
+In History, **Rerun** and **Run failed nodes** use the saved inputs and keep your current edits. If a card would use a different provider or billing method, cost more, or has no saved price to compare, Nebula shows the current terms and asks first.
+
 ### Krea models and workspace
 
-Connect your Krea account in Settings or use a Krea API token for **98 Krea models** (33 image, 36 video, 5 audio, 15 enhancement and 9 3D), including GPT Image 2, Nano Banana, Veo, Kling, Seedance, ElevenLabs Music, Topaz and Magnific. Choose **Krea** in Create's provider filter or search the node library. Saved recipes keep their account/API-token choice. Workspace nodes cover the rest of Krea: styles and moodboards, 3D export, job history, node apps, Krea Files, Krea Nodes, the Krea Agent, desktop apps and usage ([what each supports](docs/model-providers/krea/krea-workspace.md)). [Connect Krea with MCP](docs/KREA-MCP.md) · [Model workflows](docs/api-guides/krea.md).
+Connect your Krea account in Settings or use a Krea API token for **147 Krea models** (51 image, 56 video, 10 audio, 16 enhancement and 14 3D), including GPT Image 2, Nano Banana, Veo, Kling, Seedance, ElevenLabs Music and Scribe, Topaz and Magnific. Choose **Krea** in Create's provider filter or search the node library. Saved recipes keep their account/API-token choice. Workspace nodes cover the rest of Krea: styles and moodboards, 3D export, job history, node apps, Krea Files, Krea Nodes, the Krea Agent, desktop apps and usage ([what each supports](docs/model-providers/krea/krea-workspace.md)). [Connect Krea with MCP](docs/KREA-MCP.md) · [Model workflows](docs/api-guides/krea.md).
+
+On cards that run only on Krea, look for **This node** in the inspector. It shows the card’s share of the run estimate, **Krea plan** for workspace compute or **Unpriced** when Nebula can’t estimate the charge. [How Krea prices are calculated](docs/model-providers/krea/krea-gateway.md#api-prices).
 
 ### Paper Source
 
@@ -56,7 +80,7 @@ Requires Paper Desktop running on the same computer as the Nebula backend, signe
 - **Teach Claude Code and Codex the CLI.** `backend/.venv/bin/python -m nebula skill install` links this checkout's `nebula` skill into `~/.claude/skills` and `~/.agents/skills` (`--copy` copies it instead). Whatever was there is moved to a dated backup. [The nebula skill](docs/MCP-SETUP.md#the-nebula-skill).
 - **Make moodboards from an agent.** `nebula moodboard new|add|set|analyze` and the matching MCP tools build Moodboard Studio boards from files, folders and image links. [Moodboards from the CLI and MCP](docs/MCP-SETUP.md#moodboards-from-the-cli-and-mcp).
 - **Connect your own agent.** Settings > Preferences > Agent spending > Connect your agent gives Hermes, OpenClaw, Claude Desktop, Claude Code, Cursor or Codex a token, a cursor name and color, a daily limit, and the exact config to paste. `nebula mcp connect <app>` applies it from the terminal. [Connect your agent](docs/MCP-SETUP.md#connect-your-agent).
-- **Set what agents may spend.** In Settings > Preferences, cap an agent run, a whole chat session, what every agent outside Nebula's chats spends together over 24 hours (restarts don't reset it), runs billed to your Krea plan (10 until you pick a number), or one model per run and per session. Give an outside agent like Hermes or Claude Desktop its own token to see and cap its share ([Connect your agent](docs/MCP-SETUP.md#connect-your-agent)). Over a limit, or for a node with no list price (a Video QC node in vision-llm mode, a multi-shot Kling run), the agent has to propose the run and you decide. Your own runs are never capped. [Spending limits](docs/MCP-SETUP.md#spending-limits).
+- **Set what agents may spend.** In Settings > Preferences, cap an agent run, a whole chat session, what every agent outside Nebula's chats spends together over 24 hours (restarts don't reset it), runs billed to your Krea plan (10 until you pick a number), or one model per run and per session. Give an outside agent like Hermes or Claude Desktop its own token to see and cap its share ([Connect your agent](docs/MCP-SETUP.md#connect-your-agent)). When a run crosses a limit or the full cost is unknown, the agent needs your approval through a proposal. This applies to unpriced runs even with all spending limits off. Your own runs are never capped. [Spending limits](docs/MCP-SETUP.md#spending-limits).
 
 ## Quickstart
 

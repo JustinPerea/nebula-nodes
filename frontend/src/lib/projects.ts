@@ -192,15 +192,17 @@ export const createProject = (name: string | undefined, workspaceRevision: strin
   request<ProjectActivation>("Couldn’t create the project.", '/api/projects', json('POST', { name, workspaceRevision }));
 export const openProject = (id: string, workspaceRevision: string) =>
   request<ProjectActivation>("Couldn’t open the project.", `/api/projects/${encodeURIComponent(id)}/open`, json('POST', { workspaceRevision }));
-/** `pending`: the handoff after an agent's switch names the
+/** Each save names the History edits made in this tab. The handoff after an agent's switch also names the
  * settings and renames Nebula may not have; Nebula merges exactly those onto
  * its copy of the project left (backend `_save_handoff`). */
 export const saveProject = (id: string, snapshot: ProjectSnapshot, workspaceRevision: string,
-  pending?: { params: Record<string, Record<string, unknown>>; labels: Record<string, string>; deleted?: string[] }) =>
+  pending?: { params?: Record<string, Record<string, unknown>>; labels?: Record<string, string>; deleted?: string[];
+    runHistoryChanges?: { added: string[]; updated: string[]; removed: string[] } }) =>
   request<ProjectActivation>("Couldn’t save the project.", `/api/projects/${encodeURIComponent(id)}`, json('PUT', {
     snapshot, workspaceRevision,
-    ...(pending && Object.keys(pending.params).length > 0 ? { pendingParams: pending.params } : {}),
-    ...(pending && Object.keys(pending.labels).length > 0 ? { pendingLabels: pending.labels } : {}),
+    ...(pending?.runHistoryChanges ? { runHistoryChanges: pending.runHistoryChanges } : {}),
+    ...(pending?.params && Object.keys(pending.params).length > 0 ? { pendingParams: pending.params } : {}),
+    ...(pending?.labels && Object.keys(pending.labels).length > 0 ? { pendingLabels: pending.labels } : {}),
     // The tab-local nodes this tab deleted; nothing else is a delete.
     ...(pending?.deleted?.length ? { deletedNodeIds: pending.deleted } : {}),
   })).then((result: ProjectActivation & { deletesKept?: unknown; deletesHeld?: unknown }) => {

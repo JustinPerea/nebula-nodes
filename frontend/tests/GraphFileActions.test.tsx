@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
@@ -37,7 +38,7 @@ vi.mock('../src/lib/wsClient', () => ({ wsClient: { connect: vi.fn(), subscribe:
 
 import { GraphFileActions } from '../src/components/GraphFileActions';
 import { CommandPalette } from '../src/components/CommandPalette';
-import { useGraphStore, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
+import { captureRunPress, useGraphStore, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
 import { useUIStore } from '../src/store/uiStore';
 import { useProjectStore } from '../src/store/projectStore';
 import { requestGraphLoad, requestGraphSave } from '../src/lib/graphFileActions';
@@ -546,6 +547,7 @@ describe('workspace-independent graph file actions', () => {
   });
 
   it('fences every generation admission across real graphSync before the import response', async () => {
+    approveMissingTable();
     const scene = { ...node('n1'), data: { ...node('n1').data, definitionId: 'cinema-scene',
       params: { scene: { shots: [{ id: 'a', prompt: 'fixture' }] } } } };
     const previousEdges = [{ id: 'previous-wire', source: 'n1', sourceHandle: 'shot_a', target: 'n2', targetHandle: 'images' }];
@@ -554,7 +556,8 @@ describe('workspace-independent graph file actions', () => {
     const origin = { genId: 'saved-generation', sessionId: 'fixture-session', prompt: 'fixture', ts: 1,
       modelNodeIds: ['n2'], allNodeIds: ['n2'] };
     expect(store.reserveCreateGeneration(origin.genId)).toBe(true);
-    await store.executeClusterConcurrent(['n2'], origin);
+    await store.executeClusterConcurrent(['n2'], origin,
+        captureRunPress(useGraphStore.getState(), { kind: 'cluster', nodeIds: origin.allNodeIds }));
     const source = useGraphStore.getState().runHistory[0];
     store.hydrateExecutionStatuses([{ runId: source.id, status: 'failed' }]);
     const previousHistory = useGraphStore.getState().runHistory;

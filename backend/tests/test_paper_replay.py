@@ -107,11 +107,9 @@ async def test_replay_preserves_live_params_and_ordinary_runs_still_sync_metadat
     else:
         await record.task
     assert accepted == [{"content": "saved prompt", "color": 7}]
-    # The person's run mirrors its params onto the canvas. A run that isn't
-    # the person's writes back only what the run itself added: its request
-    # can't edit the canvas (that goes through the edit routes and their checks).
-    synced = ({"content": "saved prompt", "color": 7, "_sourceDuration": 1.2} if who == "person"
-              else {**before, "_sourceDuration": 1.2})
+    # Neither a person nor an agent can overwrite a saved edit by running
+    # an older snapshot. Only ordinary runs write the new handler metadata.
+    synced = {**before, "_sourceDuration": 1.2}
     assert graph.nodes["n1"]["params"] == (before if preserve else synced)
     assert graph.nodes["n1"]["outputs"] == {"text": {"type": "Text", "value": "saved recipe result"}}
 

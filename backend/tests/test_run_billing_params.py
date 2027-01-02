@@ -28,6 +28,7 @@ from services import agent_spend  # noqa: E402
 from services.cli_graph import CLIGraph  # noqa: E402
 from services.project_store import ProjectStore  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
+from tests.reviewed_run import assert_refresh_required  # noqa: E402
 
 ROUTED = "flux-2-pro"  # a route-table node: Auto, bfl or fal
 DUAL = "krea-2-generate"  # bills the API token or the signed-in Krea plan
@@ -50,7 +51,10 @@ def client(monkeypatch, person, tmp_path):
 
     monkeypatch.setattr(main, "cli_graph", CLIGraph(persist_path=tmp_path / "state.json"))
     monkeypatch.setattr(main, "project_store", ProjectStore(tmp_path / "projects"))
-    monkeypatch.setattr(main.model_pricing, "load_pricing", lambda path=None: {"nodes": {}})
+    # Give every billable fixture a price so these tests reach the route check.
+    price = {"currency": "usd", "rows": [{"match": {}, "price": 0.03}]}
+    prices = {"nodes": {model: price for model in (ROUTED, DUAL, "seedream-4-5")}}
+    monkeypatch.setattr(main.model_pricing, "load_pricing", lambda path=None: prices)
     monkeypatch.setattr(main, "execute_graph", AsyncMock(side_effect=runs_nothing))
     monkeypatch.setattr(main, "agent_spend_ledger", agent_spend.SpendLedger(None))
     # No keys or prompts here; what's tested is who may bill what. A quick
@@ -121,11 +125,17 @@ def test_a_run_request_cant_pick_the_provider(client, headers):
                  node("n9", ROUTED, {"seed": 1, "_provider": "bfl"})):      # not on the canvas
         for route, body in bodies(sent):
             response = client.post(route, json=body, headers=headers)
+            if headers == FORGED_ORIGIN:
+                assert_refresh_required(response)
+                continue
             assert response.status_code == 403, (route, response.text)
             assert PROVIDER_REFUSED in response.json()["detail"] and "propose_change" in response.json()["detail"]
     quick = {"definitionId": ROUTED, "params": {"_provider": "fal"}, "inputs": {"prompt": "a cat"}}
     response = client.post("/api/quick", json=quick, headers=headers)
-    assert response.status_code == 403 and PROVIDER_REFUSED in response.json()["detail"]
+    if headers == FORGED_ORIGIN:
+        assert_refresh_required(response)
+    else:
+        assert response.status_code == 403 and PROVIDER_REFUSED in response.json()["detail"]
     main.execute_graph.assert_not_awaited()
     assert main.agent_spend_ledger.spent_outside() == agent_spend.Spent()
 
@@ -157,7 +167,10 @@ def test_a_cinema_shot_cant_bill_an_upstream_node_to_the_plan(client, headers):
     on_canvas = add_node(client, DUAL, {"seed": 1})
     _, body = bodies(node(on_canvas, DUAL, {"seed": 1, "_kreaAuth": "mcp"}))[2]
     response = client.post("/api/cinema/generate-shot", json=body, headers=headers)
-    assert response.status_code == 403 and "_kreaAuth" in response.json()["detail"]
+    if headers == FORGED_ORIGIN:
+        assert_refresh_required(response)
+    else:
+        assert response.status_code == 403 and "_kreaAuth" in response.json()["detail"]
     main.execute_graph.assert_not_awaited()
 
 
@@ -170,6 +183,9 @@ def test_a_run_request_cant_open_a_boards_notes(client, headers):
     on_canvas = add_node(client, "nebula-moodboard", {"send_notes": "board"})
     for route, body in bodies(node(on_canvas, "nebula-moodboard", {"send_notes": "yes"})):
         response = client.post(route, json=body, headers=headers)
+        if headers == FORGED_ORIGIN and route == "/api/cinema/generate-shot":
+            assert_refresh_required(response)
+            continue
         assert response.status_code == 403, (route, response.text)
         assert NOTES_REFUSED in response.json()["detail"]
     quick = {"definitionId": "nebula-moodboard", "params": {"send_notes": "yes"}, "inputs": {}}
@@ -198,9 +214,10 @@ def test_a_yes_cant_be_pointed_at_another_board_through_a_retired_param(client, 
 # -- the person's own runs ------------------------------------------------------
 
 def test_the_persons_runs_bill_as_they_send_them(client):
-    """The canvas runs its unsaved edits, Cinema shots included: whatever it
-    sends is the person's choice."""
+    """A deliberate History replay uses its own reviewed billing choices,
+    even for a shot. Running it must not change the current canvas."""
     import main
+    from tests.reviewed_run import reviewed_run
 
     add_node(client, "cinema-scene", SCENE)
     on_canvas = add_node(client, ROUTED, {"seed": 1})
@@ -209,7 +226,13 @@ def test_the_persons_runs_bill_as_they_send_them(client):
              node("n8", "nebula-moodboard", {"send_notes": "yes", "_moodboardId": "mb-other"})]
     for sent in sends:
         for route, body in bodies(sent):
-            wait_for(client, started(client.post(route, json=body, headers=PERSON)))
+            replay = {**body, "preserveGraphParams": True}
+            if sent["definitionId"] == "nebula-moodboard" and route != "/api/cinema/generate-shot":
+                result = client.post(route, json=replay, headers=PERSON)  # Local-only read.
+            else:
+                result = reviewed_run(client, route, replay)
+            wait_for(client, started(result))
     quick = {"definitionId": ROUTED, "params": {"_provider": "fal"}, "inputs": {"prompt": "a cat"}}
-    assert client.post("/api/quick", json=quick, headers=PERSON).status_code == 200
+    assert reviewed_run(client, "/api/quick", quick).status_code == 200
+    assert main.cli_graph.nodes[on_canvas]["params"] == {"seed": 1}
     assert main.execute_graph.await_count == len(sends) * 3 + 1

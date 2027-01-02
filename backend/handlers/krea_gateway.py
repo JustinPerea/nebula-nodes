@@ -10,6 +10,7 @@ import base64
 import copy
 import ipaddress
 import json
+import math
 import mimetypes
 import re
 from functools import lru_cache
@@ -67,7 +68,7 @@ def _model(definition_id: str) -> dict[str, Any]:
     endpoint = model.get("endpoint", "")
     if not isinstance(endpoint, str) or not _ENDPOINT.fullmatch(endpoint) or ".." in endpoint:
         raise ValueError("Invalid bundled Krea endpoint")
-    if model.get("mediaType") not in _PLURALS:
+    if model.get("mediaType") not in _PLURALS and model.get("mediaType") != "Text":
         raise ValueError("Unsupported bundled Krea media type")
     return model
 
@@ -218,6 +219,13 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
     properties = schema.get("properties", {})
     required = set(schema.get("required", []))
     body = {key: copy.deepcopy(value) for key, value in node.params.items() if key not in _RUNTIME_PARAMS}
+    for field, value in model.get("endpointParams", {}).items():
+        if body.pop(field, None) != value:
+            raise with_person_line(ValueError(f"Krea path does not match the selected {field}"),
+                                   "Choose a speed again in “Mode”. Nothing was sent to Krea.")
+    for field, value in model.get("requestDefaults", {}).items():
+        if body.get(field) in (None, ""):
+            body[field] = value
     unknown = (set(body) | set(inputs)) - set(properties)
     if unknown:
         raise ValueError(f"Unknown Krea request fields: {', '.join(sorted(unknown))}")
@@ -227,6 +235,12 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
             if "array" in _types(properties.get(field, {})) and not isinstance(value, list):
                 value = [value]
             body[field] = value
+    if model.get("mediaType") == "Text" and (media := inputs.get("media_url")) and media.value is not None:
+        kind = media.type.lower()
+        if kind not in {"audio", "video"} or (body.get("media_type") and body["media_type"] != kind):
+            raise with_person_line(ValueError("Krea transcription needs a matching media type"),
+                                   "Connect an audio or video file and set “Media type” to match it. Nothing was sent to Krea.")
+        body["media_type"] = kind
     for field in model.get("jsonParams", []):
         if field in body and isinstance(body[field], str):
             if not body[field].strip() and field not in required:
@@ -246,7 +260,60 @@ async def _request_body(node: GraphNode, inputs: dict[str, PortValueDict], model
             unset_choice = _has_choices(field_schema) and not Draft202012Validator(field_schema).is_valid("")
             if "string" not in _types(field_schema) or field_schema.get("format") == "uri" or media or unset_choice:
                 body.pop(field)
+    # Four Seedance routes used to take fractions. Let a saved graph keep
+    # them, but never round a clip or send a duration the provider refuses.
+    duration = body.get("duration")
+    if properties.get("duration", {}).get("type") == "integer" and isinstance(duration, float):
+        if not duration.is_integer():
+            raise with_person_line(ValueError("Krea needs whole seconds for duration"),
+                                   "Choose a whole number of seconds in “Duration”. Nothing was sent to Krea.")
+        body["duration"] = int(duration)
+    if "composition_plan" in properties:
+        _check_music_controls(body, schema)
+    if model.get("endpoint") == "/generate/video/krea/video-swap":
+        _check_swap_resolution(body, properties)
     return body
+
+
+def _check_swap_resolution(body: dict, properties: dict) -> None:
+    """Krea's Video Swap enum spans five models. Recast treats 720p as 768p."""
+    choice = body.get("model", properties["model"]["default"])
+    size = body.get("resolution", properties["resolution"]["default"])
+    if choice == "minimax_h3max_recast":
+        if size in ("768p", "1080p"):
+            return
+        line = "For Recast, choose 768p or 1080p in “Resolution”."
+    elif size in ("480p", "720p", "1080p") or (choice == "seedance-2-5" and size == "4k"):
+        return
+    elif choice == "seedance-2-5":
+        line = "For Standard, choose 480p, 720p, 1080p or 4K in “Resolution”."
+    else:
+        line = "Choose 480p, 720p or 1080p in “Resolution” for this model."
+    raise with_person_line(ValueError("Krea Video Swap resolution does not match the model"),
+                           f"{line} Nothing was sent to Krea.")
+
+
+def _check_music_controls(body: dict, schema: dict) -> None:
+    """Music v2 and v2.5 describe these limits in prose outside the JSON schema."""
+    plan = "composition_plan" in body
+    if bool(body.get("prompt")) == plan:
+        raise with_person_line(ValueError("Krea music needs either a prompt or a composition plan"),
+                               "Enter a prompt or a composition plan. Use just one. Nothing was sent to Krea.")
+    if not plan:
+        if "seed" in body:
+            raise with_person_line(ValueError("Krea music uses a seed only with a composition plan"),
+                                   "Clear “Seed” or use a composition plan instead of a prompt. Nothing was sent to Krea.")
+        return
+    if "music_length_ms" in body or body.get("force_instrumental"):
+        raise with_person_line(ValueError("Krea music uses length and instrumental settings only with a prompt"),
+                               "The plan sets the length and vocals. Clear “Music length ms” and turn off “Force instrumental”. "
+                               "Nothing was sent to Krea.")
+    body.pop("prompt", None)
+    body.pop("force_instrumental", None)
+    _validate(body, schema)
+    if sum(chunk["duration_ms"] for chunk in body["composition_plan"]["chunks"]) > 600_000:
+        raise with_person_line(ValueError("Krea music composition plan exceeds 600 seconds"),
+                               "Shorten the composition plan to 10 minutes or less. Nothing was sent to Krea.")
 
 
 async def _map_body(body: dict, model: dict, convert) -> dict:
@@ -287,11 +354,32 @@ async def _poll_job(client, api_key, job_id, node_id, emit) -> dict:
     raise with_person_line(RuntimeError(f"Krea job timed out after {MAX_POLLS} polls"), slow_job_line("Krea"))
 
 
+def layer_number(value: Any) -> bool:
+    return type(value) is int or (isinstance(value, float) and math.isfinite(value))
+
+
+def ordered_layers(result: dict) -> list[dict]:
+    """Use the same order for downloaded images and their placement metadata."""
+    layers = result.get("layers") or []
+    if not isinstance(layers, list) or not all(
+        isinstance(layer, dict) and layer_number(layer.get("z_index")) for layer in layers
+    ):
+        raise with_person_line(RuntimeError("Krea returned invalid image layers"),
+                               "Krea sent incomplete layers. Try separating the image again.")
+    return sorted(layers, key=lambda layer: layer["z_index"])
+
+
 def _result_artifacts(job: dict, media_type: str) -> list[tuple[str, str]]:
     result = job.get("result")
     if not isinstance(result, dict):
         raise RuntimeError("Krea completed without media URLs")
     values = result.get("urls")
+    # Layerize lists PNGs back to front. The job schema also allows
+    # detailed layers with a stacking index alongside the preview URLs.
+    if media_type == "Image" and isinstance(result.get("image_urls"), list) and result["image_urls"]:
+        values = result["image_urls"]
+    if media_type == "Image" and result.get("layers"):
+        values = ordered_layers(result)
     if isinstance(values, dict):
         values = list(values.items())
     elif isinstance(values, list):
@@ -474,6 +562,17 @@ async def run_gateway(node: GraphNode, model: dict, body: dict, auth_mode: str, 
             job = submitted if submitted.get("status") == "completed" else await _poll_job(client, api_key, job_id, node.id, emit)
 
     media_type = model["mediaType"]
+    if media_type == "Text":
+        result = job.get("result")
+        transcript = result.get("transcription") if isinstance(result, dict) else None
+        if not (isinstance(transcript, dict) and isinstance(transcript.get("text"), str)
+                and isinstance(transcript.get("language_code"), str) and isinstance(transcript.get("words"), list)):
+            raise with_person_line(RuntimeError("Krea returned an incomplete transcript"),
+                                   "Krea sent an incomplete transcript. Try transcribing the file again.")
+        return {"text": {"type": "Text", "value": transcript["text"]},
+                "language": {"type": "Text", "value": transcript["language_code"]},
+                "words": {"type": "Array", "value": transcript["words"]},
+                "job": {"type": "Any", "value": job}}
     run_dir = get_run_dir()
     paths = []
     artifacts = []

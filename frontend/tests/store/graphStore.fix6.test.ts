@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from '../helpers/approveMissingTable';
 
 /**
  * PR #198 fix (design rulings, with #200), the store side:
@@ -68,6 +69,7 @@ function backendGraph(s1: Shot = { id: 's1', prompt: 'a' }, s2: Shot | null = { 
   };
 }
 
+beforeEach(approveMissingTable);
 beforeEach(async () => {
   fetchMock.mockReset();
   fetchMock.mockResolvedValue(json({}));

@@ -59,6 +59,27 @@ a {
   letter-spacing: 0.02em;
 }
 
+.workspace-loading--failed {
+  align-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.workspace-loading--failed button {
+  color: var(--sr-button-ink);
+  background: var(--sr-button-fill);
+  border: 1px solid var(--sr-button-edge);
+  border-radius: var(--sr-button-radius);
+  height: var(--sr-button-height);
+  padding: 0 var(--sr-button-pad-x);
+  cursor: pointer;
+}
+
+.workspace-loading--failed button:enabled:hover {
+  background: var(--sr-button-fill-hover);
+}
+
 /* The offline banner (design, PR #114): below the project bar so it covers
    nothing. The selection toolbar's line sits in between (canvas.css
    .selection-toolbar-panel: 92px down, 50px tall), and the 28px gap above it

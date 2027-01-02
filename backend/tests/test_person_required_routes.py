@@ -11,9 +11,10 @@ same ``detail`` word for word. That is a tab without the person token (one
 opened without the launch link, or holding a token from before Nebula
 restarted), and also curl or the CLI without NEBULA_AGENT_NAME.
 
-Nothing new is allowed: each case checks the refusal still happens (same
-status, same detail, nothing ran or changed), and that an agent with a marker
-gets exactly what it got before, ``{"detail": ...}`` with no ``code``.
+Paid browser starts also require a decision. Without one, the tab gets
+the refresh refusal before the agent spending check. Check both refusals
+and that nothing ran or changed. An agent with a marker still gets
+``{"detail": ...}`` with no ``code``.
 """
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ from services.cli_graph import CLIGraph  # noqa: E402
 from services.project_store import ProjectStore, make_project  # noqa: E402
 from services.saved_graph_upgrades import PARAMS_VERSION  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
+from tests.reviewed_run import assert_refresh_required  # noqa: E402
 
 DUAL = "krea-2-generate"  # bills the API token or the signed-in Krea plan
 ROUTED = "flux-2-pro"  # a route-table node: Auto, bfl or fal
@@ -97,9 +99,10 @@ def graph_state() -> dict:
     return {node_id: dict(node.get("params") or {}) for node_id, node in main.cli_graph.nodes.items()}
 
 
-def assert_person_required_for_unmarked(client, method: str, path: str, body: dict, headers: dict) -> str:
-    """The unmarked caller is refused as before, now with the person gate's code,
-    and an agent is refused with the same words and no code. Returns the detail."""
+def assert_person_required_for_unmarked(client, method: str, path: str, body: dict, headers: dict, *,
+                                        paid: bool = False) -> str:
+    """Check the tab, the unmarked caller and a marked agent. Return the
+    agent's detail for the caller to check."""
     import main
 
     before = graph_state()
@@ -108,6 +111,11 @@ def assert_person_required_for_unmarked(client, method: str, path: str, body: di
     # An agent's answer is exactly what it was: the detail, nothing else.
     assert set(agent.json()) == {"detail"}, agent.json()
     unmarked = client.request(method, path, json=body, headers=headers)
+    if paid:
+        # Tabs must refresh before any paid start. An unmarked script
+        # still reads the agent's billing refusal and person gate code.
+        assert_refresh_required(unmarked)
+        unmarked = client.request(method, path, json=body)
     assert unmarked.status_code == 403, (path, unmarked.text)
     assert unmarked.json() == {"detail": agent.json()["detail"], "code": "person_required"}
     # Refused, not let through: nothing changed and nothing ran.
@@ -194,7 +202,7 @@ def on_plan(node_id: str = "n1") -> dict:
         "nodeId": "cin", "shotId": "a"}),
 ], ids=["execute", "execute-node", "quick", "cinema-shot"])
 def test_a_run_that_bills_a_node_differently(client, headers, route, body):
-    assert "_kreaAuth" in assert_person_required_for_unmarked(client, "POST", route, body, headers)
+    assert "_kreaAuth" in assert_person_required_for_unmarked(client, "POST", route, body, headers, paid=True)
 
 
 @pytest.mark.parametrize("headers", UNMARKED, ids=UNMARKED_IDS)
@@ -208,15 +216,14 @@ def test_a_run_the_person_approved_started_from_a_tab_not_connected_as_them(clie
 @pytest.mark.parametrize("headers", UNMARKED, ids=UNMARKED_IDS)
 @pytest.mark.parametrize("route", ["/api/execute", "/api/execute-node", "/api/graph/run"])
 def test_a_run_over_the_agent_spending_limit(client, headers, route):
-    """The person's runs aren't held to the agents' limits; a tab that isn't
-    connected as them is, so its refusal is one reconnecting fixes."""
+    """An agent sees its limit. A disconnected tab must refresh first."""
     PRICES["nodes"] = {PAID: {"currency": "usd", "rows": [{"match": {}, "price": 2.0}]}}
     assert client.put("/api/settings", json={"runCostConfirmUsd": 1}, headers=PERSON).status_code == 200
     node_id = add_node(client, PAID, {})
     sent = {"id": node_id, "definitionId": PAID, "params": {}}
     body = {"targetNodeId": node_id} if route == "/api/graph/run" else {
         "nodes": [sent], "edges": [], **({"targetNodeId": node_id} if route == "/api/execute-node" else {})}
-    detail = assert_person_required_for_unmarked(client, "POST", route, body, headers)
+    detail = assert_person_required_for_unmarked(client, "POST", route, body, headers, paid=True)
     assert "$2.00" in detail
 
 

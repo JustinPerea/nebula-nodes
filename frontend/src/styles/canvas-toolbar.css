@@ -58,6 +58,8 @@ body.app-slava-restraint .toolbar__actions {
 /* What Run will spend: a quiet count of nodes that call paid providers. The
    full list is in the tooltip and the button's accessible description. */
 body.app-slava-restraint .toolbar__run-paid {
+  /* The cost can sit directly over canvas labels when blur is unavailable. */
+  background: var(--sr-opaque-surface);
   padding: 1px 6px;
   border: 1px solid var(--sr-edge-strong);
   border-radius: var(--sr-radius-pill);
@@ -236,9 +238,9 @@ body.app-slava-restraint .toolbar__blocked {
   }
 
   :root:has(.canvas-wrapper[data-dock-open="true"]) body.app-slava-restraint .toolbar--grouped .toolbar__run-paid {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: min-content;
+    white-space: normal;
+    text-wrap: balance;
   }
 }
 
@@ -296,10 +298,11 @@ body.app-slava-restraint .toolbar__blocked {
     flex: 0 1 auto;
   }
 
+  /* Never shorten “unpriced”. Mixed totals can wrap at a word boundary. */
   body.app-slava-restraint .toolbar--grouped .toolbar__run-paid {
-    max-width: 96px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: min-content;
+    white-space: normal;
+    text-wrap: balance;
   }
 
   body.app-slava-restraint .toolbar__actions-panel {
@@ -311,5 +314,17 @@ body.app-slava-restraint .toolbar__blocked {
      Search). Dropping the group keeps the bar clear of the chat button. */
   body.app-slava-restraint .toolbar--grouped :is(.toolbar__zoom, .toolbar__divider--zoom) {
     display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  /* As with a narrow dock, keep the menu icon and its accessible name. */
+  body.app-slava-restraint .toolbar--grouped:has(.toolbar__run-paid) .toolbar__button--actions .toolbar__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

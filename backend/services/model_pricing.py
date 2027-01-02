@@ -690,6 +690,7 @@ def estimate_node(
     route_provider: str | None = None,
     wired: Iterable[str] = (),
     size: Mapping[str, Any] | None = None,
+    *, flag_unconfirmed: bool = False,
 ) -> dict[str, Any] | None:
     """{currency, low, high} for one run of this node, or None if unpriced.
 
@@ -748,6 +749,8 @@ def estimate_node(
                       "high": bounds[1] * factor * frame_rate_surcharge(entry, size)}
             if entry.get("plus"):
                 result["plus"] = str(entry["plus"])
+            if flag_unconfirmed and (entry.get("unconfirmed") or row.get("unconfirmed")):
+                result["unconfirmed"] = True
             return result
     return None
 
@@ -988,6 +991,8 @@ def estimate_run(
     multipliers: Mapping[str, tuple[int, int]] | None = None,
     wired: Mapping[str, Iterable[str] | Mapping[str, int]] | None = None,
     sizes: Mapping[str, Mapping[str, Any]] | None = None,
+    *, links: Iterable[tuple[str, str | None, str, str | None]] = (),
+    recipients: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """USD estimate for a set of nodes, each {id, definitionId, params, name}.
 
@@ -1012,21 +1017,23 @@ def estimate_run(
 
     ``reasons`` maps each node that leaves the total open to why, in the
     kinds the Run chip's tooltip uses (runScope UnpricedReason): noPrice,
-    cantRun, awaitingInput, missingKey with the ``keys`` it needs, and
-    leftOut with the ``plus`` its price leaves out, and plan for a run on
-    the Krea plan, so the proposal bar's Accept chip writes the same reason
-    lines (design, PR #203).
+    cantRun, awaitingInput, missingKey with the ``keys`` it needs, leftOut
+    with the ``plus`` its price leaves out, unconfirmed for an assumed rate,
+    and plan for a run on the Krea plan. The proposal bar's Accept chip
+    writes the same reason lines (design, PR #203).
 
     ``classes`` maps every node that calls a provider to its cost class
     (cost_class: paid, plan, mayCost or free); ``free`` lists the sourced $0
     nodes, which are neither priced nor paid (design, PR #203), and
     ``sourcedZero`` is whether they are the run's only provider calls."""
-    from services import node_route
+    from services import money, node_route, preview_drafts
 
+    drafts = preview_drafts.connected(items, links, definitions.get(preview_drafts.MODEL) or {}, api_keys)
     nodes_pricing = pricing.get("nodes") or {}
     low = high = 0.0
     priced: dict[str, dict[str, float]] = {}
     unpriced: list[str] = []
+    unconfirmed: list[str] = []
     plan: list[str] = []
     plan_runs: dict[str, dict[str, Any]] = {}
     plus: list[str] = []
@@ -1039,6 +1046,15 @@ def estimate_run(
         node_id = str(item["id"])
         definition = definitions.get(str(item.get("definitionId") or "")) or {}
         params = item.get("params") or {}
+        draft = drafts.get(node_id)
+        if draft:
+            if conflict := draft.mismatch(params):
+                classes[node_id] = PAID
+                unpriced.append(node_id)
+                unavailable[node_id] = conflict
+                reasons[node_id] = {"kind": "cantRun"}
+                continue
+            params = draft.routed(params)
         calls = 1
         if definition and str(item.get("definitionId")) == CINEMA_SCENE:
             nested = cinema_scene_base(params)
@@ -1052,6 +1068,21 @@ def estimate_run(
             ports: Iterable[str] | Mapping[str, int] = ()  # the scene's ports aren't its base model's params
         else:
             ports = (wired or {}).get(node_id, ())
+        # The receipt must follow the very same route as the price, even
+        # inside a Cinema scene, through a draft or without a pricing table.
+        if recipients is not None and definition and not is_local(definition, params):
+            route = node_route.select_route(definition, node_route.with_wired_blockers(definition, params, ports),
+                                            api_keys)
+            provider, mode = route.provider, route.kind
+            via = definition.get("providerVia") or {}
+            if via.get("kind") == "param":
+                from services import node_readiness
+
+                choices, service = node_readiness.param_route(via, node_readiness.param_value(definition, params))
+                selected = next((key for key in choices if api_keys.get(key)), "")
+                provider, mode = node_route.KEY_PROVIDERS.get(selected, service), node_route.ONLY
+            recipients[node_id] = {"provider": provider, "mode": mode, "routeId": route.route_id,
+                                   "runs": (multipliers or {}).get(node_id, (1, 1))[1] * calls}
         if definition and definition.get("apiProvider") == "utility" and not is_local(definition, params):
             # Priced only by its own rows for the value it runs (QC Jev mode);
             # with none (vision-llm QC) it is unpriced.
@@ -1105,7 +1136,12 @@ def estimate_run(
             key_unset = route.kind == node_route.UNSET
         entry = nodes_pricing.get(definition.get("id") or item.get("definitionId"))
         size = (sizes or {}).get(node_id) if str(item.get("definitionId")) != CINEMA_SCENE else None
-        estimate = estimate_node(entry, definition, params, price_key, ports, size)
+        # Route on the real wires, then price the original length at 1080p.
+        # Never use the finishing card’s duration or one supplied by a pasted ID.
+        if draft and draft.seconds and not draft.mismatch(params):
+            params = {**params, "resolution": "1080p", "duration": draft.seconds}
+            ports = set(ports) - {preview_drafts.PORT}
+        estimate = estimate_node(entry, definition, params, price_key, ports, size, flag_unconfirmed=True)
         if estimate is None or estimate["currency"] != "usd":
             unpriced.append(node_id)
             if size is None and awaits_input(entry_for_route(entry, price_key)):
@@ -1128,6 +1164,9 @@ def estimate_run(
         priced[node_id] = line
         low += line["low"]
         high += line["high"]
+        if estimate.get("unconfirmed"):
+            unconfirmed.append(node_id)
+            reasons[node_id] = {"kind": "unconfirmed"}
         if estimate.get("plus") and estimate["plus"] not in plus:
             plus.append(estimate["plus"])
         if estimate.get("plus"):
@@ -1135,9 +1174,10 @@ def estimate_run(
     return {
         "currency": "usd",
         "low": round(low, 6) if priced else None,
-        "high": round(high, 6) if priced else None,
+        "high": money.upper_micros(high) if priced else None,
         "priced": priced,
         "unpriced": unpriced,
+        **({"unconfirmed": unconfirmed} if unconfirmed else {}),
         "plan": plan,
         "planRuns": plan_runs,
         "plus": plus,
@@ -1152,6 +1192,15 @@ def estimate_run(
         "sourcedZero": bool(free) and not priced and not unpriced and not plan and not any(
             cls == MAY_COST for cls in classes.values()),
     }
+
+
+def open_costs(estimate: Mapping[str, Any], *, include_account: bool = True) -> set[str]:
+    """Billable calls for which the figure shown is not a dependable maximum."""
+    open_ids = set(estimate["unpriced"]) | set(estimate.get("unconfirmed", []))
+    open_ids.update(key for key, reason in estimate["reasons"].items() if reason["kind"] == "leftOut")
+    if include_account:
+        open_ids.update(key for key, cls in estimate["classes"].items() if cls == MAY_COST)
+    return open_ids
 
 
 def route_price_unconfirmed(entry: Mapping[str, Any] | None, definition: Mapping[str, Any], route_id: str,

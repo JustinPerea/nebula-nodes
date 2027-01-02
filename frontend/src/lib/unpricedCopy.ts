@@ -54,6 +54,9 @@ export const PAID_NO_LISTED_PRICE: Line = (names, several) => (several
 export const PAID_AND = (names: string, several: boolean, rest: string) =>
   `${names} ${several ? 'call paid providers' : 'calls a paid provider'} and ${rest}`;
 
+export const UNCONFIRMED_RATE: Line = (names, several) =>
+  several ? `${names} have unconfirmed rates.` : `${names} has an unconfirmed rate.`;
+
 /** A run on the person's Krea plan, never "billed" (design, PR #203,
  * verbatim: "“Krea 2” runs on your Krea plan."; the plural is the
  * builder's). */

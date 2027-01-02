@@ -1,7 +1,7 @@
 /**
  * PR #203: design's rulings and a reviewer's copy and settings items.
  *
- * - Design: "~$0.13 · 1 may cost", pinned on the Run chip.
+ * - Design: "~$0.14 · 1 may cost", pinned on the Run chip.
  * - Design: person lines say "Krea API key", as the row does.
  * - Design: "Hugging Face token saved." /
  *   "Hugging Face token removed." / "Hugging Face token saved. Checking it now."
@@ -30,13 +30,13 @@ const SRC = resolve(__dirname, '../src');
 const at = (id: string, definitionId: string, label: string, x: number, params: Record<string, unknown> = {}): Node<NodeData> =>
   ({ id, position: { x, y: 0 }, data: { definitionId, label, params } as unknown as NodeData });
 
-describe('"~$0.13 · 1 may cost"', () => {
+describe('"~$0.14 · 1 may cost"', () => {
   it('is the Run chip for a priced paid run beside Idol with a token', () => {
     const graph = [at('n', 'nano-banana', 'Hero', 0, { model: 'gemini-3-pro-image', imageSize: '1K' }), at('i', 'speridlabs-idol', 'Idol', 100)];
     const summary = summarizeRunScope(graph, [], { kind: 'graph' },
       { pricing: shippedTable as unknown as PricingTable, apiKeys: { GOOGLE_API_KEY: 'set', HF_TOKEN: 'hf_fixture' } });
     expect(summary.mayCost).toEqual([{ name: 'Idol', account: 'Hugging Face' }]);
-    expect(runChipLabel(summary)).toBe('~$0.13 · 1 may cost');
+    expect(runChipLabel(summary)).toBe('~$0.14 · 1 may cost');
   });
 });
 

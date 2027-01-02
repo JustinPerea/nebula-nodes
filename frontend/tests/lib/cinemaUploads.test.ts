@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from '../helpers/approveMissingTable';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { waitFor } from '@testing-library/react';
@@ -37,6 +38,7 @@ const image = (name = 'reference.png') => new File(['png'], name, { type: 'image
 const response = (name = 'uploaded.png') => ({ ok: true, json: async () => ({ filePath: `/abs/${name}`, url: `/api/outputs/${name}` }) });
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve }; }
 const drain = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };
+beforeEach(approveMissingTable);
 beforeEach(() => {
   useCinemaUploadStore.getState().clear(); useGraphStore.getState().resetExecution();
   useGraphStore.setState({ ...initial, nodes: [cinema()], edges: [], runHistory: [], providerStartAmbiguities: [] });

@@ -26,7 +26,9 @@ While an approval is waiting:
 
 An approval is single-use: the run that carries it uses it up, matched or
 not, and the locks lift. It also ends when the person dismisses the held run,
-when the canvas is replaced or cleared, or after ``APPROVAL_TTL_SECONDS``.
+when the canvas is replaced or cleared, or when its decision expires. A
+billable run keeps the original five minutes including the wait. Local
+tools retain ``APPROVAL_TTL_SECONDS``.
 
 Memory-only, like proposals: a restart drops every approval, which only means
 a held run is refused and the person starts it by hand.
@@ -41,7 +43,8 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping
 
-from services import pending_nodes
+from models.graph import RunDecision
+from services import pending_nodes, run_clock, run_cost_review
 
 APPROVAL_TTL_SECONDS = 1800
 MAX_APPROVALS = 50
@@ -77,11 +80,11 @@ def run_scope(edges: Iterable[Mapping[str, Any]], run_ids: Iterable[str]) -> set
 
 
 def _inputs(edges: Iterable[Mapping[str, Any]], node_id: str, name: Callable[[str], str]) -> list[list[str]]:
-    return sorted(
-        [name(str(edge.get("source"))), str(edge.get("sourceHandle")), str(edge.get("targetHandle"))]
-        for edge in edges
-        if str(edge.get("target")) == node_id
-    )
+    # Only group by destination port. Sorting by source would hide an
+    # exchange of the first and second image (or draft) on a shared port.
+    inputs = [[name(str(edge.get("source"))), str(edge.get("sourceHandle")), str(edge.get("targetHandle"))]
+              for edge in edges if str(edge.get("target")) == node_id]
+    return sorted(inputs, key=lambda row: row[2])
 
 
 def shape(
@@ -150,12 +153,15 @@ class RunApproval:
     fingerprint: dict[str, str]
     shape: dict[str, list[Any]]
     expires_at: float
+    on_cancel: Callable[[str], None] | None = None
+    decision: RunDecision | None = None
+    decision_deadline: float | None = None
 
 
 class RunApprovals:
     """Open approvals, keyed by an unguessable id that only the person's canvas receives."""
 
-    def __init__(self, clock: Callable[[], float] = time.time, ttl: float = APPROVAL_TTL_SECONDS) -> None:
+    def __init__(self, clock: Callable[[], float] = time.monotonic, ttl: float = APPROVAL_TTL_SECONDS) -> None:
         self._clock = clock
         self._ttl = ttl
         self._items: OrderedDict[str, RunApproval] = OrderedDict()
@@ -168,7 +174,14 @@ class RunApprovals:
         run_node_ids: list[str],
         fingerprint: dict[str, str],
         shape: dict[str, list[Any]],
+        on_cancel: Callable[[str], None] | None = None,
+        decision: RunDecision | None = None,
     ) -> RunApproval:
+        # A paid decision has its own absolute deadline, including sleep.
+        # The ordinary lock timeout still applies to local tools as before.
+        decision_deadline = None
+        if decision and any(line.billing != "free" for line in decision.lines):
+            decision_deadline = run_cost_review.approval_deadline(decision.clock)
         approval = RunApproval(
             id="ra_" + secrets.token_urlsafe(18),
             proposal_id=proposal_id,
@@ -177,28 +190,42 @@ class RunApprovals:
             fingerprint=dict(fingerprint),
             shape=dict(shape),
             expires_at=self._clock() + self._ttl,
+            decision=decision,
+            decision_deadline=decision_deadline,
+            on_cancel=on_cancel,
         )
         self._items[approval.id] = approval
         while len(self._items) > MAX_APPROVALS:
-            self._items.popitem(last=False)
+            self.drop(next(iter(self._items)))
         return approval
 
-    def _sweep(self) -> None:
+    def sweep(self) -> None:
         now = self._clock()
-        for approval_id in [key for key, item in self._items.items() if item.expires_at <= now]:
-            del self._items[approval_id]
+        elapsed = run_clock.elapsed()
+        for approval_id, item in list(self._items.items()):
+            if item.expires_at <= now or (item.decision_deadline is not None and item.decision_deadline <= elapsed):
+                self.drop(approval_id)
 
     def open_list(self) -> list[RunApproval]:
-        self._sweep()
+        self.sweep()
         return list(self._items.values())
+
+    def peek(self, approval_id: str) -> RunApproval | None:
+        """Preparing a receipt does not spend the approval needed to start."""
+        self.sweep()
+        return self._items.get(approval_id)
 
     def take(self, approval_id: str) -> RunApproval | None:
         """Use an approval up. None when unknown, already used or expired."""
-        self._sweep()
+        self.sweep()
         return self._items.pop(approval_id, None)
 
     def drop(self, approval_id: str) -> bool:
-        return self._items.pop(approval_id, None) is not None
+        approval = self._items.pop(approval_id, None)
+        if approval and approval.on_cancel:
+            approval.on_cancel(approval.proposal_id)
+        return approval is not None
 
     def clear(self) -> None:
-        self._items.clear()
+        for approval_id in list(self._items):
+            self.drop(approval_id)

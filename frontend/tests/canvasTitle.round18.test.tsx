@@ -108,12 +108,24 @@ describe('card title (NodeLabel)', () => {
   it('an old node saved under the catalog name reads "Grok Imagine 2.0", as unnamed', () => {
     card('Grok Imagine 2.0 (Krea)');
     expect(shownTitle().textContent).toBe('Grok Imagine 2.0');
-    expect(shownTitle().getAttribute('title')).toBe('Double-click to rename');
+    expect(shownTitle().getAttribute('title')).toBe('Grok Imagine 2.0 (Krea) · double-click to rename');
   });
   it('a node saved under the stripped title reads the same, as unnamed', () => {
     card('Grok Imagine 2.0');
     expect(shownTitle().textContent).toBe('Grok Imagine 2.0');
-    expect(shownTitle().getAttribute('title')).toBe('Double-click to rename');
+    expect(shownTitle().getAttribute('title')).toBe('Grok Imagine 2.0 (Krea) · double-click to rename');
+  });
+  it('wraps long model names and includes the complete name in the rename hint', () => {
+    const model = NODE_DEFINITIONS['krea-image-photoroom-remove-background'];
+    render(<NodeLabel nodeId="n2" label={model.displayName} displayName={model.displayName}
+      defaultTitle={canvasTitle(model)} />);
+    const title = shownTitle();
+    expect(title.getAttribute('title')).toBe(`${model.displayName} · double-click to rename`);
+    const css = readFileSync(resolve(__dirname, '../src/styles/nodes.css'), 'utf8');
+    expect(title).toHaveAttribute('data-model-name');
+    const rule = css.match(/\.model-node__label\[data-model-name\]\s*\{([^}]*)\}/)?.[1];
+    expect(rule).toMatch(/white-space:\s*normal/);
+    expect(rule).toMatch(/overflow-wrap:\s*anywhere/);
   });
   it('a named node keeps its name, with the model as the hint', () => {
     card('Alt still');

@@ -1,0 +1,9 @@
+{
+  "_comment": "Prompt only. https://fal.ai/models/alibaba/happy-wan/prime/text-to-video/llms.txt checked 2026-12-31.",
+  "prompt": "Early light on a glass sculpture",
+  "duration": 5,
+  "resolution": "720p",
+  "aspect_ratio": "adaptive",
+  "audio": true,
+  "hdr": false
+}

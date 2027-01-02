@@ -2,6 +2,8 @@ import { useMemo, useState, useRef } from 'react';
 import { Search, Check } from 'lucide-react';
 import type { ModelNodeDefinition } from '../../types';
 import { getCreateModels, getFeaturedModels, searchModels } from '../../lib/createModels';
+import { buildDefaultParamsForUi, prepareCreateRun } from '../../lib/createParams';
+import { useUIStore } from '../../store/uiStore';
 import { usePanelFocus } from '../../hooks/usePanelFocus';
 import { CATEGORY_LABELS, providerLabel, modelInputSummary, supportedModelProviders, matchesModelProvider } from '../../lib/modelDiscovery';
 import { ProviderReadinessBadge } from '../ProviderReadinessBadge';
@@ -13,9 +15,13 @@ interface ModelPickerProps {
   onSelect: (definitionId: string) => void;
   onClose: () => void;
   selectedParams?: Record<string, unknown>;
+  prompt?: string;
+  referenceCount?: number;
+  autoSeed?: number;
 }
 
-export function ModelPicker({ value, onSelect, onClose, selectedParams }: ModelPickerProps) {
+export function ModelPicker({ value, onSelect, onClose, selectedParams, prompt = '', referenceCount = 0, autoSeed }: ModelPickerProps) {
+  const settings = useUIStore((s) => s.settingsCache);
   const [query, setQuery] = useState('');
   const [provider, setProvider] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
@@ -76,28 +82,34 @@ export function ModelPicker({ value, onSelect, onClose, selectedParams }: ModelP
         {groups.filter((group) => group.models.length > 0).map((group) => (
           <div key={group.label} className="model-picker__group">
             <div className="model-picker__group-label">{CATEGORY_LABELS[group.label as keyof typeof CATEGORY_LABELS] ?? group.label}</div>
-            {group.models.map((m) => (
-              <div key={m.id} className="model-picker__entry">
-              <button
-                type="button"
-                className={`model-picker__row${value === m.id ? ' model-picker__row--active' : ''}`}
-                aria-label={`${m.displayName}, ${CATEGORY_LABELS[m.category] ?? m.category}, ${providerLabel(String(m.apiProvider))}`}
-                aria-pressed={value === m.id}
-                onClick={() => {
-                  onSelect(m.id);
-                  onClose();
-                }}
-              >
-                <span className="model-picker__row-content">
-                  <span className="model-picker__row-name">{m.displayName}</span>
-                  <span className="model-picker__row-meta">{CATEGORY_LABELS[m.category] ?? m.category} · {providerLabel(String(m.apiProvider))}</span>
-                  <span className="model-picker__row-inputs">{modelInputSummary(m)}</span>
-                </span>
-                {value === m.id && <Check size={15} strokeWidth={2} className="model-picker__row-check" />}
-              </button>
-              <ProviderReadinessBadge definition={m} params={value === m.id ? selectedParams : undefined} onSetup={onClose} />
-              </div>
-            ))}
+            {group.models.map((m) => {
+              const draft = value === m.id && selectedParams ? selectedParams
+                : buildDefaultParamsForUi(m, settings.apiKeys, settings.kreaConnectionMode);
+              const { routed, route, directAccount } = prepareCreateRun(m, draft, settings, prompt, referenceCount, autoSeed);
+              const recipient = directAccount?.[0] ?? providerLabel(route.provider ?? m.apiProvider);
+              return (
+                <div key={m.id} className="model-picker__entry">
+                  <button
+                    type="button"
+                    className={`model-picker__row${value === m.id ? ' model-picker__row--active' : ''}`}
+                    aria-label={`${m.displayName}, ${CATEGORY_LABELS[m.category] ?? m.category}, ${recipient}`}
+                    aria-pressed={value === m.id}
+                    onClick={() => {
+                      onSelect(m.id);
+                      onClose();
+                    }}
+                  >
+                    <span className="model-picker__row-content">
+                      <span className="model-picker__row-name">{m.displayName}</span>
+                      <span className="model-picker__row-meta">{CATEGORY_LABELS[m.category] ?? m.category} · {recipient}</span>
+                      <span className="model-picker__row-inputs">{modelInputSummary(m)}</span>
+                    </span>
+                    {value === m.id && <Check size={15} strokeWidth={2} className="model-picker__row-check" />}
+                  </button>
+                  <ProviderReadinessBadge definition={m} params={routed} onSetup={onClose} />
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>

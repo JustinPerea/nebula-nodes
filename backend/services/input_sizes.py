@@ -55,9 +55,9 @@ loop it raises instead of blocking every other request.
 
 Where the input comes from (run_input_sizes): an Image Input, Video Input or
 Audio Input in the run gives the file it holds; a node outside the run gives the output
-it already has (a proposal's cached ancestor). Any other node in the same
-run makes its output during the run, so its size isn't known yet, and the
-node it feeds is unpriced until it is.
+it already has. A generator in a proposal can run again even when it has
+a previous output. Its next output's size isn't known yet, and the node
+it feeds is unpriced until it is.
 """
 from __future__ import annotations
 
@@ -150,6 +150,34 @@ def _ffprobe(path: Path, entries: list[str], deadline: float) -> dict[str, Any] 
         return None
     data = json.loads(done.stdout)
     return data if isinstance(data, dict) else None
+
+
+def reference_metadata(path: Path, kind: str) -> dict[str, float]:
+    """Best-effort header checks before upload. Never use these values for pricing.
+
+    Unlike a cost bound, this needs no packet scan, and can check a local
+    file that isn't in the output folder. The same demuxer policy applies.
+    """
+    _off_loop()
+    try:
+        header = _ffprobe(path, [
+            "-show_entries", "stream=codec_type,width,height,avg_frame_rate,duration"
+            ":stream_disposition=attached_pic:format=duration",
+        ], time.monotonic() + SIZE_PROBE_TIMEOUT_SECONDS)
+        streams = [s for s in (header or {}).get("streams") or []
+                   if isinstance(s, dict) and s.get("codec_type") == kind
+                   and not (s.get("disposition") or {}).get("attached_pic")]
+        if len(streams) != 1:
+            return {}
+        stream = streams[0]
+        return {
+            "seconds": max(_number(stream.get("duration")), _number((header.get("format") or {}).get("duration"))),
+            "fps": _rate(stream.get("avg_frame_rate")),
+            "width": _number(stream.get("width")),
+            "height": _number(stream.get("height")),
+        }
+    except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
+        return {}
 
 
 def _scan_packets(path: Path, index: int, deadline: float) -> tuple[int, float] | None:

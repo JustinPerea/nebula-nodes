@@ -632,13 +632,61 @@ def _paid_label(definition: Mapping[str, Any] | None, provider: str | None) -> s
     return f"paid · {provider or 'provider'}"
 
 
+@dataclass(frozen=True)
+class ProposalPricing:
+    """Only the proposed run, by ref. Keep inputs private and never retain
+    credentials, outputs or a reference to the live graph."""
+    items: list[dict[str, Any]]
+    links: list[tuple[str, str | None, str, str | None]]
+    sizes: dict[str, dict[str, Any]]
+    cards: dict[str, dict[str, Any]]
+    up_to: bool
+    not_ready: list[dict[str, Any]]
+    skipped: dict[str, Any] | None
+
+    def cost(self, definitions: Mapping[str, Mapping[str, Any]], api_keys: Mapping[str, Any]) -> dict[str, Any]:
+        from services import run_cost_review
+
+        quote = run_cost_review.quote(self.items, self.links, definitions=definitions, api_keys=api_keys,
+                                      sizes=self.sizes)
+        estimate = quote.estimate
+        by_ref = {item["id"]: item for item in self.items}
+        needs = {row["ref"]: row["missing"] for row in self.not_ready}
+        recipients = {line.id: line for line in quote.lines}
+        entries = []
+        for ref, card in self.cards.items():
+            definition = definitions.get(card["definitionId"], {})
+            params = by_ref[ref]["params"]
+            wired = quote.wired.get(ref, {})
+            kind = estimate["classes"].get(ref)
+            entry = cost_for(definition, params, definitions, api_keys, wired=wired, cost_class=kind)
+            # A finish follows its draft, and a scene uses its nested
+            # model. Use the very same route that supplied the limit.
+            line = recipients.get(ref)
+            if line and line.provider and line.provider != entry.get("provider") and kind in ("paid", "plan"):
+                entry = _class_entry(kind, definition, line.provider)
+            amount = estimate["priced"].get(ref)
+            price = ({"low": amount["low"], "high": amount["high"]} if amount
+                     else {"low": 0.0, "high": 0.0} if ref in estimate["free"] else None)
+            row = {**entry, **card, "price": price, "billedTo": billed_to(definition, params, entry, wired=wired)}
+            if ref in needs:
+                row["missing"] = needs[ref]
+            if ref in estimate["reasons"] and entry.get("kind") in ("paid", "plan"):
+                row["reason"] = estimate["reasons"][ref]
+            entries.append(row)
+        result = summarize_cost(entries, up_to=self.up_to, estimate=estimate, not_ready=self.not_ready)
+        if self.skipped is not None:
+            result["pendingSkipped"] = self.skipped
+        result["lines"] = run_cost_review.wire_lines(quote.lines)
+        return result
+
+
 def live_cost(proposal: "Proposal", definitions: Mapping[str, Mapping[str, Any]],
               api_keys: Mapping[str, Any]) -> dict[str, Any]:
-    """The proposal's run cost with each key-billing node's class read from
-    the keys set now (node_route.key_billing through cost_for): a token
-    added after the proposal makes Idol "may cost", one removed makes it
-    "free" (design, PR #203). Prices and paid runs
-    are as proposed: no key-billing node is paid or priced."""
+    """Refresh the full offer while it is open. A closed proposal keeps
+    its last terms. Older cost-only entries can still update key billing."""
+    if getattr(proposal, "pricing", None) is not None:
+        return proposal.pricing.cost(definitions, api_keys) if proposal.is_open else copy.deepcopy(proposal.cost)
     cost = copy.deepcopy(proposal.cost)
     entries = cost.get("nodes")
     if not isinstance(entries, list):
@@ -648,8 +696,7 @@ def live_cost(proposal: "Proposal", definitions: Mapping[str, Mapping[str, Any]]
         definition = definitions.get(str(entry.get("definitionId") or ""))
         if not definition or entry.get("kind") not in ("free", "mayCost"):
             continue
-        # The params it was priced with (main._proposal_cost: the staged
-        # graph's, after the proposal's own param changes).
+        # The staged parameters an earlier cost-only proposal retained.
         params = proposal.key_params.get(str(entry.get("ref")))
         if params is None or not _key_billing(definition, params, api_keys):
             continue
@@ -719,7 +766,7 @@ def summarize_cost(
             "currency": estimate.get("currency", "usd"),
             "low": estimate["low"],
             "high": estimate["high"],
-            "open": bool(estimate.get("unpriced") or estimate.get("plus")),
+            "open": bool(estimate.get("unpriced") or estimate.get("plus") or estimate.get("unconfirmed")),
             "unpriced": list(estimate.get("unpriced") or []),
             "plan": list(estimate.get("plan") or []),
             "plus": list(estimate.get("plus") or []),
@@ -755,6 +802,10 @@ NOTHING_RUNS = "nothing runs until you choose"
 PLAN_NO_PRICE = "no list price"
 
 
+_KREA_PLAN = "your Krea plan"
+_KREA_API = "your Krea API key"
+
+
 def billed_to(definition: Mapping[str, Any] | None, params: Mapping[str, Any] | None,
               cost: Mapping[str, Any], *, wired: Any = ()) -> str | None:
     """Who pays for a paid run, in the person's words: "your Krea plan",
@@ -767,13 +818,17 @@ def billed_to(definition: Mapping[str, Any] | None, params: Mapping[str, Any] | 
 
     if cost.get("kind") not in ("paid", "plan") or not definition:
         return None
-    if node_route.uses_krea_plan(definition, node_route.with_wired_blockers(definition, params or {}, wired or ())):
-        return "your Krea plan"
+    if cost["kind"] == "plan" or node_route.uses_krea_plan(
+        definition, node_route.with_wired_blockers(definition, params or {}, wired or ())
+    ):
+        return _KREA_PLAN
     provider = str(cost.get("provider") or "")
     if not provider or provider == "utility" or provider not in node_route.PROVIDER_LABELS:
         return None
     if provider == "krea":
-        return "your Krea API key"
+        return _KREA_API
+    if provider == "bytedance":
+        return "your BytePlus key"
     label = node_route.provider_label(provider)
     keyed = provider in set(node_route.KEY_PROVIDERS.values())
     return f"your {label} {'key' if keyed else 'account'}"
@@ -1014,11 +1069,57 @@ def _may_cost_clauses(rows: list[Mapping[str, Any]], *, named: bool) -> str:
     return " · ".join(clauses)
 
 
+def _billing_segments(entries: list[Mapping[str, Any]], paid: int, plan_runs: int) -> list[str]:
+    """Group the actual run set, including paid inputs. Equal prices can
+    cover different services, and a plan and an API key are separate bills."""
+    if paid + plan_runs == 1 and len(entries) == 1:
+        entry = entries[0]
+        model = str(entry.get("model") or entry.get("name") or "1 paid run")
+        return [f"{model} on {entry['billedTo']}" if entry.get("billedTo") else model]
+
+    by_bill: dict[str, list[str]] = {}
+    names: dict[str, str | None] = {}
+    for entry in entries:
+        ref = str(entry["ref"])
+        names[ref] = _plan_name(entry.get("name") or entry.get("model"))
+        by_bill.setdefault(str(entry.get("billedTo") or ""), []).append(ref)
+
+    if not by_bill:  # Older summaries can have counts alone.
+        return ([_plural(paid, "paid run")] if paid else []) + (
+            [f"{plan_runs} on your Krea plan"] if plan_runs else [])
+    if by_bill.keys() == {_KREA_PLAN, _KREA_API}:
+        plan = _group_names(by_bill[_KREA_PLAN], names, set())
+        api = _group_names(by_bill[_KREA_API], names, set())
+        return [f"Krea runs {plan} on your plan and {api} on your API key"]
+    segments = []
+    for bill, refs in by_bill.items():
+        who = (_plural(len(refs), "paid run" if paid else "run") if len(by_bill) == 1
+               else _group_names(refs, names, set()))
+        segments.append(f"{who} on {bill}" if bill else f"No service available for {who}")
+    return segments
+
+
+def _free_hosts(entries: list[Mapping[str, Any]]) -> list[str]:
+    """A free provider receiving a file alongside a paid run is still a recipient."""
+    from services import node_route
+
+    hosts: dict[str, list[str]] = {}
+    names: dict[str, str | None] = {}
+    for entry in entries:
+        host = entry.get("runsOn") or entry.get("provider")
+        if entry.get("kind") != "free" or not host or host in ("local", "utility"):
+            continue
+        ref = str(entry["ref"])
+        names[ref] = _plan_name(entry.get("name") or entry.get("model"))
+        hosts.setdefault(node_route.provider_label(host), []).append(ref)
+    return [f"{_group_names(refs, names, set())} free on {host}" for host, refs in hosts.items()]
+
+
 def plan_line(view: Mapping[str, Any]) -> str:
     """What Accept changes and costs, in one line of segments joined by " · ":
     what happens, with node names (plan_groups, joined by ", "); for exactly
     one paid run its model and who pays ("Krea 2 on your Krea plan"), for
-    more the count ("3 paid runs"), for free runs "free"; then the run
+    more the runs on each account, for free runs "free"; then the run
     chip's price ("~$0.03", "Up to $0.43", "$0.07 + unpriced") or "no list
     price". The chip's "Up to" covers a paid run that may be skipped (design, PR #216).
     With no run it says nothing runs until the person
@@ -1053,15 +1154,9 @@ def plan_line(view: Mapping[str, Any]) -> str:
         may_rows = [row for row in (cost.get("mayCost") or []) if isinstance(row, Mapping)] \
             if int(cost.get("mayCostRuns") or 0) > 0 else []
         billed_entries = [entry for entry in entries if entry.get("kind") not in ("free", "mayCost")]
-        if paid + plan_runs == 1 and len(billed_entries) == 1:
-            entry = billed_entries[0]
-            model = str(entry.get("model") or entry.get("name") or "1 paid run")
-            segments.append(f"{model} on {entry['billedTo']}" if entry.get("billedTo") else model)
-        else:
-            if paid > 0:
-                segments.append(_plural(paid, "paid run"))
-            if plan_runs > 0:
-                segments.append(f"{plan_runs} on your Krea plan")
+        segments.extend(_billing_segments(billed_entries, paid, plan_runs))
+        if paid or plan_runs:
+            segments.extend(_free_hosts(entries))
         if may_rows:
             # The name is said whenever the plan runs anything beside the
             # may-cost nodes (paid, on the plan, or free), so the segment says
@@ -1272,16 +1367,18 @@ class Proposal:
     # What the listed runs would start, per node (new nodes by ref), at submit
     # time. Accept refuses when the live graph would run anything else.
     run_fingerprint: dict[str, str] = field(default_factory=dict)
-    # The params each key-billing run entry was priced with, by its ref
-    # (main._proposal_cost): live_cost re-reads its class with the keys set
-    # at each view. Never in view(), REST or logs.
+    # Cost-only entries can retain selected params by ref. New offers
+    # keep the scoped inputs to reprice every recipient. Both stay private.
     key_params: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
+    pricing: ProposalPricing | None = field(default=None, repr=False)
     status: str = OPEN
     reason: str | None = None
     # Only ever sent to browser sockets; never in view(), REST, journal or logs.
     accept_key: str = field(default_factory=lambda: secrets.token_urlsafe(24), repr=False)
     id_map: dict[str, str] | None = None
     run_node_ids: list[str] | None = None
+    # Accept applies the edits. The person can still decline the run.
+    run_status: str | None = None
     closed_at: float | None = None
     # Its Update on the project's list ({id, projectId}; Justin's call), or
     # None when no project was open. main posts it and settles it.
@@ -1406,7 +1503,7 @@ class ProposalBook:
         cost: dict[str, Any],
         existing: dict[str, dict[str, Any]] | None = None,
         run_fingerprint: dict[str, str] | None = None,
-        key_params: dict[str, dict[str, Any]] | None = None,
+        pricing: ProposalPricing | None = None,
     ) -> Proposal:
         """Build and open a proposal (enforcing the open caps)."""
         now = self._clock()
@@ -1421,7 +1518,7 @@ class ProposalBook:
             cost=cost,
             existing=copy.deepcopy(existing or {}),
             run_fingerprint=dict(run_fingerprint or {}),
-            key_params=copy.deepcopy(key_params or {}),
+            pricing=pricing,
         )
         self.open(proposal)
         return proposal
@@ -1475,6 +1572,7 @@ class ProposalBook:
         proposal.reason = reason
         proposal.id_map = dict(id_map) if id_map else None
         proposal.run_node_ids = list(run_node_ids) if run_node_ids else None
+        proposal.run_status = "pending" if proposal.run_node_ids and status == "accepted" else None
         proposal.closed_at = self._clock()
         proposal.closed_by = {}
         proposal.dropped_by = {}
@@ -1587,10 +1685,8 @@ class ProposalBook:
     def view(self, proposal: Proposal, *, registry: Any, api_keys: Mapping[str, Any],
              live: Mapping[str, str] | None = None) -> dict[str, Any]:
         """What agents and the canvas read. ``api_keys``: the person's keys as
-        set now. The ghost cards' costs and the run's key-billing classes are
-        read with them (design, PR #203), so a token added or
-        removed after the proposal changes "free" and "may cost" in every
-        listing. ``live`` maps the existing nodes it touches to their names on
+        set now. Each open offer resolves its routes, charging method and
+        cost again, including on a reload. ``live`` maps the existing nodes it touches to their names on
         the canvas now: names follow a rename while the proposal is open (design, PR
         #216: ids are what's applied; the agent's note stays
         as written)."""
@@ -1606,7 +1702,8 @@ class ProposalBook:
             if node_id in live:
                 row.update(title=live[node_id], name=f"{live[node_id]} ({node_id})")
             return row
-        node_costs = {entry.get("ref"): entry for entry in proposal.cost.get("nodes", [])}
+        current_cost = live_cost(proposal, definitions if isinstance(definitions, dict) else {}, api_keys)
+        node_costs = {entry.get("ref"): entry for entry in current_cost.get("nodes", [])}
         nodes: list[dict[str, Any]] = []
         names = spec.names
         for node in spec.nodes:
@@ -1684,8 +1781,7 @@ class ProposalBook:
             "names": node_names,
             "params": params,
             "run": list(spec.run),
-            "cost": _cost_with_names(
-                live_cost(proposal, definitions if isinstance(definitions, dict) else {}, api_keys), live),
+            "cost": _cost_with_names(current_cost, live),
             "references": sorted(proposal.references, key=_node_sort_key),
             "reason": proposal.reason,
             "idMap": dict(proposal.id_map) if proposal.id_map else None,
@@ -1693,9 +1789,15 @@ class ProposalBook:
             "update": dict(proposal.update) if proposal.update else None,
             **({"wait": copy.deepcopy(proposal.wait)} if proposal.wait else {}),
         }
+        if proposal.run_status:
+            view["runStatus"] = proposal.run_status
+            if proposal.run_status == "canceled":
+                view.update(runNodeIds=[], runReason="The run didn’t start.")
         # One count for the card, the Update and MCP (design, PR #216).
         view["changeCount"] = change_count(spec, removed=len(proposal.removed_edges))
-        view["plan"] = plan_line(view)
+        # A canceled run keeps the original request for reference. Make sure
+        # the summary an agent reads no longer promises that run.
+        view["plan"] = view.get("runReason") or plan_line(view)
         return view
 
     def person_values(self, proposal: Proposal) -> dict[str, Any]:

@@ -8,12 +8,12 @@
 
 FAL is a *universal gateway* — a single provider that proxies many different downstream models. In Nebula, that surfaces as ready-to-use nodes spanning five media types:
 
-- **Images** (text-to-image): photoreal and stylized stills with FLUX 1.1 Ultra, FLUX.2, FLUX Schnell (fast), Fast SDXL, Seedream (4.5, 5.0 Lite, 5.5, 5 Flash), Recraft (V4, V4.1), GPT Image 2, and Ideogram 4 (Ideogram 4.0, released 2026-06-03 — open weights + hosted, frontier text rendering/typography).
+- **Images** (text-to-image): photoreal and stylized stills with Kling 4 Image, FLUX 1.1 Ultra, FLUX.2, FLUX Schnell (fast), Fast SDXL, Seedream (4.5, 5.0 Lite, 5.5, 5 Flash), Recraft (V4, V4.1), GPT Image 2, and Ideogram 4 (Ideogram 4.0, released 2026-06-03 — open weights + hosted, frontier text rendering/typography).
 - **Vector art (SVG):** true scalable vector graphics from a text prompt with Recraft V4 SVG — logos, icons, flat illustrations.
 - **Image editing / reference images:** edit or remix existing images with FLUX Kontext and GPT Image 2 Edit (feed one or more reference images + an instruction).
 - **Image editing — inpaint / outpaint (mask-based):** edit only the masked region of an image with FLUX Fill (Inpaint) — feed an image, a mask (white = the region to edit; resized to the image's size if it differs), and a prompt; inpaint to replace objects in a frame or outpaint to extend its borders, while unmasked regions stay untouched.
-- **Video — from text:** Kling V3, Wan 2.6 T2V, PixVerse (V4.5, V7), Seedance (2.0, 2.0 Fast, 2.6, 2.6 Flash), LTX (2.3 Fast, 2.5 Fast, 2.5 Pro).
-- **Video — from a still image:** animate a photo with Kling v2.1, Kling V3, Kling Omni 3, Wan I2V (2.7, 2.6), PixVerse V7, LTX 2.3, Seedance I2V (2.0 Mini, 1.0 Pro, 1.0 Pro Fast), Seedance 2.0 I2V (+ Fast). Many support a start frame *and* an end frame.
+- **Video — from text:** Happy-Wan and Prime, Kling 4, Kling 4 Flash, Kling 4.5 Preview, Kling V3, Wan 2.6 T2V, PixVerse (V4.5, V7), Seedance (2.0, 2.0 Fast, 2.6, 2.6 Flash), LTX (2.3 Fast, 2.5 Fast, 2.5 Pro).
+- **Video — from a still image:** animate a photo with Happy-Wan and Prime, Kling 4, Kling 4 Flash, Kling 4.5 Preview, Kling v2.1, Kling V3, Kling Omni 3, Wan I2V (2.7, 2.6), PixVerse V7, LTX 2.3, Seedance I2V (2.0 Mini, 1.0 Pro, 1.0 Pro Fast), Seedance 2.0 I2V (+ Fast). Many support a start frame *and* an end frame.
 - **Video — from reference clips/images:** drive a new video off reference footage with Wan R2V 2.6 or 2.7 (up to 3 reference videos) and Seedance 2.0 R2V (reference image set).
 > **Retired in v0.2.1 (2026-12-31):** Luma Ray 2 (all three nodes), LTX Video 2, Pika 2.2, HunyuanVideo and GPT Image 1.5. fal turned these endpoints off or sends them to another model. A saved node either opens as the nearest working node or becomes a note that keeps its prompt and says what to use; the project says which when it opens.
 - **3D models (.glb mesh):** generate game-/web-ready 3D from text or images with Meshy (text & image to 3D), Hunyuan3D V3 (text to 3D, and multi-view image to 3D using front/back/left/right photos).
@@ -34,9 +34,15 @@ Names, node IDs, and parameter keys below are taken directly from `backend/data/
 |---|---|---|---|---|---|
 | FLUX 1.1 Ultra | `flux-1-1-ultra` | image-gen | prompt, image | *(defaults only)* | High-end photoreal stills |
 | FAL | `fal-universal` | universal | prompt, image | `endpoint_id` | Power-user escape hatch: paste any `fal-ai/...` slug to reach a model Nebula has no dedicated node for |
+| Kling 4 Image | `kling-v4-image` | image-gen | prompt, images | `resolution`, `aspect_ratio` | Make one 2K, 4K or 8K image |
+| Kling 4 | `kling-v4` | video-gen | prompt, start and end images, keyframes, references | `duration`, `resolution`, `dynamic_range` | Make 3 to 30 seconds, with optional HDR |
+| Kling 4 Flash | `kling-v4-flash` | video-gen | prompt, start image, references, video to edit | `duration`, `keep_audio` | Make or edit a 720p clip |
+| Kling 4.5 Preview | `kling-v4-5-preview` | video-gen | prompt, frames or references, or draft ID alone | `duration`, `resolution` | Make a [draft or 1080p clip](../model-providers/fal/kling-4.md) up to 45 seconds |
 | Kling v2.1 | `kling-v2-1` | video-gen | image, prompt, tail_image | `duration`, `negative_prompt`, `cfg_scale` | Animate a photo (with optional end frame) |
 | FLUX Schnell | `flux-schnell` | image-gen | prompt | `image_size`, `num_inference_steps`, `guidance_scale`, `num_images`, `output_format`, `acceleration`, `enable_safety_checker`, `seed` | Fast, cheap image drafts |
 | Fast SDXL | `fast-sdxl` | image-gen | prompt | `image_size`, `num_images`, `num_inference_steps`, `guidance_scale`, `negative_prompt`, `expand_prompt`, `loras`, `embeddings`, `format`, `enable_safety_checker`, `safety_checker_version`, `seed` | SDXL with LoRA/embedding support |
+| Happy-Wan | `happy-wan` | video-gen | prompt, frames or references | `task`, `duration`, `resolution`, `generate_audio` | [Generate, edit or extend](../model-providers/fal/happy-wan.md) a video |
+| Happy-Wan Prime | `happy-wan-prime` | video-gen | prompt, frames or references | `task`, `dynamic_range`, `resolution` | Same tasks with 4K and optional HDR |
 | Wan 2.6 T2V | `wan-2-6-t2v` | video-gen | prompt | `duration`, `resolution`, `aspect_ratio`, `negative_prompt`, `seed`, `generate_audio`, `enable_prompt_expansion`, `multi_shots`, `enable_safety_checker` | Text-to-video with optional audio |
 | Meshy 6 Text-to-3D | `meshy-text-to-3d` | 3d-gen | prompt | *(defaults only)* | 3D mesh from a text prompt |
 | Meshy 6 Image-to-3D | `meshy-image-to-3d` | 3d-gen | image | *(defaults only)* | 3D mesh from one image |
@@ -50,7 +56,7 @@ Names, node IDs, and parameter keys below are taken directly from `backend/data/
 | Wan R2V | `wan-2-6-r2v` | video-gen | prompt, video1, video2, video3 | `model` (2.6 default / 2.7), `duration`, `resolution`, `aspect_ratio`, `negative_prompt`, `seed`, `enable_prompt_expansion`, `multi_shots`, `enable_safety_checker` | Reference-to-video from up to 3 clips |
 | PixVerse | `pixverse-v4-5` | video-gen | prompt, image | `model` (V4.5 default / V7), `duration`, `aspect_ratio`, `resolution`, `style`, `negative_prompt`, `seed` | Stylized text/image-to-video |
 | Seedance I2V | `seedance-v1-5` | video-gen | prompt, image, end_image | `model` (2.0 Mini default / 1.0 Pro / 1.0 Pro Fast; sound on Mini only, 1080p on the 1.0 models only, no end image on 1.0 Pro Fast), `duration`, `aspect_ratio`, `resolution`, `generate_audio`, `camera_fixed`, `seed` | High-quality image-to-video. Runs on BytePlus ModelArk when `BYTEPLUS_API_KEY` is saved ([byteplus.md](./byteplus.md)) |
-| Kling Omni 3 | `kling-o3` | video-gen | image, prompt, end_image | `duration`, `aspect_ratio`, `generate_audio`, `negative_prompt`, `cfg_scale`, `shot_type` | Image-to-video, newest Kling |
+| Kling Omni 3 | `kling-o3` | video-gen | image, prompt, end_image | `duration`, `aspect_ratio`, `generate_audio`, `negative_prompt`, `cfg_scale`, `shot_type` | Image-to-video with Kling Omni 3 |
 | LTX 2.3 | `ltx-2-3` | video-gen | image, prompt, end_image, audio | `duration`, `resolution`, `aspect_ratio`, `fps`, `generate_audio` | Image-to-video; can take an audio track |
 | Seedance Text-to-Video | `seedance-2-t2v` | video-gen | prompt | `model` (2.0 default / 2.6 / 2.6 Flash), `aspect_ratio`, `duration`, `resolution`, `generate_audio`, `seed` | Text-to-video, ByteDance Seedance 2. All five Seedance 2.0 nodes run on BytePlus ModelArk when `BYTEPLUS_API_KEY` is saved; a set `seed` keeps them on fal ([byteplus.md](./byteplus.md)) |
 | Seedance 2.0 I2V | `seedance-2-i2v` | video-gen | image, prompt, end_image | `aspect_ratio`, `duration`, `resolution`, `generate_audio`, `seed` | Image-to-video (start + end frame) |
@@ -129,8 +135,8 @@ FAL is a gateway, so "the API surface" here means *capabilities* — auth, the c
 | **Image — background removal** | Yes | **full** | `remove-background` (`imageutils/rembg`). |
 | **Image — upscaling** | Yes | **partial** | Two image upscalers exposed: `seedvr2-upscale` (faithful) and `clarity-upscaler` (creative/added detail); FAL has more (ESRGAN, etc.). |
 | **Video — upscaling / restoration** | Yes | **partial** | `seedvr-video-upscale` (`fal-ai/seedvr/upscale/video`, ByteDance SeedVR2 — one-step, temporally-consistent upscale to up to 4K); FAL hosts other video upscalers/restorers that remain unwired. |
-| **Video — text-to-video** | Yes | **full** | Kling V3, Wan 2.6, PixVerse, Seedance 2.0 (+ Fast) and 2.6, LTX 2.3 / 2.5. |
-| **Video — image-to-video** | Yes | **full** | Kling v2.1 / V3 / Omni 3, Wan 2.6 / 2.7, PixVerse V7, LTX 2.3, Seedance 1.0 Pro / 2.0. |
+| **Video — text-to-video** | Yes | **full** | Kling 4, 4 Flash, 4.5 Preview, V3, Happy-Wan and Prime, Wan 2.6, PixVerse, Seedance 2.0 (+ Fast) and 2.6, LTX 2.3 / 2.5. |
+| **Video — image-to-video** | Yes | **full** | Happy-Wan and Prime, Kling 4, 4 Flash, 4.5 Preview, v2.1 / V3 / Omni 3, Wan 2.6 / 2.7, PixVerse V7, LTX 2.3, Seedance 1.0 Pro / 2.0. |
 | **Video — reference-to-video** | Yes | **full** | Wan 2.6 / 2.7 R2V, Seedance 2.0 R2V. |
 | **Video — video-to-video / modify** | Yes | **partial** | Kling Motion Control and Wan Animate; FAL has many v2v / video-edit models. |
 | **3D — text-to-3D & image-to-3D** | Yes | **full** | Meshy, Hunyuan3D V3 (incl. multi-view image-to-3D). |

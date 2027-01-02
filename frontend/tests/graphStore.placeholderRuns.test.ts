@@ -21,7 +21,7 @@ vi.mock('../src/components/askPlaceholderRun', () => ({ askPlaceholderRun: askMo
 const yes = async (model: unknown) => model;
 vi.mock('../src/lib/wsClient', () => ({ wsClient: { connect: vi.fn(), subscribe: vi.fn(), disconnect: vi.fn() } }));
 
-import { useGraphStore, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
+import { captureRunPress, useGraphStore, resetDeletedSceneEditsForTests } from '../src/store/graphStore';
 import { usePricingStore } from '../src/store/pricingStore';
 import { useUIStore } from '../src/store/uiStore';
 import * as api from '../src/lib/api';
@@ -160,11 +160,15 @@ describe('the person\'s direct runs over a paid placeholder', () => {
       expect(shot.mock.calls[0][8]).toBeCloseTo(2.4);
     });
 
-    it('a replay with no placeholder left asks nothing, as before', async () => {
-      useGraphStore.setState({ runHistory: [nodeRun], nodes: [imageNode('a'), imageNode('b'), cinemaNode()] as never });
+    it('a replay with the same charges and no placeholder left asks nothing', async () => {
+      useGraphStore.setState({ nodes: [imageNode('a'), imageNode('b'), cinemaNode()] as never });
+      const { receipt } = captureRunPress(useGraphStore.getState(), { kind: 'node', nodeId: 'b' });
+      useGraphStore.setState({ runHistory: [{ ...nodeRun, charges: receipt.lines }] });
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
       const execute = vi.spyOn(api, 'executeNode').mockResolvedValue({ status: 'started' } as never);
       await useGraphStore.getState().rerunHistoryRecord(nodeRun.id);
       expect(askMock).not.toHaveBeenCalled();
+      expect(confirm).not.toHaveBeenCalled();
       expect(execute).toHaveBeenCalledOnce();
       expect(execute.mock.calls[0][6]).toBeUndefined();
     });

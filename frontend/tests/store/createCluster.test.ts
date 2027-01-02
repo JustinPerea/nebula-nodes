@@ -1,4 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { approveMissingTable } from '../helpers/approveMissingTable';
 import type { Node, Edge } from '@xyflow/react';
 import type { NodeData } from '../../src/types';
 
@@ -17,6 +18,10 @@ const fetchMock = vi.fn();
 globalThis.fetch = fetchMock as unknown as typeof fetch;
 
 import { useGraphStore } from '../../src/store/graphStore';
+import { useUIStore } from '../../src/store/uiStore';
+import { NODE_DEFINITIONS } from '../../src/constants/nodeDefinitions';
+import { buildDefaultParamsForUi } from '../../src/lib/createParams';
+import { selectRoute } from '../../src/lib/directRoute';
 
 function node(id: string, definitionId: string): Node<NodeData> {
   return {
@@ -32,6 +37,7 @@ function resetStore() {
   useGraphStore.setState({ nodes: [], edges: [], undoStack: [], redoStack: [], runHistory: [], isExecuting: false });
 }
 
+beforeEach(approveMissingTable);
 beforeEach(() => {
   executeGraphMock.mockClear();
   executeGraphMock.mockResolvedValue({ status: 'started' });
@@ -205,6 +211,66 @@ describe('authorGenerationCluster (backend-first)', () => {
       json: async () => mockClusterResponse(JSON.parse(init!.body as string)),
     }));
   });
+
+  const both = { BYTEPLUS_API_KEY: 'set', FAL_KEY: 'set' };
+  const krea = { BYTEPLUS_API_KEY: 'set', KREA_API_TOKEN: 'set' };
+  it('uses a chosen seed to select a service, and never lets a variation offset change it', async () => {
+    const previous = useUIStore.getState().settingsCache;
+    useUIStore.setState({ settingsCache: { loaded: true, apiKeys: krea } });
+    try {
+      const request = baseRequest({ definitionId: 'krea-image-bytedance-seedream-4', quantity: 2,
+        params: { width: 1024, height: 1024, seed: 1337 } });
+      const author = useGraphStore.getState().authorGenerationCluster;
+      const plain = await author(request);
+      expect(plain.press?.receipt.lines.map((line) => line.provider)).toEqual(['bytedance', 'bytedance']);
+      const edited = await author({ ...request, params: { ...request.params, seed: 1338 } });
+      expect(edited.press?.receipt.lines.map((line) => line.provider)).toEqual(['krea', 'krea']);
+    } finally {
+      useUIStore.setState({ settingsCache: previous });
+    }
+  });
+
+  it.each([
+    ['seedream-4-5', both, {}, 'bytedance'],
+    ['seedream-4-5', { BYTEPLUS_API_KEY: 'set' }, {}, 'bytedance'],
+    ['seedance-2-i2v', both, {}, 'bytedance'],
+    ['seedance-2-i2v', { BYTEPLUS_API_KEY: 'set' }, {}, 'bytedance'],
+    ['krea-video-bytedance-seedance-2', krea, {}, 'bytedance'],
+    ['seedream-4-5', { FAL_KEY: 'set' }, {}, 'fal'],
+    ['seedream-4-5', both, { seed: 123 }, 'fal'],
+    ['seedream-4-5', both, { image_size: 'square' }, 'fal'],
+    ['seedance-2-i2v', both, { seed: 0 }, 'fal'],
+    ['krea-video-bytedance-seedance-2', krea, { seed: 456 }, 'krea'],
+    ['krea-video-runway-gen-4-5', { RUNWAY_API_KEY: 'set', KREA_API_TOKEN: 'set' }, { aspect_ratio: '960:960' }, 'runway'],
+  ] as [string, Record<string, string>, Record<string, unknown>, string][])(
+    'keeps the recipient of a restored %s draft with %o and %o for every variation',
+    async (definitionId, apiKeys, edits, provider) => {
+      const previous = useUIStore.getState().settingsCache;
+      useUIStore.setState({ settingsCache: { loaded: true, apiKeys } });
+      try {
+        const def = NODE_DEFINITIONS[definitionId];
+        const params = JSON.parse(JSON.stringify({ ...buildDefaultParamsForUi(def, apiKeys), ...edits }));
+        const refPaths = definitionId === 'seedream-4-5' ? ['first.png', 'next.png'] : ['first.png'];
+        const { modelNodeIds, press } = await useGraphStore.getState().authorGenerationCluster(
+          baseRequest({ definitionId, params, refPaths, quantity: 2 }),
+        );
+        const { nodes, edges } = useGraphStore.getState();
+        expect(press?.receipt.lines.map((line) => line.provider)).toEqual([provider, provider]);
+        const variants = modelNodeIds.map((id, i) => {
+          const sent = nodes.find((node) => node.id === id)!.data.params;
+          expect(selectRoute(def, { ...sent, [def.inputPorts.find((p) => p.dataType === 'Image')!.id]: 'first.png' }, apiKeys).provider).toBe(provider);
+          expect(edges.filter((edge) => edge.target === id && edge.sourceHandle === 'image')).toHaveLength(refPaths.length);
+          if (provider === 'bytedance') expect(sent.seed).toBeUndefined();
+          else if (typeof edits.seed === 'number') expect(sent.seed).toBe(edits.seed + i);
+          else expect(sent.seed).toEqual(expect.any(Number));
+          return sent.seed ?? sent._variant;
+        });
+        expect(new Set(variants).size).toBe(2);
+      } finally {
+        useUIStore.setState({ settingsCache: previous });
+      }
+    },
+  );
 
   it('POSTs text-input + model to /api/graph/cluster and applies returned nodes with _createOrigin', async () => {
     const { modelNodeIds, allNodeIds } = await useGraphStore.getState().authorGenerationCluster(baseRequest({}));

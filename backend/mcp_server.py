@@ -1007,9 +1007,9 @@ def propose_change(
     the next proposal's answer lists it in `stillOpen` ({id, note,
     withdrawWith}) and says so in `reminder`; nothing is withdrawn for you.
     `plan` is the line the person reads under your note on the card, word
-    for word: what Accept changes and runs, by node name; the model and who
-    pays for a single paid run ("Krea 2 on your Krea plan"); and the price
-    ("~$0.03", "no list price"). `cost.nodes` entries carry the same `name`,
+    for word. It names the changes, the runs on each service, how each
+    service bills them and the price ("~$0.03", "no list price").
+    `cost.nodes` entries carry the same `name`,
     `model` and `billedTo`; `edges` carry `sourceName`, `targetName` and
     `targetLabel`, and `names` maps each node it touches to its name (the
     far end of each connection in `removedEdges` among them).
@@ -1075,8 +1075,10 @@ def get_proposal(proposal_id: str, wait_seconds: float = 0, ctx: Context | None 
     An invalidated one can be open
     again: when the person (or you) undoes the delete and it still fits, it
     reopens with the same id and expiry (event proposal.reopened). When accepted, `idMap` maps
-    your refs to the new node ids and `runNodeIds` lists the nodes the canvas
-    will run; don't start those runs yourself. `timedOut` is true when the
+    your refs to the new node ids. For a requested run, check `runStatus`
+    (pending, started or canceled). If the person declines the cost, the
+    edits stay, `runNodeIds` is empty and `runReason` says the run didn’t
+    start. Never start the requested runs yourself. `timedOut` is true when the
     person hasn't decided yet. It reads propose_asset_change's proposals
     (ids pa_...) too: those have `kind` and `target`, and when accepted
     `applied` (what was set). Proposals are kept in memory: after Nebula
@@ -3179,8 +3181,9 @@ def moodboard_analyze(board: str, dry_run: bool = False, accent_min_chroma: floa
 
     `read_with` (a reader model, "gemini-4-carbon") reads the references with
     that vision model and says how Analyze would sort them into looks. It is
-    paid and goes through the spending limits like a Gemini chat run; the
-    person can raise that model's per-run limit in Settings. Only
+    paid and uses the same spending limits as a Gemini chat run. Agents
+    need a confirmed price even with limits off. Check it first with
+    `estimate_only=True`. Only
     `dry_run=True` exists yet: nothing is saved and nothing moves, and the
     call waits for the whole read. `estimate_only=True` returns the price
     ({count, batches, low, high, unconfirmed, sources}, plus `transparent`:

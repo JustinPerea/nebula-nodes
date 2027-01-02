@@ -21,10 +21,12 @@ flowchart TD
 
 ## The nodes
 
-Nine route-table nodes ship (PR 3 and PR 4, 2026-10-15; Idol, 2026-10-29). The node library's provider line names every route in Auto order (`modelDiscovery.ts` `libraryProviderLine`): "BFL · fal · Replicate · OpenRouter · Krea".
+The node library's provider line names every route in Auto order (`modelDiscovery.ts` `libraryProviderLine`): "BFL · fal · Replicate · OpenRouter · Krea".
 
 | Node | Routes, in Auto order | Notes |
 |---|---|---|
+| `flux-3-1-image` FLUX 3.1 Image | `bfl` (maker), `krea` | Up to ten images including a mask. Both offer Quality and Fast. |
+| `flux-3-1-video` FLUX 3.1 Video | `bfl` (maker), `krea` | A start frame or up to eight mixed references. Both providers [price video by the second](model-providers/bfl/flux-3-1.md), with a different rate for references. |
 | `flux-3-image` FLUX 3 Image | `bfl` (maker), `fal`, `replicate`, `openrouter` | Up to 10 reference images on every route. fal takes no 1.5k or 9:21 (its `valueMap`); `grounding` is BFL and Replicate only, `enable_prompt_expansion` fal only. fal's price is `unconfirmed`. |
 | `flux-3-image-klein` FLUX 3 Image Klein | `bfl` (maker), `openrouter` | `steps` and `output_format` on BFL only; OpenRouter takes no seed. fal's Klein endpoints are left out. |
 | `flux-3-image-klein-base` FLUX 3 Image Klein Base | `fal` | BFL's API doesn't serve Klein Base, so the node is fal-only (`apiProvider: fal`). Price `unconfirmed`. |
@@ -34,6 +36,13 @@ Nine route-table nodes ship (PR 3 and PR 4, 2026-10-15; Idol, 2026-10-29). The n
 | `flux-2-pro` FLUX.2 | `bfl` (maker), `fal` | `model` picks the endpoint on both routes: FLUX.2 [pro], [max], [flex], [klein] 9B and [klein] 4B on both, fal's FLUX 2 Flash on fal only. The option labels are the providers' own names (BFL's, and fal's for Flash; 2026-10-16), the values unchanged. Param names are fal's (the node ran on fal before); BFL gets `width`/`height` from the preset, integer `safety_tolerance`, `steps`/`guidance` (shown on Flex only; a hidden value left from Flex isn't sent). Each route's `accepts` lists its models, so a `model` outside them (`"MAX"`) stops instead of running Pro. `enable_safety_checker` is fal's own. fal's Flash and Klein prices are `unconfirmed` row by row. Was a fal-only handler; saved graphs make the same fal requests (`test_flux2_nodes.py`), except that Flash no longer sends `safety_tolerance` (`APPROVED_LEGACY_DELTA`, PR 5). |
 | `omnihuman-1-5` OmniHuman 1.5 | `fal`, `replicate` | `fast_mode` (fal sends it as `turbo_mode`), `resolution` (fal only), `seed` (Replicate only). Inputs `image`, `audio` (both required), optional `prompt`. Priced per second of the audio's length (fal $0.16, Replicate $0.16), so unpriced until the audio is measured. No maker route yet (BytePlus signs Vision AI calls with an access key and secret). |
 | `omnihuman-2` OmniHuman 2.0 | `fal` | Same ports, no settings. fal $0.105 per second of audio (4 to 300 s). Replicate doesn't host it. |
+| `kling-v4-image` Kling 4 Image | `fal`, `krea` | Text or up to ten references. Both providers [charge per image and per reference](model-providers/fal/kling-4.md). |
+| `kling-v4` Kling 4 | `fal`, `krea` | HDR requires 1080p or 4K. Middle frames require fal. |
+| `kling-v4-flash` Kling 4 Flash | `fal`, `krea` | 720p, including video edits. Video input changes the billing formula on both providers. |
+| `kling-v4-5-preview` Kling 4.5 Preview | `fal`, `krea` | Connect a draft ID alone to finish at 1080p on the original account. |
+| `ideogram-4-6`, `ideogram-4-6-precise`, `ideogram-4-6-layerize` | `ideogram` (maker), `krea` | Precise Edit inverts the black edit mask on Krea. Layerize gives local PNGs in paint order. |
+| `ideogram-4-6-remix` | `ideogram` (maker) | Extra references change the price. Ideogram saves the source to the account. |
+| `happy-wan` and `happy-wan-prime` | `fal`, `krea` | Edits and extensions use the first connected video as their source. Video inputs also count toward the bill. |
 | `kling-ai-avatar-v2` Kling AI Avatar v2 | `fal`, `replicate` | `mode` std/pro (fal picks `.../ai-avatar/v2/standard` or `/pro` from it). Same ports. fal $0.0562 / $0.115 and Replicate $0.056 / $0.11 per second of video, priced at the audio's length plus one second (the video runs a little longer than the audio). No maker route yet (Kling's own API needs a Kling key Nebula has no field for). |
 | `krea-3` Krea 3 | `krea` (maker, API token or plan), `fal` | Up to 8 reference images. Krea's options (`thinking_mode`, `resolution`, `aspect_ratio`, `regional_edit`) and fal's (`model`, `reasoning_level`, `image_size`, ...) are each route's own; only `seed` is shared. |
 | `speridlabs-idol` Idol | `hf-space` (maker; `HF_TOKEN` required, with its own `missingKeyLine`) | One image to a Gaussian splat on Speridlabs' Hugging Face Space, returned as World v2 with a PLY splat. $0 (ZeroGPU, on the person's own allowance). The token is required because the Space likely asks for 180 s a run, more than the 2-minute anonymous allowance (GM, PR #203 r4; to be confirmed on the first live run. A switch back to keyless if it's 120 s takes the route keys, new keyless copy ruled first, the tests that pin the keyed state and the regenerated tables: [idol.md](model-providers/speridlabs/idol.md#switching-back-to-keyless)). No `randomize` setting: the run cache would replay a random seed. See [model-providers/speridlabs/idol.md](model-providers/speridlabs/idol.md). |
@@ -60,6 +69,9 @@ flowchart LR
 - Tests: `test_retired_nodes.py` (the map, each node, `migrate_graph`, and `fixtures/krea_flux_folded.nebula` through import, project open, restore and the state file).
 
 ## The switcher
+
+Check the [file access notice](PROVIDER-FILES.md) by the active provider
+before running a node. On Auto, it follows the provider the node will use.
 
 ```mermaid
 flowchart LR
@@ -222,6 +234,7 @@ flowchart TD
 - Wired inputs count. A port rule reads how many inputs arrive, under the reserved `"(wired ports)"` key that `with_wired_blockers` adds. The router and the cache key count items (`filled_counts`: a list counts its length, which is what the provider gets). The preflight, the estimate and the switcher count edges, all that is known before upstream nodes run. So one edge bringing a list of six images to a route that takes four passes the preflight and stops in the router, before that provider is called.
 - The Krea plan is decided from the same routed values (`with_wired_blockers`), so a wired input that blocks or unblocks the plan route changes the preflight's sign-in check, the estimate's plan runs and the spend gate the same way it changes the router.
 - The cache key names the route that ran: `direct:bfl`, `fallback:replicate`, `plan:krea`, so a result from one provider never replays as another's.
+- A route with `sendDefaults: true` fills omitted settings from the definition before filtering and translating. This keeps sparse CLI and MCP recipes at their displayed price when the provider would otherwise choose a size or duration. Existing routes keep their original omissions.
 - The handler gets only the route's own settings that it shows with these values (`route_sent_keys`), renamed and value-mapped (`translate_params`). A Krea route also gets `_kreaAuth` for how this run bills.
 
 ## Route clients
@@ -230,6 +243,7 @@ flowchart TD
 
 | `handler` | Calls | Wired media | Notes |
 |---|---|---|---|
+| `ideogram` | `handlers/ideogram_46.py` on the four v2 routes | Multipart image, mask and reference files | One output per run. Layerize saves the background and all PNG layers with their coordinates. |
 | `bfl` | `handlers/bfl.py` `run_task` on the route's path (`/v1/flux-3-image` and so on; FLUX.2's five in `BFL_FLUX2_PATHS`, text only, `image_size` spread to `width`/`height` and filled from the default when unsaved, since BFL documents none) | `images` → `images`; a video's `start_image` + `keyframes` + `end_image` → `keyframes` (`mode: i2v`), `start_video` → `start_video` (`mode: v2v`), nothing → `mode: t2v`; video edit `video`, upscale `input_video` | URLs pass through, local outputs go as data URIs. No cancel (BFL has none). |
 | `fal` | `handle_fal_universal` on the endpoint id | by the endpoint's last segment: `edit-image` `image_urls`, `image-to-video` `image_url`, `first-last-frame-to-video` `start_image_url`/`end_image_url`, `keyframes-to-video` `keyframes[{image_url, frame_index}]` (spread evenly over `duration` × 24 frames), `extend-video`/`edit-video` `video_url`; or by the whole id where a last segment is ambiguous: `blackforestlabs/flux-video-upscale` `video` → `video_url`, `krea/v3/edit` `images` → `image_urls` | fal forwards every param, so its copy holds only the route's params, the media fields and `endpoint_id`. `draft` only picks a `/draft` endpoint and is never sent (`FAL_ENDPOINT_SWITCHES`), and a draft sends no `resolution` (the route's `paramVisibleWhen`, through `route_sent_keys`; drafts are 720p). `FAL_ENDPOINT_DROPS` removes only `model` on the six FLUX.2 endpoints (it picks the path); what an endpoint doesn't offer is declared on the route, not dropped here. Polls up to 10 minutes, 30 for a video (`FAL_VIDEO_POLLS`). Cancel: fal's queue cancel, on a stop and when the polls run out. |
 | `replicate-model` | `handlers/replicate_model.py` `run_model`: `POST /v1/models/{owner}/{name}/predictions` | `images` (and a video's frames, in order) → `images`, `start_video` → `start_video`; a model whose one input is a source video takes it under its own field (`REPLICATE_SOURCE_VIDEO`: `black-forest-labs/flux-video-upscale` `video` → `input_video`, prompt optional) | Local files go up through `POST /v1/files` first. The output is saved as the node's port type, fetched with the token only from `replicate.delivery`. Cancel: `POST /v1/predictions/{id}/cancel`. |
@@ -238,9 +252,9 @@ flowchart TD
 | `hf-space` | The Space's module in `HF_SPACE_HANDLERS` (`speridlabs/idol`: `handlers/speridlabs_idol.py` `run_idol`): the Gradio queue (`/gradio_api/upload`, `/gradio_api/call/run`, its event stream, `/gradio_api/file=`) | `image` → the first `/run` input (read by Nebula through `load_media`, then uploaded under a neutral name) | Idol's needs `HF_TOKEN`; a keyless Space route would send it when set. Checks the Space's stage on the Hub and its `/gradio_api/info` signature before calling; the token goes only to `huggingface.co` (`Authorization`) and `speridlabs-idol.hf.space` (`X-HF-Authorization`, which Hugging Face's proxy strips), not any `*.hf.space`: anyone can make a Space. Gradio's `/call` has no cancel: a stop ends Nebula's wait only. |
 | `krea` | `handlers/krea_gateway.py` `handle_krea_catalog`: the catalog model the `endpoint` names (a catalog key, or the `/generate/...` path one entry serves) | by name: Krea's request fields are its port ids, except where the catalog entry's `portFields` names another (`krea_inputs`: Krea 3 `images` → `image_urls`, FLUX Video Upscale `video` → `video_url`) | Bills by the `_kreaAuth` the router sets. The plan runs through the same account path as every Krea node. |
 
-- **Nothing is dropped.** A wired input the chosen endpoint can't take stops the run before any request, and so does a recipe the provider can't express (a video and images together). An end image with no start image or keyframes before it stops on every video route (`route_clients.refuse_end_alone`), even where the provider's schema would take it alone, so no provider opens the clip on its closing frame. Each error says what to disconnect or that another provider would take it.
+- **Nothing is dropped.** A wired input the chosen endpoint can't take stops the run before any request, and so does a recipe the provider can't express (a video and images together). An end image with no start image or keyframes before it stops on video routes that require an opening frame (`route_clients.refuse_end_alone`). Happy-Wan accepts a closing frame alone. Each error says what to disconnect or that another provider would take it.
 - **Output.** The result lands on the node's own output port, typed by that port.
-- **Request shapes are pinned.** `backend/tests/fixtures/provider_schemas/` holds each provider's request schema, copied from its docs on 2026-10-15 (OpenRouter's is hand-written from its parameter tables; it publishes none). `tests/test_route_clients.py` checks every body against them with unknown fields refused. It also runs each client end to end through `multi_route` on the fixture nodes in `fixtures/route_client_definitions.json`.
+- **Request shapes are pinned.** `backend/tests/fixtures/provider_schemas/` holds each provider's request schema, with source and verification dates in the individual files (OpenRouter's is hand-written from its parameter tables; it publishes none). `tests/test_route_clients.py` checks every body against them with unknown fields refused. It also runs each client end to end through `multi_route` on the fixture nodes in `fixtures/route_client_definitions.json`.
 
 ### Adding a client, or a provider path
 
@@ -267,6 +281,7 @@ A route-table node's price entry keys each route by its `pricing` key (default i
 - A row may also match `(references)`: `some` with an edge into `images`, else `none` (`model_pricing.REFERENCES` / `pricing.ts` `REFERENCES`). Krea 3 prices a run with no references at the exact base price, and a range up to the most references a route takes only once images are wired.
 - A Krea route's rows don't match `_kreaAuth`. A plan run is sent to the plan before any row is read (`uses_krea_account`), so the rows are the API balance's price, which the switcher's `Krea · API balance` row shows whatever mode is saved.
 - An entry that reads `(source seconds)`, `(output megapixels)` or `(output tier)` (`RUN_TIME_VARIABLES`) is priced by the source clip, which isn't known before the run, so it is unpriced until then. FLUX Video Edit [fast] and Upscale price this way; `per: "megapixel-second"` is BFL's and Replicate's upscale unit.
+- A price row can depend on whether a port is connected, using `(wired PORT)`. If a connected input changes the rate and the table gives no estimate, the switcher says **Unpriced**. This covers Kling 4 video references and edits, Kling 4.5 Preview drafts and Happy-Wan input videos whose length is unknown.
 - A route with no entry (Krea's Video Edit and Upscale, which have no list price) shows `-`.
 
 ## Adding a route-table node

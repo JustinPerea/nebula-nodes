@@ -1,0 +1,214 @@
+{
+ "_read": "2026-12-31",
+ "_source": "https://developer.ideogram.ai/openapi/ideogram-api-v2.json",
+ "_about": "Request constraints from the public OpenAPI document. References are expanded. Omitted fields are outside these nodes, including callbacks and account metadata.",
+ "schemas": {
+  "/v2/image/generate/ideogram-4-6": {
+   "type": "object",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10000
+    },
+    "magic_prompt": {
+     "type": "string",
+     "enum": [
+      "auto",
+      "on",
+      "off"
+     ]
+    },
+    "images": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "mask": {
+     "type": "string",
+     "format": "binary"
+    },
+    "size": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "default": "auto"
+    },
+    "background": {
+     "type": "string",
+     "enum": [
+      "auto",
+      "transparent",
+      "opaque"
+     ],
+     "default": "auto"
+    },
+    "quality": {
+     "type": "string",
+     "enum": [
+      "very_low",
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "seed": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2147483647
+    },
+    "num_images": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 8,
+     "default": 1
+    }
+   }
+  },
+  "/v2/image/precise-edit/ideogram-4-6": {
+   "type": "object",
+   "required": [
+    "prompt",
+    "image"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10000
+    },
+    "image": {
+     "type": "string",
+     "format": "binary"
+    },
+    "reference_images": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "mask": {
+     "type": "string",
+     "format": "binary"
+    },
+    "context_window": {
+     "type": "string",
+     "pattern": "^(none|auto|[0-9]+,[0-9]+,[0-9]+,[0-9]+)$",
+     "default": "auto"
+    },
+    "quality": {
+     "type": "string",
+     "enum": [
+      "very_low",
+      "low",
+      "medium",
+      "high"
+     ],
+     "default": "medium"
+    },
+    "seed": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2147483647
+    },
+    "num_images": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 8,
+     "default": 1
+    }
+   }
+  },
+  "/v2/image/remix/ideogram-4-6": {
+   "type": "object",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10000
+    },
+    "image": {
+     "type": "string",
+     "format": "binary"
+    },
+    "reference_images": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "format": "binary"
+     }
+    },
+    "image_weight": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "num_images": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 8,
+     "default": 1
+    },
+    "size": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "default": "source"
+    },
+    "quality": {
+     "type": "string",
+     "enum": [
+      "low",
+      "medium",
+      "high"
+     ],
+     "default": "high"
+    }
+   }
+  },
+  "/v2/design/layerize/ideogram-4-6": {
+   "type": "object",
+   "properties": {
+    "prompt": {
+     "type": "string",
+     "maxLength": 2048
+    },
+    "editable_text": {
+     "type": "boolean",
+     "default": false
+    },
+    "image": {
+     "type": "string",
+     "format": "binary"
+    },
+    "resolution_tier": {
+     "type": "string",
+     "enum": [
+      "1k",
+      "2k",
+      "auto",
+      "source"
+     ],
+     "default": "auto"
+    },
+    "private": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    }
+   }
+  }
+ }
+}

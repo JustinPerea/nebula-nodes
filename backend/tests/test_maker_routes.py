@@ -407,6 +407,10 @@ MULTI_ROUTED: set[str] = {
     "speridlabs-idol",
     # Talking heads: a still image and an audio track become a video.
     "omnihuman-1-5", "omnihuman-2", "kling-ai-avatar-v2",
+    "flux-3-1-image", "flux-3-1-video",
+    "kling-v4-image", "kling-v4", "kling-v4-flash", "kling-v4-5-preview",
+    "happy-wan", "happy-wan-prime",
+    "ideogram-4-6", "ideogram-4-6-precise", "ideogram-4-6-remix", "ideogram-4-6-layerize",
 }
 
 

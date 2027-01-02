@@ -45,13 +45,14 @@ describe('provider catalog', () => {
     expect(nodesForKey('BYTEPLUS_API_KEY').map((node) => node.id)).toContain('seedream-4-5');
   });
 
-  it('offers the Black Forest Labs key for the FLUX 3 and FLUX.2 nodes it is the maker route of', () => {
+  it('offers Black Forest Labs for its FLUX 3.1, FLUX 3 and FLUX.2 nodes', () => {
     const bfl = PROVIDER_KEYS.find((spec) => spec.key === 'BFL_API_KEY')!;
     expect(bfl).toMatchObject({ label: 'Black Forest Labs', url: 'https://dashboard.bfl.ai' });
     expect(nodesForKey('BFL_API_KEY').map((node) => node.id).sort()).toEqual([
-      'flux-2-pro', 'flux-3-image', 'flux-3-image-klein', 'flux-3-video', 'flux-video-edit', 'flux-video-upscale',
+      'flux-2-pro', 'flux-3-1-image', 'flux-3-1-video', 'flux-3-image', 'flux-3-image-klein',
+      'flux-3-video', 'flux-video-edit', 'flux-video-upscale',
     ]);
-    expect(unlockSummary(bfl)).toMatch(/^6 nodes, including /);
+    expect(unlockSummary(bfl)).toMatch(/^8 nodes, including /);
     expect(PROVIDER_KEY_LABELS.BFL_API_KEY).toBe('Black Forest Labs');
   });
 
@@ -96,7 +97,7 @@ describe('provider catalog', () => {
       IDEOGRAM_API_KEY: expect.stringMatching(/^\d+ nodes, including Ideogram 4$/),
       TYPESAFE_API_KEY: 'Typed decisions with Jev',
       WORLDLABS_API_KEY: 'No longer used. World Labs shuts down its API on January 8, 2027',
-      BFL_API_KEY: '6 nodes, including FLUX 3 Image',
+      BFL_API_KEY: '8 nodes, including FLUX 3 Image',
       HF_TOKEN: 'Optional. Lets Idol use your own allowance.',
       BYTEPLUS_API_KEY: expect.stringMatching(/^\d+ nodes, including Seedream$/),
     });

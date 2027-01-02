@@ -351,14 +351,15 @@ def test_the_one_off_price_goes_through_decide_as_one_gemini_chat_run():
     assert capped.refusal and "per-run limit for" in capped.refusal
 
 
-def test_an_unpriced_read_is_refused_under_any_usd_limit():
+def test_an_unpriced_read_is_refused_even_when_the_usd_limits_are_off():
     b = board(2)
     est = reader.estimate(b, {**CARBON, "prices": None}, targets=targets_of(b), today=TODAY)
     refused = _decide(est, {"runCostConfirmUsd": 100.0})
     assert refused.refusal and "no list price" in refused.refusal
     session_only = _decide(est, {"runCostConfirmUsd": None, "agentSpend": {"sessionUsd": 5.0}})
     assert session_only.refusal and "no list price" in session_only.refusal
-    assert _decide(est, {"runCostConfirmUsd": None, "agentSpend": {}}).refusal is None
+    no_limits = _decide(est, {"runCostConfirmUsd": None, "agentSpend": {}})
+    assert no_limits.refusal and "no list price" in no_limits.refusal
 
 
 # -- requests ------------------------------------------------------------------------------------

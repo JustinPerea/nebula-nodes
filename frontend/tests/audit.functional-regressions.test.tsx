@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import { renderHook } from '@testing-library/react';
 import type { Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
@@ -23,6 +24,7 @@ function model(id: string): Node<NodeData> {
     definitionId: 'nano-banana', label: id, params: {}, outputs: {}, state: 'idle',
   } };
 }
+beforeEach(approveMissingTable);
 beforeEach(() => {
   vi.useFakeTimers();
   useGraphStore.getState().resetExecution();

@@ -23,4 +23,4 @@ The nodes are no longer registered to run, so a run that was in progress when
 Nebula was updated can't be picked up again. The handler module stays in the
 backend but nothing calls it.
 
-Atlas has a different API, and v0.2.1 doesn't support it.
+Atlas has a different API, and v0.2.2 doesn't support it.

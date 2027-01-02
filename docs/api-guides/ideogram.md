@@ -1,4 +1,10 @@
-# Ideogram in Nebula — direct API guide
+# Ideogram in Nebula
+
+## Ideogram 4.6
+
+[Generate, Precise Edit and Layerize](../model-providers/ideogram/4-6.md) use Ideogram or Krea. Remix uses Ideogram and saves the uploaded source to your account. Keep using black for the area to edit with either provider. Layerize costs $0.37 per image on the Krea API. [Ideogram charges $0.04 to $0.94](https://ideogram.ai/models/ideogram-4.6-layerize/) depending on how many layers it finds. Checked December 31, 2026.
+
+## Earlier Ideogram nodes
 
 > **Contract refresh 2026-07-23:** Re-verified all seven dual-route nodes
 > against Ideogram's live OpenAPI and FAL's live `llms.txt` schemas. Added
@@ -32,7 +38,7 @@
 > were hitting `application/x-www-form-urlencoded` and 415'd — `_post_multipart` now
 > encodes scalar fields as multipart text parts.
 >
-> Ideogram nodes are **dual-route**: with `IDEOGRAM_API_KEY` set they call
+> The earlier Ideogram nodes below are **dual-route**: with `IDEOGRAM_API_KEY` set they call
 > `api.ideogram.ai` directly; without it they fall back to FAL (`FAL_KEY`) — see
 > [fal.md](fal.md) for the FAL dialect.
 

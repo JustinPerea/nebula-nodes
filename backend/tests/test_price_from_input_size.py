@@ -165,7 +165,7 @@ def test_an_input_made_in_the_same_run_is_not_known():
 
 
 def test_a_wired_output_that_already_exists_is_measured():
-    """An upstream node outside the run (a cached ancestor in a proposal) gives its existing output."""
+    """An upstream node outside the run gives its existing output."""
     _stored_png("existing.png", 800, 600)
     items = [{"id": "up", "definitionId": "seedvr2-upscale", "params": {}}]
     edges = [("gen", "image", "up", "image")]
@@ -189,8 +189,8 @@ def test_two_wires_into_the_sized_port_are_not_guessed(tmp_path):
 SEEDVR = "seedvr2-upscale"
 
 
-def _decide(items, edges, sizes, settings):
-    return agent_spend.decide(items, edges, settings={"apiKeys": {"FAL_KEY": "set"}, **settings}, pricing=PRICING,
+def _decide(items, edges, sizes, settings, *, pricing=PRICING):
+    return agent_spend.decide(items, edges, settings={"apiKeys": {"FAL_KEY": "set"}, **settings}, pricing=pricing,
                               definitions=REGISTRY, spent=agent_spend.Spent(), how_to_ask="ASK.", sizes=sizes)
 
 
@@ -205,10 +205,18 @@ def test_an_unknown_input_size_is_refused_with_what_to_do():
     assert "`nebula quick seedvr2-upscale --input image=<file>`" in refusal
 
 
+def _confirmed_table():
+    # Isolate the threshold math from the separate rate confirmation.
+    # Keep the same measured dimensions, multiplier and rate as the real card.
+    nodes = PRICING["nodes"]
+    return {**PRICING, "nodes": {**nodes, SEEDVR: {**nodes[SEEDVR], "unconfirmed": False}}}
+
+
 @pytest.mark.parametrize(("cap", "allowed"), [(0.005, True), (0.0041, True), (0.004, False), (0.003, False)])
 def test_the_limit_checks_the_computed_price(cap, allowed):
     settings = {"agentSpend": {"models": {SEEDVR: {"perRunUsd": cap}}}}
-    decision = _decide(UP, [("in", "up", "image")], {"up": {"width": 1000, "height": 1000}}, settings)
+    decision = _decide(UP, [("in", "up", "image")], {"up": {"width": 1000, "height": 1000}}, settings,
+                       pricing=_confirmed_table())
     assert (decision.refusal is None) is allowed
     assert decision.charge == {SEEDVR: pytest.approx(0.004)}
     if not allowed:
@@ -252,9 +260,23 @@ def test_nebula_quick_prices_seedvr2_from_the_file(client, tmp_path):
     main.execute_graph.assert_not_awaited()
 
 
-def test_nebula_quick_under_the_limit_goes_ahead(client, tmp_path):
+def test_quick_needs_the_person_below_the_limit_when_only_the_input_size_is_known(client, tmp_path):
     import main
 
+    path = _png(tmp_path / "quick-uncertain.png", 1000, 1000)
+    _limit(client, 0.005)
+    response = client.post("/api/quick", json={"definitionId": SEEDVR, "inputs": {"image": str(path)}, "params": {}})
+    assert response.status_code == 403
+    detail = response.json()["detail"]
+    assert "SeedVR2 Upscale" in detail and "unconfirmed" in detail
+    assert "subtotal" in detail and "$0.004" in detail
+    main.execute_graph.assert_not_awaited()
+
+
+def test_nebula_quick_under_the_limit_goes_ahead_with_a_confirmed_price(client, tmp_path, monkeypatch):
+    import main
+
+    monkeypatch.setattr(model_pricing, "load_pricing", _confirmed_table)
     path = _png(tmp_path / "quick-ok.png", 1000, 1000)
     _limit(client, 0.005)
     client.post("/api/quick", json={"definitionId": SEEDVR, "inputs": {"image": str(path)}, "params": {}})
@@ -318,7 +340,7 @@ def test_describe_and_find_nodes_say_it_is_priced_from_the_input(client):
     assert row["price"] == "by input size" and "megapixel" in row["priceNote"]
 
 
-def test_a_proposal_prices_seedvr2_from_an_upstream_output_that_exists(api):
+def test_a_proposal_cannot_cap_seedvr2_from_a_previous_image_the_run_may_replace(api):
     from services.output import OUTPUT_ROOT
 
     _png(OUTPUT_ROOT / "price-from-input" / "proposal.png", 1000, 1000)
@@ -327,6 +349,22 @@ def test_a_proposal_prices_seedvr2_from_an_upstream_output_that_exists(api):
                                                  "value": "/api/outputs/price-from-input/proposal.png"}}
     body = {"note": "Upscale it", "nodes": [{"ref": "+up", "definitionId": SEEDVR}],
             "edges": [{"source": gen, "sourceHandle": "image", "target": "+up", "targetHandle": "image"}],
+            "run": ["+up"]}
+    cost = _propose(api, body).json()["proposal"]["cost"]
+    rows = {node["ref"]: node for node in cost["nodes"]}
+    assert rows["+up"]["price"] is None
+    assert gen in rows
+    assert rows["+up"]["reason"]["kind"] == "awaitingInput"
+    assert next(line for line in cost["lines"] if line["id"] == "+up")["maximum"] == "unknown"
+
+
+def test_a_proposal_prices_seedvr2_from_the_existing_image_the_run_will_use(api):
+    from services.output import OUTPUT_ROOT
+
+    path = _png(OUTPUT_ROOT / "price-from-input" / "fixed.png", 1000, 1000)
+    source = api.graph.add_node("image-input", {"filePath": str(path)})
+    body = {"note": "Upscale it", "nodes": [{"ref": "+up", "definitionId": SEEDVR}],
+            "edges": [{"source": source, "sourceHandle": "image", "target": "+up", "targetHandle": "image"}],
             "run": ["+up"]}
     cost = _propose(api, body).json()["proposal"]["cost"]
     assert {node["ref"]: node["price"] for node in cost["nodes"]}["+up"] == {

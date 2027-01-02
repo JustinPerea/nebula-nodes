@@ -165,6 +165,9 @@ class RouteSpec(TypedDict, total=False):
     - ``handler``: the client that runs it (execution/route_clients.py).
     - ``endpoint`` / ``endpointWhen``: the provider's model or path; the first
       ``endpointWhen`` entry whose ``when`` matches wins (route_endpoint).
+    - ``sendDefaults``: send the defaults for visible settings a recipe
+      leaves out. Opt in when the provider would otherwise choose a
+      different price or setting. Existing recipes keep their omissions.
     - ``params``: params only this route takes. ``rename`` maps a param to
       the provider's name, and ``valueMap`` a param's values to the
       provider's; a value it doesn't list is one the route doesn't take.
@@ -203,6 +206,7 @@ class RouteSpec(TypedDict, total=False):
     handler: str
     endpoint: str
     endpointWhen: list[dict[str, Any]]
+    sendDefaults: bool
     params: list[dict[str, Any]]
     rename: dict[str, str]
     valueMap: dict[str, dict[str, Any]]
@@ -2170,9 +2174,9 @@ def price_row_problems(definition: Mapping[str, Any], route_key: str, rows: Any,
     return problems[:5]
 
 # The clients a route can name (execution/route_clients.py ROUTE_CLIENTS).
-ROUTE_HANDLERS = ("bfl", "fal", "replicate-model", "openrouter-images", "openrouter-videos", "krea", "hf-space")
+ROUTE_HANDLERS = ("bfl", "fal", "ideogram", "replicate-model", "openrouter-images", "openrouter-videos", "krea", "hf-space")
 _ROUTE_FIELDS = {"id", "provider", "maker", "keys", "optionalKeys", "plan", "handler", "endpoint", "endpointWhen",
-                 "params", "rename", "valueMap", "rules", "paramVisibleWhen", "pricing", "note", "missingKeyLine",
+                 "params", "sendDefaults", "rename", "valueMap", "rules", "paramVisibleWhen", "pricing", "note", "missingKeyLine",
                  "mayBillWithKey"}
 _ROUTE_RULE_KEYS = set(_RULE_KEYS) | {"ports"}
 
@@ -2206,6 +2210,8 @@ def routes_problems(definition: Mapping[str, Any]) -> list[str]:
         if not isinstance(route, Mapping):
             problems.append(f"{where} must be an object")
             continue
+        if "sendDefaults" in route and not isinstance(route["sendDefaults"], bool):
+            problems.append(f"{where}.sendDefaults must be a boolean")
         stray = sorted(set(route) - _ROUTE_FIELDS)
         if stray:
             problems.append(f"{where} has unknown fields {stray}")

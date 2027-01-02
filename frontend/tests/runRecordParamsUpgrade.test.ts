@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 vi.mock('../src/lib/wsClient', () => ({ wsClient: { connect: vi.fn(), subscribe: vi.fn() } }));
 import type { Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
@@ -157,6 +158,7 @@ describe('Create "Reuse settings"', () => {
 });
 
 describe('replays', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     useGraphStore.getState().resetExecution();
     window.localStorage.removeItem(RUN_HISTORY_STORAGE_KEY);

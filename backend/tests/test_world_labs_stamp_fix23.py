@@ -111,6 +111,13 @@ def test_an_agent_forging_another_projects_history_cant_release_the_open_project
     snap["runHistory"] = []
     saved = client.put(f"/api/projects/{delta}", headers=CODEX, json={"workspaceRevision": _rev(client), "snapshot": snap})
     assert saved.status_code == 200, saved.text
+    # A stale snapshot alone no longer removes the record. Exercise the
+    # original guard with an explicit deletion and only the copy remaining.
+    assert [run["id"] for run in _stored(client, delta)["runHistory"]] == ["wl-run-delta"]
+    cleared = client.put(f"/api/projects/{delta}", headers=CODEX, json={
+        "workspaceRevision": _rev(client), "snapshot": snap, "runHistoryChanges": {"removed": ["wl-run-delta"]}})
+    assert cleared.status_code == 200, cleared.text
+    assert _stored(client, delta)["runHistory"] == []
     agent = _delete(client, CODEX)
     assert agent.status_code == 409, agent.text
     assert agent.json()["detail"] == AGENT_DETAIL
@@ -125,13 +132,17 @@ def test_the_open_projects_run_capped_out_while_a_copy_holds_it_still_refuses(ap
     person's delete answered 200."""
     client, store, *_ = app
     _alpha, delta = _delta_brief(client)
-    _duplicate(store, delta, "Delta copy")
+    copy = _duplicate(store, delta, "Delta copy")
     _set(recoveries, "wl-run-delta", project=delta if stamped else None)
     assert _delete(client).status_code == 409
     snap = _stored(client, delta)
-    snap["runHistory"] = [_record(f"later-{i}", "n1", {}, started=time.time() * 1000 + i) for i in range(3)]
+    # Fill the 100 slots with later completions so the original really ages out.
+    started = snap["runHistory"][0]["startedAt"]
+    snap["runHistory"] = [_record(f"later-{i}", "n1", {}, started=started + i) for i in range(100, 0, -1)]
     saved = client.put(f"/api/projects/{delta}", headers=PERSON, json={"workspaceRevision": _rev(client), "snapshot": snap})
     assert saved.status_code == 200, saved.text
+    assert [run["id"] for run in _stored(client, delta)["runHistory"]] == [f"later-{i}" for i in range(100, 0, -1)]
+    assert [run["id"] for run in _stored(client, copy)["runHistory"]] == ["wl-run-delta"]
     refused = _delete(client)
     assert refused.status_code == 409, refused.text
     # Stamped with Delta: its own line. Unstamped: its run is only in the

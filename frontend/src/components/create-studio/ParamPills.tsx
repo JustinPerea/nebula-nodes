@@ -6,11 +6,15 @@ import { paramDefaultFor, snapParamDefaults, type DefaultSnapNote } from '../../
 import { snapHidden } from '../../lib/providerSwitch';
 import { curlApostrophes } from '../../lib/errorCopy';
 import { useUIStore } from '../../store/uiStore';
+import { ProviderFiles } from '../nodes/ProviderFiles';
 import { ProviderSwitcher } from '../nodes/ProviderSwitcher';
 
 interface ParamPillsProps {
   def: ModelNodeDefinition;
   params: Record<string, unknown>;
+  wired?: ReadonlyMap<string, number>;
+  routed?: Record<string, unknown>;
+  directAccount?: string;
   onChange: (next: Record<string, unknown>) => void;
 }
 
@@ -25,16 +29,16 @@ function sameValues(a: Record<string, unknown>, b: Record<string, unknown>): boo
   return keys.length === Object.keys(b).length && keys.every((k) => Object.is(a[k], b[k]));
 }
 
-export function ParamPills({ def, params, onChange }: ParamPillsProps) {
+export function ParamPills({ def, params, wired, routed = params, directAccount, onChange }: ParamPillsProps) {
   const apiKeys = useUIStore((s) => s.settingsCache.apiKeys);
-  const visible = deriveVisibleParams(def, params, apiKeys).filter(
+  const visible = deriveVisibleParams(def, routed, apiKeys).filter(
     (p) => p.type === 'enum' || p.type === 'integer' || p.type === 'float' || p.type === 'boolean',
   );
 
   // A route-table model: the provider pill comes first, and the pills show
   // that provider's options (lib/directRoute.ts routeParamDefinitions).
   const switchable = routeSwitch(def);
-  const shown = switchable ? routeById(def, shownRouteId(def, params, apiKeys)) : undefined;
+  const shown = switchable ? routeById(def, shownRouteId(def, routed, apiKeys)) : undefined;
   const [switchNote, setSwitchNote] = useState<{ model: string; text: string } | null>(null);
   const note = switchNote?.model === def.id ? switchNote.text : null;
 
@@ -72,11 +76,12 @@ export function ParamPills({ def, params, onChange }: ParamPillsProps) {
   return (
     <div className="param-pills">
       {switchable && (
-        <ProviderSwitcher definition={def} params={params} variant="pill" onPick={(next, notes) => {
+        <ProviderSwitcher definition={def} params={params} wired={wired} variant="pill" onPick={(next, notes) => {
           onChange(next);
           setSwitchNote(notes.length ? { model: def.id, text: notes.join('. ') } : null);
         }} />
       )}
+      <ProviderFiles className="param-pills__note" definition={def} params={routed} wired={wired} />
       {note && (
         <span className="param-pills__note" role="status">
           {curlApostrophes(note)}
@@ -98,15 +103,19 @@ export function ParamPills({ def, params, onChange }: ParamPillsProps) {
           );
         }
         if (p.type === 'enum') {
+          // A Krea catalog model can use the maker’s API instead of Krea’s balance.
+          const maker = p.key === '_kreaAuth' && def.apiProvider === 'krea' ? directAccount : undefined;
+          const label = maker ? 'Runs on' : p.label;
           const hasEmptyOption = p.options?.some((o) => o.value === '');
-          const value = String(params[p.key] ?? fallback ?? '');
+          const selected = p.key === '_kreaAuth' ? routed[p.key] : params[p.key];
+          const value = String(selected ?? fallback ?? '');
           const unavailableChoice = value !== '' && !p.options?.some((o) => String(o.value) === value);
           const storedLabel = allParamDefinitions(def).find((param) => param.key === p.key)
             ?.options?.find((o) => String(o.value) === value)?.label ?? 'Saved choice';
           const unavailableNote = shown ? `not on ${providerLabel(shown.provider)}` : 'unavailable for selected model';
           return (
-            <label key={p.key} className="param-pill" title={p.label}>
-              <span className="param-pill__label">{p.label}</span>
+            <label key={p.key} className="param-pill" title={label}>
+              <span className="param-pill__label">{label}</span>
               <select
                 className="param-pill__select"
                 value={value}
@@ -122,7 +131,9 @@ export function ParamPills({ def, params, onChange }: ParamPillsProps) {
                 {unavailableChoice && <option value={value} disabled>{storedLabel} ({unavailableNote})</option>}
                 {p.default == null && !hasEmptyOption && <option value="">{p.required ? 'Choose…' : 'Default'}</option>}
                 {(p.options ?? []).map((o) => (
-                  <option key={String(o.value)} value={String(o.value)}>{o.label}</option>
+                  <option key={String(o.value)} value={String(o.value)}>
+                    {maker && o.value === 'api-token' ? maker : o.label}
+                  </option>
                 ))}
               </select>
             </label>

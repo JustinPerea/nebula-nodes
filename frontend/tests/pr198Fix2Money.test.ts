@@ -55,17 +55,17 @@ const CHIPS: [number, number, boolean, string, string][] = [
   // in the chip and its tooltip (chips never show sub-cent figures).
   [0.0047, 0.43, false, 'Up to $0.43', 'Up to $0.43.'],
   [0.0047, 0.43, true, 'Up to $0.43 + unpriced', 'The priced part of this run costs up to $0.43.'],
-  [0.0099, 0.0101, false, 'Up to $0.01', 'Up to $0.01.'],
-  [0.0099, 0.0101, true, 'Up to $0.01 + unpriced', 'The priced part of this run costs up to $0.01.'],
-  [0.009, 0.0104, false, 'Up to $0.01', 'Up to $0.01.'],
-  [0.01, 0.0149, false, '~$0.01', 'Estimated cost $0.01.'],
+  [0.0099, 0.0101, false, 'Up to $0.02', 'Up to $0.02.'],
+  [0.0099, 0.0101, true, 'Up to $0.02 + unpriced', 'The priced part of this run costs up to $0.02.'],
+  [0.009, 0.0104, false, 'Up to $0.02', 'Up to $0.02.'],
+  [0.01, 0.0149, false, '$0.01–0.02', 'Between $0.01 and $0.02.'],
   [0.02, 0.43, true, '$0.02–0.43 + unpriced', 'The priced part of this run costs between $0.02 and $0.43.'],
   [0.05, 0.43, false, '$0.05–0.43', 'Between $0.05 and $0.43.'],
   [0.05, 0.05, true, '$0.05 + unpriced', 'The priced part of this run costs about $0.05.'],
   [0.05, 0.05, false, '~$0.05', 'Estimated cost $0.05.'],
-  [0.04, 0.044, false, '~$0.04', 'Estimated cost $0.04.'],
-  [0.0995, 0.1, false, '~$0.10', 'Estimated cost $0.10.'],
-  [9.996, 10.2, false, '~$10', 'Estimated cost $10.'],
+  [0.04, 0.044, false, '$0.04–0.05', 'Between $0.04 and $0.05.'],
+  [0.0995, 0.1, false, '$0.09–0.10', 'Between $0.09 and $0.10.'],
+  [9.996, 10.2, false, '$9.99–10.20', 'Between $9.99 and $10.20.'],
   // Design: the same decimals on both ends.
   [9.5, 12, false, '$9.50–12.00', 'Between $9.50 and $12.00.'],
 ];
@@ -170,7 +170,11 @@ describe('the formatter, as properties', () => {
       const text = formatUsd(a);
       if (a > 0) expect(text, String(a)).not.toBe('$0');
       expect(text, String(a)).not.toMatch(/^\$0\.1$|^\$10\.00$|^\$\d+\.\d0{2,}$/);
-      expect(formatUsdRange(a, a)).toBe(text);
+      // A price line is an upper limit. Settings retain their own rounding.
+      const shown = formatUsdRange(a, a);
+      if (a >= 1e-6 && Number.isFinite(a)) {
+        expect(Number(shown.replace(/[$,]/g, '')), shown).toBeGreaterThanOrEqual(a - a * Number.EPSILON * 4);
+      } else expect(shown).toBe(text);
     }
     expect(formatSpentUsd(-0.001)).toBe('$0.00');
     expect(formatUsd(-0.001)).toBe('$0');

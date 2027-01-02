@@ -55,6 +55,7 @@ export interface NodeEstimate {
   currency: string;
   low: number;
   high: number;
+  unconfirmed?: boolean;
   /** A real cost on top that the vendor doesn't publish, e.g. "input images". */
   plus?: string;
 }
@@ -325,6 +326,7 @@ export function estimateNode(
   routeProvider?: string | null,
   wired: Iterable<string> = [],
   size?: InputSize | null,
+  flagUnconfirmed = false,
 ): NodeEstimate | null {
   const entry = entryForRoute(priceEntry, routeProvider);
   if (!entry) return null;
@@ -364,6 +366,7 @@ export function estimateNode(
   }
   const result: NodeEstimate = { currency: entry.currency, low: low * factor, high: high * factor * frameRateSurcharge(entry, size) };
   if (entry.plus) result.plus = String(entry.plus);
+  if (flagUnconfirmed && (entry.unconfirmed || row.unconfirmed)) result.unconfirmed = true;
   return result;
 }
 
@@ -403,22 +406,33 @@ interface RoundedUsd { value: number; decimals: number }
 const TINY_USD = 0.000001;
 const UNDER_TINY = '<$0.000001';
 
-function roundUsd(amount: number): RoundedUsd {
+// A decimal such as 0.07 can land one binary step above seven cents.
+// Ignore only that noise. Keep real fractions until the final multiplication.
+function boundUnits(units: number, upper: boolean): number {
+  const nearest = Math.round(units);
+  if (Math.abs(units - nearest) <= Math.min(1e-7, units * Number.EPSILON * 4)) return nearest;
+  return upper ? Math.ceil(units) : Math.floor(units);
+}
+
+export const upperCents = (amount: number): number => boundUnits(clampUsd(amount) * 100, true);
+
+function roundUsd(amount: number, bound?: 'low' | 'high'): RoundedUsd {
+  const round = (units: number) => bound ? boundUnits(units, bound === 'high') : halfUp(units);
   const value = clampUsd(amount);
   if (value === 0) return { value: 0, decimals: 0 };
   if (value < 0.1) {
     const exponent = Math.floor(Math.log10(value));
     const decimals = 1 - exponent;
     const scale = 10 ** decimals;
-    const rounded = halfUp(value * scale) / scale;
+    const rounded = round(value * scale) / scale;
     if (rounded < 0.1) {
       // "0.040" is "0.04": a trailing zero is dropped, as money.py does.
       const text = rounded.toFixed(decimals).replace(/0+$/, '');
       return { value: rounded, decimals: text.split('.')[1]?.length ?? 0 };
     }
   }
-  const cents = halfUp(value * 100);
-  if (cents < 1000) return { value: cents / 100, decimals: 2 };
+  const cents = round(value * 100);
+  if (cents < 1000 || (bound && cents % 100)) return { value: cents / 100, decimals: 2 };
   return { value: halfUp(value), decimals: 0 };
 }
 
@@ -440,6 +454,15 @@ export function formatUsd(amount: number): string {
   return roundedText(roundUsd(amount));
 }
 
+/** A run's upper estimate, after multiplying by length, batch and passes.
+ * A limit or past spend keeps its own display rules. See money.usd_upper. */
+export function formatUsdUpper(amount: number): string {
+  const value = clampUsd(amount);
+  if (value > CEILING_USD) return OVER_CEILING_USD;
+  if (value > 0 && value < TINY_USD) return UNDER_TINY;
+  return roundedText(roundUsd(value, 'high'));
+}
+
 /** How many decimals two significant figures of `value` (under a dime) take. */
 function twoFigureDecimals(value: number): number {
   return Math.max(0, 1 - Math.floor(Math.log10(value)));
@@ -451,9 +474,10 @@ function twoFigureDecimals(value: number): number {
  * null when they read the same. An end under TINY_USD reads
  * as formatUsd writes it. */
 function rangeEnds(low: number, high: number): [string, string] | null {
-  if (clampUsd(low) > 0 && clampUsd(low) < TINY_USD) return clampUsd(high) < TINY_USD ? null : [UNDER_TINY, formatUsd(high)];
-  const from = roundUsd(low);
-  const to = roundUsd(high);
+  if (low === high) return null;
+  if (clampUsd(low) > 0 && clampUsd(low) < TINY_USD) return clampUsd(high) < TINY_USD ? null : [UNDER_TINY, formatUsdUpper(high)];
+  const from = roundUsd(low, 'low');
+  const to = roundUsd(high, 'high');
   if (from.value === to.value) return null;
   if (from.value > 0 && from.value < 0.1 && to.value < 0.1) {
     const decimals = Math.max(from.decimals, to.decimals);
@@ -470,11 +494,11 @@ function rangeEnds(low: number, high: number): [string, string] | null {
  * isn't a number, or is under the low end, says nothing of its own: the low
  * end alone (PR #198: never "$0.02–0.00" or "$0.05–0.02"). */
 export function formatUsdRange(low: number, high: number): string {
-  if (typeof high !== 'number' || !Number.isFinite(high) || clampUsd(high) < clampUsd(low)) return formatUsd(low);
+  if (typeof high !== 'number' || !Number.isFinite(high) || clampUsd(high) < clampUsd(low)) return formatUsdUpper(low);
   if (clampUsd(low) > CEILING_USD) return OVER_CEILING_USD;
   if (clampUsd(high) > CEILING_USD) return `${formatUsd(low)}–${OVER_CEILING_USD}`;
   const ends = rangeEnds(low, high);
-  return ends ? `${ends[0]}–${ends[1]}` : formatUsd(high);
+  return ends ? `${ends[0]}–${ends[1]}` : formatUsdUpper(high);
 }
 
 /** What was spent, to the cent ("$3.40", "$1,234.50", "$0.00" for nothing).
@@ -516,19 +540,11 @@ export type ChipEstimate =
   | { kind: 'exact' | 'upTo'; amount: string; open: boolean }
   | { kind: 'range'; low: string; high: string; open: boolean };
 
-/** A chip's figure (design, PR #198: never sub-cent): cents under $10,
- * whole dollars from $10, from the rounded value ($9.996 is "$10"); with
- * `cents`, cents at any size ("$12.00", for the other end of a range from
- * under $10). An amount under a cent is never written: callers say "<$0.01". */
-function chipUsd(amount: number, cents = false): string {
-  const value = clampUsd(amount);
-  const rounded = halfUp(value * 100);
-  if (rounded === 0) return '$0';
-  return rounded < 1000 || cents ? centsText(rounded) : `$${grouped(halfUp(value))}`;
+/** Chips use cents at any size. A whole dollar amount at or above $10
+ * may omit .00 when both ends of the range agree on that precision. */
+function chipUsd(cents: number, showCents = cents < 1000 || cents % 100 !== 0): string {
+  return showCents ? centsText(cents) : `$${grouped(cents / 100)}`;
 }
-
-/** Whether a chip writes `amount` in cents (under $10 once rounded). */
-const inCents = (amount: number) => halfUp(clampUsd(amount) * 100) < 1000;
 
 export function chipEstimate(low: number, high: number, open: boolean): ChipEstimate {
   // A high end that isn't a number (NaN, Infinity) has no price: the chip
@@ -546,14 +562,12 @@ export function chipEstimate(low: number, high: number, open: boolean): ChipEsti
   if (top < CHIP_FLOOR_USD) return { kind: 'under', open };
   // Design: a range whose low end is under a cent is "Up to $Y" (its low end
   // has no figure a chip can write), whatever $Y is: from $0 too.
-  if (bottom < CHIP_FLOOR_USD) return { kind: 'upTo', amount: chipUsd(top), open };
-  const cents = inCents(bottom) || inCents(top);
-  const from = chipUsd(bottom, cents);
-  const to = chipUsd(top, cents);
-  if (halfUp(bottom * 100) === halfUp(top * 100) || (!cents && halfUp(bottom) === halfUp(top))) {
-    return { kind: 'exact', amount: chipUsd(top), open };
-  }
-  return { kind: 'range', low: from, high: to, open };
+  const to = upperCents(top);
+  if (bottom < CHIP_FLOOR_USD) return { kind: 'upTo', amount: chipUsd(to), open };
+  const from = bottom === top ? to : boundUnits(bottom * 100, false);
+  if (from === to) return { kind: 'exact', amount: chipUsd(to), open };
+  const cents = from < 1000 || from % 100 !== 0 || to % 100 !== 0;
+  return { kind: 'range', low: chipUsd(from, cents), high: chipUsd(to, cents), open };
 }
 
 /** A chip's estimate: "~$0.04", "<$0.01", "Up to $0.43", "$0.04–0.05",

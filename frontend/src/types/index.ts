@@ -127,6 +127,8 @@ export interface ParamDefinition {
   max?: number;
   step?: number;
   placeholder?: string;
+  /** A validated example for a JSON control. Never a saved or sent default. */
+  jsonExample?: string;
   condition?: string;
   /** Show this param only when another param's value is in the given list.
    *  e.g. { model: ['gemini-3.1-flash-image', 'gemini-3-pro-image'] } */
@@ -218,7 +220,7 @@ export interface ModelNodeDefinition {
 }
 
 /** Which client runs a route (backend execution/route_clients.py). */
-export type RouteHandler = 'bfl' | 'fal' | 'replicate-model' | 'openrouter-images' | 'openrouter-videos' | 'krea'
+export type RouteHandler = 'bfl' | 'fal' | 'ideogram' | 'replicate-model' | 'openrouter-images' | 'openrouter-videos' | 'krea'
   | 'hf-space';
 
 /** One provider route of a route-table node (ModelNodeDefinition.routes;
@@ -258,6 +260,8 @@ export interface RouteSpec {
   /** First match wins; `when` uses the rejectsWhen grammar ("(set)" and
    *  "(unset)" count wired ports). */
   endpointWhen?: { when: Record<string, string | number | boolean>; endpoint: string }[];
+  /** Fill omitted visible settings so the request uses the same defaults as the price. */
+  sendDefaults?: boolean;
   /** Params only this route takes. */
   params?: ParamDefinition[];
   /** A param key -> the provider's field name. */
@@ -881,6 +885,8 @@ export interface CreateOriginTag {
 
 export interface GenerationRequest {
   definitionId: string;
+  /** The next variation's random seed, held only while composing. */
+  autoSeed?: number;
   prompt: string;
   params: Record<string, unknown>;
   refPaths: string[];

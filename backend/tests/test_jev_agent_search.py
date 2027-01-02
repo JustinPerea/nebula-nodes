@@ -56,7 +56,7 @@ async def test_find_and_describe_say_what_decide_needs_and_costs(no_keys):
     row = next(row for row in (await main.agent_find_nodes(query="judge", ready_only=False))["nodes"]
                if row["id"] == "jev-decide")
     assert row["runsWith"] is None and "TYPESAFE_API_KEY" in row["missing"]
-    assert row["price"] == {"usd": [0.0, 0.0027]}
+    assert row["price"] == {"usd": [0.000013, 0.0027]}
     assert row["description"].startswith("Judge, classify or score")
 
     described = await main.agent_describe_node("jev-decide")
@@ -74,8 +74,8 @@ async def test_find_and_describe_say_what_decide_needs_and_costs(no_keys):
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("node_id", "outputs", "low"), [
     # Low ends from the live probe's 1024 px images, rounded to 4 places.
-    ("jev-pick-best", ["winner", "index", "probabilities", "confidence", "report"], 0.0003),
-    ("jev-box", ["found", "box", "crop", "mask", "annotated", "report"], 0.0001),
+    ("jev-pick-best", ["winner", "index", "probabilities", "confidence", "report"], 0.00025),
+    ("jev-box", ["found", "box", "crop", "mask", "annotated", "report"], 0.00013),
 ])
 async def test_describe_says_what_pick_best_and_box_need_and_cost(no_keys, node_id, outputs, low):
     described = await main.agent_describe_node(node_id)

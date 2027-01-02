@@ -141,18 +141,27 @@ def test_a_dry_run_reads_saves_nothing_and_gives_back_unstarted_requests(client,
     assert _spent() == pytest.approx(started, abs=1e-5)
 
 
-def test_an_agent_is_refused_when_a_usd_limit_is_set_and_the_read_is_unpriced(client, google, monkeypatch):
+@pytest.mark.parametrize("limit", [50, None])
+@pytest.mark.parametrize("missing", [True, False])
+def test_agent_can_recheck_an_unreliable_price_instead_of_raising_a_limit(client, google, monkeypatch, limit, missing):
     from services import moodboard_reader as reader
 
+    SETTINGS.update(runCostConfirmUsd=limit, agentSpend={})
     unpriced = reader.load_models()
-    unpriced["models"]["gemini-4-carbon"]["prices"] = None
+    model = unpriced["models"]["gemini-4-carbon"]
+    if missing:
+        model["prices"] = None
+    else:
+        model["unconfirmed"] = True
     monkeypatch.setattr(reader, "load_models", lambda path=None: unpriced)
     board = _board(client, 2)
 
     response = client.post(f"/api/moodboards/{board['id']}/read?dryRun=1", json={"model": "gemini-4-carbon"})
     assert response.status_code == 403
     detail = response.json()["detail"]
-    assert "no list price" in detail and "Settings > Agent spending" in detail and "--estimate" in detail
+    assert ("no list price" if missing else "unconfirmed") in detail
+    assert "--estimate" in detail and "estimate_only" in detail
+    assert "raise" not in detail and "before retrying" in detail
     assert google.bodies == [] and _spent() == 0
 
 

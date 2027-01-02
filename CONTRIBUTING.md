@@ -102,8 +102,12 @@ same `TMP` in both.
    frontend mirror in `frontend/src/constants/nodeDefinitions.ts`.
 3. Implement the handler under `backend/handlers/` and add relevant tests for
    inputs, outputs, errors, and provider behavior.
-4. Regenerate the catalog with `node scripts/generate-model-reference.mjs`.
-   Do not edit `docs/MODEL_REFERENCE.md` by hand.
+4. Regenerate the catalog with `node scripts/generate-model-reference.mjs`
+   and the examples of why a run can't start with
+   `backend/.venv/bin/python scripts/generate-not-ready-reasons.py`.
+   For a change to routes or settings, also run
+   `backend/.venv/bin/python scripts/generate-route-tables.py`. Keep the
+   route list in `backend/tests/test_maker_routes.py` current.
 5. Run the node contract checks above and update the relevant provider guide.
    If the node closes a logged gap, update [the Flora audit](docs/flora-gap-audit.md).
 

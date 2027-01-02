@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+from decimal import Decimal
 import hashlib
 import json
 from pathlib import Path
@@ -45,7 +46,7 @@ MEDIA_ROUTES = {"/generate/image/": "Image", "/generate/video/": "Video",
                 "/generate/audio/": "Audio", "/generate/enhance/": "Enhance",
                 "/generate/3d/": "Mesh"}
 CATEGORIES = {"Image": "image-gen", "Video": "video-gen", "Audio": "audio-gen",
-              "Mesh": "3d-gen"}
+              "Mesh": "3d-gen", "Text": "analyzer"}
 PLURALS = {"Image": "images", "Video": "videos", "Audio": "audios", "Mesh": "meshes"}
 # Price rows that only hold when a request field is left empty. Kling 3.0
 # takes multi_prompt (shots, each with its own duration), and Kling's API
@@ -55,6 +56,11 @@ PLURALS = {"Image": "images", "Video": "videos", "Audio": "audios", "Mesh": "mes
 # A multi_prompt that arrives by wire is caught by the wired-port rule
 # (backend services/model_pricing.py).
 PRICE_GUARDS = {
+    # Krea's schema bills video inputs on top of the requested duration.
+    "/generate/video/meta/muse-video-2": {
+        "match": {"reference_videos": ""},
+        "note": "Input video seconds also count. A run with a video reference is unpriced.",
+    },
     "/generate/video/kling/kling-3.0": {
         "match": {"multi_prompt": ""},
         "note": "Multi-prompt runs are unpriced: Krea's price list keys on the duration field and doesn't say "
@@ -94,8 +100,10 @@ K2_TIERS = ("text-to-image", "srefs", "moodboards")
 K2_GUIDE_URL = "https://www.krea.ai/docs/developers/krea-2/overview.md"
 K2_GUIDE_KEY = "krea2Guide"
 K2_GUIDE_HEADER = "| Variant | Text-to-image | With style references | With moodboards |"
-K2_GUIDE_NOTE = re.compile(r"Combining moodboards with style references does not increase the price per generation "
-                           r"— you pay the moodboard rate \((?P<rates>[^)]*)\)\.")
+K2_GUIDE_NOTE = re.compile(r"Combining moodboards with style references does not increase the price per generation"
+                           r"(?: — you|\. You) pay the moodboard rate \((?P<rates>[^)]*)\)\.")
+# The guide calls POST /generate/image/krea/krea-2/medium-turbo simply Turbo.
+K2_GUIDE_NAMES = {"medium-turbo": "turbo"}
 # Request fields of the catalog nodes, by the tier they set. Those among the
 # model's jsonParams are `whitespaceUnset`: the gateway drops them when they're
 # only whitespace (handlers/krea_gateway.py _request_body).
@@ -114,6 +122,31 @@ K2_NODE = {"node": "krea-2-generate", "variant": "variant",
                       "either": ("moodboard",), "unstated": ("styles", "style_id")},
            "whitespaceUnset": ("moodboard_id", "style_id")}
 DERIVED_DIMENSIONS = {K2_TIER}
+
+# The API price calculator lists some rates and billing rules absent from
+# OpenAPI. Keep the date of that read independent of a later spec refresh.
+KREA_CALCULATOR = "https://www.krea.ai/app/api/pricing"
+CALCULATOR_CHECKED = "2026-12-31"
+SOUND_EFFECTS = "/generate/audio/elevenlabs/sound-effects-v2"
+SOUND_EFFECTS_PER_SECOND = .002
+WAN_SECONDS = {"/generate/video/alibaba/wan-3.0", "/generate/video/alibaba/wan-3.0-prime"}
+HY_INPUT = "/generate/3d/tencent/hunyuan3d-3.6"
+IMAGE_TIERS = {
+    "/generate/image/alibaba/qwen-image-3.5": ("1k", "2k"),
+    "/generate/image/bytedance/seedream-5-5": ("1.5k", "2k"),
+}
+# A billing dimension is usable only on paths whose meaning we checked.
+QUOTE_DIMENSIONS = {
+    **{path: {"billableSeconds"} for path in WAN_SECONDS},
+    **{path: {"resolutionTier", "referenceImageCount"} for path in IMAGE_TIERS},
+    HY_INPUT: {"input"},
+}
+OUTPUT_RATES = {
+    "/generate/video/bytedance/seedance-2-5-flash": {"480p": .067253, "720p": .1512},
+    "/generate/video/bytedance/seedance-2-6": {"720p": .24408, "1080p": .60264, "4k": .972},
+    "/generate/video/bytedance/seedance-2-6-flash": {"720p": .0972, "1080p": .1944},
+    "/generate/video/google/gemini-omni-flash-1.2": {"360p": .02, "720p": .07, "1080p": .10, "4k": .21},
+}
 
 
 # Krea copies that can also run on the model maker's own API with the
@@ -719,7 +752,11 @@ for _endpoint, _model in (("/generate/audio/elevenlabs/music", "music_v1"),
                           ("/generate/audio/elevenlabs/music-v2.5", "music_v2_5")):
     DIRECT_ROUTES[_endpoint] = {
         "directKeyName": "ELEVENLABS_API_KEY", "translation": "krea-elevenlabs-music", "model": _model,
-        "kreaOnly": [], "directParams": [], "pricing": ELEVENLABS_MUSIC_PRICING,
+        # The direct adapter builds its request from a prompt. A composition
+        # plan and its seed belong to the Krea adapter.
+        "kreaOnly": [] if _model == "music_v1" else ["composition_plan", "seed"],
+        "directBlockedBy": [] if _model == "music_v1" else ["composition_plan", "seed"],
+        "directParams": [], "pricing": ELEVENLABS_MUSIC_PRICING,
     }
 DIRECT_ROUTES["/generate/audio/elevenlabs/tts"] = {
     "directKeyName": "ELEVENLABS_API_KEY", "translation": "krea-elevenlabs-tts",
@@ -876,8 +913,11 @@ def _seedance_routes():
             prices.SEEDANCE_2_0_MINI, ["seed"], ["seed"], _seedance_accepts(prices.SEEDANCE_2_0_MINI),
             ["480p", "720p"]),
         "/generate/video/bytedance/seedance-2-5": _byteplus_seedance_route(
-            prices.SEEDANCE_2_5, ["seed", "effects", "enhance_prompt", "draft"], ["seed", "effects"],
-            _seedance_accepts(prices.SEEDANCE_2_5, enhance_prompt=1, draft=1), ["480p", "720p", "1080p"],
+            prices.SEEDANCE_2_5, ["seed", "effects", "enhance_prompt", "draft", "draft_job_id", "output_format"],
+            ["seed", "effects", "draft_job_id"],
+            {**_seedance_accepts(prices.SEEDANCE_2_5, enhance_prompt=1, draft=1),
+             "output_format": {"values": ["mp4"]}, "resolution": {"values": ["480p", "720p", "1080p"]}},
+            ["480p", "720p", "1080p"],
             ratio_rows=False),
     }
 
@@ -893,7 +933,28 @@ DIRECT_ROUTES.update(_seedance_routes())
 # Krea route client reads, backend execution/route_clients.py krea_inputs), and
 # --check ties the node's Krea route to the entry's request schema
 # (folded_problems).
+FLUX31_IMAGE = "/generate/image/bfl/flux-3.1-image"
+FLUX31_VIDEO = "/generate/video/black-forest-labs/flux-3.1-video"
+# A choice encoded by Krea's path instead of a request field. The route
+# resolves the path and the gateway checks the choice before omitting it.
+ENDPOINT_PARAMS = {
+    path + suffix: {"mode": mode} for path in (FLUX31_IMAGE, FLUX31_VIDEO)
+    for suffix, mode in [("", "quality"), ("-fast", "fast")]
+}
 FOLDED = {
+    "/generate/image/ideogram/ideogram-4.6": ("ideogram-4-6", "krea", {"images": "image_urls"}),
+    "/generate/image/ideogram/ideogram-4.6-precise": (
+        "ideogram-4-6-precise", "krea", {"image": "image_url", "mask": "mask_url"}),
+    "/generate/image/ideogram/ideogram-4.6-layerize": ("ideogram-4-6-layerize", "krea", {"image": "image_url"}),
+    "/generate/video/alibaba/happywan": ("happy-wan", "krea", {}),
+    "/generate/video/alibaba/happywan-prime": ("happy-wan-prime", "krea", {}),
+    "/generate/image/kling/kling-4-image": ("kling-v4-image", "krea", {"images": "image_urls"}),
+    "/generate/video/kling/kling-4": ("kling-v4", "krea", {}),
+    "/generate/video/kling/kling-4-flash": ("kling-v4-flash", "krea", {}),
+    "/generate/video/kling/kling-4-5-preview": ("kling-v4-5-preview", "krea", {}),
+    **{FLUX31_IMAGE + suffix: ("flux-3-1-image", "krea", {"images": "image_urls", "mask": "mask_url"})
+       for suffix in ("", "-fast")},
+    **{FLUX31_VIDEO + suffix: ("flux-3-1-video", "krea", {}) for suffix in ("", "-fast")},
     "/generate/video/black-forest-labs/flux-3-video": ("flux-3-video", "krea", {}),
     "/generate/video/black-forest-labs/flux-video-edit": ("flux-video-edit", "krea", {}),
     "/generate/enhance/black-forest-labs/flux-video-upscale": ("flux-video-upscale", "krea", {"video": "video_url"}),
@@ -1103,8 +1164,13 @@ def label(field):
 # a plain-words label in sentence case: "dolly_in" is "Dolly in", "landscape_16_9"
 # is "Landscape 16:9". Other values (png, 2K, 1080p, auto) are their own label.
 RAW_KEY = re.compile(r"^(?:[a-z]+(?:[A-Z][a-z0-9]*)+|[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+|[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+)$")
-OPTION_LABELS = {"hdr_prores": "HDR ProRes", "videogame_assets": "Video game assets", "magnific_illusio": "Magnific Illusio",
-                 "magnific_sharpy": "Magnific Sharpy", "magnific_sparkle": "Magnific Sparkle"}
+OPTION_LABELS = {
+    "hdr_prores": "HDR ProRes", "videogame_assets": "Video game assets", "magnific_illusio": "Magnific Illusio",
+    "magnific_sharpy": "Magnific Sharpy", "magnific_sparkle": "Magnific Sparkle",
+    # Krea's names for Video Swap modes. Only the label changes.
+    "happywan": "Happy-Wan", "happywan_prime": "Happy-Wan Prime", "seedance-2-5": "Standard (Seedance 2.5)",
+    "wan30": "Lite (Wan 3.0)", "minimax_h3max_recast": "Recast (people only)",
+}
 LOWER_KEY = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
 
 
@@ -1147,6 +1213,8 @@ def port_type(field, schema):
         simple = simple_schema(simple.get("items", {}))
     if field == "prompt":
         return "Text"
+    if field == "media_url":
+        return "Any"  # Scribe takes either Audio or Video. The wire supplies media_type.
     if simple.get("type") == "string" and simple.get("format") == "uri":
         if "mask" in field:
             return "Mask"
@@ -1158,6 +1226,78 @@ def port_type(field, schema):
     return "Any" if simple.get("type") in ("object", "array") else None
 
 
+def numeric_step(schema):
+    """HTML steps start at min. Keep the usual precision and include
+    every published bound and default, including thousandths on Topaz."""
+    if schema["type"] == "integer":
+        return 1
+    exponents = [Decimal(str(schema[key])).as_tuple().exponent
+                 for key in ("minimum", "maximum", "default") if schema.get(key) is not None]
+    return float(Decimal(1).scaleb(min([-2, *exponents])))
+
+
+def visibility(field, schema, properties):
+    """Krea's list is a conjunction. Never guess at a new kind of condition."""
+    conditions = {}
+    for rule in schema.get("x-krea-visible-when", []):
+        if (set(rule) != {"field", "equals"} or rule["field"] not in properties
+                or rule["field"] in conditions or rule["field"] == field):
+            raise ValueError(f"Unrecognized Krea visibility condition on {field}: {rule}")
+        conditions[rule["field"]] = [rule["equals"]]
+    return conditions
+
+
+def json_guidance(field, schema, media):
+    """Copy and a schema-checked example, never a value in a request."""
+    image = "https://example.com/a.jpg"
+    video = "https://example.com/a.mp4"
+    example_id = "12345678-1234-4123-8123-123456789abc"
+    if schema.get("type") != "array":
+        if field == "video_reference":
+            return "Enter a video link and a tag.", {"url": video, "tag": "boat"}
+        if field == "composition_plan":
+            return "Use 1–30 sections, up to 10 minutes in all.", {
+                "chunks": [{"text": "Intro", "duration_ms": 5000, "positive_styles": ["calm"]}]}
+        if field == "scene_image_url":
+            return "Enclose the image link in double quotes.", image
+        raise ValueError(f"No Krea JSON example for {field}")
+
+    low, high = schema.get("minItems"), schema.get("maxItems")
+    count = f"{low}–{high} " if low and high and low != high else f"up to {high} " if high else ""
+    if media in ("Image", "Video", "Audio"):
+        plural, link = {"Image": ("images", image), "Video": ("videos", video),
+                        "Audio": ("audio files", "https://example.com/a.wav")}[media]
+        if high == 1:
+            single = {"Image": "an image", "Video": "a video", "Audio": "an audio file"}[media]
+            return f"Connect {single} or paste a JSON array with 1 link.", [link]
+        return f"Connect {count}{plural} or paste their links in a JSON array.", [link]
+
+    if field == "camera_trajectory":
+        return f"Enter {count}positions in a JSON array.", [
+            {"time": 0, "distance": 1, "azimuth": 0, "elevation": 0},
+            {"time": 1, "distance": 2, "azimuth": 45, "elevation": 0}]
+    entries = {
+        "keyterms": ("terms", "Harbor"),
+        "keyframes": ("keyframes", {"frame_index": 0, "image_url": image}),
+        "image_style_references": ("style images", {"url": image, "strength": 0.5}),
+        "style_images": ("style images", {"url": image, "strength": 0.5}),
+        "styles": ("styles", {"id": example_id, "strength": 0.5}),
+        "moodboards": ("moodboards", {"id": example_id}),
+        "effects": ("effects", {"id": example_id, "name": "Clouds", "asset_url": image, "asset_type": "image"}),
+        "reference_images": ("tagged images", {"url": image, "tag": "boat"}),
+        "style_references": ("tagged style images", {"url": image, "tag": "boat"}),
+        "element_references": ("tagged elements", {"images": [image], "tag": "boat"}),
+        "multi_prompt": ("shots", {"prompt": "A boat at sea", "duration": 5}),
+    }
+    if field not in entries:
+        raise ValueError(f"No Krea JSON array example for {field}")
+    name, item = entries[field]
+    if high == 1:
+        name = {"style_images": "style image", "moodboards": "moodboard"}[field]
+        count = "1 "
+    return f"Enter {count}{name} in a JSON array.", [item]
+
+
 def fields_for(schema):
     params, ports, json_params = [], [], []
     required = set(schema.get("required", []))
@@ -1165,6 +1305,9 @@ def fields_for(schema):
         simple = simple_schema(original)
         kind = simple.get("type")
         param = {"key": field, "label": label(field), "required": field in required}
+        data_type = port_type(field, original)
+        if conditions := visibility(field, simple, schema["properties"]):
+            param["visibleWhen"] = conditions
         if "enum" in simple:
             param.update(type="enum", options=option_list(field, simple["enum"]))
         elif kind == "boolean":
@@ -1174,18 +1317,18 @@ def fields_for(schema):
             for source, target in (("minimum", "min"), ("maximum", "max")):
                 if source in simple:
                     param[target] = simple[source]
-            param["step"] = 1 if kind == "integer" else 0.01
+            param["step"] = numeric_step(simple)
         elif kind == "string":
             param["type"] = "textarea" if field == "prompt" else "string"
         else:
-            param.update(type="textarea", label=label(field) + " · JSON",
-                         placeholder="JSON array or object matching this model")
+            hint, example = json_guidance(field, simple, data_type)
+            param.update(type="textarea", label=label(field) + " · JSON", placeholder=hint,
+                         jsonExample=json.dumps(example, ensure_ascii=False, separators=(",", ":")))
             json_params.append(field)
         if "default" in simple and simple["default"] is not None:
             default = simple["default"]
             param["default"] = json.dumps(default, ensure_ascii=False) if field in json_params else default
         params.append(param)
-        data_type = port_type(field, original)
         if data_type:
             port = {"id": field, "label": label(field), "dataType": data_type,
                     "required": False}
@@ -1210,8 +1353,12 @@ def refresh(raw, checked_on):
         if media_type is None:
             continue
         operation = operations.get("post")
-        if not operation or operation.get("deprecated"):
+        # A scheduled retirement stays usable on its existing provider routes.
+        # Never resurrect any other deprecated endpoint on a refresh.
+        if not operation or (operation.get("deprecated") and endpoint not in SUNSET_NOTES):
             continue
+        if endpoint in TRANSCRIPTS:
+            media_type = "Text"
         schema = compact_schema(operation["requestBody"]["content"]["application/json"]["schema"])
         if media_type == "Enhance":
             media_type = "Video" if "video_url" in schema.get("properties", {}) else "Image"
@@ -1224,12 +1371,12 @@ def refresh(raw, checked_on):
                            "inputPorts": ports, "jsonParams": json_params}
         pricing = operation.get("x-krea-pricing")
         if isinstance(pricing, dict):
-            # Keep price points only when every dimension is a request field we
-            # send; the rest can't be estimated before a run, so record why.
+            # Keep only dimensions we send or can bound from the request.
             fields = set(schema.get("properties", {}))
+            known = DERIVED_DIMENSIONS | QUOTE_DIMENSIONS.get(endpoint, set())
             unmapped = sorted({key for point in pricing.get("price_points") or []
                                for key in point.get("dimensions", {})
-                               if snake(key) not in fields and key not in DERIVED_DIMENSIONS})
+                               if snake(key) not in fields and key not in known})
             if unmapped:
                 models[node_id]["pricingUnmapped"] = unmapped
             else:
@@ -1246,9 +1393,12 @@ def annotate_folded(model):
     and the ports it names another way."""
     model.pop("foldedInto", None)
     model.pop("portFields", None)
+    model.pop("endpointParams", None)
     folded = FOLDED.get(model["endpoint"])
     if folded:
         model["foldedInto"] = folded[0]
+        if model["endpoint"] in ENDPOINT_PARAMS:
+            model["endpointParams"] = ENDPOINT_PARAMS[model["endpoint"]]
         if folded[2]:
             model["portFields"] = dict(folded[2])
     return model
@@ -1275,14 +1425,23 @@ def folded_problems(catalog, registry):
         if not route or route.get("provider") != "krea" or route.get("handler") != "krea":
             problems.append(f"{where} {node_id} has no Krea route {route_id!r}")
             continue
-        if route.get("endpoint") not in (key, model["endpoint"]):
-            problems.append(f"{where} route endpoint {route.get('endpoint')!r} doesn't name {model['endpoint']}")
+        selectors = model.get("endpointParams", {})
+        endpoint = node_route.route_endpoint(definition, route, selectors)
+        if endpoint not in (key, model["endpoint"]):
+            problems.append(f"{where} route endpoint {endpoint!r} doesn't name {model['endpoint']}")
         properties = model["requestSchema"].get("properties", {})
         rename = route.get("rename") or {}
         value_map = route.get("valueMap") or {}
         for param in node_route.route_param_definitions(definition, route_id):
             name = param["key"]
             if name in node_route.BILLING_PARAMS:
+                continue
+            if name in selectors:
+                for option in param.get("options", []):
+                    value = option["value"]
+                    path = node_route.route_endpoint(definition, route, {name: value})
+                    if ENDPOINT_PARAMS.get(path, {}).get(name) != value:
+                        problems.append(f"{where} no endpoint for {name}={value!r}")
                 continue
             field = rename.get(name, name)
             if field not in properties:
@@ -1325,6 +1484,22 @@ def refresh_one(pinned, fresh, endpoint):
     return {**pinned, "models": {**pinned["models"], key: entry}}
 
 
+def picker_order(pinned, fresh):
+    """Preserve the order in saved menus when the vendor rearranges its index."""
+    models = fresh["models"]
+    return {key: models[key] for key in dict.fromkeys([*pinned["models"], *models]) if key in models}
+
+
+def retirement_problems(pinned, fresh):
+    """A refresh must never silently remove a way to open a saved project."""
+    from services.retired_nodes import _KREA_REMOVED
+
+    removed = pinned["models"].keys() - fresh["models"].keys()
+    reviewed = set(json.loads((ROOT / "backend/tests/fixtures/moved_settings.json").read_text())["retiredKrea"])
+    return [f"{key} needs a saved-project migration and a browser replay case"
+            for key in sorted(removed - (reviewed & _KREA_REMOVED.keys()))]
+
+
 # Dated notices for models Krea has said it will drop (docs.krea.ai, "Scheduled
 # for sunset", read 2026-12-31), shown on the node.
 SUNSET_NOTES = {
@@ -1332,6 +1507,53 @@ SUNSET_NOTES = {
         "Krea stops offering Meshy 7 on January 31, 2027, and runs it on Meshy 7.5 at the same price until then. "
         "With a Meshy key, this node runs Meshy 7.1."),
 }
+
+
+TRANSCRIPTS = {"/generate/audio/elevenlabs/scribe-v2", "/generate/audio/elevenlabs/scribe-v3"}
+
+# v0.2.1 could store fractional seconds here. The graph loader coerces
+# values using the control type, so keep that type and offer a one-second
+# step. The gateway enforces today's whole-second schema before upload.
+SAVED_FRACTIONAL_SECONDS = {
+    "/generate/video/bytedance/seedance-" + suffix for suffix in ("2", "2-fast", "2-mini", "2-5")
+}
+
+# Tripo lists a price per quality but gives no default for these two
+# controls. Pick Standard in the app and send it on sparse agent recipes.
+REQUEST_DEFAULTS = {
+    "/generate/3d/tripo/h3.5": {"geometry_quality": "standard"},
+    "/generate/3d/tripo/p2": {"texture_quality": "standard"},
+}
+
+# The published schema sets no aspect ratio now, and its FLUX Dev seed
+# varies between downloads. Keep the controls saved projects already use.
+CONTROL_DEFAULTS = {
+    **REQUEST_DEFAULTS,
+    "/generate/image/bfl/flux-1-dev": {"seed": 764245906},
+    **{"/generate/video/google/" + name: {"aspect_ratio": "16:9"} for name in (
+        "veo-3.1", "veo-3.1-fast", "veo-3.1-lite", "gemini-omni-flash", "gemini-omni-flash-1.1")},
+    **{"/generate/video/lightricks/" + name: {"aspect_ratio": "16:9"} for name in (
+        "ltx-video-2.3-22b", "ltx-video-2.5-fast", "ltx-video-2.5-pro")},
+    # Defaults stated in the field descriptions rather than schema defaults.
+    "/generate/3d/meshy/meshy-7.5": {"texture_resolution": "2k", "geometry_resolution": "standard"},
+}
+
+
+def output_ports(media_type):
+    if media_type == "Text":
+        return [
+            {"id": "text", "label": "Transcript", "dataType": "Text", "required": True},
+            {"id": "language", "label": "Language", "dataType": "Text", "required": False},
+            {"id": "words", "label": "Words and timing", "dataType": "Array", "required": False},
+            {"id": "job", "label": "Job", "dataType": "Any", "required": False},
+        ]
+    plural = PLURALS[media_type]
+    return [
+        {"id": media_type.lower(), "label": media_type, "dataType": media_type, "required": True},
+        {"id": plural, "label": "All " + plural, "dataType": "Array", "required": False},
+        {"id": "artifacts", "label": "All artifacts", "dataType": "Array", "required": False},
+        {"id": "job", "label": "Job", "dataType": "Any", "required": False},
+    ]
 
 
 def definitions(catalog):
@@ -1348,12 +1570,29 @@ def definitions(catalog):
                           "default": "api-token"})
         if ports != model["inputPorts"] or json_params != model["jsonParams"]:
             raise ValueError(f"Catalog mapping drift: {node_id}; refresh the catalog")
-        singular = media_type.lower()
-        plural = PLURALS[media_type]
+        defaults = CONTROL_DEFAULTS.get(model["endpoint"], {})
+        for param in params:
+            if param["key"] in defaults:
+                param["default"] = defaults[param["key"]]
+            # BytePlus reads the control default when a saved recipe omitted
+            # audio. Keep omitting it there. Krea applies its own schema default.
+            if model["endpoint"] == "/generate/video/bytedance/seedance-2-5" and param["key"] == "generate_audio":
+                param.pop("default", None)
+            if model["endpoint"] in SAVED_FRACTIONAL_SECONDS and param["key"] == "duration":
+                param["type"] = "float"
+            if param["key"] == "media_url":
+                param["label"] = "Audio or video URL"
+        if model["endpoint"] in TRANSCRIPTS:
+            ports = [{**port, "label": "Audio or video"} if port["id"] == "media_url" else port for port in ports]
+        if model["endpoint"] == "/generate/video/minimax/h3-max":
+            # Older canvases may have all these connections. The gateway
+            # checks today's tighter limits before uploading any files.
+            old = {"reference_images": 12, "reference_videos": 7, "reference_audios": 7}
+            ports = [{**port, "maxConnections": old[port["id"]]} if port["id"] in old else port for port in ports]
         name = model["displayName"]
         if model["endpoint"] == "/generate/image/openai/gpt-image-2":
             name = "GPT Image 2"
-        if model["endpoint"].endswith("/grok-imagine-2-edit"):
+        if model["endpoint"].endswith(("/grok-imagine-2-edit", "/muse-image-2-edit")):
             name += " Edit"
         result[node_id] = {
             "id": node_id, "displayName": name + " (Krea)",
@@ -1361,17 +1600,26 @@ def definitions(catalog):
             "apiProvider": "krea", "apiEndpoint": model["endpoint"],
             "envKeyName": "KREA_API_TOKEN", "executionPattern": "async-poll",
             "inputPorts": ports + ([dict(BOARD_PORT)] if node_id in BOARD_PORT_MODELS else []),
-            "outputPorts": [
-                {"id": singular, "label": media_type, "dataType": media_type, "required": True},
-                {"id": plural, "label": "All " + plural, "dataType": "Array", "required": False},
-                {"id": "artifacts", "label": "All artifacts", "dataType": "Array", "required": False},
-                {"id": "job", "label": "Job", "dataType": "Any", "required": False},
-            ],
+            "outputPorts": output_ports(media_type),
             "params": params, "docUrl": DOC_URL,
         }
         result[node_id].update(direct_route_definition(model["endpoint"], params))
         if model["endpoint"] in SUNSET_NOTES:
             result[node_id]["capabilityNote"] = SUNSET_NOTES[model["endpoint"]]
+        if model["endpoint"] == SOUND_EFFECTS:
+            max_seconds = model["requestSchema"]["properties"]["duration_seconds"]["maximum"]
+            maximum = max_seconds * SOUND_EFFECTS_PER_SECOND
+            result[node_id]["capabilityNote"] = (
+                f"Krea’s API rate is ${SOUND_EFFECTS_PER_SECOND:g} per second, up to ${maximum:g} per clip. "
+                "Leave the duration blank for Krea to choose the length.")
+        if model["endpoint"] == "/generate/video/krea/video-swap":
+            result[node_id]["capabilityNote"] = (
+                "Video Swap needs a paid Krea plan. The price depends on the length of your video. "
+                "Krea adds a fee per second for every model except Recast.")
+        if model["endpoint"] == "/generate/video/minimax/h3-max":
+            result[node_id]["capabilityNote"] = (
+                "Krea accepts up to 9 reference images, 3 videos and 3 audio files. "
+                "Disconnect extra references before running this node.")
     return result
 
 
@@ -1402,6 +1650,102 @@ def pricing_entries(catalog, registry=None):
     return entries, skipped
 
 
+def calculator_entry(model, rows, quote, note="", *, per="request", multiplier=None, sources=()):
+    """A rate read from Krea's API calculator or interpreted using its units."""
+    rows = [{"match": {"_kreaAuth": "api-token", **match}, "price": amount} for match, amount in rows]
+    return {
+        "currency": "usd", "per": per,
+        "priceParams": sorted({key for row in rows for key in row["match"]} | ({multiplier} if multiplier else set())),
+        "rows": rows,
+        **({"multiplyBy": [multiplier]} if multiplier else {}),
+        "notes": ("API balance only. Workspace compute is unpriced. " + note).strip(),
+        "sources": [*sources, {"url": KREA_CALCULATOR, "quote": f"{model['displayName']} · {quote}"}],
+        "checked": CALCULATOR_CHECKED, "generatedBy": PRICING_GENERATOR,
+    }
+
+
+def calculator_only(model):
+    """No x-krea-pricing on these paths. Never charge for a guessed duration."""
+    endpoint = model["endpoint"]
+    fixed = {"/generate/image/birefnet/remove-background": .002,
+             "/generate/image/photoroom/remove-background": .02}
+    if endpoint in fixed:
+        return calculator_entry(model, [({}, fixed[endpoint])], f"${fixed[endpoint]} per image", per="image")
+    if endpoint == "/generate/3d/meshy/meshy-7.1":
+        return calculator_entry(model, [({"generate_texture": False}, .80), ({"generate_texture": True}, 1.20)],
+                                "Mesh only $0.80, Textured $1.20 per 3D model")
+    if endpoint == SOUND_EFFECTS:
+        # A missing multiplier counts once. Its first row quotes the whole
+        # clip, and only an explicit duration uses the per-second row.
+        seconds = model["requestSchema"]["properties"]["duration_seconds"]
+        rate = SOUND_EFFECTS_PER_SECOND
+        bounds = [seconds["minimum"] * rate, seconds["maximum"] * rate]
+        return calculator_entry(model, [({"duration_seconds": ""}, bounds), ({}, rate)], f"${rate:g} per second",
+                                "With no duration set, the range covers all clip lengths.",
+                                per="second", multiplier="duration_seconds",
+                                sources=[{"url": SOURCE_URL, "quote": f"{endpoint} duration_seconds limits"}])
+    if endpoint in OUTPUT_RATES:
+        rates = OUTPUT_RATES[endpoint]
+        seedance = "/bytedance/" in endpoint
+        guard = {"reference_videos": ""} if seedance else {}
+        note = "A video reference adds input seconds. That run stays unpriced." if seedance else ""
+        return calculator_entry(
+            model, [({"resolution": size, **guard}, rate) for size, rate in rates.items()],
+            "USD per output second. " + ", ".join(f"{size} {rate}" for size, rate in rates.items()),
+            note, per="second", multiplier="duration",
+        )
+    return None
+
+
+def derived_price_entry(model, catalog, points):
+    """Quote a range only when it includes every published combination.
+    In particular, one wire can supply more than one image."""
+    endpoint = model["endpoint"]
+    fields = model["requestSchema"]["properties"]
+    sources = [spec_source(model, catalog)]
+
+    def grid(a, b, left, right):
+        prices = {(p["dimensions"].get(a), p["dimensions"].get(b)): p["amount"] for p in points
+                  if set(p["dimensions"]) == {a, b}}
+        if len(prices) != len(points) or set(prices) != {(x, y) for x in left for y in right}:
+            raise ValueError(f"{endpoint}: incomplete or changed price table for {a} and {b}")
+        return prices
+
+    if endpoint in WAN_SECONDS:
+        duration = fields["duration"]
+        rates = grid("resolution", "billableSeconds", fields["resolution"]["enum"],
+                     range(duration["minimum"], duration["maximum"] + 1))
+        guard = {"reference_videos": ""}
+        if "reference_video_seconds" in fields:
+            guard["reference_video_seconds"] = ""
+        return calculator_entry(
+            model, [({"resolution": size, "duration": seconds, **guard}, price)
+                    for (size, seconds), price in rates.items()],
+            "Output + Reference Seconds. Reference video seconds bill at the output rate, rounded up.",
+            "A video reference adds input seconds. That run stays unpriced. "
+            + UNPRICED_FIELD_NOTES["generate_audio"].format(dims="resolution, billableSeconds"), sources=sources,
+        )
+    if endpoint == HY_INPUT:
+        rates = grid("input", "generate_texture", ("single-image", "multi-view", "text"), (False, True))
+        rows = []
+        for texture in (False, True):
+            images = sorted([rates["single-image", texture], rates["multi-view", texture]])
+            rows.append(({"input_mode": "image", "generate_texture": texture}, images))
+            rows.append(({"input_mode": "text", "generate_texture": texture}, rates["text", texture]))
+        return calculator_entry(model, rows, "Single image, multiple views or text, with or without textures.",
+                                "The image range covers one view through four views.", sources=sources)
+    rates = grid("resolutionTier", "referenceImageCount", IMAGE_TIERS[endpoint],
+                 range(fields["style_images"]["maxItems"] + 1))
+    plain = [amount for (_, count), amount in rates.items() if count == 0]
+    # The API takes pixel dimensions. No published rule maps them to a
+    # price tier. Empty JSON arrays can also arrive by wire or as text.
+    rows = [({"(wired style_images)": "no", "style_images": ""}, [min(plain), max(plain)]),
+            ({}, [min(rates.values()), max(rates.values())])]
+    return calculator_entry(model, rows, "Resolution and number of reference images, zero through ten.",
+                            "The range covers both output sizes and all possible reference counts.",
+                            per="image", sources=sources)
+
+
 def krea_entry(node_id, model, catalog, entries, skipped):
     """The Krea API-token entry for one model, into ``entries`` (or a reason into ``skipped``)."""
     if model.get("pricingUnmapped"):
@@ -1410,11 +1754,17 @@ def krea_entry(node_id, model, catalog, entries, skipped):
         return
     pricing = model.get("pricing")
     if not pricing:
+        supplemental = calculator_only(model)
+        if supplemental:
+            entries[node_id] = supplemental
         return
     points = pricing.get("price_points") or []
     fields = set(model["requestSchema"].get("properties", {}))
     if pricing.get("currency") != "USD" or pricing.get("unit") != "request" or not points:
         skipped[node_id] = f"unsupported pricing {pricing.get('currency')}/{pricing.get('unit')}"
+        return
+    if model["endpoint"] in QUOTE_DIMENSIONS:
+        entries[node_id] = derived_price_entry(model, catalog, points)
         return
     unmapped = sorted({key for point in points for key in point.get("dimensions", {})
                        if snake(key) not in fields and key not in DERIVED_DIMENSIONS})
@@ -1600,7 +1950,8 @@ def parse_k2_guide(text, checked_on):
 
 def k2_guide_source(prices, variant, catalog):
     """The Krea 2 guide's source, when its pinned table states this variant's
-    prices (it doesn't list Turbo); a mismatch with the OpenAPI stops the script."""
+    prices. A mismatch with the OpenAPI stops the script."""
+    variant = K2_GUIDE_NAMES.get(variant, variant)
     guide = catalog.get(K2_GUIDE_KEY)
     if not guide:
         raise ValueError(f"the catalog has no pinned Krea 2 guide ({K2_GUIDE_KEY}); run with --refresh-guide")
@@ -1613,11 +1964,11 @@ def k2_guide_source(prices, variant, catalog):
 
 
 def k2_guide_problems(catalog):
-    """A variant the guide prices that no Krea 2 model has (e.g. a Turbo row)
-    needs mapping before its price can be checked."""
+    """Every guide row must have a corresponding endpoint."""
     guide = catalog.get(K2_GUIDE_KEY) or {}
     variants = {model["endpoint"].rsplit("/", 1)[-1] for model in catalog["models"].values()
                 if "/krea/krea-2/" in model["endpoint"]}
+    variants = {K2_GUIDE_NAMES.get(name, name) for name in variants}
     return [f"the Krea 2 guide prices {name!r}, which no Krea 2 endpoint is named; map it in k2_guide_source"
             for name in sorted(set(guide.get("prices") or {}) - variants)]
 
@@ -1691,7 +2042,8 @@ NEVER_FIELDS = {
     "character_reference_images": "an identity (character) reference",
     "styles": "Krea style ids, not images", "moodboards": "Krea moodboard ids, not images",
     "video_reference": "a source video", "camera_trajectory": "a camera path", "effects": "an effect list",
-    "multi_prompt": "per-shot prompts",
+    "multi_prompt": "per-shot prompts", "composition_plan": "a timed composition",
+    "media_url": "an audio or video recording", "references": "the specific replacements for Video Swap",
     "back_image_url": "a 3D view", "bottom_image_url": "a 3D view", "left_front_image_url": "a 3D view",
     "left_image_url": "a 3D view", "right_front_image_url": "a 3D view", "right_image_url": "a 3D view",
     "top_image_url": "a 3D view",
@@ -1907,11 +2259,17 @@ def main():
         else:
             with urllib.request.urlopen(SOURCE_URL, timeout=30) as response:
                 raw = response.read()
+        pinned = json.loads(CATALOG.read_text())
         catalog = refresh(raw, args.date)
         if args.only:
-            fresh, catalog = catalog, json.loads(CATALOG.read_text())
+            fresh, catalog = catalog, pinned
             for endpoint in args.only:
                 catalog = refresh_one(catalog, fresh, endpoint)
+        else:
+            missing = retirement_problems(pinned, catalog)
+            if missing:
+                raise SystemExit("Missing Krea routes:\n  " + "\n  ".join(missing))
+            catalog["models"] = picker_order(pinned, catalog)
     else:
         catalog = json.loads(CATALOG.read_text())
     # --only keeps every other entry as pinned, the Krea 2 guide's included,
@@ -1920,7 +2278,9 @@ def main():
         if args.guide:
             guide = args.guide.read_text()
         else:
-            with urllib.request.urlopen(K2_GUIDE_URL, timeout=30) as response:
+            request = urllib.request.Request(K2_GUIDE_URL, headers={"User-Agent": "Nebula-Nodes/catalog-sync",
+                                                                   "Accept": "text/markdown"})
+            with urllib.request.urlopen(request, timeout=30) as response:
                 guide = response.read().decode()
         catalog = {**catalog, K2_GUIDE_KEY: parse_k2_guide(guide, args.date)}
     elif args.guide:
@@ -1928,6 +2288,9 @@ def main():
     # A change to FOLDED reaches the pinned entries too (--check: drift).
     for model in catalog["models"].values():
         annotate_folded(model)
+        model.pop("requestDefaults", None)
+        if model["endpoint"] in REQUEST_DEFAULTS:
+            model["requestDefaults"] = REQUEST_DEFAULTS[model["endpoint"]]
     problems = folded_problems(catalog, json.loads(REGISTRY.read_text()))
     if problems:
         raise SystemExit("Folded Krea models don't match their nodes:\n  " + "\n  ".join(problems))

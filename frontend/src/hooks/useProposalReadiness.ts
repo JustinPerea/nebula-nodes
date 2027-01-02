@@ -1,3 +1,4 @@
+import { useCanvasReady } from '../lib/canvasReady';
 import { useMemo } from 'react';
 import { NODE_DEFINITIONS } from '../constants/nodeDefinitions';
 import { stillNotReady, type ProposalNotReady } from '../lib/canvasProposals';
@@ -51,9 +52,10 @@ export function useProposalNotReady(entry: ProposalEntry | undefined): Array<Pro
  * it follows the whole canvas, which the ghosts needn't.
  */
 export function useProposalAcceptLock(entry: ProposalEntry | undefined): string | null {
+  const canvasReady = useCanvasReady();
   const cache = useUIStore((s) => s.settingsCache);
   const nodes = useGraphStore((s) => s.nodes);
   const edges = useGraphStore((s) => s.edges);
-  return useMemo(() => (entry ? proposalAcceptLock(entry.view, entry.values, { nodes, edges }, cache) : null),
-    [entry, cache, nodes, edges]);
+  return useMemo(() => (entry ? proposalAcceptLock(entry.view, entry.values, { nodes, edges }, cache, canvasReady) : null),
+    [entry, cache, nodes, edges, canvasReady]);
 }

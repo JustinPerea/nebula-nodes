@@ -13,6 +13,7 @@ from __future__ import annotations
 import pytest
 
 from services import canvas_undo, pending_nodes
+from tests.reviewed_run import reviewed_node, reviewed_shot
 from tests.conftest import PERSON
 from tests.test_canvas_proposals import CLAUDE, CODEX, KEY, _key, api  # noqa: F401 - fixture
 from tests.test_pending_nodes import (  # noqa: F401 - fixture
@@ -69,7 +70,7 @@ def test_the_persons_confirmed_shot_runs_them_and_turns_them_normal(pend):
     ids = _paid_chain(pend)
     cine = _cinema(pend, ids["+i"])
     cost = _shot(pend, cine).json()["detail"]["estimate"]["high"]
-    response = _shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=cost)
+    response = reviewed_shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=cost)
     assert response.status_code == 200, response.text
     assert ids["+i"] in _priced_ids(pend)
     assert all(_owner(pend, node_id) is None for node_id in ids.values())
@@ -188,9 +189,7 @@ def test_a_confirmed_run_within_what_the_person_confirmed_runs(pend):
         [pend.main.GraphNode.model_validate(node) for node in _execute_body(pend)["nodes"]],
         [pend.main.GraphEdge.model_validate(edge) for edge in _execute_body(pend)["edges"]], passes=1)
     assert high is not None and high > 0
-    response = pend.client.post("/api/execute-node", headers=PERSON, json={
-        **_execute_body(pend), "targetNodeId": ids["+i"], "confirmedPlaceholders": [ids["+i"]],
-        "confirmedCost": high})
+    response = reviewed_node(pend, ids["+i"], confirmedPlaceholders=[ids["+i"]], confirmedCost=high)
     assert response.status_code == 200, response.text
 
 
@@ -206,7 +205,7 @@ def test_a_shots_confirmed_cost_counts_one_shot_times_its_variations(pend):
                                         passes=2)
     under = _shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=high * 0.99, variations=2)
     assert under.status_code == 409, under.text
-    ok = _shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=high, variations=2)
+    ok = reviewed_shot(pend, cine, confirmedPlaceholders=[ids["+i"]], confirmedCost=high, variations=2)
     assert ok.status_code == 200, ok.text
 
 

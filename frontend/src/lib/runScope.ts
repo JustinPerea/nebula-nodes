@@ -1,22 +1,25 @@
 import type { Edge, Node } from '@xyflow/react';
 import { NODE_DEFINITIONS } from '../constants/nodeDefinitions';
 import type { NodeData } from '../types';
+import { missingRate, reviewLine, type CostReview, type Recipient, type ReviewItem } from './runCostReview';
+import { decimalUsd, reachesUsd } from './decimalUsd';
 import { batchSizeCap, parseBatchItems } from './batch';
+import { connectedDrafts, draftMismatch, draftPrice, draftRoute } from './previewDrafts';
 import { classCounts, costChip, costClass } from './costClass';
 import {
-  envKeyNames, hasRoutes, isDefaultTitle, keyBillingAccount, keyPhrase, nameOnRoute, renamedLabel, routePriceKey, routeUnavailable,
+  KEY_PROVIDERS, envKeyNames, hasRoutes, isDefaultTitle, keyBillingAccount, keyPhrase, nameOnRoute, renamedLabel, routePriceKey, routeUnavailable,
   selectRoute, withWiredBlockers,
 } from './directRoute';
 import { namesSeveral, nodeNameList } from './errorCopy';
-import { cinemaSceneBase, isLocalRun } from './nodeKeys';
+import { cinemaSceneBase, isLocalRun, paramRoute, paramValue } from './nodeKeys';
 import {
-  awaitsInput, chipEstimate, chipTitle, entryForRoute, estimateNode, formatChipEstimate, formatUsd,
+  awaitsInput, chipEstimate, chipTitle, entryForRoute, estimateNode, formatChipEstimate, formatUsdUpper,
   formatUsdRange, sizingPorts, type InputSize, type PricingTable,
 } from './pricing';
 import { cleanPending, pendingIncludedLine, runSkips, skipSummaryOf, type PendingSkipSummary } from './pendingNodes';
 import {
   AUDIO_UNREADABLE, AWAITING_AUDIO, AWAITING_INPUT, LEFT_OUT, LEFT_OUT_OTHER, MISSING_KEY, MISSING_KEY_UNNAMED, NO_LISTED_PRICE,
-  ON_KREA_PLAN, PAID_AND, PAID_NO_LISTED_PRICE, ROUTE_CANT_RUN, SIZE_UNREADABLE,
+  ON_KREA_PLAN, PAID_AND, PAID_NO_LISTED_PRICE, ROUTE_CANT_RUN, SIZE_UNREADABLE, UNCONFIRMED_RATE,
 } from './unpricedCopy';
 
 /** Why a paid node in a run adds to the "+ unpriced" chip (design, PR #198):
@@ -30,10 +33,11 @@ import {
  * - `awaitingInput`: priced from its input's size, not known yet;
  * - `sizeUnreadable`: priced from its input's size, which can't be read;
  * - `leftOut`: priced, with a cost its price entry's `plus` names;
+ * - `unconfirmed`: the provider has not confirmed this rate;
  * - `plan`: runs on the person's Krea plan (also in `plan`), never paid and
  *   never in the figure: its own line (design, PR #203). */
 export type UnpricedReason =
-  | { kind: 'noPrice' | 'cantRun' | 'plan' }
+  | { kind: 'noPrice' | 'cantRun' | 'plan' | 'unconfirmed' }
   | { kind: 'awaitingInput' | 'sizeUnreadable'; audio?: boolean }
   | { kind: 'missingKey'; key: string | null }
   | { kind: 'leftOut'; plus: string };
@@ -43,7 +47,7 @@ export interface RunCost {
   low: number;
   high: number;
   /** Priced paid nodes, each with how many times it would run. */
-  lines: Array<{ name: string; low: number; high: number; runs: [number, number]; nodeId?: string }>;
+  lines: Array<{ name: string; low: number; high: number; exactHigh?: string; runs: [number, number]; nodeId?: string }>;
   /** Paid nodes with no list price for these settings or this route. */
   unpriced: string[];
   /** Nodes billed to a subscription (a Krea account) rather than per run. */
@@ -80,6 +84,8 @@ export interface RunCost {
 }
 
 export interface RunScopeSummary {
+  /** Every billable card with an open cost, even if the table is missing. */
+  review?: CostReview;
   /** Nodes the run would execute. */
   total: number;
   /** Display names of nodes that call an external provider and are paid
@@ -116,6 +122,8 @@ export interface RunScopeSummary {
    *  with the keys of the cost context): the confirm rows name it (design)
    *  Present with a cost context. */
   routes?: Record<string, string>;
+  /** The remote calls for this decision, including the model inside a shot. */
+  recipients?: Recipient[];
 }
 
 /** A node's name in a run's confirm and summary: the name the person gave
@@ -133,6 +141,7 @@ export function runNodeName(node: Node<NodeData>, provider: string | null | unde
 }
 
 export interface RunCostContext {
+  forReceipt?: boolean;
   pricing: PricingTable | null;
   apiKeys: Readonly<Record<string, string>>;
   /** Measured input files by ref (inputSizeStore), for prices that read them. */
@@ -354,6 +363,7 @@ export function summarizeRunScope(
   const { included, pendingSkipped, pendingIncluded } = scopeOf(nodes, edges, scope);
 
   const paid: string[] = [];
+  const open: ReviewItem[] = [];
   const plan: string[] = [];
   const free: string[] = [];
   const mayCost: NonNullable<RunScopeSummary['mayCost']> = [];
@@ -366,15 +376,18 @@ export function summarizeRunScope(
   const because = (name: string, reason: UnpricedReason) => cost.reasons!.push({ name, reason, ...(at ? { at } : {}) });
   // Fan-out within what actually runs: a node scope already holds every
   // upstream Batch, and a cluster run sends only its own nodes and edges.
-  const multipliers = pricing ? runMultipliers(included, edges) : null;
+  const recipients: Recipient[] | undefined = costContext?.forReceipt ? [] : undefined;
+  const multipliers = pricing || recipients ? runMultipliers(included, edges) : null;
   const wired = wiredPorts(included, edges);
+  const drafts = connectedDrafts(included, edges, costContext?.apiKeys ?? {});
   const behindGates = nodesBehindGates(included, edges);
   const gated: string[] = [];
   const routes: Record<string, string> = {};
   for (const node of included) {
     at = node.position && Number.isFinite(node.position.x) && Number.isFinite(node.position.y) ? node.position : undefined;
     let definition = node.data?.definitionId ? NODE_DEFINITIONS[node.data.definitionId] : undefined;
-    let params = (node.data?.params ?? {}) as Record<string, unknown>;
+    const draft = drafts.get(node.id);
+    let params = draftRoute(node.data?.params ?? {}, draft);
     let calls = 1;
     let noPrice = false;
     let ports: ReadonlyMap<string, number> = wired.get(node.id) ?? new Map();
@@ -385,16 +398,8 @@ export function summarizeRunScope(
       ? selectRoute(definition, withWiredBlockers(definition, params, ports), costContext.apiKeys).provider : null;
     if (provider) routes[node.id] = provider;
     const name = definition.providerVia ? (node.data?.label || definition.displayName || node.id) : runNodeName(node, provider);
-    // The one cost class (costClass). Free unless the person's key is set,
-    // and then it may bill their own account: never paid, never priced (design,
-    // PR #203).
+    const needsReview = (reason: string) => open.push({ id: node.id, provider, name, reason });
     const apiKeys = costContext?.apiKeys ?? {};
-    const keyed = withWiredBlockers(definition, params, ports);
-    const billing = costClass(definition, keyed, apiKeys);
-    if (billing === 'mayCost' || billing === 'free') {
-      if (billing === 'mayCost') mayCost.push({ name, account: keyBillingAccount(definition, keyed, apiKeys) ?? '' });
-      continue;
-    }
     if (definition.providerVia?.kind === 'model') {
       const nested = cinemaSceneBase(params, definition);
       if (nested && NODE_DEFINITIONS[nested.model]) {
@@ -415,7 +420,30 @@ export function summarizeRunScope(
     // (directRoute.withWiredBlockers), as the backend router does, and a
     // wired input can block or unblock a route-table node's plan route.
     const routed = withWiredBlockers(definition, params, ports);
-    if (!noPrice && costClass(definition, routed, apiKeys) === 'plan') {
+    // The one cost class (costClass). Free unless the person's key is set,
+    // and then it may bill their own account: never paid, never priced (design,
+    // PR #203).
+    const billing = costClass(definition, routed, apiKeys);
+    if (recipients) {
+      const route = selectRoute(definition, routed, apiKeys);
+      let { provider: recipient, kind: mode } = route;
+      if (definition.providerVia?.kind === 'param') {
+        const service = paramRoute(definition.providerVia, paramValue(definition, params));
+        const selected = service.anyKey.find((key) => apiKeys[key]);
+        recipient = (selected && KEY_PROVIDERS[selected]) || service.provider;
+        mode = 'only';
+      }
+      recipients.push({ id: node.id, provider: recipient, mode, routeId: route.routeId ?? null, billing,
+        runs: (multipliers?.get(node.id)?.[1] ?? 1) * calls });
+    }
+    if (billing === 'mayCost' || billing === 'free') {
+      if (billing === 'mayCost') {
+        mayCost.push({ name, account: keyBillingAccount(definition, routed, apiKeys) ?? '' });
+        needsReview('your account may be charged after its allowance runs out');
+      }
+      continue;
+    }
+    if (!noPrice && billing === 'plan') {
       // On the person's Krea plan: never paid, never in the figure, its own
       // reason line (design, PR #203).
       plan.push(name);
@@ -429,8 +457,12 @@ export function summarizeRunScope(
     // table yet, it stays paid.
     paid.push(name);
     if (behindGates.has(node.id)) gated.push(name);
-    if (!pricing || !multipliers) continue;
+    if (!pricing || !multipliers) {
+      needsReview('the price table is unavailable');
+      continue;
+    }
     if (noPrice) {
+      needsReview(missingRate(definition.id, ports));
       cost.unpriced.push(name);
       because(name, { kind: 'noPrice' });
       ids.unpriced.push(node.id);
@@ -443,8 +475,11 @@ export function summarizeRunScope(
     // priced on BytePlus only, fell back to fal.ai with no key at all).
     let keyUnset = false;
     if (hasRoutes(definition)) {
-      const missing = routeUnavailable(definition, routed, costContext.apiKeys, renamedLabel(definition, node.data?.label));
+      const mismatch = draft && draftMismatch(String(params._provider ?? 'auto'), draft);
+      const missing = mismatch ? { message: mismatch, missing: [], block: {} }
+        : routeUnavailable(definition, routed, costContext.apiKeys, renamedLabel(definition, node.data?.label));
       if (missing) {
+        needsReview(mismatch ?? missingRate(definition.id, ports));
         cost.unpriced.push(name);
         ids.unpriced.push(node.id);
         cost.unavailable = { ...cost.unavailable, [name]: missing.message };
@@ -474,7 +509,8 @@ export function summarizeRunScope(
       if (size === undefined) cost.sizeRefs.push({ ref, kind });
       break;
     }
-    const estimate = estimateNode(entry, definition, params, priceKey, ports.keys(), size);
+    const priced = draftPrice(params, ports, draft);
+    const estimate = estimateNode(entry, definition, priced.params, priceKey, priced.wired.keys(), size, true);
     if (costClass(definition, routed, apiKeys, estimate) === 'free') {
       // A sourced $0 is free (design, PR #203): never paid, never in
       // the figure; a run of only these is a sourced "$0".
@@ -485,6 +521,7 @@ export function summarizeRunScope(
       continue;
     }
     if (!estimate || estimate.currency !== 'usd') {
+      needsReview(missingRate(definition.id, ports, !size && awaitsInput(entryForRoute(entry, priceKey))));
       cost.unpriced.push(name);
       ids.unpriced.push(node.id);
       if (!size && awaitsInput(entryForRoute(entry, priceKey))) {
@@ -508,17 +545,27 @@ export function summarizeRunScope(
     const runs: [number, number] = [fewest * calls, most * calls];
     const line = { name, low: estimate.low * runs[0], high: estimate.high * runs[1], runs, nodeId: node.id };
     cost.lines.push(line);
-    cost.low += line.low;
-    cost.high += line.high;
     if (estimate.plus && !cost.plus.includes(estimate.plus)) cost.plus.push(estimate.plus);
-    if (estimate.plus) because(name, { kind: 'leftOut', plus: estimate.plus });
+    if (estimate.plus) {
+      because(name, { kind: 'leftOut', plus: estimate.plus });
+      needsReview(`the estimate excludes ${estimate.plus}`);
+    } else if (estimate.unconfirmed) {
+      because(name, { kind: 'unconfirmed' });
+      needsReview('the provider hasn’t confirmed the rate');
+    }
+  }
+  if (cost.lines.length) {
+    cost.low = Number(decimalUsd(cost.lines.map((line) => line.low)));
+    cost.high = Number(decimalUsd(cost.lines.map((line) => line.high)));
   }
   if (pricing && free.length > 0 && paid.length === 0 && plan.length === 0 && mayCost.length === 0) cost.sourcedZero = true;
   const summary: RunScopeSummary = pricing ? { total: included.length, paid, cost } : { total: included.length, paid };
+  if (costContext && open.length) summary.review = { items: open, subtotal: cost.lines.length ? cost.high : null };
   if (plan.length) summary.plan = plan;
   if (free.length) summary.free = free;
   if (mayCost.length) summary.mayCost = mayCost;
   if (costContext) summary.routes = routes;
+  if (recipients) summary.recipients = recipients;
   if (gated.length) summary.gated = gated;
   if (pendingSkipped) summary.pendingSkipped = pendingSkipped;
   if (pendingIncluded) summary.pendingIncluded = pendingIncluded;
@@ -528,7 +575,8 @@ export function summarizeRunScope(
 /** Whether a run's chip is open: part of it has no known price, or a
  * priced node's estimate leaves a cost out, so the real total can be higher. */
 function costOpen(cost: RunCost): boolean {
-  return cost.unpriced.length > 0 || cost.plus.length > 0;
+  return cost.unpriced.length > 0 || cost.plus.length > 0
+    || Boolean(cost.reasons?.some(({ reason }) => reason.kind === 'unconfirmed'));
 }
 
 /** The same run done `passes` times (a Cinema shot's variations, each a
@@ -537,9 +585,18 @@ export function repeatRun(summary: RunScopeSummary, passes: number): RunScopeSum
   const times = Number.isFinite(passes) && passes > 1 ? Math.floor(passes) : 1;
   if (times === 1 || !summary.cost) return summary;
   const { cost } = summary;
-  return { ...summary, cost: { ...cost, low: cost.low * times, high: cost.high * times,
-    lines: cost.lines.map((line) => ({ ...line, low: line.low * times, high: line.high * times,
-      runs: [line.runs[0] * times, line.runs[1] * times] as [number, number] })) } };
+  const review = summary.review;
+  // Keep the exact product for the receipt and limit comparison. Converting
+  // a measured amount to a number again can tip it across the threshold.
+  const lines = cost.lines.map((line) => {
+    const exactHigh = decimalUsd([line.exactHigh ?? line.high], times);
+    return { ...line, low: Number(decimalUsd([line.low], times)), high: Number(exactHigh), exactHigh,
+      runs: [line.runs[0] * times, line.runs[1] * times] as [number, number] };
+  });
+  const high = Number(decimalUsd(lines.map((line) => line.exactHigh)));
+  const low = Number(decimalUsd(lines.map((line) => line.low)));
+  return { ...summary, ...(review && { review: { ...review, subtotal: review.subtotal === null ? null : high } }),
+    cost: { ...cost, low, high, lines } };
 }
 
 /** The Run chip: "~$0.04", "$0.04–0.43", "$0.04 + unpriced" when part of
@@ -682,6 +739,7 @@ function reasonGroups(reasons: NonNullable<RunCost['reasons']>): ReasonGroup[] {
         // Nodes leaving out the same cost are one sentence (design).
         id = `leftOut:${reason.plus}`;
         break;
+      case 'unconfirmed': id = 'unconfirmed'; line = UNCONFIRMED_RATE; break;
       case 'noPrice': id = 'noPrice'; line = NO_LISTED_PRICE; break;
       case 'cantRun': id = 'cantRun'; line = ROUTE_CANT_RUN; break;
       case 'awaitingInput':
@@ -781,13 +839,26 @@ function gatedNote(gated: string[]): string {
 }
 
 /** The confirm text when a run's estimate reaches the user's threshold. */
-export function runCostConfirmMessage({ cost, gated, pendingIncluded }: RunScopeSummary): string {
+export function runCostConfirmMessage({ cost, gated, pendingIncluded, review }: RunScopeSummary): string {
+  if (review) {
+    const priced = cost?.lines.map((line) => `• ${line.name}: ${formatUsdRange(line.low, line.high)}${runsLabel(line.runs)}`);
+    return [
+      review.subtotal === null ? 'The total cost is unknown.'
+        : `The listed subtotal is ${formatUsdUpper(review.subtotal)}. The full cost may be higher.`,
+      pendingIncludedLine(pendingIncluded),
+      priced?.join('\n'),
+      review.items.filter((item) => item.reason !== 'the input’s billable size or length is unknown').map(reviewLine).join('\n'),
+      ...(cost ? awaitingNotes(cost) : []),
+      gated?.length ? `${gatedNote(gated)}.` : null,
+      'Run it?',
+    ].filter(Boolean).join('\n\n');
+  }
   if (!cost) return 'Run it?';
   // Design, 2026-10-25: "a line under the cost".
   const included = pendingIncludedLine(pendingIncluded);
   const lines = cost.lines.map((line) => `• ${line.name}: ${formatUsdRange(line.low, line.high)}${runsLabel(line.runs)}`);
   return [
-    [`This run could cost up to ${formatUsd(cost.high)} at list prices.`, included].filter(Boolean).join('\n'),
+    [`This run could cost up to ${formatUsdUpper(cost.high)} at list prices.`, included].filter(Boolean).join('\n'),
     lines.join('\n'),
     ...runCostNotes({ cost, gated }),
     'Run it?',
@@ -812,7 +883,10 @@ export function runCostNotes({ cost, gated }: Pick<RunScopeSummary, 'cost' | 'ga
   return notes;
 }
 
-/** Whether this run's high estimate reaches the threshold (null never asks). */
+/** The preference applies only when the entire run has a known maximum. */
 export function shouldConfirmRunCost(summary: RunScopeSummary, thresholdUsd: number | null): boolean {
-  return thresholdUsd !== null && Boolean(summary.cost) && summary.cost!.high >= thresholdUsd;
+  if (summary.review || summary.mayCost?.length) return true;
+  if (!summary.cost) return summary.paid.length > 0;
+  return costOpen(summary.cost) || (thresholdUsd !== null && summary.cost.lines.length > 0
+    && reachesUsd(summary.cost.lines.map((line) => line.exactHigh ?? line.high), thresholdUsd));
 }

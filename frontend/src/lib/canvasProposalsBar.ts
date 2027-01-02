@@ -207,8 +207,8 @@ export function liveKeyBilling(
 }
 
 /** The card's plan line under the note (design, 2026-11-01): what
- * Accept changes and runs, by node name; the model and who pays for a single
- * paid run; the run chip's price. The backend writes it (services/
+ * Accept changes and runs, the account for each service and the price.
+ * The backend writes it (services/
  * canvas_proposals.plan_line), so agents read the same words in `nebula
  * proposal` and MCP. */
 export function proposalPlan(view: ProposalView): string {
@@ -250,7 +250,7 @@ export function proposalMayCostSentence(view: ProposalView): string | null {
   return mayCostSentence(mayCostRows(view));
 }
 
-const REASON_KINDS = new Set<string>(['noPrice', 'cantRun', 'awaitingInput', 'sizeUnreadable', 'plan']);
+const REASON_KINDS = new Set<string>(['noPrice', 'cantRun', 'awaitingInput', 'sizeUnreadable', 'plan', 'unconfirmed']);
 
 /** A node's reason from the backend (model_pricing.estimate_run reasons) as
  * the Run chip records it (runScope UnpricedReason). A kind this build

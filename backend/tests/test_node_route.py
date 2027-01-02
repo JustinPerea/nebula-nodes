@@ -650,3 +650,24 @@ def test_route_generators_run_outside_backend(tmp_path, name):
 
     script = Path(__file__).resolve().parents[2] / "scripts" / name
     subprocess.run([sys.executable, "-I", "-B", str(script), "--check"], check=True, cwd=tmp_path)
+
+
+@pytest.mark.parametrize("node_id,minimum,maximum", [
+    ("flux-3-1-video", 5, 20),
+    ("kling-v4", 3, 30),
+    ("kling-v4-flash", 3, 20),
+    ("kling-v4-5-preview", 3, 45),
+    ("happy-wan", 2, 45),
+    ("happy-wan-prime", 2, 45),
+])
+def test_video_routes_limit_typed_durations_as_well_as_the_control(node_id, minimum, maximum):
+    """The selected API must accept the exact duration that the run prices."""
+    definition = DEFINITIONS[node_id]
+    control = node_route.param_definition(definition, "duration")
+    assert (control["type"], control["min"], control["max"]) == ("integer", minimum, maximum)
+    for route in definition["routes"]:
+        for duration in (minimum, maximum):
+            assert node_route.route_block(definition, route, {"duration": duration}) is None
+        for duration in (minimum - 1, maximum + 1, minimum + 0.5):
+            block = node_route.route_block(definition, route, {"duration": duration})
+            assert block and block.param == "duration", (node_id, route["id"], duration)

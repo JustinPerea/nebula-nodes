@@ -23,6 +23,7 @@ from services.agent_presence import AgentIdentity  # noqa: E402
 from services.canvas_proposals import Proposal, ProposalBook, ProposalSpec, update_text  # noqa: E402
 from services.node_names import node_name_list  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
+from tests.reviewed_run import assert_refresh_required, reviewed_run
 
 PAID = "gpt-image-1-generate"
 KEY = "X-Nebula-Proposal-Key"
@@ -206,11 +207,11 @@ def test_the_existing_line_stays_with_the_per_run_limit_off_too():
     assert wait.bar_line() == "This would pass the $5 daily total, and “Mystery” has no list price."
 
 
-def test_with_the_total_off_an_unpriced_node_is_as_before():
-    """Total off, no other limit: it runs (it can't be counted). With the
-    per-run limit set it is refused as it always was, in the old words."""
+def test_with_the_total_off_an_unpriced_node_still_needs_a_proposal():
+    """An agent cannot cover an unknown maximum by lifting dollar limits."""
     off = {"runCostConfirmUsd": None, "agentSpend": {"dailyTotalUsd": None}}
-    assert _decide(0.4, 0.0, items=UNPRICED_ONLY, settings=off).refusal is None
+    open_cost = _decide(0.4, 0.0, items=UNPRICED_ONLY, settings=off)
+    assert open_cost.wait is None and "no list price for" in open_cost.refusal
     limited = _decide(0.4, 0.0, items=UNPRICED_ONLY,
                       settings={"runCostConfirmUsd": 1, "agentSpend": {"dailyTotalUsd": None}})
     assert limited.wait is None and "no list price for" in limited.refusal
@@ -403,8 +404,8 @@ def test_a_run_that_would_pass_the_total_becomes_a_proposal_and_accept_runs_it(a
     graph = api.main.cli_graph
     nodes = [{"id": node_id, "definitionId": node["definitionId"], "params": node.get("params") or {}, "outputs": {}}
              for node_id, node in graph.nodes.items()]
-    started = api.client.post("/api/execute-node", headers=PERSON,
-                              json={"nodes": nodes, "edges": [], "targetNodeId": writer, "approvalId": approval})
+    started = reviewed_run(api.client, "/api/execute-node", {
+        "nodes": nodes, "edges": [], "targetNodeId": writer, "approvalId": approval})
     assert started.status_code == 200, started.text
     assert started.json()["status"] == "started"
     assert api.main.agent_spend_ledger.spent_daily().total == pytest.approx(4.8)
@@ -414,7 +415,7 @@ def test_the_persons_runs_never_count_and_never_wait(api):
     price(3.0)
     node_id = _node(api)
     api.main.agent_spend_ledger.record("outside:shared", "Agents", {PAID: 5.0})
-    response = api.client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=PERSON)
+    response = reviewed_run(api.client, "/api/graph/run", {"targetNodeId": node_id})
     assert response.status_code == 200, response.text
     api.main.execute_graph.assert_awaited_once()
     assert api.main.agent_spend_ledger.spent_daily().total == pytest.approx(5.0)
@@ -444,10 +445,18 @@ def connected_app(api, tmp_path, monkeypatch):
     return {"Authorization": f"Agent {token}"}
 
 
-@pytest.mark.parametrize("kind", ["chat agent", "outside agent", "connected app", "personal agent", "script",
-                                  "unconnected tab"])
+def test_an_unconnected_tab_cannot_use_the_daily_agent_allowance(api):
+    price(2.0)
+    response = api.client.post("/api/graph/run", json={"targetNodeId": _node(api)}, headers=FORGED_ORIGIN)
+    assert_refresh_required(response)
+    api.main.execute_graph.assert_not_awaited()
+    assert api.main.agent_spend_ledger.spent_daily().total == 0
+    assert api.main.canvas_proposals.open_list() == []
+
+
+@pytest.mark.parametrize("kind", ["chat agent", "outside agent", "connected app", "personal agent", "script"])
 def test_each_kind_that_isnt_the_person_counts_toward_the_total(api, kind, request):
-    """Every caller that isn't the person counts, by its own key shape (a chat's
+    """Every non-browser caller that isn't the person counts, by its own key shape (a chat's
     copy, the shared outside key, an app's, a personal agent's). One that names
     itself waits as a proposal; a nameless one is refused, with no proposal."""
     from commons.actors import agent_registry
@@ -464,18 +473,17 @@ def test_each_kind_that_isnt_the_person_counts_toward_the_total(api, kind, reque
     elif kind == "connected app":
         headers = request.getfixturevalue("connected_app")
     else:
-        headers = {"outside agent": CLAUDE, "script": {}, "unconnected tab": FORGED_ORIGIN}[kind]
+        headers = {"outside agent": CLAUDE, "script": {}}[kind]
     try:
         first = api.client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=headers)
         assert first.status_code == 200, first.text
         assert api.main.agent_spend_ledger.spent_daily().total == pytest.approx(2.0)
         api.client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=headers)
         third = api.client.post("/api/graph/run", json={"targetNodeId": node_id}, headers=headers)
-        if kind in ("script", "unconnected tab"):
+        if kind == "script":
             assert third.status_code == 403, third.text  # $4 used, $2 more passes $5
             assert third.json()["detail"] == NAMELESS
-            # Neither names itself with a marker: the person gate's code, so a
-            # tab shows its own not-connected line (the canvas reads the code).
+            # A script without an agent marker still gets the person gate's code.
             assert third.json()["code"] == "person_required"
             assert api.main.canvas_proposals.open_list() == []
         else:
@@ -499,8 +507,11 @@ def test_a_nameless_caller_over_the_total_is_refused_with_no_proposal(api, route
     body = {"graph/run": {"targetNodeId": node_id}, "execute": {"nodes": nodes, "edges": []},
             "execute-node": {"nodes": nodes, "edges": [], "targetNodeId": node_id}}[route]
     response = api.client.post(f"/api/{route}", headers=headers, json=body)
-    assert response.status_code == 403, response.text
-    assert response.json()["detail"] == NAMELESS and response.json()["code"] == "person_required"
+    if who == "unconnected tab":
+        assert_refresh_required(response)
+    else:
+        assert response.status_code == 403, response.text
+        assert response.json()["detail"] == NAMELESS and response.json()["code"] == "person_required"
     assert api.main.canvas_proposals.open_list() == []
     assert not [m for m in api.browser if m.get("type") == "proposalOpened"]
     api.main.execute_graph.assert_not_awaited()

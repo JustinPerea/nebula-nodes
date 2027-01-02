@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import { useGraphStore } from '../src/store/graphStore';
 import * as api from '../src/lib/api';
 import { RUN_HISTORY_STORAGE_KEY, loadRunHistory } from '../src/lib/runHistory';
@@ -10,6 +11,7 @@ const node = (id: string, definitionId: string) => ({
 
 /** Gates (backend execution/gating.py): skipped nodes and withheld ports on the canvas. */
 describe('graphStore gate events', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     useGraphStore.getState().resetExecution();
     window.localStorage.removeItem(RUN_HISTORY_STORAGE_KEY);

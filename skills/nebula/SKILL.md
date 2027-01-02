@@ -429,8 +429,11 @@ a note that open canvases were told late (`canvasSync: "deferred"` over
 MCP), the run is still going: follow it with `nebula result <run-id>`, and
 never start it again.
 
-Runs spend the person's own provider credits. A run over their limits, or
-with a node that has no list price, is refused: send it as a proposal.
+Runs spend the person's own provider credits. A run over their limits or
+without a reliable maximum needs their OK. Missing, partial and unconfirmed
+prices need approval even with all limits off. If refused, use
+`nebula propose` (MCP `propose_change`). If the response already includes
+a proposal ID, follow that proposal. Never resubmit it or confirm for them.
 One that would pass their daily total (everything that isn't them shares it
 over the last 24 hours, $5 unless they picked another), or has a node with
 no list price while that total is on (Nebula can't count it toward the
@@ -466,8 +469,7 @@ anywhere else could change between the check and the run, so a run from it
 is refused. The talking-head nodes (OmniHuman, Kling AI Avatar) are priced from the
 length of the audio in their `audio` port, at a per-second rate, so the audio has to be
 an Audio Input holding a file in Nebula's folder (`nebula upload voice.wav`). If Nebula can't read the
-length of that audio, the node has no price at all (never a price from the file's size), so a run under
-spending limits is refused. Add your file first:
+length of that audio, the node has no price at all (never a price from the file's size), so a run needs approval. Add your file first:
 
 ```bash
 nebula upload clip.mp4     # copies it into Nebula; prints the Video Input it made (MCP: upload_file)
@@ -557,6 +559,12 @@ about it. `nebula notes` shows how it ended: `[Accepted]`, `[Rejected]`,
 `[Withdrawn]`, `[Expired]`, `[No longer fits]` or
 `[Closed: Nebula restarted]` (ask again then). Proposing again after you
 withdraw one replaces the withdrawn one's Update.
+
+Accept applies the edits. If the proposal asks for a run, the person
+can still decline the cost. Check `nebula proposal <id> --json` for
+`runStatus` (`pending`, `started` or `canceled`). A canceled run leaves
+the edits in place and clears `runNodeIds`. Tell the person the run
+didn’t start. Don’t start it yourself.
 
 ```bash
 nebula propose --note "Upscale the wide take" \
@@ -774,7 +782,10 @@ nebula moodboard delete <board>
   nothing; only the dry run exists yet. Run `--estimate` first and tell the
   person the price: a read counts as one Gemini chat run against the
   spending limits, so one over the per-run limit is refused (the person can
-  raise the Gemini chat limit in Settings > Agent spending). `--only 3,5`
+  raise the Gemini chat limit in Settings > Agent spending). If the price
+  is missing or unconfirmed, stop. Even with limits off, agents need a
+  confirmed price for a paid read. Check again with `--estimate`.
+  `--only 3,5`
   reads some images, `--thinking-level low|medium|high` (default medium),
   `--quiet` prints only the done and spent lines, `--json` one JSON line
   per trace line. The spent line is a minimum: a request that stopped

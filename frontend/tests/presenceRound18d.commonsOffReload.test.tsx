@@ -16,14 +16,9 @@ beforeAll(regionNoticesReady);
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 const api = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock('../src/lib/backend', async (original) => ({ ...await original<typeof import('../src/lib/backend')>(), apiFetch: api.fetch }));
-vi.mock('@xyflow/react', async (original) => ({
-  ...await original<typeof import('@xyflow/react')>(),
-  ReactFlowProvider: ({ children }: { children: React.ReactNode }) => children,
-  useReactFlow: () => ({ fitView: vi.fn() }),
-}));
 vi.mock('../src/lib/api', async (original) => ({
   ...await original<typeof import('../src/lib/api')>(),
-  getSettings: vi.fn().mockResolvedValue({}), fetchCLIGraph: () => new Promise(() => {}),
+  getSettings: vi.fn().mockResolvedValue({ runCostConfirmUsd: 1 }), fetchCLIGraph: () => new Promise(() => {}),
 }));
 vi.mock('../src/lib/kreaConnection', async (original) => ({
   ...await original<typeof import('../src/lib/kreaConnection')>(),
@@ -48,7 +43,10 @@ vi.mock('../src/components/panels/Toolbar', () => ({ Toolbar: () => null }));
 vi.mock('../src/components/panels/AgentLog', () => ({ AgentLog: () => null }));
 vi.mock('../src/components/panels/Settings', () => ({ Settings: () => null }));
 vi.mock('../src/components/panels/ChatPanel', () => ({ ChatPanel: () => null }));
-vi.mock('../src/components/agent-notes/UpdatesSlot', () => ({ UpdatesSlot: () => <span>Updates</span> }));
+vi.mock('../src/components/agent-notes/UpdatesSlot', async (original) => ({
+  ...await original<typeof import('../src/components/agent-notes/UpdatesSlot')>(),
+  UpdatesSlot: () => <span>Updates</span>,
+}));
 import App from '../src/App';
 import { useUIStore } from '../src/store/uiStore';
 import { useProjectStore } from '../src/store/projectStore';
@@ -127,8 +125,7 @@ it('with a project open the off view\'s way back reads "← Canvas" and goes bac
   expect(back.textContent).toBe('Canvas');
   expect(screen.queryByRole('button', { name: 'Projects' })).toBeNull();
   fireEvent.click(back);
-  await act(async () => {});
-  expect(screen.getByText('Current canvas')).toBeTruthy();
+  expect(await screen.findByText('Current canvas')).toBeTruthy();
   expect(goHome).not.toHaveBeenCalled();
   expect(location.hash).toBe('');
 });

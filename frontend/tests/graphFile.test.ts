@@ -428,6 +428,22 @@ describe('portable graph asset bounds', () => {
     ));
   });
 
+  it('warns once on export about files listed only in retired notes', async () => {
+    const notices = noticeSpy();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:archive');
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const note = (id: string, content: string, retired = true) => ({
+      id, position: { x: 0, y: 0 }, data: { definitionId: 'sticky-note', label: 'Note', state: 'idle', outputs: {},
+        params: { content, _retiredNote: retired } },
+    }) as Node<NodeData>;
+    const results = 'Previous video\n\nSaved results:\n/api/outputs/run/clip.mp4';
+    await saveToFile([note('a', results, false), note('b', 'Text only')], []);
+    expect(notices).not.toHaveBeenCalled();
+    expect(await saveToFile([note('a', results), note('b', results)], [])).toMatchObject({ included: 0, skipped: 0 });
+    expect(notices).toHaveBeenCalledOnce();
+    expect(notices).toHaveBeenCalledWith('Files listed only in notes from retired nodes stay on this computer when you export the ZIP.');
+  });
+
   it('keeps the fallback blob alive until scheduled cleanup', async () => {
     Reflect.deleteProperty(window, 'showSaveFilePicker');
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:spatial-save');

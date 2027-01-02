@@ -163,6 +163,24 @@ const slowListing = () => {
 };
 
 describe('the handoff names what Nebula may not have', () => {
+  it.each(['delivered', 'lost'])('keeps a deliberate Clear while the save adding that run is pending, reply %s', async (reply) => {
+    let finish = () => {};
+    vi.mocked(projects.saveProject).mockImplementationOnce((id, snapshot) => new Promise((resolve, reject) => {
+      finish = () => reply === 'lost' ? reject(new Error('Reply lost')) : resolve({ ...project(id), snapshot });
+    }));
+    useGraphStore.setState({ runHistory: [{ id: 'earlier', startedAt: 100, trigger: 'graph',
+      status: 'complete', snapshot: { nodes: [], edges: [] } }] });
+    const saving = useProjectStore.getState().flush();
+    await vi.waitFor(() => expect(handoffs()).toHaveLength(1));
+    useGraphStore.getState().clearRunHistory();
+    agentOpens();
+    finish();
+    if (reply === 'lost') await expect(saving).rejects.toThrow('Reply lost');
+    else await saving;
+    await vi.waitFor(() => expect(useProjectStore.getState().activeProject?.id).toBe('beta'));
+    expect(pendingOf(1)?.runHistoryChanges).toEqual({ added: [], updated: [], removed: ['earlier'] });
+  });
+
   it('typing still in its debounce: its key and value', async () => {
     type('Typed');
     agentOpens();

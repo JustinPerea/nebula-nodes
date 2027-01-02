@@ -75,14 +75,15 @@ describe('a node on the gateway is named "via" the gateway when its route depend
       expect(summary.paid).toEqual(['Grok Imagine 2.0 via Krea']);
     }
   });
-  it('the costly-run confirm\'s "No list price for …" note beside a priced node', () => {
+  it('the cost question names the unpriced route beside the listed subtotal', () => {
     const { nodes, edges } = canvas('Grok Imagine 2.0', false);
     const priced = { id: 'n3', type: 'model-node', position: { x: 0, y: 0 },
-      data: { definitionId: GROK, label: 'Base', params: {}, state: 'idle', outputs: {} } } as unknown as Node<NodeData>;
+      data: { definitionId: 'krea-video-bytedance-seedance-2-6-flash', label: 'Base', params: { duration: 5 }, state: 'idle', outputs: {} } } as unknown as Node<NodeData>;
     const summary = summarizeRunScope([...nodes, priced], edges, { kind: 'graph' }, { pricing: PRICING, apiKeys: KREA, sizes: {} });
     const message = runCostConfirmMessage(summary);
     expect(message).not.toContain('(Krea)');
-    expect(message).toContain('No list price for Grok Imagine 2.0 via Krea');
+    expect(message).toContain('The listed subtotal is $0.49.');
+    expect(message).toContain('“Grok Imagine 2.0 via Krea” — there’s no list price for these settings.');
   });
 });
 

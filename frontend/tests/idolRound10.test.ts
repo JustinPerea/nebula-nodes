@@ -217,7 +217,7 @@ describe('a sourced $0 is free', () => {
     const graph = [at('z', 'zeroed', 'Zero', 0), at('i', 'img', 'Img', 100, { quality: 'low', size: '1024x1024' })];
     const summary = summarizeRunScope(graph, [], { kind: 'graph' }, { pricing: classPricing, apiKeys: { FAL_KEY: 'set', OPENAI_API_KEY: 'set' } });
     expect(summary.paid).toEqual(['Img']);
-    expect(runChipTitle(summary)).toBe('“Img” calls a paid provider. Estimated cost $0.01.');
+    expect(runChipTitle(summary)).toBe('“Img” calls a paid provider. Estimated cost $0.02.');
   });
 });
 

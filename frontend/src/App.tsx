@@ -1,15 +1,17 @@
+import { useCanvasRequested } from './lib/canvasReady';
 import { lazy, Suspense, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
-import { Canvas } from './components/Canvas';
+import { DeferredBoundary } from './components/DeferredBoundary';
+// Pins and proposals subscribe to the socket before the first project opens.
+import './store/canvasPinsStore';
+import './store/canvasProposalsStore';
 import { CanvasTabs } from './components/CanvasTabs';
 import { NoticeRegion } from './components/NoticeRegion';
-import { NodeLibrary } from './components/panels/NodeLibrary';
 // Closed or empty at the first paint, loaded after it (lib/deferredChunks.ts).
 import {
   AgentLog, AgentNotes, AssetsPanel, ChatPanel, CommandPalette, NodeInspectorPopover, OnboardingOverlay, RunHistoryPanel, SettingsPanel,
 } from './components/DeferredPanels';
 import { AgentScreenLayer } from './components/DeferredScreenOverlays';
-import { Toolbar } from './components/panels/Toolbar';
 import { GraphFileActions } from './components/GraphFileActions';
 import { WorkspaceRail } from './components/WorkspaceRail';
 import { ChatLauncher } from './components/ChatLauncher';
@@ -24,13 +26,12 @@ import './store/agentNotesStore';
 import './store/agentQuestionsStore';
 // The Message box's thread and listeners: fed from load, as the log's store.
 import './store/personThreadStore';
-import { KeyboardShortcuts } from './components/KeyboardShortcuts';
 import { ConnectionBanner } from './components/ConnectionBanner';
 import { firstLoadWaiting as firstLoadWaitingNow } from './components/projects/homeLine';
 import { PersonRequiredBanner } from './components/PersonRequiredBanner';
 import { ProviderRecoveryStatus } from './components/ProviderRecoveryStatus';
 import { startWorkingBadge } from './lib/jobNotifications';
-import { DEFERRED_PRELOADS } from './lib/deferredChunks';
+import { DeferredCanvasWorkspace, DEFERRED_PRELOADS } from './lib/deferredChunks';
 import { preloadAll, whenIdle } from './lib/lazyWithPreload';
 import { getSettings } from './lib/api';
 import { applySavedRunCostConfirm } from './lib/runCostConfirm';
@@ -293,6 +294,7 @@ export default function App() {
   const isHome = projects.screen === 'home' && viewMode !== 'brand-showcase' && !commonsOffRoute;
   const isCommons = commonsOffRoute || (!isHome && viewMode === 'commons' && commonsEnabled);
   const isCanvas = !isHome && !commonsOffRoute && (viewMode === 'canvas' || (viewMode === 'commons' && !commonsEnabled));
+  useCanvasRequested(isCanvas);
   const isRemotion = viewMode === 'remotion-editor';
   const isCinema = viewMode === 'cinema-editor';
   const isCharacter = viewMode === 'character-editor';
@@ -335,7 +337,27 @@ export default function App() {
       copyNotice={projects.copyNotice} onRestoreCopy={() => void projects.restoreCopyNotice()}
       onDismissCopy={projects.dismissCopyNotice} onOpenCopy={() => void projects.openCopyNotice()} />;
   } else if (isCanvas) {
-    mainView = <Canvas />;
+    mainView = (
+      <DeferredBoundary
+        chunk={DeferredCanvasWorkspace}
+        failed={({ retry, retrying }) => (
+          <div className="workspace-loading workspace-loading--failed" role="alert">
+            {DeferredCanvasWorkspace.isLoaded() ? (
+              <>Nebula couldn’t display the canvas. Return to Projects and reopen it.</>
+            ) : (
+              <>
+                Nebula couldn’t load the canvas.
+                <button type="button" onClick={retry} disabled={retrying}>
+                  {retrying ? 'Trying again…' : 'Try again'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      >
+        <DeferredCanvasWorkspace />
+      </DeferredBoundary>
+    );
   } else if (isCommons) {
     mainView = commonsOffRoute ? <CommonsOffView /> : <CommonsView />;
   } else if (isBrandShowcase) {
@@ -382,7 +404,6 @@ export default function App() {
         {mainView}
       </Suspense>
       {/* Canvas chrome stays scoped; Settings and Chat are shared workspace docks. */}
-      {isCanvas && <NodeLibrary />}
       {isCanvas && assetsPanelVisible && <AssetsPanel />}
       {isCanvas && <RunHistoryPanel />}
       {isCanvas && <NodeInspectorPopover />}
@@ -395,7 +416,6 @@ export default function App() {
       {isHome && <div className="workspace-overlays workspace-overlays--home"><SettingsPanel /></div>}
       {isCanvas && <WorkspaceRail />}
       {isCanvas && <ChatLauncher />}
-      {isCanvas && <Toolbar />}
       {isCanvas && <AgentLog />}
       {/* Updates on every screen, with the open project's list; one mount, so
           the list, the card and the count carry across screens. */}
@@ -411,7 +431,6 @@ export default function App() {
           draws toasts"). One mount, beside the screens. */}
       <NoticeRegion screen={isCanvas ? 'canvas' : isHome || isBrandShowcase ? 'home' : 'studio'} />
       {isCanvas && <OnboardingOverlay />}
-      {isCanvas && <KeyboardShortcuts />}
     </ReactFlowProvider>
   );
 }

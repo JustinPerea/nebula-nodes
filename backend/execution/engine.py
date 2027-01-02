@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Iterable, Mapping
 from uuid import uuid4
 
-from models.graph import GraphNode, GraphEdge, PortValueDict
+from models.graph import DraftArrayValue, DraftIDValue, GraphNode, GraphEdge, PortValueDict
 from models.spatial import (
     SPATIAL_VALUE_MODELS,
     canonicalize_world_value_v1,
@@ -23,6 +23,7 @@ from models.spatial import (
     iter_local_asset_references,
     parse_spatial_value,
 )
+from services import preview_drafts
 from services.cache import ExecutionCache
 from services.file_access import require_allowed_path, validate_file_references
 from services.image_input import is_remote_or_data_uri
@@ -866,6 +867,28 @@ def _renamed(node: GraphNode, definition: Mapping[str, Any], name_of: Callable[[
     return own if own and own != node_route.node_name(definition, None, node.id) else None
 
 
+def _bind_preview_drafts(nodes: list[GraphNode], edges: list[GraphEdge], api_keys: dict[str, str], *,
+                         builder_slots: dict[str, list[str]] | None = None
+                         ) -> tuple[list[GraphNode], list[ValidationErrorDetail]]:
+    if not any(edge.target_handle == preview_drafts.PORT for edge in edges):
+        return nodes, []
+    drafts = preview_drafts.connected(
+        ({"id": n.id, "definitionId": n.definition_id, "params": n.params} for n in nodes),
+        ((e.source, e.source_handle, e.target, e.target_handle) for e in edges),
+        _node_def_for(preview_drafts.MODEL) or {}, api_keys, builder_slots=builder_slots,
+    )
+    errors = []
+    bound = []
+    for node in nodes:
+        if draft := drafts.get(node.id):
+            if line := draft.mismatch(node.params):
+                errors.append(ValidationErrorDetail(node_id=node.id, port_id=preview_drafts.PORT,
+                                                    message=line, person=line).marked("reason"))
+            node = node.model_copy(update={"params": draft.routed(node.params)})
+        bound.append(node)
+    return bound, errors
+
+
 def validate_graph(
     nodes: list[GraphNode],
     edges: list[GraphEdge],
@@ -885,7 +908,7 @@ def validate_graph(
     ]
     if gone:
         return gone
-    errors: list[ValidationErrorDetail] = []
+    nodes, errors = _bind_preview_drafts(nodes, edges, api_keys)
     # Each node's missing key (key names), for its one combined card line
     # (_combine_needs; design, PR #203).
     errors.extend(unchosen_model_errors(nodes, edges, api_keys, name_of=name_of))
@@ -1116,6 +1139,10 @@ async def execute_graph(
     # saved before a shutdown date never reaches the provider after it.
     ports = wired_ports((edge.target, edge.target_handle) for edge in edges)
     nodes = [_with_current_params(node, ports.get(node.id, ())) for node in nodes]
+    draft_slots: dict[str, list[str]] = {}
+    nodes, draft_errors = _bind_preview_drafts(nodes, edges, api_keys, builder_slots=draft_slots)
+    if draft_errors:
+        raise ValueError(draft_errors[0].message)
     iterator_errors = _iterator_validation_errors(nodes, edges)
     if iterator_errors:
         raise ValueError(iterator_errors[0].message)
@@ -1135,6 +1162,7 @@ async def execute_graph(
             max_parallel_nodes=max_parallel_nodes,
             run_id=manifest_run_id,
             run_dir=run_dir,
+            draft_slots=draft_slots,
         )
     finally:
         execution_run_dir.reset(run_dir_token)
@@ -1155,6 +1183,7 @@ async def _execute_graph(
     max_parallel_nodes: int = 4,
     run_id: str | None = None,
     run_dir: Path | None = None,
+    draft_slots: dict[str, list[str]] | None = None,
 ) -> None:
     run_dir = run_dir or get_run_dir()
     bound_run_dir = run_dir
@@ -1303,7 +1332,9 @@ async def _execute_graph(
         shown_withheld[nid] = held if previous is None else {
             port: reason for port, reason in previous.items() if port in held
         }
-        typed = {key: PortValueDict(type=value.get("type", "Any"), value=value.get("value"))
+        typed = {key: (DraftIDValue.model_validate(value) if "draftProvider" in value
+                       else DraftArrayValue.model_validate(value) if "draftItems" in value
+                       else PortValueDict(type=value.get("type", "Any"), value=value.get("value")))
                  for key, value in snapshot.items()}
         scope = variant_scope(nid, context)
         invocation_outputs.setdefault(nid, {})[context] = typed
@@ -1338,6 +1369,15 @@ async def _execute_graph(
         resolved_inputs = resolve_inputs(nid, context)
 
         try:
+            if node.definition_id == preview_drafts.MODEL and any(
+                edge.target_handle == preview_drafts.PORT for edge in incoming_edges[nid]
+            ):
+                draft = resolved_inputs.get(preview_drafts.PORT)
+                if draft is None or not isinstance(draft.value, str) or not draft.value.strip():
+                    raise with_person_line(
+                        ValueError("The connected draft ID is empty"),
+                        "The selected item has no draft ID. Connect a 480p draft or choose one in the array.",
+                    )
             validate_file_references(node.params)
             validate_file_references({key: port.value for key, port in resolved_inputs.items()})
             if node.definition_id not in _PASSTHROUGH_NODE_IDS:
@@ -1532,28 +1572,33 @@ async def _execute_graph(
                         node_outputs = {"image": {"type": "Image", "value": str(out_path)}}
                     except FileNotFoundError:
                         raise with_person_line(ValueError("ffmpeg not found — install ffmpeg to use Frame Extractor"), "Frame Extractor needs ffmpeg, which isn’t installed on this computer. Install ffmpeg, then run the node again.")
+                elif node.definition_id == "array-builder" and draft_slots and nid in draft_slots:
+                    # Never slide a different draft into the slot that
+                    # validation, the receipt and agent spending priced.
+                    node_outputs = {"array": preview_drafts.build_array(
+                        resolved_inputs.get(slot) for slot in draft_slots[nid]
+                    )}
                 elif node.definition_id == "array-builder":
-                    items = []
-                    for port_id in ("item1", "item2", "item3", "item4", "item5", "item6", "item7", "item8"):
-                        if port_id in resolved_inputs and resolved_inputs[port_id].value is not None:
-                            items.append(resolved_inputs[port_id].value)
-                    node_outputs = {"array": {"type": "Array", "value": items}}
+                    node_outputs = {"array": preview_drafts.build_array(
+                        port for i in range(1, 9)
+                        if (port := resolved_inputs.get(f"item{i}")) is not None and port.value is not None
+                    )}
                 elif node.definition_id == "array-selector":
                     array_input = resolved_inputs.get("array")
                     if array_input and isinstance(array_input.value, list) and len(array_input.value) > 0:
                         mode = node.params.get("mode", "first")
                         arr = array_input.value
                         if mode == "first":
-                            selected = arr[0]
+                            index = 0
                         elif mode == "last":
-                            selected = arr[-1]
+                            index = -1
                         elif mode == "random":
                             import random
-                            selected = random.choice(arr)
+                            index = random.choice(range(len(arr)))
                         else:  # index
                             idx = int(node.params.get("index", 0))
-                            selected = arr[min(idx, len(arr) - 1)]
-                        node_outputs = {"item": {"type": "Any", "value": selected}}
+                            index = min(idx, len(arr) - 1)
+                        node_outputs = {"item": preview_drafts.array_item(array_input, index, "Any")}
                     else:
                         node_outputs = {}
                 elif node.definition_id == "image-compare":
@@ -1649,10 +1694,7 @@ async def _execute_graph(
                 elif node.definition_id == "preview":
                     node_outputs = {}
                     if "input" in resolved_inputs:
-                        node_outputs["input"] = {
-                            "type": resolved_inputs["input"].type,
-                            "value": resolved_inputs["input"].value,
-                        }
+                        node_outputs["input"] = resolved_inputs["input"].model_dump()
                 elif node.definition_id == "combine-text":
                     texts = []
                     for port_id in ("text1", "text2", "text3"):
@@ -1674,10 +1716,14 @@ async def _execute_graph(
                         separator = node.params.get("separator", "\n")
                         separator = str(separator).replace("\\n", "\n").replace("\\t", "\t")
                         node_outputs = {"text": {"type": "Text", "value": separator.join(texts)}}
+                    for part in resolved_inputs.values():
+                        if isinstance(part, DraftIDValue) and part.value == node_outputs["text"]["value"]:
+                            node_outputs["text"] = {**part.model_dump(), "type": "Text"}
+                            break
                 elif node.definition_id == "router":
                     input_val = resolved_inputs.get("input")
                     if input_val and input_val.value is not None:
-                        port_val = {"type": input_val.type, "value": input_val.value}
+                        port_val = input_val.model_dump()
                         node_outputs = {
                             "out1": port_val,
                             "out2": port_val,
@@ -1688,7 +1734,7 @@ async def _execute_graph(
                 elif node.definition_id == "reroute":
                     input_val = resolved_inputs.get("input")
                     if input_val and input_val.value is not None:
-                        node_outputs = {"output": {"type": input_val.type, "value": input_val.value}}
+                        node_outputs = {"output": input_val.model_dump()}
                     else:
                         node_outputs = {}
                 else:
@@ -1779,16 +1825,17 @@ async def _execute_graph(
             await emit(ExecutingEvent(node_id=nid))
             try:
                 cap = node.params.get("batch_size_cap", 10)
-                planned: list[tuple[InvocationContext, Any]] = []
+                planned: list[tuple[InvocationContext, Any, PortValueDict | None]] = []
                 for context in contexts:
                     if node.definition_id == "batch":
+                        source = None
                         items = _batch_items(node.params)
                     else:
                         source = resolve_inputs(nid, context).get("array")
                         if source is None or not isinstance(source.value, list):
                             raise with_person_line(ValueError("Iterator requires an Array input"), "Connect an array to this node, then run it again.")
                         items = source.value[:cap]
-                    planned.extend((context + ((nid, index),), item)
+                    planned.extend((context + ((nid, index),), item, source)
                                    for index, item in enumerate(items))
                 if len(planned) > cap:
                     raise _fanout_over_cap(node.definition_id, len(planned), cap)
@@ -1801,9 +1848,11 @@ async def _execute_graph(
                         node_id=nid, outputs={}, batch_outputs=[],
                         batch_variants=[] if node.definition_id == "batch" else None,
                     ))
-                for context, item in planned:
+                for context, item, source in planned:
                     axis_items[context] = item
-                    await record_outputs(nid, context, {out_key: {"type": out_type, "value": item}}, node.params)
+                    output = (preview_drafts.array_item(source, context[-1][1], out_type)
+                              if source is not None and out_type == "Text" else {"type": out_type, "value": item})
+                    await record_outputs(nid, context, {out_key: output}, node.params)
                 return nid, True, len(contexts)
             except Exception as exc:
                 category, friendly, retryable = classify_error(str(exc), job_failure=is_job_failure(exc))

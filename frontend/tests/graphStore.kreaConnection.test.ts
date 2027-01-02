@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import type { RunRecord } from '../src/lib/runHistory';
 
 const apiFetchMock = vi.hoisted(() => vi.fn());
@@ -19,6 +20,7 @@ const modelId = 'krea-image-openai-gpt-image-2';
 const initialCache = useUIStore.getState().settingsCache;
 
 describe('Krea authoring and saved billing choice', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     useGraphStore.getState().resetExecution();
     useGraphStore.setState({ nodes: [], edges: [], undoStack: [], redoStack: [],
@@ -98,11 +100,17 @@ describe('Krea authoring and saved billing choice', () => {
   it.each([{}, { _kreaAuth: 'api-token' }, { _kreaAuth: 'mcp' }])(
     'replays the exact saved billing params %j despite current defaults and live node edits', async (params) => {
       const execute = vi.spyOn(api, 'executeGraph').mockResolvedValue({ status: 'started' });
+      // This older record has no offer to compare. Its plan route has
+      // no dollar price, but still needs a decision about the recipient.
+      const plan = '_kreaAuth' in params && params._kreaAuth === 'mcp';
+      if (plan) vi.mocked(window.confirm).mockImplementationOnce((message) =>
+        /earlier run has no saved estimate[\s\S]*Krea · on your plan/.test(message ?? ''));
       const source: RunRecord = { id: 'saved-run', trigger: 'graph', status: 'complete', startedAt: 1,
         snapshot: { nodes: [{ id: 'n1', definitionId: modelId, params: { prompt: 'old logo', ...params }, outputs: {} }], edges: [] } };
       useGraphStore.setState({ runHistory: [source], nodes: [{ id: 'n1', type: 'model-node', position: { x: 0, y: 0 },
         data: { label: 'Edited', definitionId: modelId, params: { prompt: 'new logo', _kreaAuth: 'api-token' }, state: 'idle', outputs: {} } }] });
       await useGraphStore.getState().rerunHistoryRecord(source.id);
+      if (plan) expect(window.confirm).toHaveBeenCalledOnce();
       expect(execute).toHaveBeenCalledOnce();
       expect(execute.mock.calls[0][0]).toEqual(source.snapshot.nodes);
       expect(useGraphStore.getState().runHistory.find((run) => run.id === source.id)?.snapshot).toEqual(source.snapshot);

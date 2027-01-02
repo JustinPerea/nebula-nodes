@@ -34,6 +34,8 @@ Platform-neutral contract documentation for Nebula Nodes. Used so **iPad**, **br
   - [examples/gpt-4o-chat.md](./examples/gpt-4o-chat.md) — OpenAI Chat token stream
   - [examples/openai-audio.md](./examples/openai-audio.md) — STT, Translate (sync)
 - **FAL (`FAL_KEY`):**
+  - [Kling 4, Flash and 4.5 Preview](./examples/kling-4-fal.md)
+  - [Happy-Wan and Prime](./examples/happy-wan-fal.md)
   - [examples/gpt-image-2-fal.md](./examples/gpt-image-2-fal.md) — GPT Image 2 FAL stream passthrough
   - [examples/nano-banana-fal.md](./examples/nano-banana-fal.md) — Nano Banana FAL generate + edit (async-poll)
   - [examples/hunyuan3d.md](./examples/hunyuan3d.md) — Hunyuan3D V3 text + image to mesh (async-poll)

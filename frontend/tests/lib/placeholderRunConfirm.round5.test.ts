@@ -50,18 +50,18 @@ describe("the placeholder dialog's $0 lines (design)", () => {
     expect(model.runLabel).toBe('Run for up to $0.43');
   });
 
-  it('unlisted rows plus priced rows: plain "Run", and "The listed prices total up to $0.43." for a range', () => {
+  it('unlisted rows plus priced rows: plain "Run", and "The listed subtotal is $0.43." for a range', () => {
     const model = placeholderRunConfirm(nodes, edges, 'o', summaryOf({
       low: 0.0047, high: 0.43, lines: [line('i', 'Hero still', 0.0047, 0.43)], unpriced: ['Krea still'] }))!;
     expect(model.rows.map((row) => row.price)).toEqual(['$0.0047–$0.43', 'price not listed']);
-    expect(model.totalLine).toBe('The listed prices total up to $0.43.');
+    expect(model.totalLine).toBe('The listed subtotal is $0.43.');
     expect(model.runLabel).toBe('Run');
   });
 
-  it('unlisted rows plus a fixed price: "The listed prices total $0.43."', () => {
+  it('unlisted rows plus a fixed price: "The listed subtotal is $0.43."', () => {
     const model = placeholderRunConfirm(nodes, edges, 'o', summaryOf({
       low: 0.43, high: 0.43, lines: [line('i', 'Hero still', 0.43, 0.43)], unpriced: ['Krea still'] }))!;
-    expect(model.totalLine).toBe('The listed prices total $0.43.');
+    expect(model.totalLine).toBe('The listed subtotal is $0.43.');
     expect(model.runLabel).toBe('Run');
   });
 });
@@ -94,6 +94,17 @@ describe("Nebula's own estimate from its refusal", () => {
     expect(placeholderRefusalOf(refusal)).toMatchObject({ placeholders: ['i'], estimate: { high: 0.03 } });
     expect(placeholderRefusalOf(new ExecutionStartRejectedError('No.', 409, { detail: 'busy' }))).toBeNull();
     expect(placeholderRefusalOf(new Error('x'))).toBeNull();
+  });
+
+  it('uses the measured ceiling only once the server confirms the whole charge', () => {
+    const shown = summaryOf({ unpriced: ['Hero still'], awaitingInput: ['Hero still'] });
+    const item = { id: 'i', provider: 'fal', name: 'Hero still', reason: 'the input’s billable size or length is unknown' };
+    shown.review = { items: [item], subtotal: null };
+    const { estimate } = placeholderRefusalOf(refusal)!;
+    const fresh = (openCosts: string[]) => withRunEstimate(shown, { ...estimate!, openCosts }, [node('i', 'Hero still', codex)]);
+    expect(fresh([]).review).toBeUndefined();
+    expect(fresh(['i']).review).toEqual({ items: [item], subtotal: 0.03 });
+    expect(shown.review.items).toEqual([item]);
   });
 
   it("prices the rows and the total at Nebula's numbers, which the run then confirms", () => {

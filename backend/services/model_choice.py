@@ -168,7 +168,13 @@ def route_fields(definition_id: str, params: Mapping[str, Any] | None, api_keys:
     if not fields:
         return []
     definition = NodeRegistry().get_all().get(definition_id) or {}
-    routed = node_route.with_wired_blockers(definition, _whole_sizes(definition, params), wired)
+    # Scribe infers its required media type from the Audio or Video wire.
+    # A URL entered as text still needs the explicit choice.
+    wires = tuple(wired)
+    if "media_url" in wires and definition_id in {"krea-audio-elevenlabs-scribe-v2", "krea-audio-elevenlabs-scribe-v3"}:
+        fields = [field for field in fields if field[0] != "media_type"]
+    routed = node_route.with_wired_blockers(definition, _whole_sizes(definition, params),
+                                            wired if isinstance(wired, Mapping) else wires)
     route = node_route.select_route(definition, routed, api_keys)
     if route.kind == node_route.PLAN:
         return list(fields) if plan_ready else []

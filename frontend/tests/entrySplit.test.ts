@@ -81,10 +81,19 @@ const rel = (file: string) => path.relative(SRC, file).split(path.sep).join('/')
 
 describe('startup entry split', () => {
   const graph = startupGraph(path.join(SRC, 'main.tsx'));
+  const canvas = startupGraph(path.join(SRC, 'components/CanvasWorkspace.tsx'));
+
+  it('keeps model data ready for Projects but waits to draw a canvas until it opens', () => {
+    expect(graph.has(path.join(SRC, 'constants/nodeDefinitions.ts'))).toBe(true);
+    expect(graph.has(path.join(SRC, 'store/graphStore.ts'))).toBe(true);
+    expect(graph.has(path.join(SRC, 'components/Canvas.tsx'))).toBe(false);
+    expect(graph.has(path.join(SRC, 'components/nodes/ModelNode.tsx'))).toBe(false);
+    expect(canvas.has(path.join(SRC, 'components/nodes/ModelNode.tsx'))).toBe(true);
+  });
 
   it('walks the real startup graph', () => {
     // If these disappear the walker is broken, not the app.
-    for (const expected of ['App.tsx', 'components/Canvas.tsx', 'components/nodes/ModelNode.tsx', 'lib/deferredChunks.ts']) {
+    for (const expected of ['App.tsx', 'components/projects/ProjectHome.tsx', 'lib/deferredChunks.ts']) {
       expect(graph.has(path.join(SRC, expected)), expected).toBe(true);
     }
   });
@@ -92,7 +101,8 @@ describe('startup entry split', () => {
   it.each(DEFERRED_MODULES)('%s is only reached through dynamic import()', (module) => {
     const file = path.join(SRC, module);
     expect(existsSync(file), `${module} exists`).toBe(true);
-    const chain = graph.get(file);
+    // A new import from Canvas must not bundle all the panels with it either.
+    const chain = graph.get(file) ?? (module === 'components/CanvasWorkspace.tsx' ? undefined : canvas.get(file));
     expect(
       chain?.map(rel).join(' -> '),
       `${module} is statically imported on the startup path; import its Deferred* wrapper instead`,
@@ -114,7 +124,7 @@ describe('startup entry split', () => {
   // Packages are not walked above, so name the heavy ones here: anything on the
   // startup path loads them with a dynamic import() where it is used.
   it.each(['jszip'])('%s is not statically imported on the startup path', (pkg) => {
-    const holders = [...graph.keys()].filter((file) => staticImports(file).includes(pkg)).map(rel);
+    const holders = [...new Set([...graph.keys(), ...canvas.keys()])].filter((file) => staticImports(file).includes(pkg)).map(rel);
     expect(holders, `${pkg} must load with import() where it is used, not with the entry`).toEqual([]);
   });
 });

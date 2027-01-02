@@ -34,7 +34,7 @@ Audit of what Flora (app.flora.ai, 369 models via MCP `client.models.list`) offe
 | Seedream 5 Pro / 5.0 Lite | **Closed 2026-10-14 for BYOK:** the Krea copies `krea-image-bytedance-seedream-5-pro` / `-5-lite` and the fal `seedream-4-5` node (model `5.0-lite`) run on BytePlus ModelArk, ByteDance's own API, with `BYTEPLUS_API_KEY` (not offered in the United States; see `docs/api-guides/byteplus.md`). `runway-image` also offers both through Runway, a reseller. |
 | Flux 2 family breadth: Flex, Klein 4B/9B, Max, Turbo | **Mostly closed 2026-10-15 (PR 4):** `flux-2-pro` ("FLUX.2") now picks FLUX.2 [pro], [max], [flex], [klein] 9B or [klein] 4B on BFL's own API or fal, and fal's FLUX 2 Flash (labels are the providers' own names since 2026-10-16). **Still open:** Turbo isn't in BFL's OpenAPI (checked 2026-10-15) and isn't added; FLUX.2 editing (image inputs) isn't wired. FLUX 3 is a separate family (Running log, 2026-10-15). |
 | Flux Kontext **Max**, Flux Canny / Depth / Redux | Nebula has base Kontext; no ControlNet-style structure guidance. |
-| Recraft V4.1 family (Pro / Vector / Utility / Utility Pro) | Nebula has V4 raster+SVG. |
+| Recraft V4.1 family (Pro / Vector / Utility / Utility Pro) | Nebula has V4 raster+SVG and Recraft V4.1 Flash V2 on Krea as of 2026-12-31. |
 | Arrow 1.1 / 1.1 Max / References | Nebula has Arrow 1.0 (quiver) only. |
 | Grok Imagine **image** (t2i/i2i, + Quality) | **Closed 2026-10-03 through Krea:** `krea-image-xai-grok-imagine-2` and `krea-image-xai-grok-imagine-2-edit` expose generation/editing with the API's quality control. Provider account access and live results remain separate checks. |
 | Kling O1 image (i2i / refs) | |
@@ -53,11 +53,11 @@ Audit of what Flora (app.flora.ai, 369 models via MCP `client.models.list`) offe
 | Sora 2 **Pro** | Nebula's Sora 2 node sunsets Sep '26. |
 | WAN 2.5 / 2.7, WAN 2.2 Animate **Move/Replace**, WAN 2.6 audio-to-video | Nebula has WAN 2.6 t2v/i2v/r2v. |
 | Marey + Motion Transfer + Pose Transfer | Performance/pose transfer beyond Runway Act-Two. |
-| **Lipsync stack**: Lipsync 2 Pro, Sync 3, VEED Lipsync, Fabric 1.0, Aurora avatar | **Partially closed 2026-08-14:** `sync-lipsync` node (FAL) now covers Sync 3, Sync Lipsync v2 Pro, and VEED Lipsync via model enum. Fabric 1.0, Aurora avatar, and Kling Avatar v2 Pro remain. |
+| **Lipsync stack**: Lipsync 2 Pro, Sync 3, VEED Lipsync, Fabric 1.0, Aurora avatar | **Partially closed 2026-08-14:** `sync-lipsync` node (FAL) now covers Sync 3, Sync Lipsync v2 Pro, and VEED Lipsync via model enum. Krea adds Fabric 2.0 on 2026-12-31. Fabric 1.0, Aurora avatar, and Kling Avatar v2 Pro remain. |
 | Video edit models: Lucy Edit Pro, LTX-2 Retake, Grok Imagine Edit | Nebula has Runway Aleph + Luma Modify. Grok Imagine video edit is reachable through `krea-video-xai-grok-video`'s `edit_video` (Krea, or xAI's own `/v1/videos/edits` on an xAI key since 2026-10-14); Lucy Edit Pro and LTX-2 Retake remain open. |
 | VEED Subtitles, VEED BG Removal (video), Mirelo SFX 1.5, Animatediff, Frame Morphing | Utility long tail. |
 | Pika, Tencent Hunyuan video | |
-| Video upscalers: Magnific (3 variants), Bria, Topaz video | Nebula has SeedVR/SeedVR2. |
+| Video upscalers: Magnific (3 variants), Bria, Topaz video | Nebula has SeedVR/SeedVR2 and Topaz Starlight Fast 3 on Krea as of 2026-12-31. |
 
 ## Audio gaps
 
@@ -70,7 +70,7 @@ Nebula is *richer* than Flora here (Runway/OpenAI/ElevenLabs suites, Lyria 3, AC
 | **Video-to-text** analysis (Claude Opus/Sonnet, GPT-5.x, Gemini 3.1 Pro) | Useful as a QC node for generated clips; Nebula chat nodes are text-in only. |
 | Image-to-text with frontier models as typed nodes | Partially covered by chat nodes' vision + `ideogram-describe`. |
 | o3 Deep Research | Reachable via OpenRouter universal. |
-| ElevenLabs Scribe v2 (a2t) | Nebula has ElevenLabs STT — verify version parity. |
+| ElevenLabs Scribe v2 (a2t) | **Closed 2026-12-31.** Scribe v2 and v3 on Krea return text and timed words. |
 
 ## Platform-level differences
 

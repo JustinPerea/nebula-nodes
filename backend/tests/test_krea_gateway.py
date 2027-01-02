@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
+from tests.reviewed_run import http_person
 import respx
 from jsonschema import Draft202012Validator
 from PIL import Image
@@ -104,7 +105,7 @@ async def drain_cancellations():
 def test_all_bundled_routes_have_valid_schemas_and_registered_handlers():
     from execution.sync_runner import get_handler_registry
     models = gateway.catalog_models()
-    assert len(models) == 98
+    assert len(models) == 147
     handlers = get_handler_registry()
     routed = get_handler_registry(emit=AsyncMock())
     for definition_id, model in models.items():
@@ -541,7 +542,7 @@ async def test_asset_http_failure_stops_before_billable_request(tmp_path):
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("spending_limits_off")  # posts as an agent would; limits: test_agent_spend.py
 @pytest.mark.parametrize("connected", [False, True])
-async def test_execute_http_admits_param_prompt_and_connected_prompt(monkeypatch, connected):
+async def test_execute_http_admits_param_prompt_and_connected_prompt(monkeypatch, connected, person):
     import main as main_module
     from services.cli_graph import CLIGraph
     from services.execution_runs import ExecutionRunRegistry
@@ -560,9 +561,20 @@ async def test_execute_http_admits_param_prompt_and_connected_prompt(monkeypatch
         nodes.insert(0, GraphNode(id="prompt", definitionId="text-input", params={"value": "A cyan logo"}))
         edges.append(GraphEdge(id="edge", source="prompt", sourceHandle="text", target=target.id, targetHandle="prompt"))
     body = {"nodes": [item.model_dump(by_alias=True) for item in nodes],
-            "edges": [item.model_dump(by_alias=True) for item in edges], "runId": f"krea-http-{connected}"}
+            "edges": [item.model_dump(by_alias=True) for item in edges], "runId": f"krea-http-{connected}",
+            "preserveGraphParams": True}  # These test nodes are outside the current canvas.
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main_module.app), base_url="http://127.0.0.1") as client:
-        response = await client.post("/api/execute", json=body)
+        # GPT Image 2 has no ceiling on Krea. An agent must propose it,
+        # and the person's tab must see the open cost before either prompt runs.
+        refused = await client.post("/api/execute", json=body)
+        assert refused.status_code == 403 and "no list price" in refused.text
+        pending = await client.post("/api/execute", json=body, headers=http_person(person.headers))
+        assert pending.status_code == 409, pending.text
+        review = pending.json()["detail"]
+        assert review["code"] == "run_cost_review_required" and review["items"][0]["id"] == target.id
+        execute.assert_not_awaited()
+        response = await client.post("/api/execute", json={**body, "costReviewId": review["reviewId"]},
+                                     headers=http_person(person.headers))
     assert response.status_code == 200 and response.json()["status"] == "started"
     record = registry.get(body["runId"])
     await record.task
@@ -881,10 +893,18 @@ def test_every_krea_route_fills_required_defaults_for_an_agent_made_node(node_id
         "Video": "https://assets.example.test/clip.mp4",
         "Audio": "https://assets.example.test/clip.mp3",
     }
+    # Kling 4.5 Preview takes either a prompt or a draft ID. Neither
+    # individual port is required. Supply one real input branch, never a
+    # made-up default for a control such as Krea 3's resolution.
+    branches = schema.get("anyOf") or schema.get("oneOf") or []
+    ports = definition.get("inputPorts") or []
+    inputs = {port_fields.get(port["id"], port["id"]) for port in ports}
+    choice = next((b["required"] for b in branches if b.get("required")
+                   and inputs.issuperset(b["required"])), ())
     body = {}
-    for port_def in definition.get("inputPorts") or []:
-        if port_def.get("required"):
-            field = port_fields.get(port_def["id"], port_def["id"])
+    for port_def in ports:
+        field = port_fields.get(port_def["id"], port_def["id"])
+        if port_def.get("required") or field in choice:
             value = sample_values[port_def["dataType"]]
             if "array" in gateway._types(schema.get("properties", {}).get(field, {})):
                 value = [value]
@@ -904,7 +924,6 @@ def test_every_krea_route_fills_required_defaults_for_an_agent_made_node(node_id
         if field in defaults:
             assert combined.get(field) not in (None, ""), (node_id, route["id"], field)
 
-    branches = schema.get("anyOf") or schema.get("oneOf") or []
     if branches and all(isinstance(b, dict) and set(b) == {"required"} for b in branches):
         satisfiable = any(
             all(body.get(field) not in (None, "") or field in defaults for field in branch["required"])

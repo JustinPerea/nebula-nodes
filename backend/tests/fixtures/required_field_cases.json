@@ -1,6 +1,8 @@
 {
   "_doc": "A Krea node's required field with nothing in it is refused only on the route that needs it: the Krea gateway (an API token or the plan), or a maker whose own API sizes by that field (directRoute.size). With no usable route (no key, the plan not connected) the key or sign-in refusal comes first, so no field is named. backend services/model_choice.py unchosen and frontend lib/placeholderRunConfirm.ts unchosenField both read these cases. `expect` is [verb, field] or null.",
   "cases": [
+    {"name": "Scribe v2 reads the media type from an audio or video connection", "definitionId": "krea-audio-elevenlabs-scribe-v2", "params": {"_kreaAuth": "mcp"}, "apiKeys": {}, "planReady": true, "wired": ["media_url"], "expect": null},
+    {"name": "Scribe v3 reads the media type from an audio or video connection", "definitionId": "krea-audio-elevenlabs-scribe-v3", "params": {"_kreaAuth": "mcp"}, "apiKeys": {}, "planReady": true, "wired": ["media_url"], "expect": null},
     {"name": "GPT Image 2.5 Flare, OpenAI key: OpenAI picks the size itself", "definitionId": "krea-image-openai-gpt-image-2-5-flare", "params": {}, "apiKeys": {"OPENAI_API_KEY": "sk"}, "expect": null},
     {"name": "GPT Image 2.5 Flare, both keys: Auto takes the maker", "definitionId": "krea-image-openai-gpt-image-2-5-flare", "params": {}, "apiKeys": {"OPENAI_API_KEY": "sk", "KREA_API_TOKEN": "k"}, "expect": null},
     {"name": "GPT Image 2.5 Flare, Krea token only: the gateway", "definitionId": "krea-image-openai-gpt-image-2-5-flare", "params": {}, "apiKeys": {"KREA_API_TOKEN": "k"}, "expect": ["Choose", "aspect ratio"]},

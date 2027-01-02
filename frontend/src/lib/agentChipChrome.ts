@@ -43,6 +43,7 @@ export const CANVAS_CHROME_SELECTORS: readonly string[] = [
   '.agent-log',
   '.panel-launcher',
   '.canvas-undo-notice',
+  '.proposal-bar', // Keep the recipients, expiry and Accept button readable when the offer wraps.
   '.node-inspector-popover, .panel--inspector',
   '.agent-notes-panel, .agent-note-card',
   // Open menus and popovers: a chip stands clear of one as well as under it (PR #233).

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Node } from '@xyflow/react';
 import type { NodeData } from '../src/types';
 
-const mocks = vi.hoisted(() => ({ open: vi.fn(), create: vi.fn(), retry: vi.fn() }));
+const mocks = vi.hoisted(() => ({ open: vi.fn(), create: vi.fn(), retry: vi.fn(), canvas: vi.fn() }));
 vi.mock('@xyflow/react', async (original) => ({
   ...await original<typeof import('@xyflow/react')>(),
   ReactFlowProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -20,7 +20,10 @@ vi.mock('../src/lib/kreaConnection', async (original) => ({
 vi.mock('../src/hooks/useZoomManifest', () => ({ useZoomManifest: vi.fn() }));
 vi.mock('../src/hooks/useCommonsCapability', () => ({ useCommonsCapability: vi.fn() }));
 vi.mock('../src/components/projects/ProjectCoordinator', () => ({ ProjectCoordinator: () => null }));
-vi.mock('../src/components/Canvas', () => ({ Canvas: () => <div data-testid="project-canvas">Project canvas fixture</div> }));
+vi.mock('../src/components/Canvas', () => ({ Canvas: () => {
+  mocks.canvas();
+  return <div data-testid="project-canvas">Project canvas fixture</div>;
+} }));
 vi.mock('../src/components/CanvasTabs', () => ({ CanvasTabs: () => <nav aria-label="Canvas views">Canvas navigation fixture</nav> }));
 vi.mock('../src/components/WorkspaceRail', () => ({ WorkspaceRail: () => <nav aria-label="Canvas tools">Canvas dock fixture</nav> }));
 vi.mock('../src/components/GraphFileActions', () => ({ GraphFileActions: () => <button>Canvas import fixture</button> }));
@@ -80,6 +83,23 @@ describe('App project startup and explicit workspace entry', () => {
     useProjectStore.setState(initialProjects, true);
   });
 
+  it('waits for the canvas before offering to run the project', async () => {
+    let finish!: () => void;
+    const load = new Promise<void>((resolve) => { finish = resolve; });
+    mocks.canvas.mockImplementation(() => { throw load; });
+    try {
+      useProjectStore.setState({ screen: 'workspace' });
+      render(<App />);
+      expect(screen.getByText('Loading workspace…')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Run project fixture' })).toBeNull();
+    } finally {
+      mocks.canvas.mockReset();
+      await act(async () => finish());
+    }
+    expect(await screen.findByTestId('project-canvas')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Run project fixture' })).toBeTruthy();
+  });
+
   it('starts on recent projects while retaining the previous graph and hiding all workspace chrome', async () => {
     const authored = useGraphStore.getState().nodes;
     await act(async () => { render(<App />); });
@@ -113,7 +133,7 @@ describe('App project startup and explicit workspace entry', () => {
     expect(mocks.open).toHaveBeenCalledWith('saved');
     expect(screen.queryByTestId('project-canvas')).toBeNull();
     act(() => useProjectStore.setState({ screen: 'workspace' }));
-    expect(screen.getByTestId('project-canvas')).toBeTruthy();
+    expect(await screen.findByTestId('project-canvas')).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'Canvas tools' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Run project fixture' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Recent projects' })).toBeNull();
@@ -142,7 +162,7 @@ describe('App project startup and explicit workspace entry', () => {
     useProjectStore.setState({ screen: 'workspace' });
     const authored = useGraphStore.getState().nodes;
     await act(async () => { render(<App />); });
-    expect(screen.getByTestId('project-canvas')).toBeTruthy();
+    expect(await screen.findByTestId('project-canvas')).toBeTruthy();
     act(() => useProjectStore.setState({ screen: 'home' }));
     expect(screen.getByRole('button', { name: 'Open Saved campaign' })).toBeTruthy();
     expect(screen.queryByTestId('project-canvas')).toBeNull();

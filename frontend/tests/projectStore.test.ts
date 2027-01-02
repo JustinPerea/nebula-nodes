@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { useProjectStore, captureProjectSnapshot, subscribeProjectAutosave } from '../src/store/projectStore';
 import { useGraphStore } from '../src/store/graphStore';
@@ -6,9 +10,10 @@ import { useCreateDraftStore } from '../src/store/createDraftStore';
 import { useArrangeStore } from '../src/store/arrangeStore';
 import { getProjectContext, setProjectContext } from '../src/lib/projectContext';
 import * as projects from '../src/lib/projects';
+import * as transport from '../src/lib/apiRequest';
 import type { SavedProject } from '../src/lib/projects';
 import * as execution from '../src/lib/api';
-import { RUN_HISTORY_STORAGE_KEY } from '../src/lib/runHistory';
+import { MAX_RUN_HISTORY, openRunRecord, RUN_HISTORY_STORAGE_KEY, type RunRecord } from '../src/lib/runHistory';
 import { wsClient, type ExecutionEvent } from '../src/lib/wsClient';
 import { GRAPH_PARAMS_VERSION } from '../src/lib/savedParamsUpgrades';
 import { registerCardPreloads } from '../src/store/projectFlowsLoader';
@@ -40,6 +45,18 @@ function project(id = 'alpha'): SavedProject {
   };
 }
 let unsubscribe: (() => void) | null = null;
+
+const run = (id: string, startedAt: number): RunRecord => ({
+  id, startedAt, trigger: 'graph', status: 'complete', snapshot: { nodes: [], edges: [] },
+});
+
+// Send the serialized PUT body through the real merge and disk transaction
+// before the test delivers or drops the reply.
+function diskHistory(dir: string, body = ''): RunRecord[] {
+  return JSON.parse(execFileSync('python3', ['-IBS', join(__dirname, 'projectHistoryStore.py'), dir],
+    { input: body, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir } }));
+}
+
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
@@ -249,6 +266,160 @@ describe('saved project coordinator', () => {
     expect(useGraphStore.getState().nodes[0].data.params.value).toBe('changed');
     expect(useProjectStore.getState().saveStatus).toBe('saved');
   });
+  it('saves only this tab’s History edits and keeps Clear scoped to the records it saw', async () => {
+    const record = (id: string) => ({ id, trigger: 'graph' as const, status: 'complete' as const,
+      startedAt: 1, snapshot: { nodes: [], edges: [] } });
+    const saved = project();
+    saved.snapshot.runHistory = [record('old')];
+    vi.mocked(projects.getProject).mockResolvedValueOnce(saved);
+    const save = vi.mocked(projects.saveProject);
+    save.mockImplementation(async (id, snapshot) => ({ ...project(id), snapshot: {
+      ...snapshot, runHistory: [record('other-tab'), ...snapshot.runHistory],
+    } }));
+    await useProjectStore.getState().initialize();
+    unsubscribe = subscribeProjectAutosave();
+    vi.useFakeTimers();
+    const commit = async () => {
+      await vi.advanceTimersByTimeAsync(600);
+      return save.mock.calls.at(-1)?.[3]?.runHistoryChanges;
+    };
+    const [old] = useGraphStore.getState().runHistory;
+    const mine = record('mine');
+    useGraphStore.setState({ runHistory: [mine, old] });
+    expect(await commit()).toEqual({ added: ['mine'], updated: [], removed: [] });
+    useGraphStore.setState({ runHistory: [{ ...mine, durationSec: 4 }, old] });
+    expect(await commit()).toEqual({ added: [], updated: ['mine'], removed: [] });
+    useGraphStore.setState({ runHistory: [old] });
+    expect(await commit()).toEqual({ added: [], updated: [], removed: ['mine'] });
+    useGraphStore.getState().clearRunHistory();
+    expect(await commit()).toEqual({ added: [], updated: [], removed: ['old'] });
+    expect(useProjectStore.getState().saveStatus).toBe('saved');
+  });
+
+  it.each(['lost before Clear', 'lost after Clear', 'delivered after Clear'])(
+    'reopens only the other tab’s unseen runs when the first save reply is %s', async (timing) => {
+      const dir = mkdtempSync(join(tmpdir(), 'history-save-'));
+      let respond!: () => void;
+      const hold = new Promise<void>((resolve) => { respond = resolve; });
+      try {
+        const old = { ...run('old', 1), paramsVersion: 2, behaviourVersion: 1 };
+        const mine: RunRecord = { ...run('new-visible-run', 2),
+          charges: [{ id: 'n1', provider: 'fal', billing: 'paid', mode: 'fallback', routeId: null, runs: 1, maximum: '0.04' }],
+          resultOutputs: { n1: { image: { type: 'Image', value: 'green.png' } } } };
+        const other = run('unseen', 3);
+        const saved = project();
+        const saveB = (records: RunRecord[]) => diskHistory(dir, JSON.stringify({
+          workspaceRevision: 'rev-a', snapshot: { ...saved.snapshot, runHistory: records },
+        }));
+        saved.snapshot.runHistory = saveB([old]);
+        vi.mocked(projects.getProject).mockResolvedValueOnce(saved);
+        await useProjectStore.getState().initialize();
+        unsubscribe = subscribeProjectAutosave();
+        vi.useFakeTimers();
+        const real = await vi.importActual<typeof projects>('../src/lib/projects');
+        vi.mocked(projects.saveProject).mockImplementation(real.saveProject);
+        const puts = vi.spyOn(transport, 'apiRequest').mockImplementation(async (_, path, init) => {
+          expect([path, init?.method]).toEqual(['/api/projects/alpha', 'PUT']);
+          const runHistory = diskHistory(dir, String(init?.body));
+          const reply = Response.json({ project: { ...saved, snapshot: { ...saved.snapshot, runHistory } } });
+          if (puts.mock.calls.length === 1) {
+            await hold;
+            if (timing !== 'delivered after Clear') throw new Error('Reply lost');
+          }
+          return reply;
+        });
+        useGraphStore.setState({ runHistory: [mine, ...useGraphStore.getState().runHistory] });
+        const writing = useProjectStore.getState().flush().then(() => 'delivered', () => 'lost');
+        await vi.advanceTimersByTimeAsync(0);
+        const beforeClear = diskHistory(dir);
+        expect(beforeClear).toEqual([mine, old]);
+        const pending = timing !== 'lost before Clear';
+        if (!pending) {
+          respond();
+          expect(await writing).toBe('lost');
+        }
+        useGraphStore.getState().clearRunHistory();
+        const stale = pending ? [other, old] : beforeClear;
+        if (pending) {
+          expect(saveB(stale)).toEqual([other, mine, old]);
+          respond();
+          expect(await writing).toBe(timing === 'delivered after Clear' ? 'delivered' : 'lost');
+        }
+        await vi.advanceTimersByTimeAsync(600);
+        expect(puts).toHaveBeenCalledTimes(2);
+        expect(useProjectStore.getState()).toMatchObject({ saveStatus: 'saved', dirty: false });
+        expect(useGraphStore.getState().runHistory).toEqual([]);
+        saveB(stale);
+        expect(diskHistory(dir)).toEqual(pending ? [other] : []);
+      } finally {
+        respond();
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+  it.each(['lost', 'delivered'])('keeps a second Clear when the first Clear reply is %s', async (reply) => {
+    const saved = project();
+    saved.snapshot.runHistory = [run('old', 1)];
+    vi.mocked(projects.getProject).mockResolvedValueOnce(saved);
+    await useProjectStore.getState().initialize();
+    unsubscribe = subscribeProjectAutosave();
+    vi.useFakeTimers();
+    let finish!: () => void;
+    const save = vi.mocked(projects.saveProject);
+    save.mockImplementationOnce((id, snapshot) => new Promise((resolve, reject) => {
+      finish = () => reply === 'lost' ? reject(new Error('Reply lost')) : resolve({ ...project(id), snapshot });
+    }));
+    useGraphStore.getState().clearRunHistory();
+    useGraphStore.setState({ runHistory: [run('new', 2)] });
+    const saving = useProjectStore.getState().flush();
+    await vi.advanceTimersByTimeAsync(0);
+    useGraphStore.getState().clearRunHistory();
+    finish();
+    if (reply === 'lost') await expect(saving).rejects.toThrow('Reply lost');
+    else await saving;
+    await vi.advanceTimersByTimeAsync(600);
+    expect(save.mock.calls.map((call) => call[3]?.runHistoryChanges?.removed))
+      .toEqual([['old'], reply === 'lost' ? ['old', 'new'] : ['new']]);
+  });
+
+  it('retries a lost Clear even when History returns to its original empty state', async () => {
+    await useProjectStore.getState().initialize();
+    unsubscribe = subscribeProjectAutosave();
+    vi.useFakeTimers();
+    const save = vi.mocked(projects.saveProject);
+    save.mockImplementation(async (id, snapshot) => {
+      if (save.mock.calls.length === 1) throw new Error('First save reply lost');
+      if (save.mock.calls.length === 2) throw new Error('Clear reply lost');
+      return { ...project(id), snapshot };
+    });
+    useGraphStore.setState({ runHistory: [run('first', 1)] });
+    await expect(useProjectStore.getState().flush()).rejects.toThrow('First save reply lost');
+    useGraphStore.getState().clearRunHistory();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(save.mock.calls[1]?.[3]?.runHistoryChanges?.removed).toEqual(['first']);
+    expect(useProjectStore.getState().saveStatus).toBe('error');
+    await useProjectStore.getState().retrySave();
+    expect(save.mock.calls[2]?.[3]?.runHistoryChanges?.removed).toEqual(['first']);
+    expect(useProjectStore.getState().saveStatus).toBe('saved');
+    useGraphStore.setState({ runHistory: [run('next', 2)] });
+    await useProjectStore.getState().flush();
+    expect(save.mock.calls[3]?.[3]?.runHistoryChanges?.removed).toEqual([]);
+  });
+
+  it('does not clear a run already trimmed out of view before autosave', async () => {
+    const saved = project();
+    saved.snapshot.runHistory = Array.from({ length: MAX_RUN_HISTORY }, (_, i) => run(String(i), MAX_RUN_HISTORY - i));
+    vi.mocked(projects.getProject).mockResolvedValueOnce(saved);
+    await useProjectStore.getState().initialize();
+    unsubscribe = subscribeProjectAutosave();
+    const visible = openRunRecord(useGraphStore.getState().runHistory, run('recent', MAX_RUN_HISTORY + 1));
+    useGraphStore.setState({ runHistory: [{ ...visible[0], status: 'complete' }, ...visible.slice(1)] });
+    useGraphStore.getState().clearRunHistory();
+    await useProjectStore.getState().flush();
+    const change = vi.mocked(projects.saveProject).mock.calls.at(-1)?.[3]?.runHistoryChanges;
+    expect(new Set(change?.removed)).toEqual(new Set(visible.map((item) => item.id)));
+  });
+
   it('migrates browser history once into the recovered project', async () => {
     const history = [{ id: 'old-run', trigger: 'graph', status: 'complete', startedAt: 1,
       snapshot: { nodes: [], edges: [] } }];

@@ -27,6 +27,7 @@ from services.agent_presence import AgentPresence
 from services.cli_graph import CLIGraph
 from services.selection_context import SelectionContextStore
 from tests.conftest import PERSON
+from tests.reviewed_run import reviewed_run
 from tests.test_agent_presence import api  # noqa: F401 - fixture
 from tests.test_params_version_gate import workspace  # noqa: F401 - fixture
 
@@ -111,7 +112,7 @@ def _upstream_shot_run(http, graph, run_id, hold, fail_upstream=False, fail=None
     if fail_upstream:
         fail.add(up)
     nodes, edges = graph.to_execute_format()
-    started = http.post("/api/cinema/generate-shot", headers=PERSON, json={
+    started = reviewed_run(http, "/api/cinema/generate-shot", {
         "nodeId": down, "shotId": "s1", "nodes": nodes, "edges": edges, "runId": run_id, "variations": 2})
     assert started.status_code == 200, started.text
     return up, down
@@ -152,7 +153,7 @@ def test_between_passes_the_upstream_scene_is_still_held(engine):
     # Pass 1's downstream render waits: the upstream is done with in pass 1.
     hold[down] = 1
     nodes, edges = graph.to_execute_format()
-    assert http.post("/api/cinema/generate-shot", headers=PERSON, json={
+    assert reviewed_run(http, "/api/cinema/generate-shot", {
         "nodeId": down, "shotId": "s1", "nodes": nodes, "edges": edges, "runId": "fix4-between",
         "variations": 2}).status_code == 200
     assert _wait(lambda: calls.count(down) >= 1), calls

@@ -43,6 +43,8 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 from fastapi import Body, FastAPI, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import iter_route_contexts
 from starlette.routing import Match
@@ -55,7 +57,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 
 from services.state_paths import configured_state_dir
 from services.app_version import APP_VERSION
-from models.graph import valid_node_id
+from models.graph import ReviewedRun, valid_node_id
 from models import (
     ExecuteRequest,
     ExecuteNodeRequest,
@@ -112,7 +114,7 @@ from services.input_file_name import PARAM as INPUT_FILE_NAME_PARAM, file_name_p
 from services.file_param_preview import NO_PREVIEW_DEFINITIONS, follow_file_params
 from services import upload_names
 from services.preview_size import preview_size
-from services import agent_connect, agent_spend, backend_address, app_tokens, maker_sizes, model_pricing, node_readiness, node_route, output_preview
+from services import agent_connect, agent_spend, backend_address, app_tokens, maker_sizes, model_pricing, money, node_readiness, node_route, output_preview, run_cost_review
 from services.run_reports import STOPPED_FOR_PROPOSAL, one_line_error
 from services import settings as settings_notice_store
 from services import agent_start, input_sizes, node_categories, node_lookup, node_names
@@ -126,11 +128,11 @@ from services.node_errors import NodeErrors
 from services.project_updates import ProjectUpdates, with_live_canvas
 from services import project_asset_purge, project_cover
 from services.node_result_runs import NodeResultRuns
-from services import graph_file_links, project_size
+from services import graph_file_links, project_history, project_size
 from services.cli_graph import OWNER_UNKNOWN, OWNER_UNPROVEN, SHORT_ID_RE, CLIGraph, require_backend_ids
 from services.retired_nodes import (
     folded_entry, migrate_graph, migrate_node, migrate_param_update, migrate_params, needs_graph_migration,
-    retired_display_name, retired_message, retired_to_note, wired_ports,
+    retired_display_name, retired_message, retired_to_note, surviving_inputs, wired_ports,
 )
 from services.saved_graph_upgrades import PARAMS_VERSION, request_version, upgrade_flat_nodes, upgrade_project
 from services import project_store as project_store_module
@@ -242,11 +244,10 @@ from services.canvas_proposals import (
     ProposalError,
     ProposalSpec,
     agent_wording,
-    billed_to,
+    ProposalPricing,
     canvas_proposals,
     clean_note,
     clean_positions,
-    cost_for,
     parse_spec,
     place_new_nodes,
     summarize_cost,
@@ -799,10 +800,40 @@ _request_canvas_revision: ContextVar[str | None] = ContextVar("canvas_revision",
 _execution_workspace_context: ContextVar[dict[str, Any] | None] = ContextVar("execution_workspace", default=None)
 # A fenced route's request came from a canvas tab (X-Nebula-Tab).
 _request_from_tab: ContextVar[bool] = ContextVar("request_from_tab", default=False)
+
+
+def _boot_project_inputs(owner: Any, state: dict[str, Any]) -> list[tuple[Any, Any]]:
+    """A pasted node can supply a live node's end image only in the project.
+
+    Use the same overlay as the before-update copy. Never restore a catalog
+    here or borrow the active project's wires for another project's canvas.
+    """
+    if not project_store.path.exists():
+        return []
+    try:
+        catalog, _ = project_store._load(upgrade=False)
+        if owner is OWNER_UNKNOWN:
+            owner = catalog.get("activeProjectId")
+        if not isinstance(owner, str):
+            return []
+        project = catalog["projects"].get(owner) or catalog.get("trash", {}).get(owner)
+        if project is None:
+            return []
+        snapshot = with_live_canvas(project, state)
+        sources = {str(n["id"]): n["data"].get("definitionId") for n in snapshot["nodes"]
+                   if isinstance(n.get("data"), dict)}
+        live_ids = {edge.get("id") for edge in state["edges"] if isinstance(edge, dict)}
+        return list(surviving_inputs(sources, (edge for edge in snapshot["edges"]
+                                              if edge.get("id") not in live_ids and edge.get("source") in sources)))
+    except Exception as exc:  # A damaged catalog must not keep state.json from loading.
+        print(f"[projects] could not read the open project’s connections: {exc}", flush=True)
+        return []
+
+
 _live_graph_load_failed = False
 if _STATE_PATH is not None and _STATE_PATH.exists():
     try:
-        cli_graph.load(_STATE_PATH)
+        cli_graph.load(_STATE_PATH, project_inputs=_boot_project_inputs)
         print(f"[main] restored graph from {_STATE_PATH} — {len(cli_graph.nodes)} nodes, {len(cli_graph.edges)} edges", flush=True)
         if cli_graph.upgraded_on_load:
             print(f"[main] upgraded saved params on {cli_graph.upgraded_on_load} node(s)", flush=True)
@@ -2231,7 +2262,11 @@ def _from_a_browser(request: Request) -> bool:
     ``Sec-Fetch-Site``. curl, Python (the CLI, MCP, agent tools) send neither,
     and Node's fetch sends only ``Sec-Fetch-Mode``. Checked 2026-10-17 against
     Electron 44.3 and Node 22.16."""
-    return request.headers.get("origin") is not None or request.headers.get("sec-fetch-site") is not None
+    return _browser_headers(request.headers)
+
+
+def _browser_headers(headers: Mapping[str, str]) -> bool:
+    return "origin" in headers or "sec-fetch-site" in headers
 
 
 def _params_outdated(request: Request) -> bool:
@@ -4249,6 +4284,82 @@ def _settle_hold(run_id: str) -> None:
         pass
 
 
+def _receipt_canvas() -> tuple[list[GraphNode], list[GraphEdge]]:
+    """The same live inputs a project reopens, including snapshot-only
+    copies and their wires. Never write the submitted graph back to save it."""
+    active = _open_project_with(cli_graph)
+    if active:
+        _, snapshot = active
+        items = [{"id": n["id"], "definitionId": n["data"]["definitionId"],
+                  "params": n["data"].get("params") or {}} for n in snapshot["nodes"]]
+        wires = snapshot["edges"]
+    else:
+        items, wires = cli_graph.to_execute_format()
+    edges = [GraphEdge.model_validate(edge) for edge in wires]
+    return _normalize_execute_nodes([GraphNode.model_validate(node) for node in items], edges), edges
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid_run_decision(request: Request, exc: RequestValidationError) -> Response:
+    """An older tab can send an unreadable receipt before a route even
+    sees the request. Give it the same recovery as a missing one."""
+    if "x-nebula-tab" in request.headers or _browser_headers(request.headers):
+        for error in exc.errors():
+            loc = error.get("loc", ())
+            if len(loc) >= 2 and loc[0] == "body" and loc[1] in ("runReceipt", "run_receipt", "costReviewId", "cost_review_id"):
+                return JSONResponse(status_code=409, content={"detail": run_cost_review.refresh_required()})
+    return await request_validation_exception_handler(request, exc)
+
+
+async def _require_cost_review(
+    run_id: str, nodes: list[GraphNode], edges: list[GraphEdge], settings: Mapping[str, Any],
+    review_id: str | None, *, request: ReviewedRun | None = None, passes: int = 1,
+    server_scope: str | None = None, target: str | None = None,
+) -> dict[str, Any] | None:
+    """After scoping and validation, admit only the exact paid run the
+    person reviewed. Agents have their own spend check and proposal gate."""
+    from_tab = _request_from_tab.get() or _browser_headers(current_request_headers() or {})
+    if not _is_person_request():
+        if review_id or (request and request.run_receipt):
+            # A browser preparation is never permission for an agent run,
+            # even if the tab lost its person connection before the POST.
+            canvas_events.forget_run(run_id)
+            raise _person_only_refusal("Nothing ran. Refresh the page to reconnect and review the run again.")
+        if not from_tab:
+            return None
+        # An older tab has neither field. Check whether its graph is free
+        # before letting it through. It never inherits an agent allowance.
+
+    sizes = await _measure_confirmed_run(nodes, edges)
+    # An expired or edited proposal must explain why it cannot run. Keep a
+    # valid approval for admission, where it is checked again and consumed.
+    approval_id = getattr(request, "approval_id", None)
+    approval = None
+    if approval_id:
+        asked = get_subgraph(request.nodes, request.edges, target) if target else (request.nodes, request.edges)
+        try:
+            approval = _check_run_approval(approval_id, *asked, consume=False)
+        except HTTPException:
+            canvas_events.forget_run(run_id)
+            raise
+    shot = request if isinstance(request, GenerateShotRequest) else None
+    detail = run_cost_review.check(
+        run_id, nodes, edges, review_id=review_id, passes=passes, definitions=node_registry.get_all(),
+        api_keys=settings.get("apiKeys") or {}, sizes=sizes, name_of=_run_names(nodes),
+        workspace=_graph_fence(), live_graph=_receipt_canvas, server_scope=server_scope,
+        target=target, shot_id=shot.shot_id if shot else None, seed=shot.seed if shot else None,
+        decision=request.run_receipt if request else None, history=bool(request and request.preserve_graph_params),
+        approval_id=approval_id, from_tab=from_tab, approved=approval.decision if approval else None)
+    if detail:
+        canvas_events.forget_run(run_id)
+        if detail.get("status") == "reviewed":
+            return detail
+        if approval and detail.get("code") == "run_receipt_changed":
+            run_approvals.drop(approval.id)
+        raise HTTPException(status_code=409, detail=detail)
+    return None
+
+
 async def _require_run_spend_approval(
     run_id: str, nodes: list[GraphNode], edges: list[GraphEdge], *, approval_id: str | None = None,
     approval_scope: tuple[list[GraphNode], list[GraphEdge]] | None = None,
@@ -4263,6 +4374,7 @@ async def _require_run_spend_approval(
     (_graph_fence, taken before the route's first await) is checked right
     after the measure, before the approval is used up or anything counts
     (PR #114, as run_graph does)."""
+    approval = None
     try:
         measured = await _measure_run_inputs(nodes, edges)
         if fence is not None:
@@ -4270,6 +4382,8 @@ async def _require_run_spend_approval(
         approval = _check_run_approval(approval_id, *(approval_scope or (nodes, edges)))
         _require_spend_approval(nodes, edges, run_id=run_id, measured=measured, **kwargs)
     except (HTTPException, PersonGateError, _WaitForOk):
+        if approval is not None:
+            _cancel_proposal_run(approval.proposal_id)
         canvas_events.forget_run(run_id)
         raise
     if approval is not None:
@@ -4288,18 +4402,19 @@ def _approval_shape(graph: CLIGraph, run_ids: list[str]) -> dict[str, list[Any]]
     return approvals.shape(graph.nodes, graph.edges, approvals.run_scope(graph.edges, run_ids))
 
 
-def _check_run_approval(approval_id: str | None, nodes: list[GraphNode], edges: list[GraphEdge]) -> Any:
+def _check_run_approval(approval_id: str | None, nodes: list[GraphNode], edges: list[GraphEdge], *,
+                        consume: bool = True) -> Any:
     """A run that says it is the one the person approved on Accept must be
     exactly that run: the person's, the approved nodes and wires, and the
-    live graph still holding the approved values. It uses the approval up,
-    and returns it (None for a run that carries none)."""
+    live graph still holding the approved values. Preparing a receipt
+    keeps a valid approval. An invalid attempt or admission uses it up."""
     if approval_id is None:
         return None
     if not _is_person_request():
         raise _person_only_refusal(
             "Only the person's canvas starts a run they approved. Agents run through "
             "/api/graph/run, inside the spending limits.")
-    approval = run_approvals.take(approval_id)
+    approval = run_approvals.take(approval_id) if consume else run_approvals.peek(approval_id)
     if approval is None:
         raise HTTPException(status_code=409, detail=(
             "This approved run expired or was already started, so nothing ran. "
@@ -4315,6 +4430,10 @@ def _check_run_approval(approval_id: str | None, nodes: list[GraphNode], edges: 
     changed = set(approvals.changed_nodes(approval.fingerprint, live))
     changed.update(key for key in set(requested) | set(approval.shape) if requested.get(key) != approval.shape.get(key))
     if changed:
+        if consume:
+            _cancel_proposal_run(approval.proposal_id)
+        else:
+            run_approvals.drop(approval_id)
         names = sorted(changed, key=_node_order)
         raise HTTPException(status_code=409, detail=(
             f"{_listed(names, 4)} changed since you accepted {personal_agents.in_sentence(approval.agent_name)}’s proposal, so nothing ran. "
@@ -4451,6 +4570,7 @@ def _require_spend_approval(
         settings=settings, pricing=pricing, definitions=definitions,
         budgets=_spend_budgets(key, settings), how_to_ask=ask, passes=passes, sizes=measured.sizes,
         size_reasons=measured.reasons,
+        links=((e.source, e.source_handle, e.target, e.target_handle) for e in edges),
         # What is connected to a port with more than one input, by name, for the refusal to list.
         # Named from this run's own nodes (/api/execute and a shot price the
         # request's nodes, which needn't match the open canvas): _run_node_name.
@@ -6348,6 +6468,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
             # On a timeout or failure it is closed and dropped; its tab reconnects.
             sync_text = json.dumps({"type": "graphSync", **export, "syncSeq": _next_graph_sync_seq(),
                                     "bootId": BACKEND_BOOT_ID, "bootStartedAt": BACKEND_BOOT_STARTED_AT,
+                                    "runClock": run_cost_review.issue_clock(),
                                     # What this boot's renumbering adds (PR #199).
                                     **_boot_first_sync()})
             if not await manager._send_bounded(websocket, sync_text):
@@ -6374,6 +6495,10 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                     await _person_tab_open(frame.get("projectId"))
                 elif isinstance(frame, dict) and frame.get("type") == "keptEdits":
                     manager.set_kept(websocket, frame.get("kept"), frame.get("tab"))
+                elif isinstance(frame, dict) and frame.get("type") == "runClock":
+                    await manager.send_direct(websocket, json.dumps({
+                        "type": "runClock", "runClock": run_cost_review.issue_clock(),
+                    }))
                 continue
             try:
                 # ValueError, not only JSONDecodeError: an int past 4,300
@@ -7374,6 +7499,14 @@ SIZED_PRICE = "by input size"
 LENGTH_PRICE = "by audio length"
 
 
+def _agent_price_bounds(estimate: Mapping[str, Any] | None) -> list[float] | None:
+    """Preserve run-estimate precision in catalog and route lookups. Rounding to
+    four places could turn a paid model into a free one in find_nodes."""
+    if not estimate or estimate.get("currency") != "usd":
+        return None
+    return [round(estimate["low"], 6), money.upper_micros(estimate["high"])]
+
+
 def _agent_node_row(definition: Mapping[str, Any], context: Mapping[str, Any]) -> dict[str, Any]:
     """One node type as find_nodes lists it: whether it runs here (and if not,
     what's missing) and its list price at default settings."""
@@ -7408,8 +7541,7 @@ def _agent_node_row(definition: Mapping[str, Any], context: Mapping[str, Any]) -
                     else model_pricing.route_provider(definition, settings.get("apiKeys") or {}))
         entry = context["pricing"].get(definition["id"])
         estimate = model_pricing.estimate_node(entry, definition, {}, provider)
-        row["price"] = ([round(estimate["low"], 4), round(estimate["high"], 4)]
-                        if estimate and estimate.get("currency") == "usd" else None)
+        row["price"] = _agent_price_bounds(estimate)
         if row["price"] == [0.0, 0.0]:
             # A sourced $0 (a Hugging Face Space on the person's allowance)
             # reads like every other free node, with who can bill past it.
@@ -7555,7 +7687,7 @@ def _describe_routes(
     prices = model_pricing.estimate_routes(definition, {}, (), pricing)
     rows = []
     for spec in node_route.routes_of(definition):
-        estimate = prices.get(str(spec["id"]))
+        bounds = _agent_price_bounds(prices.get(str(spec["id"])))
         row: dict[str, Any] = {
             "id": spec["id"], "provider": spec.get("provider"),
             "name": node_route.provider_label(spec.get("provider")),
@@ -7568,8 +7700,7 @@ def _describe_routes(
                        for param in node_route.route_param_definitions(definition, str(spec["id"]))
                        if not str(param.get("key", "")).startswith("_") and not param.get("hidden")],
             "block": node_route.block_dict(node_route.route_block(definition, spec, {})),
-            "price": ({"usd": [round(estimate["low"], 4), round(estimate["high"], 4)]}
-                      if estimate and estimate.get("currency") == "usd" else None),
+            "price": {"usd": bounds} if bounds is not None else None,
         }
         sized = model_pricing.size_note(model_pricing.entry_for_route(
             (pricing.get("nodes") or {}).get(str(definition.get("id") or "")), str(spec.get("pricing") or spec["id"])),
@@ -7810,8 +7941,7 @@ async def agent_describe_node(definition_id: str) -> dict[str, Any]:
             routed = model_pricing.entry_for_route(entry, provider)
             result["price"] = {
                 **price_table(routed or entry),
-                "atDefaultsUsd": ([round(estimate["low"], 4), round(estimate["high"], 4)]
-                                  if estimate and estimate.get("currency") == "usd" else None),
+                "atDefaultsUsd": _agent_price_bounds(estimate),
             }
             if (routed or entry).get("unconfirmed") is True:
                 # The vendor's page doesn't state it exactly (the entry's notes say what's assumed).
@@ -11072,6 +11202,7 @@ async def _broadcast_closed_proposals(proposals: list[Proposal], *, actor: dict[
 async def _sweep_proposals() -> None:
     """Expire overdue proposals; called before every proposal read and decision."""
     try:
+        run_approvals.sweep()
         expired = canvas_proposals.sweep()
     except Exception:  # noqa: BLE001 - never fail a read over housekeeping
         return
@@ -11504,9 +11635,9 @@ def _proposal_run_scope(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str], list[str], bool, list[dict[str, Any]],
            dict[str, dict[str, Any]]]:
     """A proposal's run as the cost sees it: the staged graph (nodes, edges),
-    the nodes it may start (``chosen``: the targets plus ancestors without
-    outputs), every node its pre-call check reads (``scope``), whether
-    ancestors are counted (``up_to``), the chosen nodes as price items, and
+    the nodes it may start (``chosen``: targets and ancestors except
+    cached local helpers), every node its pre-call check reads (``scope``), whether
+    ancestors are counted (``up_to``), the scope as price items, and
     the agents' placeholders the run will skip with what needs them
     (``skips``, pending_nodes.run_skips). The run after Accept isn't the
     person's direct run, so it skips them (main._skip_placeholders) and
@@ -11528,7 +11659,9 @@ def _proposal_run_scope(
             if node.id in chosen:
                 continue
             if node.id not in run_ids:
-                if _outputs_available((candidate.nodes.get(node.id) or {}).get("outputs")):
+                definition = node_registry.get(node.definition_id) or {}
+                if model_pricing.is_local(definition, node.params) and _outputs_available(
+                        (candidate.nodes.get(node.id) or {}).get("outputs")):
                     continue
                 up_to = True
             chosen.append(node.id)
@@ -11542,13 +11675,14 @@ def _proposal_run_scope(
             "definitionId": str(candidate.nodes[node_id].get("definitionId") or ""),
             "params": candidate.nodes[node_id].get("params") or {},
         }
-        for node_id in chosen
+        # Cached local helpers can still carry a draft or change a batch count.
+        for node_id in scope
     ]
     return graph_nodes, graph_edges, chosen, scope, up_to, items, skips
 
 
 async def _measure_proposal_inputs(candidate: CLIGraph, run_ids: list[str]) -> input_sizes.Measured:
-    """The proposal estimate's input sizes (_estimate_proposal_run),
+    """The proposal estimate's input sizes (_proposal_pricing),
     measured in a worker thread from copies of the staged nodes, so the
     event loop serves other requests meanwhile (_measure_run_inputs)."""
     if not run_ids:
@@ -11568,95 +11702,36 @@ async def _measure_proposal_inputs(candidate: CLIGraph, run_ids: list[str]) -> i
     return await input_sizes.measure_run(copy.deepcopy(items), wired, pricing, node_registry.get_all(), known)
 
 
-# The key under which _proposal_cost hands create_canvas_proposal the params
-# of its key-billing runs (popped before the cost is stored or shown).
-KEY_PARAMS = "_keyParams"
-
-
-def _proposal_cost(candidate: CLIGraph, id_map: dict[str, str], run_ids: list[str], *,
-                   measured: input_sizes.Measured,
-                   models: Mapping[tuple[str, str], Any] | None = None) -> dict[str, Any]:
-    """Which nodes a run after acceptance may start: the targets plus ancestors without outputs.
-
-    Each node is free (utility) or paid (a provider call), with its list
-    price when model_pricing.json has one. "Up to" when ancestors are counted,
-    because the execution cache may skip them. ``measured`` holds the input
-    sizes for prices read from them (_measure_proposal_inputs, awaited first).
-    ``models`` (_look_up_models) gives a universal node's chosen model its
-    catalog name for the plan line.
-    """
+def _proposal_pricing(candidate: CLIGraph, id_map: dict[str, str], run_ids: list[str], *,
+                      measured: input_sizes.Measured,
+                      models: Mapping[tuple[str, str], Any] | None = None) -> ProposalPricing | None:
+    """Freeze just what the proposal would run. Resolve its provider and
+    costs afresh for each listing and again before the edits are applied."""
+    if not run_ids:
+        return None
     ref_for = {new_id: ref for ref, new_id in id_map.items()}
     definitions = node_registry.get_all()
-    # Who would bill a route-table node depends on the keys set (cost_for).
-    api_keys = load_settings().get("apiKeys", {}) or {}
-    entries: list[dict[str, Any]] = []
-    # The params of each key-billing run (Idol), by ref, kept on the
-    # proposal and never shown: its class is re-read from them with the keys
-    # set at each view (canvas_proposals.live_cost).
-    key_params: dict[str, dict[str, Any]] = {}
-    up_to = False
-    if run_ids:
-        graph_nodes, graph_edges, chosen, scope, up_to, items, skips = _proposal_run_scope(candidate, run_ids)
-        estimate = _estimate_proposal_run(items, graph_nodes, graph_edges, definitions, measured)
-        for node_id in chosen:
-            definition = definitions.get(str(candidate.nodes[node_id].get("definitionId") or ""), {})
-            line = (estimate or {}).get("priced", {}).get(node_id)
-            # The input ports wired into it: a Krea-only one keeps the run on Krea (cost_for).
-            wired = {str(edge.get("targetHandle")) for edge in graph_edges
-                     if str(edge.get("target")) == node_id and edge.get("targetHandle")}
-            params = candidate.nodes[node_id].get("params") or {}
-            # The class the run's estimate gave it (model_pricing.cost_class,
-            # which knows its price: a sourced $0 is free; design, PR #203).
-            entry = cost_for(definition, params, definitions, api_keys, wired=wired,
-                             cost_class=(estimate or {}).get("classes", {}).get(node_id))
-            entries.append({
-                "ref": ref_for.get(node_id, node_id),
-                "nodeId": None if node_id in ref_for else node_id,
-                # Which node type, so a listing re-reads a key-billing node's
-                # class with the keys set then (canvas_proposals.live_cost).
-                "definitionId": str(candidate.nodes[node_id].get("definitionId") or ""),
-                **entry,
-                "price": ({"low": line["low"], "high": line["high"]} if line
-                          else {"low": 0.0, "high": 0.0} if node_id in (estimate or {}).get("free", []) else None),
-                # The plan line's words (canvas_proposals.plan_line): the node
-                # by its name, its model, and who pays for its run.
-                "name": _node_label(node_id, candidate),
-                "model": model_label(definition, params, models),
-                "billedTo": billed_to(definition, params, entry, wired=wired),
-            })
-            # Why this node leaves the total open, or that it runs on the
-            # Krea plan, in the Run chip's kinds (model_pricing.estimate_run
-            # reasons), so the Accept chip writes the same reason lines
-            # (design, PR #203).
-            reason = (estimate or {}).get("reasons", {}).get(node_id)
-            if reason and entries[-1].get("kind") in ("paid", "plan"):
-                entries[-1]["reason"] = reason
-            if entries[-1].get("kind") in ("free", "mayCost") and model_pricing.cost_class(
-                    definition, candidate.nodes[node_id].get("params") or {}, api_keys) in (
-                    model_pricing.MAY_COST, model_pricing.FREE):
-                key_params[entries[-1]["ref"]] = copy.deepcopy(candidate.nodes[node_id].get("params") or {})
-        if estimate:
-            estimate = {
-                **estimate,
-                "unpriced": [ref_for.get(i, i) for i in estimate["unpriced"]],
-                "plan": [ref_for.get(i, i) for i in estimate["plan"]],
-                "unavailable": {ref_for.get(i, i): why for i, why in (estimate.get("unavailable") or {}).items()},
-                "awaitingInput": [ref_for.get(i, i) for i in estimate.get("awaitingInput") or []],
-            }
-        not_ready = _not_ready_nodes(candidate, graph_edges, scope, ref_for, definitions)
-        needs = {row["ref"]: row["missing"] for row in not_ready}
-        for entry in entries:
-            if entry["ref"] in needs:
-                entry["missing"] = needs[entry["ref"]]
-        cost = summarize_cost(entries, up_to=up_to, estimate=estimate, not_ready=not_ready)
-        skipped = pending_nodes.skip_summary(skips)
-        if skipped is not None:
-            # Agents' placeholders (and what needs them) the run will skip,
-            # left out of the cost above.
-            cost["pendingSkipped"] = skipped
-        cost[KEY_PARAMS] = key_params
-        return cost
-    return summarize_cost(entries, up_to=up_to)
+    _, edges, chosen, scope, up_to, items, skips = _proposal_run_scope(candidate, run_ids)
+    scoped = set(scope)
+
+    def ref(node_id: str) -> str:
+        return ref_for.get(node_id, node_id)
+
+    cards = {}
+    for node_id in chosen:
+        node = candidate.nodes[node_id]
+        kind = str(node.get("definitionId") or "")
+        cards[ref(node_id)] = {"ref": ref(node_id), "nodeId": None if node_id in ref_for else node_id,
+                               "definitionId": kind, "name": _node_label(node_id, candidate),
+                               "model": model_label(definitions.get(kind, {}), node.get("params") or {}, models)}
+    return ProposalPricing(
+        items=[{**copy.deepcopy(item), "id": ref(item["id"])} for item in items],
+        links=[(ref(e["source"]), e.get("sourceHandle"), ref(e["target"]), e.get("targetHandle"))
+               for e in edges if e["source"] in scoped and e["target"] in scoped],
+        sizes={ref(node_id): value for node_id, value in measured.sizes.items()},
+        cards=cards, up_to=up_to, not_ready=_not_ready_nodes(candidate, edges, scope, ref_for, definitions),
+        skipped=pending_nodes.skip_summary(skips),
+    )
 
 
 def _model_reread(change: Any, models: Mapping[tuple[str, str], Any]) -> dict[str, str] | None:
@@ -11780,35 +11855,6 @@ def _quoted_name_line(line: str, name: str, definition: Mapping[str, Any]) -> st
     return line
 
 
-def _estimate_proposal_run(
-    items: list[dict[str, Any]],
-    graph_nodes: list[dict[str, Any]],
-    graph_edges: list[dict[str, Any]],
-    definitions: dict[str, Any],
-    measured: input_sizes.Measured,
-) -> dict[str, Any] | None:
-    """List-price estimate for a proposal's run; None when the table can't load.
-    ``measured`` are the input sizes for a price read from an upload or an
-    ancestor's existing output (_measure_proposal_inputs)."""
-    try:
-        pricing = model_pricing.load_pricing()
-    except (OSError, ValueError):
-        return None
-    api_keys = load_settings().get("apiKeys", {}) or {}
-    multipliers = model_pricing.run_multipliers(
-        [{"id": n.get("id"), "definitionId": n.get("definitionId"), "params": n.get("params") or {}}
-         for n in graph_nodes],
-        [(str(e.get("source")), str(e.get("target"))) for e in graph_edges],
-    )
-    wired = model_pricing.wired_counts(
-        items, [(str(e.get("source")), str(e.get("target")), e.get("targetHandle")) for e in graph_edges])
-    # A key-billing route (Idol) adds nothing: model_pricing.estimate_run
-    # leaves it out for every caller.
-    # Measured from the file the run would get: an upload, or an ancestor's
-    # output that already exists (it isn't in the run: see _proposal_cost).
-    return model_pricing.estimate_run(items, pricing, definitions, api_keys, multipliers, wired, measured.sizes)
-
-
 def _node_order(node_id: str) -> tuple[int, str]:
     digits = node_id[1:]
     return (int(digits) if digits.isascii() and digits.isdigit() else 0, node_id)
@@ -11860,8 +11906,9 @@ async def _open_canvas_proposal(
     positions = place_new_nodes(spec, known, visible_area)
     measured = await _measure_proposal_inputs(candidate, run_ids)
     _refuse_if_graph_moved(fence)
-    cost = _proposal_cost(candidate, id_map, run_ids, measured=measured, models=models)
-    key_params = cost.pop(KEY_PARAMS, {})
+    pricing = _proposal_pricing(candidate, id_map, run_ids, measured=measured, models=models)
+    cost = (pricing.cost(node_registry.get_all(), load_settings().get("apiKeys") or {}) if pricing
+            else summarize_cost([], up_to=False))
     run_fingerprint = _proposal_run_fingerprint(candidate, id_map, run_ids)
     existing = {
         node_id: {
@@ -11890,7 +11937,7 @@ async def _open_canvas_proposal(
             cost=cost,
             existing=existing,
             run_fingerprint=run_fingerprint,
-            key_params=key_params,
+            pricing=pricing,
         )
     except ProposalError as exc:
         raise _proposal_http_error(exc) from exc
@@ -12203,7 +12250,8 @@ async def _proposal_body(request: Request) -> dict[str, Any]:
 async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str, Any]:
     """The person accepts: apply every node, wire and param change at once, or nothing.
 
-    Body: {positions?: {"+up": {x, y}}} for ghosts the person dragged.
+    Body: {positions?: {"+up": {x, y}}, runReceipt?: ...}. The receipt
+    includes the offer displayed when the person accepted, by proposal ref.
     The backend never starts a run here. The canvas runs `runNodeIds`
     itself after this returns, through its normal guarded run path; the
     Accept click is the person's approval for those runs.
@@ -12228,6 +12276,7 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
     staging_error: HTTPException | None = None
     too_complex: tuple[int, str, dict[str, Any]] | None = None
     unread: PortsUnread | None = None
+    decision = None
     with _paid_graph_mutation("accept a proposal"):
         try:
             _refuse_overwriting_later_edits(proposal)
@@ -12236,6 +12285,16 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
                                                                    drops=dropped)
             _refuse_changed_drops(proposal, dropped)
             _refuse_changed_runs(proposal, candidate, id_map, run_ids)
+            if run_ids and proposal.pricing:
+                # A settings change leaves the proposal open for a fresh
+                # click. The graph itself is still the one it offered.
+                offered = proposal.pricing.cost(node_registry.get_all(), load_settings().get("apiKeys") or {})
+                decision = run_cost_review.accept_decision(
+                    body.get("runReceipt"), offered, from_tab="x-nebula-tab" in request.headers,
+                    targets=len(run_ids), id_map=id_map)
+                if isinstance(decision, str):
+                    raise HTTPException(status_code=409, detail=f"Nothing ran. {decision}")
+                proposal.cost = offered
         except PortsUnread as exc:
             # The provider can't be read right now: nothing changed, and the
             # proposal stays open to accept again.
@@ -12274,6 +12333,11 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
                     [candidate.nodes[node_id] for node_id in touched],
                     source="proposal",
                 )
+    if isinstance(decision, str) and staging_error is not None:
+        # A tab may have missed the settings event. Refresh the offer
+        # before another click, after leaving the mutation guard.
+        await _resend_open_proposals()
+        raise staging_error
     if unread is not None:
         raise HTTPException(status_code=409, detail=_ports_unread_line(unread))
     if too_complex is not None:
@@ -12314,6 +12378,7 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
         run_node_ids=run_ids,
         fingerprint=approvals.fingerprint(cli_graph.nodes, cli_graph.edges, run_ids),
         shape=_approval_shape(cli_graph, run_ids),
+        on_cancel=_cancel_proposal_run, decision=decision,
     ) if run_ids else None
     # Journaled here, before any await (PR #114): each event names
     # the project the accept changed and reads the canvas as it left it.
@@ -12324,7 +12389,7 @@ async def accept_canvas_proposal(proposal_id: str, request: Request) -> dict[str
         data={"proposalId": proposal.id, "agentId": proposal.agent.id, "note": proposal.spec.note,
               "idMap": id_map, "runNodeIds": run_ids},
         summary=f"accepted {personal_agents.in_sentence(proposal.agent.name)}’s proposal {proposal.id}"
-        + (f"; will run {_listed(run_ids)}" if run_ids else ""),
+        + (f". Run pending for {_listed(run_ids)}" if run_ids else ""),
         actor=person,
     )
     note = f" (accepted from {personal_agents.in_sentence(proposal.agent.name)})"
@@ -12400,7 +12465,34 @@ async def release_run_approval(approval_id: str) -> dict[str, Any]:
     """The person let go of a run they approved on Accept (dismissed the held
     run, or the canvas didn't start it). The nodes it locked are free again."""
     require_person(current_request_headers())
-    return {"status": "released" if run_approvals.drop(approval_id) else "not_found"}
+    approval = run_approvals.take(approval_id)
+    if approval is None:
+        # The canvas also releases in finally after a successful start.
+        return {"status": "not_found"}
+    proposal = _cancel_proposal_run(approval.proposal_id)
+    if proposal is not None:
+        await _say_agent_action("Run canceled", log="The proposal was accepted. The run didn’t start.",
+                                agent=proposal.agent)
+    return {"status": "released"}
+
+
+def _cancel_proposal_run(proposal_id: str) -> Proposal | None:
+    """Settling the edits and settling the run are separate decisions."""
+    proposal = canvas_proposals.get(proposal_id)
+    if proposal is not None and proposal.run_status == "pending":
+        proposal.run_status = "canceled"
+        _journal("proposal.run_canceled", actor=dict(_PERSON_ACTOR), project_id=proposal.project_id,
+                 data={"proposalId": proposal.id, "agentId": proposal.agent.id},
+                 summary=f"The run for accepted proposal {proposal.id} didn’t start.")
+        return proposal
+    return None
+
+
+def _forget_refused_start(run_id: str) -> None:
+    """An approval was consumed, but the run failed its last admission checks."""
+    if proposal_id := canvas_events.run_proposal(run_id):
+        _cancel_proposal_run(proposal_id)
+    canvas_events.forget_run(run_id)
 
 
 # ---------- Questions: agents ask, the person answers ----------
@@ -14779,16 +14871,18 @@ def _run_estimate(nodes: list[GraphNode], edges: list[GraphEdge], *, passes: int
     items = [{"id": node.id, "definitionId": node.definition_id, "params": node.params or {}} for node in nodes]
     multipliers = model_pricing.run_multipliers(items, [(edge.source, edge.target) for edge in edges])
     wired = model_pricing.wired_counts(items, [(edge.source, edge.target, edge.target_handle) for edge in edges])
-    estimate = model_pricing.estimate_run(items, pricing, node_registry.get_all(), keys, multipliers, wired,
-                                          sizes=sizes)
+    estimate = model_pricing.estimate_run(
+        items, pricing, node_registry.get_all(), keys, multipliers, wired, sizes=sizes,
+        links=((e.source, e.source_handle, e.target, e.target_handle) for e in edges))
     times = max(1, int(passes or 1))
     priced = estimate.get("priced") or {}
     lines = {node_id: {"low": float(line["low"]) * times, "high": float(line["high"]) * times}
              for node_id, line in priced.items()}
     return {
         "low": _six_places(sum(line["low"] for line in lines.values())) if lines else None,
-        "high": _six_places(sum(line["high"] for line in lines.values())) if lines else None,
+        "high": money.upper_micros(math.fsum(line["high"] for line in lines.values())) if lines else None,
         "nodes": lines,
+        "openCosts": sorted(model_pricing.open_costs(estimate)),
         "unpriced": list(estimate.get("unpriced") or []),
         "plan": list(estimate.get("plan") or []),
         # The sourced $0 nodes: free, by their own price (design, PR
@@ -14963,6 +15057,10 @@ def _admit_registered_run(run_id: str, ready: Iterable[str], nodes: list[GraphNo
     kept, in memory. A refusal here leaves everything as it was."""
     plan = _agent_run_plan(nodes, edges)
     cleared = bool(_clear_pending(ready))
+    if proposal_id := canvas_events.run_proposal(run_id):
+        proposal = canvas_proposals.get(proposal_id)
+        if proposal is not None and proposal.run_status == "pending":
+            proposal.run_status = "started"
     if plan is not None:
         identity, planned, models = plan
         agent_runs.start(run_id, identity, project_id=canvas[0], planned=planned, models=models)
@@ -15082,7 +15180,8 @@ async def execute(request: ExecuteRequest) -> dict:
     nodes = _normalize_execute_nodes(request.nodes, request.edges)
     _note_run_nodes(run_id, nodes)
     requested_nodes, requested_edges = nodes, request.edges
-    nodes, edges, skips, ready = await _skip_placeholders(run_id, nodes, request.edges)
+    nodes, edges, skips, ready = await _skip_placeholders(
+        run_id, nodes, request.edges, announce=not request.preparing_receipt)
     # The scenes it renders: what runs, not the placeholders it skips (#198 x #195).
     _note_scene_renders(run_id, nodes)
     submitted = _submitted_params(nodes)
@@ -15116,6 +15215,9 @@ async def execute(request: ExecuteRequest) -> dict:
     # once it registered (_admit_registered_run): a run refused at the last
     # fence leaves both as they were (PR #114).
     try:
+        if receipt := await _require_cost_review(run_id, nodes, edges, settings, request.cost_review_id,
+                                                 request=request):
+            return receipt
         await _require_run_spend_approval(run_id, nodes, edges, approval_id=request.approval_id,
                                           approval_scope=(requested_nodes, requested_edges),
                                           run_ids=_end_node_ids(nodes, edges), settings=settings, fence=fence,
@@ -15142,7 +15244,7 @@ async def execute(request: ExecuteRequest) -> dict:
         _claim_fresh_paid_worldlabs_starts(run_id=run_id, nodes=nodes)
     except BaseException:
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise
 
     async def _run() -> None:
@@ -15207,7 +15309,7 @@ async def execute(request: ExecuteRequest) -> dict:
             await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=409, detail=_stopped_id_refusal(run_id)) from exc
     except ExecutionCancellationCapacityError as exc:
         if task is None:
@@ -15216,7 +15318,7 @@ async def execute(request: ExecuteRequest) -> dict:
             await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         if task is None:
@@ -15226,7 +15328,7 @@ async def execute(request: ExecuteRequest) -> dict:
             await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception:
         if task is None:
@@ -15236,7 +15338,7 @@ async def execute(request: ExecuteRequest) -> dict:
             await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)  # it never had a turn
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise
 
     synced = await _broadcast_admitted_run(run_id, placeholders_changed)
@@ -15276,7 +15378,8 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
     # The person running a placeholder directly makes it theirs; an accepted
     # proposal's run (approval_id) is not running it directly.
     sub_nodes, sub_edges, skips, ready = await _skip_placeholders(
-        run_id, sub_nodes, sub_edges, direct=request.target_node_id if request.approval_id is None else None)
+        run_id, sub_nodes, sub_edges, direct=request.target_node_id if request.approval_id is None else None,
+        announce=not request.preparing_receipt)
     # The scenes it renders: what runs, not the placeholders it skips (#198 x #195).
     _note_scene_renders(run_id, sub_nodes)
     refused = await _refuse_unchosen_models(run_id, sub_nodes, sub_edges, api_keys, skips)
@@ -15311,6 +15414,9 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
 
     # After validation, so a graph that can't run reports why, not its cost.
     try:
+        if receipt := await _require_cost_review(run_id, sub_nodes, sub_edges, settings, request.cost_review_id,
+                                                 request=request, target=request.target_node_id):
+            return receipt
         await _require_run_spend_approval(run_id, sub_nodes, sub_edges, approval_id=request.approval_id,
                                           approval_scope=(requested_nodes, requested_edges),
                                           run_ids=[request.target_node_id] if not skips else _end_node_ids(sub_nodes, sub_edges),
@@ -15330,7 +15436,7 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
         _claim_fresh_paid_worldlabs_starts(run_id=run_id, nodes=sub_nodes)
     except BaseException:
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise
 
     async def _run() -> None:
@@ -15375,20 +15481,20 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
         await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=409, detail=_stopped_id_refusal(run_id)) from exc
     except ExecutionCancellationCapacityError as exc:
         await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except Exception:
         # The task never had a turn (nothing awaited since it was made): it
@@ -15397,7 +15503,7 @@ async def execute_node(request: ExecuteNodeRequest) -> dict:
         await asyncio.gather(task, return_exceptions=True)
         await _release_paid_worldlabs_starts(run_id)
         _return_hold(run_id)
-        canvas_events.forget_run(run_id)  # its proposal mark too
+        _forget_refused_start(run_id)
         raise
 
     synced = await _broadcast_admitted_run(run_id, placeholders_changed)
@@ -15955,7 +16061,7 @@ async def generate_cinema_shot(request: GenerateShotRequest) -> dict:
     # person's confirmation; an agent's shot skips other agents' placeholders.
     # Before anything is priced, so nothing is spent on a skipped one.
     sub_nodes, sub_edges, skips, ready = await _skip_placeholders(
-        run_id, sub_nodes, sub_edges, direct=request.node_id)
+        run_id, sub_nodes, sub_edges, direct=request.node_id, announce=not request.preparing_receipt)
     if request.node_id in skips:
         canvas_events.forget_run(run_id)
         return {"status": "skipped", "runId": run_id, **_skip_reply(skips)}
@@ -16007,6 +16113,9 @@ async def generate_cinema_shot(request: GenerateShotRequest) -> dict:
     spend_nodes, spend_edges = get_subgraph(request.nodes, request.edges, request.node_id)
     spend_nodes = [node for node in spend_nodes if node.id not in skips]
     spend_edges = [edge for edge in spend_edges if edge.source not in skips and edge.target not in skips]
+    if receipt := await _require_cost_review(run_id, sub_nodes, sub_edges, settings, request.cost_review_id,
+                                             request=request, target=request.node_id, passes=count):
+        return receipt
     await _require_run_spend_approval(run_id, spend_nodes, spend_edges, run_ids=[request.node_id], passes=count,
                                 settings=settings, fence=fence)
     # The placeholders it runs turn normal once it registered (below).
@@ -17042,12 +17151,9 @@ def _sync_params_to_cli_graph(
     reverts to whatever the user last set manually.
 
     Only a canvas node of the same definition is written. ``submitted`` is
-    for a run whose params came from a request that isn't the person's
-    (``_submitted_params``): the params as that request sent them. Then
-    only what the run itself changed is copied, never who bills it
-    (``_provider``, ``_kreaAuth``: BILLING_PARAMS), so a request can't edit
-    the canvas by running a node with the canvas node's id; edits go through
-    the edit routes and their checks.
+    the snapshot sent to execution. Mirror only the handler's changes,
+    and only into fields the person hasn't edited since. Runs never choose
+    who bills a saved card. Edits use the edit routes and their checks.
 
     ``run_id``: the run they came from. Nothing is written if the canvas it
     registered on was cleared or replaced since (_run_canvas_moved)."""
@@ -17108,12 +17214,16 @@ def _sync_params_to_cli_graph(
         params = node.params
         if submitted is not None:
             sent = submitted.get(node.id) or {}
-            params = {
-                key: value for key, value in (cli_graph.nodes[node.id].get("params") or {}).items()
-                if key in BILLING_PARAMS or key not in sent or key in node.params
-            }
-            params.update({key: value for key, value in node.params.items()
-                           if key not in BILLING_PARAMS and (key not in sent or sent[key] != value)})
+            params = dict(current.get("params") or {})
+            absent = object()
+            for key in sent.keys() | node.params.keys():
+                old = sent.get(key, absent)
+                if key in BILLING_PARAMS or params.get(key, absent) != old or node.params.get(key, absent) == old:
+                    continue
+                if key in node.params:
+                    params[key] = node.params[key]
+                else:
+                    params.pop(key, None)
         params = _declared_run_params(node.definition_id, params)
         if cli_graph.nodes[node.id].get("params") != params:
             cli_graph.nodes[node.id]["params"] = copy.deepcopy(params)
@@ -17142,11 +17252,8 @@ def _declared_run_params(definition_id: str, params: Mapping[str, Any]) -> dict[
     return {key: value for key, value in params.items() if key.startswith("_") or key in valid}
 
 
-def _submitted_params(nodes: list[GraphNode]) -> dict[str, dict[str, Any]] | None:
-    """The params a run request sent, for ``_sync_params_to_cli_graph``; None
-    for the person's own runs, whose params are theirs to keep."""
-    if _is_person_request():
-        return None
+def _submitted_params(nodes: list[GraphNode]) -> dict[str, dict[str, Any]]:
+    """Execution may enrich params. Keep their before-values for the final merge."""
     return {node.id: copy.deepcopy(node.params) for node in nodes}
 
 
@@ -17604,8 +17711,9 @@ async def create_node_and_connect(body: dict[str, Any]) -> dict:
     _validate_params(definition_id, params)
     _refuse_agent_internal_params(params, str(definition_id))
     _check_provider(str(definition_id), params, str(definition_id))
+    wired = (connect_spec["targetHandle"],) if connect_spec.get("newNodeIs") == "target" else ()
     params = migrate_params(definition_id, _coerce_params(definition_id, params,
-                                                          strict_scenes=_scene_writes_strict()))
+                                                          strict_scenes=_scene_writes_strict()), wired)
     _check_asset_refs(str(definition_id), params, str(definition_id))
     _refuse_agent_billing_change([(str(definition_id), str(definition_id), None, params)])
     carries_recovery = bool(
@@ -22206,7 +22314,7 @@ def _stage_project_snapshot(snapshot: Any, *, historical: dict[str, str] | None 
     if len(nodes) > RESTORE_MAX_GRAPH_NODES or len(edges) > RESTORE_MAX_GRAPH_EDGES:
         raise HTTPException(status_code=413, detail="Project contains too many nodes or connections")
     history = snapshot.get("runHistory", [])
-    if not isinstance(history, list) or len(history) > 500:
+    if not isinstance(history, list) or len(history) > project_history.MAX_SAVED_RUNS:
         raise HTTPException(status_code=400, detail="Project run history must be an array of at most 500 records")
     history_ids: set[str] = set()
     for record in history:
@@ -25593,6 +25701,19 @@ def _save_project(project_id: str, body: dict[str, Any], *, ingress: _IngressVer
     with project_store.transaction() as catalog:
         project = _project_id_or_404(project_id, catalog)
         handoff = _switch_handoffs(catalog).get(project_id)
+        previous_history = project["snapshot"].get("runHistory", [])
+
+        def save_history() -> None:
+            revisions = {handoff} if handoff else set()
+            if catalog["activeProjectId"] == project_id:
+                revisions.add(catalog["workspaceRevision"])
+            try:
+                merged = project_history.merge_history(project, previous_history, body.get("runHistoryChanges"), revisions)
+            except project_history.HistoryError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            if merged and (size := project_size.snapshot_bytes(project["snapshot"])) > MAX_PROJECT_BYTES:
+                raise ProjectSizeRefusal(size)
+
         if ("snapshot" in body and handoff is not None and body.get("workspaceRevision") == handoff):
             # Not once: an autosave already in flight at the switch lands
             # first, and the tab's own last save must still land after it.
@@ -25606,6 +25727,7 @@ def _save_project(project_id: str, body: dict[str, Any], *, ingress: _IngressVer
                                    base=_handoff_renumbering_base(project, handoff),
                                    deleted_ids=body.get("deletedNodeIds"),
                                    live_open=catalog["activeProjectId"] == project_id)
+            save_history()
             refresh_metadata(project)
             project_store.commit(catalog)
             removed: list[dict[str, Any]] = []
@@ -25633,6 +25755,7 @@ def _save_project(project_id: str, body: dict[str, Any], *, ingress: _IngressVer
             _live_pending_flags(staged["nodes"], cli_graph.nodes)
             _live_result_stamps(staged["nodes"], cli_graph.nodes, project["snapshot"].get("nodes"))
             project["snapshot"] = staged
+            save_history()
             # Which window saved each tab-local node. This save's own rule is
             # unchanged: the last window's autosave is the project.
             _note_tab_local_writers(project, _persons_tab_id())
@@ -26852,6 +26975,11 @@ async def run_graph(request: Request, body: dict[str, Any] | None = None) -> dic
     if errors:
         return await _refused_cli_run(run_id, target, errors, pending_skips)
 
+    # A verified tab posting to this route still needs to review open costs.
+    # The CLI and MCP run as agents and use the proposal path below.
+    review_id = (body or {}).get("costReviewId")
+    await _require_cost_review(run_id, sub_nodes, sub_edges, settings,
+                               review_id if isinstance(review_id, str) else None, server_scope="graph/run", target=target)
     # Checked last: a request refused for anything else must not count.
     measured = await _measure_run_inputs(sub_nodes, sub_edges)
     # Its nodes were read from the live graph before that await, and its
@@ -27089,6 +27217,7 @@ async def _execute_cli_run(
     run_id: str, sub_nodes: list[GraphNode], sub_edges: list[GraphEdge], api_keys: dict[str, Any],
     outcome: dict[str, Any], *, pending_summary: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
+    submitted = _submitted_params(sub_nodes)
     results: dict[str, Any] = outcome["results"]
     errors: dict[str, str] = outcome["errors"]
     # Nodes a gate upstream skipped: node id -> reason. They never ran. The
@@ -27148,7 +27277,7 @@ async def _execute_cli_run(
         # With no agent recorded there is no row to rely on: the done card keeps its echo.
         run_row_follows = run_agent is not None
     except asyncio.CancelledError:
-        await _finalize_cancelled_execution(sub_nodes, run_id)
+        await _finalize_cancelled_execution(sub_nodes, run_id, submitted=submitted)
         stopped_after = node_names.node_name_list([node_names_at_start.get(node_id) or _node_label(node_id)
                                                    for node_id in results])
         await _say_agent_action(f"Stopped after {stopped_after} ran" if results else "Stopped before any node ran",
@@ -27156,7 +27285,7 @@ async def _execute_cli_run(
         raise
     except Exception as exc:
         if _execution_is_cancelling(run_id):
-            await _finalize_cancelled_execution(sub_nodes, run_id)
+            await _finalize_cancelled_execution(sub_nodes, run_id, submitted=submitted)
             raise asyncio.CancelledError from exc
         raise
     finally:
@@ -27167,7 +27296,7 @@ async def _execute_cli_run(
         canvas_events.forget_run(run_id)
     duration = _time_module.time() - start
 
-    _sync_params_to_cli_graph(sub_nodes, run_id=run_id)
+    _sync_params_to_cli_graph(sub_nodes, submitted=submitted, run_id=run_id)
 
     # Sync outputs to frontend canvas
     await _broadcast_graph_sync(run_params=run_id)
@@ -27641,6 +27770,9 @@ async def quick_execute(body: dict[str, Any]) -> dict:
     # A quick run has no canvas node to propose, so point at one.
     quick_run = f"quick-{uuid4().hex}"
     quick_ask = _quick_propose_hint(definition_id, _surface())
+    review_id = body.get("costReviewId")
+    await _require_cost_review(quick_run, temp_nodes, temp_edges, settings,
+                               review_id if isinstance(review_id, str) else None, server_scope="quick")
     measured = await _measure_run_inputs(temp_nodes, temp_edges)
     _require_spend_approval(temp_nodes, temp_edges, run_id=quick_run, on_canvas=False, settings=settings,
                             measured=measured, how_to_ask=quick_ask)
@@ -28790,8 +28922,8 @@ def _reader_spend_hold(source: Any, estimate: dict, settings: Mapping[str, Any],
     per request, so requests that never start are given back. The person's
     reads pass: the Studio asks them itself (PR10). A source Nebula doesn't
     pay for (``source.priced`` false) has nothing to gate or hold; a Carbon
-    entry with no list price is still priced, and refused under any USD
-    limit."""
+    entry with no list price still costs money, so agents can't run it
+    even with limits off."""
     from services import moodboard_reader as reader
 
     if _is_person_request():
@@ -28801,10 +28933,13 @@ def _reader_spend_hold(source: Any, estimate: dict, settings: Mapping[str, Any],
         return None
     items, pricing = gate
     name, key_id = source.identity["name"], reader.reader_key(source.identity)
-    ask = (f"To let agents read it, the person can raise the per-run limit for {name} "
-           f"(the Gemini chat node) in Settings > Agent spending. Price it first: "
-           f"`nebula moodboard analyze {board_ref} --read-with {key_id} --estimate` "
-           "(MCP: moodboard_analyze with estimate_only).")
+    check_price = (f"`nebula moodboard analyze {board_ref} --read-with {key_id} --estimate` "
+                   "(MCP: moodboard_analyze with estimate_only).")
+    if estimate.get("unpriced") or estimate.get("unconfirmed"):
+        ask = f"Check for a confirmed price before retrying. Use {check_price}"
+    else:
+        ask = (f"To let agents read it, the person can raise the per-run limit for {name} "
+               f"(the Gemini chat node) in Settings > Agent spending. Price it first with {check_price}")
     key, label = _spend_session(current_request_headers())
     decision, at = _reserve_spend(key, label, ask, lambda: agent_spend.decide(
         items, [], settings=settings, pricing=pricing, definitions=node_registry.get_all(),

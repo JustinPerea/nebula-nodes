@@ -1,0 +1,678 @@
+{
+ "_read": "2026-12-31",
+ "_source": "https://fal.ai/api/openapi/queue/openapi.json?endpoint_id={id}",
+ "_about": "Request constraints from the public OpenAPI document. References are expanded. Omitted fields are outside these nodes, including callbacks and account metadata.",
+ "schemas": {
+  "alibaba/happy-wan/edit-video": {
+   "type": "object",
+   "required": [
+    "prompt",
+    "video_url"
+   ],
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "reference_video_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 9
+    },
+    "video_url": {
+     "type": "string"
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "reference_image_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 50
+    },
+    "reference_audio_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10
+    }
+   }
+  },
+  "alibaba/happy-wan/extend-video": {
+   "required": [
+    "prompt",
+    "video_url"
+   ],
+   "type": "object",
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 2,
+       "maximum": 45
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 5
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "reference_video_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 9
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "video_url": {
+     "type": "string"
+    }
+   }
+  },
+  "alibaba/happy-wan/image-to-video": {
+   "type": "object",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "end_image_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "aspect_ratio": {
+     "enum": [
+      "adaptive",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+     ],
+     "type": "string",
+     "default": "adaptive"
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "start_image_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 2,
+       "maximum": 45
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 5
+    }
+   }
+  },
+  "alibaba/happy-wan/reference-to-video": {
+   "type": "object",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "reference_video_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "aspect_ratio": {
+     "enum": [
+      "adaptive",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+     ],
+     "type": "string",
+     "default": "adaptive"
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 2,
+       "maximum": 45
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 5
+    },
+    "reference_image_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 50
+    },
+    "reference_audio_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10
+    }
+   }
+  },
+  "alibaba/happy-wan/text-to-video": {
+   "type": "object",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 2,
+       "maximum": 45
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 5
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "aspect_ratio": {
+     "enum": [
+      "adaptive",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+     ],
+     "type": "string",
+     "default": "adaptive"
+    }
+   }
+  },
+  "alibaba/happy-wan/prime/edit-video": {
+   "type": "object",
+   "required": [
+    "prompt",
+    "video_url"
+   ],
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "reference_video_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 9
+    },
+    "video_url": {
+     "type": "string"
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p",
+      "4k"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "hdr": {
+     "type": "boolean",
+     "default": false
+    },
+    "reference_image_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 50
+    },
+    "reference_audio_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10
+    }
+   }
+  },
+  "alibaba/happy-wan/prime/extend-video": {
+   "type": "object",
+   "required": [
+    "prompt",
+    "video_url"
+   ],
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "reference_video_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 9
+    },
+    "video_url": {
+     "type": "string"
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p",
+      "4k"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "hdr": {
+     "type": "boolean",
+     "default": false
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 2,
+       "maximum": 45
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 5
+    }
+   }
+  },
+  "alibaba/happy-wan/prime/image-to-video": {
+   "type": "object",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "end_image_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "aspect_ratio": {
+     "enum": [
+      "adaptive",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+     ],
+     "type": "string",
+     "default": "adaptive"
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p",
+      "4k"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "start_image_url": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "hdr": {
+     "type": "boolean",
+     "default": false
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 2,
+       "maximum": 45
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 5
+    }
+   }
+  },
+  "alibaba/happy-wan/prime/reference-to-video": {
+   "type": "object",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "reference_video_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "aspect_ratio": {
+     "enum": [
+      "adaptive",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+     ],
+     "type": "string",
+     "default": "adaptive"
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p",
+      "4k"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "hdr": {
+     "type": "boolean",
+     "default": false
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 2,
+       "maximum": 45
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 5
+    },
+    "reference_image_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 50
+    },
+    "reference_audio_urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 10
+    }
+   }
+  },
+  "alibaba/happy-wan/prime/text-to-video": {
+   "type": "object",
+   "required": [
+    "prompt"
+   ],
+   "properties": {
+    "prompt": {
+     "pattern": "\\S",
+     "type": "string",
+     "maxLength": 25000,
+     "minLength": 1
+    },
+    "enable_safety_checker": {
+     "type": "boolean",
+     "default": true
+    },
+    "duration": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 2,
+       "maximum": 45
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": 5
+    },
+    "resolution": {
+     "enum": [
+      "480p",
+      "720p",
+      "1080p",
+      "4k"
+     ],
+     "type": "string",
+     "default": "1080p"
+    },
+    "hdr": {
+     "type": "boolean",
+     "default": false
+    },
+    "audio": {
+     "type": "boolean",
+     "default": true
+    },
+    "aspect_ratio": {
+     "enum": [
+      "adaptive",
+      "21:9",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16"
+     ],
+     "type": "string",
+     "default": "adaptive"
+    }
+   }
+  }
+ }
+}

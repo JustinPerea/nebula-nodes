@@ -23,7 +23,7 @@ flowchart LR
 |---|---|---|---|---|
 | Seedream (model 4.5) | `seedream-4-5` | fal | `seedream-4-5-251128` | `seed` is set; the safety checker is switched off; size is `square` (512x512), `auto_3K`, or a custom size outside the limits |
 | Seedream (model 5.0 lite) | `seedream-4-5` | fal | `seedream-5-0-lite-260128` | `seed` is set; the safety checker is switched off; size is `square` or a custom size outside the limits |
-| Seedream (models 5.5 and 5 Flash) | `seedream-4-5` | fal | — | always runs on fal: v0.2.1 doesn't send these two to BytePlus |
+| Seedream (models 5.5 and 5 Flash) | `seedream-4-5` | fal | — | always runs on fal: v0.2.2 doesn't send these two to BytePlus |
 | Cinema Scene (default base) | `cinema-scene` | fal, through `seedream-4-5` | as above | as above, for the scene's computed size. A Character bundle's seed isn't sent on the BytePlus route (BytePlus takes no seed for Seedream 4.5), so the shots run where the price says |
 | Krea Seedream 4 | `krea-image-bytedance-seedream-4` | Krea | `seedream-4-0-250828` | Krea plan; `style_images` set; a seed other than 1337; width x height outside the limits |
 | Krea Seedream 5 Lite | `krea-image-bytedance-seedream-5-lite` | Krea | `seedream-5-0-lite-260128` | Krea plan; `style_images` set; a seed other than 1337; width x height outside the limits |
@@ -80,7 +80,7 @@ Runway's Seedance options (`runway-video`) aren't routed: Runway resells them on
 | Node | Node ID | Copy | ModelArk model | Runs on BytePlus unless |
 |---|---|---|---|---|
 | Seedance Text-to-Video (model 2.0) | `seedance-2-t2v` | fal | `dreamina-seedance-2-0-260128` | `seed` is set |
-| Seedance Text-to-Video (models 2.6 and 2.6 Flash) | `seedance-2-t2v` | fal | — | always runs on fal: v0.2.1 doesn't send these two to BytePlus |
+| Seedance Text-to-Video (models 2.6 and 2.6 Flash) | `seedance-2-t2v` | fal | — | always runs on fal: v0.2.2 doesn't send these two to BytePlus |
 | Seedance 2.0 I2V | `seedance-2-i2v` | fal | `dreamina-seedance-2-0-260128` | `seed` is set |
 | Seedance 2.0 R2V | `seedance-2-r2v` | fal | `dreamina-seedance-2-0-260128` | `seed` is set |
 | Seedance 2.0 Fast T2V | `seedance-2-fast-t2v` | fal | `dreamina-seedance-2-0-fast-260128` | `seed` is set |

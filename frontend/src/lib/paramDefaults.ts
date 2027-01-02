@@ -1,3 +1,4 @@
+import { allParamDefinitions } from './directRoute';
 import type { ModelNodeDefinition, ParamDefinition } from '../types';
 
 /**
@@ -14,6 +15,19 @@ import type { ModelNodeDefinition, ParamDefinition } from '../types';
  * stays. The backend handlers use the same table when the value is missing
  * (backend/services/param_defaults.py).
  */
+
+/** Every route's defaults (lib/directRoute.ts allParamDefinitions): a
+ * route-table node starts on `_provider: 'auto'` and keeps each route's
+ * values, so a switch keeps them too. Every way of adding a node starts
+ * here, so the router sends what the estimate and the switcher describe.
+ * Values are copies, so editing a node never edits the definition. */
+export function buildDefaultParams(def: ModelNodeDefinition): Record<string, unknown> {
+  const defaults: Record<string, unknown> = {};
+  for (const p of allParamDefinitions(def)) {
+    if (p.default !== undefined) defaults[p.key] = structuredClone(p.default);
+  }
+  return defaults;
+}
 
 function paramSources(def: ModelNodeDefinition): ParamDefinition[] {
   return def.sharedParams

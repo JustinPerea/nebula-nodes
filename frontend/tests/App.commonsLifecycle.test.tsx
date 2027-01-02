@@ -1,15 +1,10 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 const api = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock('../src/lib/backend', async (original) => ({ ...await original<typeof import('../src/lib/backend')>(), apiFetch: api.fetch }));
-vi.mock('@xyflow/react', async (original) => ({
-  ...await original<typeof import('@xyflow/react')>(),
-  ReactFlowProvider: ({ children }: { children: React.ReactNode }) => children,
-  useReactFlow: () => ({ fitView: vi.fn() }),
-}));
 vi.mock('../src/lib/api', async (original) => ({
   ...await original<typeof import('../src/lib/api')>(),
-  getSettings: vi.fn().mockResolvedValue({}), fetchCLIGraph: () => new Promise(() => {}),
+  getSettings: vi.fn().mockResolvedValue({ runCostConfirmUsd: 1 }), fetchCLIGraph: () => new Promise(() => {}),
 }));
 vi.mock('../src/lib/kreaConnection', async (original) => ({
   ...await original<typeof import('../src/lib/kreaConnection')>(),
@@ -70,8 +65,7 @@ it('lazy navigation retains the shared chat instance and inerts its hidden contr
   expect(overlay).toHaveAttribute('inert');
   expect(overlay.textContent).toContain('Continued conversation');
   fireEvent.click(screen.getByRole('button', { name: 'Return from Commons' }));
-  await act(async () => {});
-  expect(screen.getByText('Current canvas')).toBeTruthy();
+  expect(await screen.findByText('Current canvas')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Continued conversation' })).toBeTruthy();
   expect(overlay).not.toHaveClass('workspace-overlays--hidden');
   expect(overlay).not.toHaveAttribute('inert');

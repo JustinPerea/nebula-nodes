@@ -21,6 +21,7 @@ from services import agent_spend  # noqa: E402
 from services.cli_graph import CLIGraph  # noqa: E402
 from services.project_store import ProjectStore  # noqa: E402
 from tests.conftest import FORGED_ORIGIN, PERSON  # noqa: E402
+from tests.reviewed_run import assert_refresh_required  # noqa: E402
 
 DUAL = "krea-2-generate"  # bills the API token or the signed-in plan
 AGENT = {"X-Nebula-Agent": "Codex"}
@@ -41,7 +42,10 @@ def client(monkeypatch, person, tmp_path):
 
     monkeypatch.setattr(main, "cli_graph", CLIGraph(persist_path=tmp_path / "state.json"))
     monkeypatch.setattr(main, "project_store", ProjectStore(tmp_path / "projects"))
-    monkeypatch.setattr(main.model_pricing, "load_pricing", lambda path=None: {"nodes": {}})
+    # Give every billable fixture a price so these tests reach the route check.
+    price = {"currency": "usd", "rows": [{"match": {}, "price": 0.03}]}
+    prices = {"nodes": {model: price for model in (DUAL,)}}
+    monkeypatch.setattr(main.model_pricing, "load_pricing", lambda path=None: prices)
     monkeypatch.setattr(main, "execute_graph", AsyncMock(side_effect=runs_nothing))
     monkeypatch.setattr(main, "agent_spend_ledger", agent_spend.SpendLedger(None))
     # These graphs have no keys or prompts; what's tested is who may bill what.
@@ -92,6 +96,9 @@ def test_a_run_request_cant_bill_a_node_to_the_plan(client, headers):
         ("/api/quick", {"definitionId": DUAL, "params": {"_kreaAuth": "mcp"}, "inputs": {"prompt": "a cat"}}),
     ):
         response = client.post(route, json=body, headers=headers)
+        if headers == FORGED_ORIGIN:
+            assert_refresh_required(response)
+            continue
         assert response.status_code == 403, (route, response.text)
         assert REFUSED in response.json()["detail"] and "propose_change" in response.json()["detail"]
     main.execute_graph.assert_not_awaited()
@@ -122,11 +129,14 @@ def test_a_canvas_node_on_the_api_token_cant_be_run_on_the_plan(client):
 def test_the_persons_runs_may_bill_the_plan(client):
     import main
 
-    response = client.post("/api/execute", json={"nodes": [on_plan()], "edges": []}, headers=PERSON)
+    from tests.reviewed_run import reviewed_run
+
+    target = add_node(client, DUAL, on_plan()["params"])
+    response = reviewed_run(client, "/api/execute", {"nodes": [on_plan(target)], "edges": []})
     assert response.status_code == 200, response.text
     wait_for(client, response.json()["runId"])
     quick = {"definitionId": DUAL, "params": {"_kreaAuth": "mcp"}, "inputs": {"prompt": "a cat"}}
-    assert client.post("/api/quick", json=quick, headers=PERSON).status_code == 200
+    assert reviewed_run(client, "/api/quick", quick).status_code == 200
     assert main.execute_graph.await_count == 2
 
 

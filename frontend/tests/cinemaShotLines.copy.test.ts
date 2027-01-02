@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 
 /**
  * The Cinema shot's failed lines (design): what the shot panel reads when a shot never started, when it started and
@@ -39,6 +40,7 @@ const panelLine = () => {
 };
 
 describe('the Cinema shot failed lines', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     useGraphStore.getState().resetExecution();
     useGraphStore.setState({ nodes: [cinemaNode()] as never, edges: [], undoStack: [], redoStack: [], runHistory: [],

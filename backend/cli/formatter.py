@@ -5,6 +5,7 @@ from collections import Counter
 from typing import Any
 
 # The readiness rule lives with the backend so the CLI and MCP server agree.
+from services import money
 from services.wording import collapsed_owner, collapsed_summary, port_words
 from services.node_readiness import node_access  # noqa: F401 (re-exported for tests and callers)
 from services.agent_name_in_sentence import in_sentence
@@ -463,8 +464,7 @@ def _price(value: Any) -> str:
     if value in ("free", "by input size", "by audio length"):
         return str(value)
     if isinstance(value, (list, tuple)) and len(value) == 2:
-        low, high = float(value[0]), float(value[1])
-        return _usd(high) if _usd(low) == _usd(high) else f"{_usd(low)}–{_usd(high)[1:]}"
+        return money.usd_estimate(float(value[0]), float(value[1]))
     return "no list price"
 
 
@@ -1089,7 +1089,9 @@ def format_event(event: dict[str, Any]) -> str:
         runs = data.get("runNodeIds") or []
         summary = f"accepted proposal {data['proposalId']}" + (f": {mapped}" if mapped else "")
         if runs:
-            summary += f"; the canvas will run {', '.join(runs)}"
+            summary += f". Run pending for {', '.join(runs)}"
+    elif kind == "proposal.run_canceled" and data.get("proposalId"):
+        summary = f"The run for accepted proposal {data['proposalId']} didn’t start."
     elif kind == "proposal.rejected" and data.get("proposalId"):
         reason = f': "{_brief(data["reason"], 100)}"' if data.get("reason") else ""
         summary = f"rejected proposal {data['proposalId']}{reason}"
@@ -1202,8 +1204,10 @@ def _cost_line(cost: dict[str, Any]) -> str:
     if not estimate or estimate.get("high") is None:
         return line + ", no list price"
     low, high = float(estimate.get("low") or 0), float(estimate["high"])
-    amount = _usd(high) if _usd(low) == _usd(high) else f"{_usd(low)}–{_usd(high)[1:]}"
-    return line + f", {amount}{'+' if estimate.get('open') else ''} at list prices"
+    amount = money.usd_estimate(low, high)
+    if estimate.get("open"):
+        return line + f", listed subtotal {amount}"
+    return line + f", {amount} at list prices"
 
 
 # A local node's cost entry (canvas_proposals.cost_for).
@@ -1242,7 +1246,7 @@ def daily_total_line(daily: dict[str, Any]) -> str:
     """The daily total over everything that isn't the person, as `nebula
     context` and `nebula spend` print it: the limit as Settings writes it
     ("$5"), used and left to the cent."""
-    from services import agent_spend, money
+    from services import agent_spend
 
     limit = daily.get("limitUsd")
     used = money.usd_spent(float(daily.get("usedUsd") or 0))
@@ -1254,7 +1258,7 @@ def daily_total_line(daily: dict[str, Any]) -> str:
 
 
 def _usd(amount: float) -> str:
-    """Matches the canvas: cents from a dime up, two significant figures below."""
+    """Settings and budgets use their own rounding. Run prices use money.usd_estimate."""
     if amount <= 0:
         return "$0"
     if amount >= 10:
@@ -1308,7 +1312,12 @@ def format_proposal(view: dict[str, Any], *, created: bool = False, now_ms: floa
         if created:
             lines.append(f"Check the outcome: nebula proposal {proposal_id} --wait")
         return "\n".join(lines)
-    if view.get("plan"):
+    # After Accept the agent needs the result of the separate run decision.
+    # Printing the original plan here could promise a run the person declined.
+    has_run_status = status == "accepted" and bool(view.get("runStatus"))
+    if has_run_status:
+        lines.append(f"  outcome  {format_proposal_outcome(view)}")
+    elif view.get("plan"):
         # The card's own line under the note, word for word (node names, the
         # model and who pays, the run chip's price).
         lines.append(f"  card     {view['plan']}")
@@ -1329,11 +1338,12 @@ def format_proposal(view: dict[str, Any], *, created: bool = False, now_ms: floa
         # Wires its model change drops: the new model has no port for them.
         lines.append(f"  removes  {edge.get('source')}.{edge.get('sourceHandle')} → "
                      f"{edge.get('target')}.{edge.get('targetHandle')}")
-    run = view.get("run") or []
-    if run:
-        lines.append(f"  runs     {', '.join(run)} — {_cost_line(view.get('cost') or {})}")
-    else:
-        lines.append("  runs     nothing until the person chooses")
+    if not has_run_status:
+        run = view.get("run") or []
+        if run:
+            lines.append(f"  runs     {', '.join(run)} — {_cost_line(view.get('cost') or {})}")
+        else:
+            lines.append("  runs     nothing until the person chooses")
     if status == "open":
         # The run's nodes that can't run here: if the person accepts, it fails at them.
         for row in (view.get("cost") or {}).get("notReady") or []:
@@ -1500,7 +1510,7 @@ def _asset_change_lines(view: dict[str, Any], where: str | None) -> list[str]:
 
 
 def format_proposal_outcome(view: dict[str, Any]) -> str:
-    """The person's decision in one line, for `--wait`."""
+    """The person's decision in one line, with or without `--wait`."""
     status = view.get("status")
     if status == "accepted" and view.get("kind"):
         applied = view.get("applied") or {}
@@ -1517,7 +1527,13 @@ def format_proposal_outcome(view: dict[str, Any]) -> str:
         mapped = ", ".join(f"{ref} → {node_id}" for ref, node_id in (view.get("idMap") or {}).items())
         line = "Accepted by the person" + (f": {mapped}." if mapped else ".")
         runs = view.get("runNodeIds") or []
-        if runs:
+        if view.get("runStatus") == "canceled":
+            line += " The run didn’t start."
+        elif runs and view.get("runStatus") == "started":
+            line += f" The canvas started {', '.join(runs)}."
+        elif runs and view.get("runStatus") == "pending":
+            line += f" The run for {', '.join(runs)} is pending. Check this proposal again before expecting results."
+        elif runs:
             line += f" They will run {', '.join(runs)} from the canvas."
         return line
     if status == "rejected":

@@ -212,14 +212,20 @@ def test_krea_kling_multi_shot_runs_are_unpriced_by_param_or_by_wire():
 
 
 @pytest.mark.parametrize("node_id", [
-    "krea-video-alibaba-wan-2-5", "krea-video-alibaba-wan-3-0", "krea-video-lightricks-ltx-video-2-5-fast",
-    "krea-video-lightricks-ltx-video-2-5-pro", "krea-video-vidu-q3",
+    "happy-wan", "happy-wan-prime",
+    "krea-video-alibaba-wan-2-5", "krea-video-alibaba-wan-3-0", "krea-video-alibaba-wan-3-0-prime",
+    "krea-video-black-forest-labs-flux-3-max",
+    "krea-video-lightricks-ltx-video-2-19b", "krea-video-lightricks-ltx-video-2-5-fast",
+    "krea-video-lightricks-ltx-video-2-5-pro", "krea-video-pixverse-pixverse-v7",
+    "krea-video-sand-ai-magi-2", "krea-video-vidu-q3",
 ])
 def test_krea_charges_nothing_extra_for_audio_on_these_models(node_id):
     """Krea's price list for these keys on resolution and duration only; it does
     list audio where it charges for it (Veo 3, Kling 3.0)."""
     definition = NodeRegistry().get_all()[node_id]
     entry = model_pricing.load_pricing()["nodes"][node_id]
+    if "routes" in entry:
+        entry = entry["routes"]["krea"]
     assert "generate_audio" not in model_pricing.priced_keys(entry)
     assert "doesn't vary with generate_audio" in entry["notes"]
     for row in entry["rows"]:

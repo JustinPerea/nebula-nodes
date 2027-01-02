@@ -1239,6 +1239,7 @@ export function applyProject(project: SavedProject, revision: string, bootstrap 
       initialized: true, dirty: false, saveStatus: 'saved', error: null, errorRetry: null, saveError: null,
     });
     core.lastSaved = JSON.stringify(captureProjectSnapshot());
+    core.resetHistory(useGraphStore.getState().runHistory);
     core.lastSeen = core.lastSaved;
     core.savedPersonChanges = core.personChanges;
     core.savedForeignEdits = core.foreignEdits;
@@ -1320,7 +1321,7 @@ export function preserveWorkspaceConflict(message: string, neverRan?: Set<string
     let saved: ProjectSnapshot | null = null;
     try { saved = core.lastSaved ? JSON.parse(core.lastSaved) as ProjectSnapshot : null; } catch { saved = null; }
     dirty = Boolean(context) && (!saved || paramsStopWork(snapshot, neverRan) !== paramsStopWork(saved, new Set()));
-  } else dirty = Boolean(context) && JSON.stringify(snapshot) !== core.lastSaved;
+  } else dirty = Boolean(context) && core.hasUnsavedSnapshot(JSON.stringify(snapshot));
   // A scene card's edits Nebula doesn't have count too, even
   // when the autosave already sent a snapshot with them (the switch then
   // saved Nebula's own canvas, without them). They are in the snapshot: the
@@ -1924,6 +1925,7 @@ export function releaseLoadedProject(): void {
     useUIStore.setState({ createSessionId: null, canvasViewport: null });
   } finally { core.applying = false; }
   core.lastSaved = '';
+  core.resetHistory();
   if (sessionId) useCreateDraftStore.setState((drafts) => {
     const { [sessionId]: _removed, ...rest } = drafts.drafts;
     void _removed;
@@ -2158,6 +2160,7 @@ async function followProjectSwitch(notice: ProjectSwitch, context: { id: string;
   const latest = () => following.notices[following.notices.length - 1];
   // What this tab last saved or loaded for the project it is leaving.
   const lastSavedThere = core.lastSaved;
+  const history = useGraphStore.getState().runHistory;
   let keptCopy = false;
   let savingCopy = false;
   let copy: { id: string; name: string } | null = null;
@@ -2184,7 +2187,7 @@ async function followProjectSwitch(notice: ProjectSwitch, context: { id: string;
         // has already switched it), so no canvas header and no fence. Still
         // addressed to the project it came from (the backend keeps a handoff
         // for each project an agent's switches left).
-        const saved = await whenSent(() => api.saveProject(context.id, snapshot, context.revision, pending));
+        const saved = await whenSent(() => saveSnapshot(context, snapshot, history, pending));
         // The deletes Nebula kept (another window saved those nodes last).
         deletesKept = Array.isArray(saved?.deletesKept) ? saved.deletesKept : [];
         // The deletes a guard refused, each with its line.
@@ -2408,12 +2411,38 @@ function holdFollowWhileTyping(event: GraphSyncEvent): boolean {
 }
 
 
+/** Compare immutable records from this tab, never the merged list in a
+ * response. It can contain another window's runs this one has never seen. */
+async function saveSnapshot(context: { id: string; revision: string }, snapshot: ProjectSnapshot,
+  history: ProjectSnapshot['runHistory'], pending?: HandoffPending) {
+  const edits = core.historyEdits;
+  if (!edits.saved.length && !history.length && !edits.removed.size) {
+    return pending ? api.saveProject(context.id, snapshot, context.revision, pending)
+      : api.saveProject(context.id, snapshot, context.revision);
+  }
+  const previous = new Map(edits.saved.map((record) => [record.id, record]));
+  const added = history.filter((record) => !previous.has(record.id)).map((record) => record.id);
+  const updated = history.filter((record) => previous.has(record.id) && previous.get(record.id) !== record)
+    .map((record) => record.id);
+  const removed = [...edits.removed];
+  const saved = await api.saveProject(context.id, snapshot, context.revision, {
+    ...pending, runHistoryChanges: { added, updated, removed },
+  });
+  // Only acknowledge this request. A newer Clear may already be waiting.
+  edits.saved = history;
+  for (const id of removed) edits.removed.delete(id);
+  return saved;
+}
+
 /** Follow `notice` away from the project this tab holds, handing off what it hasn't saved. */
 function followWithHandoff(event: GraphSyncEvent, notice: ProjectSwitch, context: { id: string; revision: string }, own?: OwnOpenFollow): void {
   startFollowing(notice);
   const stopped = useGraphStore.getState().beginAgentSwitch();
   const captured = captureProjectSnapshot();
-  const unsaved = JSON.stringify(captured) !== core.lastSaved || stopped.force;
+  const fingerprint = JSON.stringify(captured);
+  // Clearing a run while its first save is in flight can put this tab
+  // back at its old fingerprint. The handoff still owes the deletion.
+  const unsaved = core.hasUnsavedSnapshot(fingerprint) || (core.inFlight !== null && fingerprint !== core.inFlight) || stopped.force;
   // An agent that reopened the project this tab shows
   // gave its tab-local nodes Nebula's ids; the handoff speaks of them by
   // those ids, so Nebula merges the person's latest typing into the node it
@@ -2575,7 +2604,7 @@ export function workspaceSync(event: GraphSyncEvent, synthetic = false): void {
   // PR #198: as on the agent-switch path (beginAgentSwitch),
   // a scene edit Nebula doesn't have is unsaved though the snapshot matches
   // what the autosave sent; the recovered copy keeps it (design).
-  const unsaved = JSON.stringify(snapshot) !== core.lastSaved || hasUnsavedSceneEdits();
+  const unsaved = core.hasUnsavedSnapshot(JSON.stringify(snapshot)) || hasUnsavedSceneEdits();
   const restored = core.restoredSinceSync;
   core.restoredSinceSync = false;
   const closedBy = core.savedFromUnder !== null && core.savedFromUnder.projectId === context.id ? core.savedFromUnder : null;
@@ -3083,18 +3112,19 @@ export const actions = {
         return false;
       }
       const snapshot = captureProjectSnapshot();
+      const history = useGraphStore.getState().runHistory;
       const fingerprint = JSON.stringify(snapshot);
       // Over the save limit: measured before sending, so nothing is
       // sent; it saves again by itself once it is at the limit or under.
       const bytes = measured(fingerprint);
       if (bytes > PROJECT_SAVE_LIMIT_BYTES) {
-        pauseSaving(bytes, fingerprint !== core.lastSaved);
+        pauseSaving(bytes, core.hasUnsavedSnapshot(fingerprint));
         return false;
       }
       const wasPaused = state.savePaused !== null || core.resumePending;
       // Nothing to send, e.g. an edit undone before autosave fired. Mark it
       // clean too, or the re-flush below would keep finding it dirty forever.
-      if (fingerprint === core.lastSaved) {
+      if (!core.hasUnsavedSnapshot(fingerprint)) {
         if (state.dirty || wasPaused) set({ dirty: false, saveStatus: 'saved' });
         if (wasPaused) resumeSaving(bytes);
         return false;
@@ -3113,7 +3143,7 @@ export const actions = {
       if (!quiet) set({ saveStatus: 'saving' });
       core.inFlight = fingerprint;
       try {
-        const saved = await api.saveProject(context.id, snapshot, context.revision);
+        const saved = await saveSnapshot(context, snapshot, history);
         if (getProjectContext()?.revision !== context.revision) return false;
         core.lastSaved = fingerprint;
         core.savedPersonChanges = captured.person;
@@ -3123,7 +3153,7 @@ export const actions = {
         if (get().saveError) set({ saveError: null });
         core.sizeOffset = 0;
         if (wasPaused) resumeSaving(bytes);
-        if (JSON.stringify(captureProjectSnapshot()) === core.lastSaved) {
+        if (!core.hasUnsavedSnapshot(JSON.stringify(captureProjectSnapshot()))) {
           set({ dirty: false, saveStatus: 'saved' });
           return true;
         }

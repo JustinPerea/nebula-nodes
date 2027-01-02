@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import type { Node } from '@xyflow/react';
 import type { CinemaSceneSpec, NodeData, PortValue } from '../src/types';
 import * as api from '../src/lib/api';
@@ -24,6 +25,7 @@ function node(): Node<NodeData> {
 }
 
 describe('Cinema delayed execution outputs', () => {
+  beforeEach(approveMissingTable);
   beforeEach(() => {
     vi.useFakeTimers();
     useGraphStore.getState().resetExecution();

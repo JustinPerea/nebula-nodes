@@ -10,6 +10,7 @@
  * doesn't say its cap twice.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approveMissingTable } from './helpers/approveMissingTable';
 import { cleanup, render } from '@testing-library/react';
 import type { Node, NodeProps } from '@xyflow/react';
 import type { NodeData } from '../src/types';
@@ -52,6 +53,7 @@ const send = (event: Record<string, unknown>) =>
 const data = (id: string) => useGraphStore.getState().nodes.find((n) => n.id === id)!.data;
 const reason = (root: ParentNode) => root.querySelector('.model-node__error-message, .failure-lines__reason')?.textContent ?? null;
 
+beforeEach(approveMissingTable);
 beforeEach(() => {
   useGraphStore.getState().resetExecution();
   useGraphStore.setState({ nodes: [node('n1'), node('t1', 'text-input')], edges: [], runHistory: [] });

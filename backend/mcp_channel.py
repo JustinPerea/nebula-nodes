@@ -184,7 +184,7 @@ DECISIONS = frozenset({"proposal.accepted", "proposal.rejected", "proposal.expir
 # belong to the project that was open (an import keeps the project).
 PROJECT_REPLACES = frozenset({"project-open", "project-create", "project-delete"})
 # A push for one of these is gated as a change; for an accept it isn't.
-GATED_DECISIONS = frozenset({"proposal.rejected", "proposal.expired", "proposal.invalidated"})
+GATED_DECISIONS = frozenset({"proposal.rejected", "proposal.expired", "proposal.invalidated", "proposal.run_canceled"})
 TERMINAL_RUNS = frozenset({"finished", "failed", "cancelled"})
 # Deliberate sends (2026-11-03): what the person sends this session on purpose.
 # A message from the canvas's Message box (services/person_thread.py). Its
@@ -745,6 +745,13 @@ class ChannelState:
                 # gated push waits for agent_quiet after it, as after the tool.
                 self.last_call = max(self.last_call, now)
             return
+        if kind == "proposal.run_canceled":
+            # Accept can already have been delivered by get_proposal. A
+            # later decision about cost still belongs to this proposer.
+            proposal_id = str(data.get("proposalId") or "")
+            if self._own_proposal_ids.pop(proposal_id, None) == "canvas":
+                self._keep(self._proposals, dict(event))
+            return
         if kind in DECISIONS:
             proposal_id = str(data.get("proposalId") or "")
             if proposal_id in self.own_proposals:
@@ -1179,12 +1186,17 @@ class ChannelState:
         if name == "get_proposal":
             key = str(args.get("proposal_id") or "")
             self._release(self._waiting_proposals, key)
-            status = ((result or {}).get("proposal") or {}).get("status") if isinstance(result, Mapping) else None
+            view = (result.get("proposal") or {}) if isinstance(result, Mapping) else {}
+            status = view.get("status")
             if status and status != "open":
                 # It knows the decision: no push for it. Still its proposal
                 # (_own_proposal_ids), so the canvas's run for it is its own.
                 self.own_proposals.pop(key, None)
-                self._proposals = [p for p in self._proposals if str(_data(p).get("proposalId")) != key]
+                canceled = view.get("runStatus") == "canceled"
+                if canceled:
+                    self._own_proposal_ids.pop(key, None)
+                self._proposals = [p for p in self._proposals if str(_data(p).get("proposalId")) != key
+                                   or (p.get("kind") == "proposal.run_canceled" and not canceled)]
         elif name == "withdraw_proposal":
             # Withdrawn: no decision will come. A withdraw
             # Nebula refused (result None) leaves it waiting for one.
@@ -1657,12 +1669,17 @@ class ChannelState:
             pid = _ident(data.get("proposalId"))
             note = clean_text(data.get("note"), 160)
             status = str(event.get("kind", "")).split(".", 1)[-1]
+            if status == "run_canceled":
+                lines.append(f"Nebula: your proposal {pid} was accepted. The run didn’t start. Don’t start it yourself.")
+                continue
             line = (f"Nebula: your proposal {pid}" + (f' ("{note}") ' if note else " ")
                     + ("expired" if status == "expired" else f"was {status}"))
             if status == "accepted" and self._own_proposal_ids.get(str(data.get("proposalId") or "")) == "asset":
                 line += "; the change is made (get_proposal shows what was set)."
             elif status == "accepted":
-                line += "; its nodes are on the canvas, and Nebula runs the ones it listed itself."
+                line += ". Its changes are on the canvas."
+                if data.get("runNodeIds"):
+                    line += " Check runStatus in get_proposal. Don’t start the run yourself."
             elif status == "expired":
                 line += " (15 minutes passed without a decision)."
             else:

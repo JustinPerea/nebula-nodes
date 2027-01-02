@@ -37,3 +37,29 @@ describe('settings that change with a retired model', () => {
     expect(replay.nodes.map((node) => node.params.model)).toEqual(['1.0', '1.0-fast']);
   });
 });
+
+describe('connections that disappear when opening an old project', () => {
+  const notes = [...moved.retiredKrea, ...moved.otherNotes, 'sticky-note'];
+  const lost = [
+    ...notes.map((definitionId) => ({ definitionId, sourceHandle: 'image' })),
+    ...moved.foldedKrea.flatMap((definitionId) => moved.droppedOutputs.map((sourceHandle) => ({ definitionId, sourceHandle }))),
+  ];
+  it.each(lost)('keeps the history but ignores $definitionId.$sourceHandle', ({ definitionId, sourceHandle }) => {
+    const recipe = {
+      nodes: [
+        { id: 'old', definitionId, params: {} },
+        { id: 'shot', definitionId: 'seedance-v1-5', params: { model: '1.5', generate_audio: false } },
+      ],
+      edges: [{ source: 'old', sourceHandle, target: 'shot', targetHandle: 'end_image' }],
+    };
+    expect(upgradeRunSnapshot(recipe, 1).nodes[1].params.model).toBe('1.0-fast');
+    expect(recipe.nodes[1].params.model).toBe('1.5');
+    expect(recipe.edges).toHaveLength(1);
+    const other = { source: 'kept', sourceHandle: 'image', target: 'shot', targetHandle: 'end_image' };
+    const both = {
+      nodes: [...recipe.nodes, { id: 'kept', definitionId: 'image-input', params: {} }],
+      edges: [...recipe.edges, other],
+    };
+    expect(upgradeRunSnapshot(both, 1).nodes[1].params).toMatchObject({ model: '1.0' });
+  });
+});

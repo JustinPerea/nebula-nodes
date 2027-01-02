@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator
 
@@ -14,11 +14,31 @@ class PortValueDict(BaseModel):
     value: str | list[Any] | dict[str, Any] | None = None
 
 
+class DraftIDValue(PortValueDict):
+    """A draft can also leave a selector on an Any port."""
+    type: Literal["Text", "Any"]
+    value: str
+    draftProvider: Literal["fal", "krea"]
+    draftPlan: bool = False
+
+
+class DraftOrigin(BaseModel):
+    draftProvider: Literal["fal", "krea"]
+    draftPlan: bool = False
+
+
+class DraftArrayValue(PortValueDict):
+    """Indices of draft IDs within an array, without duplicating their values."""
+    type: Literal["Array", "Any"]
+    value: list[Any]
+    draftItems: dict[str, DraftOrigin]
+
+
 class GraphNode(BaseModel):
     id: str
     definition_id: str = Field(alias="definitionId")
     params: dict[str, Any] = Field(default_factory=dict)
-    outputs: dict[str, PortValueDict] = Field(default_factory=dict)
+    outputs: dict[str, DraftIDValue | DraftArrayValue | PortValueDict] = Field(default_factory=dict)
     # Execution-local proof of Cinema runtime produced by this handler. It is
     # never accepted from JSON or serialized into graph/recipe history.
     _cinema_produced_outputs: dict[str, Any] = PrivateAttr(default_factory=dict)
@@ -43,23 +63,54 @@ class GraphEdge(BaseModel):
     model_config = {"populate_by_name": True}
 
 
-class ExecuteRequest(BaseModel):
+class RunLine(BaseModel):
+    """One charge as the person saw it. Amounts are decimal strings."""
+    id: str
+    provider: str | None
+    mode: str
+    routeId: str | None
+    billing: Literal["paid", "plan", "mayCost", "free"]
+    runs: int = Field(ge=0, strict=True)
+    maximum: str = Field(pattern=r"^(unknown|[0-9]+(\.[0-9]+)?)$", max_length=400)
+    subtotal: str | None = Field(None, pattern=r"^[0-9]+(\.[0-9]+)?$", max_length=400)
+
+
+class RunDecision(BaseModel):
+    """The server clock sample the tab already held when the person pressed Run."""
+    # An older tab sends only a wall time. Give it a refresh instruction
+    # at the admission check instead of a request-format error.
+    clock: str | None = Field(None, max_length=64)
+    scope: Literal["graph", "node", "cluster", "studio", "history"]
+    passes: int = Field(ge=1, le=4, strict=True)
+    seed: int | None = None
+    lines: list[RunLine]
+
+
+class ReviewedRun(BaseModel):
+    cost_review_id: str | None = Field(None, alias="costReviewId", max_length=64)
+    run_receipt: RunDecision | None = Field(None, alias="runReceipt")
+    preserve_graph_params: bool = Field(False, alias="preserveGraphParams")
+
+    @property
+    def preparing_receipt(self) -> bool:
+        return self.run_receipt is not None and not self.cost_review_id
+
+
+class ExecuteRequest(ReviewedRun):
     nodes: list[GraphNode]
     edges: list[GraphEdge]
     run_id: str | None = Field(None, alias="runId")
-    preserve_graph_params: bool = Field(False, alias="preserveGraphParams")
     # The run the person approved by accepting a proposal (services/run_approvals.py).
     approval_id: str | None = Field(None, alias="approvalId", max_length=64)
 
     model_config = {"populate_by_name": True}
 
 
-class ExecuteNodeRequest(BaseModel):
+class ExecuteNodeRequest(ReviewedRun):
     nodes: list[GraphNode]
     edges: list[GraphEdge]
     target_node_id: str = Field(alias="targetNodeId")
     run_id: str | None = Field(None, alias="runId")
-    preserve_graph_params: bool = Field(False, alias="preserveGraphParams")
     # The run the person approved by accepting a proposal (services/run_approvals.py).
     approval_id: str | None = Field(None, alias="approvalId", max_length=64)
     # The agents' paid placeholders the person confirmed running: the
@@ -72,7 +123,7 @@ class ExecuteNodeRequest(BaseModel):
     model_config = {"populate_by_name": True}
 
 
-class GenerateShotRequest(BaseModel):
+class GenerateShotRequest(ReviewedRun):
     """Regenerate a SINGLE shot of a cinema-scene node. Carries the full graph
     (nodes + edges) like ExecuteNodeRequest so upstream character/image inputs
     resolve, plus the cinema node id and the target shot id."""

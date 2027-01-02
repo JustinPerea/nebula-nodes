@@ -1,3 +1,4 @@
+import { CANVAS_WAIT, isCanvasReady } from './canvasReady';
 import type { Edge, Node } from '@xyflow/react';
 import type { NodeData } from '../types';
 import { runsNothing, withAncestors } from './canvasProposals';
@@ -15,7 +16,7 @@ interface CanvasGraph {
  * values Accept writes, the canvas's nodes with the proposed param changes,
  * and both sets of wires.
  */
-function acceptedGraph(view: ProposalView, values: ProposalPersonValues | undefined, canvas: CanvasGraph): {
+export function acceptedGraph(view: ProposalView, values: ProposalPersonValues | undefined, canvas: CanvasGraph): {
   nodes: Node<NodeData>[];
   edges: Edge[];
 } {
@@ -33,7 +34,9 @@ function acceptedGraph(view: ProposalView, values: ProposalPersonValues | undefi
       data: { label: ghost.name, definitionId: ghost.definitionId, params: values?.nodes[ghost.ref] ?? ghost.params,
         outputs: {}, state: 'idle' } } as Node<NodeData>);
   }
-  const edges: Edge[] = [...canvas.edges];
+  const edges: Edge[] = canvas.edges.filter((wire) => !view.removedEdges?.some((drop) =>
+    drop.source === wire.source && drop.sourceHandle === wire.sourceHandle
+    && drop.target === wire.target && drop.targetHandle === wire.targetHandle));
   view.edges.forEach((edge, index) => {
     edges.push({ id: `proposal-edge-${index}`, ...edge });
   });
@@ -55,8 +58,11 @@ export function proposalAcceptLock(
   values: ProposalPersonValues | undefined,
   canvas: CanvasGraph,
   settings: LockSettings,
+  canvasReady = isCanvasReady(),
 ): string | null {
-  if (!settings.loaded || view.run.length === 0 || runsNothing(view)) return null;
+  if (view.run.length === 0 || runsNothing(view)) return null;
+  if (!canvasReady) return CANVAS_WAIT;
+  if (!settings.loaded) return null;
   const { nodes, edges } = acceptedGraph(view, values, canvas);
   const scope: RunScope = view.run.length === 1
     ? { kind: 'node', nodeId: view.run[0], direct: false }
